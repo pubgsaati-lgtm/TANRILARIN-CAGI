@@ -31,13 +31,7 @@ rem Look in common Windows directories; allow all Godot version names.
 if not defined GODOT_EXE for %%P in ("%GAME_DIR%\Godot*.exe" "%USERPROFILE%\Desktop\Godot*.exe" "%USERPROFILE%\Downloads\Godot*.exe" "%ProgramFiles%\Godot\Godot*.exe") do if not defined GODOT_EXE if exist "%%~fP" set "GODOT_EXE=%%~fP"
 
 rem Never close silently if Godot cannot be found: display a file picker.
-if not defined GODOT_EXE (
-  echo Godot bulunamadi. Acilacak pencerede kullandigin Godot .exe dosyasini sec.
-  set "PICK_FILE=%TEMP%\TANRILARIN_CAGI_GODOT_%RANDOM%.txt"
-  powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File "%GAME_DIR%\tools\GODOT_SEC.ps1" > "%PICK_FILE%"
-  if exist "%PICK_FILE%" for /f "usebackq delims=" %%P in ("%PICK_FILE%") do if not defined GODOT_EXE set "GODOT_EXE=%%P"
-  if exist "%PICK_FILE%" del /q "%PICK_FILE%" >nul 2>&1
-)
+if not defined GODOT_EXE call :SELECT_GODOT
 
 if not defined GODOT_EXE (
   echo [HATA] Godot secilmedi. OYNA.bat tekrar calistir ve Godot .exe sec.
@@ -65,6 +59,7 @@ if not exist "%GAME_DIR%\.godot\imported" (
 
 echo [BASLATILIYOR] Editor/F5 gerekmiyor.
 echo Oyun acilmazsa bu klasordeki GODOT_OYNA_HATA.log dosyasini gonder.
+if exist "%GAME_DIR%\GODOT_OYNA_HATA.log" del /q "%GAME_DIR%\GODOT_OYNA_HATA.log" >nul 2>&1
 start "" /wait "%GODOT_EXE%" --path "%GAME_DIR%" --log-file "%GAME_DIR%\GODOT_OYNA_HATA.log"
 set "RESULT=%ERRORLEVEL%"
 if not "%RESULT%"=="0" goto GAME_FAILED
@@ -91,3 +86,11 @@ if exist "%GAME_DIR%\GODOT_OYNA_HATA.log" (
 )
 pause
 exit /b 1
+
+:SELECT_GODOT
+echo Godot otomatik bulunamadi. Acilacak pencerede Godot .exe dosyasini sec.
+set "PICK_FILE=%TEMP%\TANRILARIN_CAGI_GODOT_%RANDOM%.txt"
+powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File "%GAME_DIR%\tools\GODOT_SEC.ps1" > "%PICK_FILE%"
+if exist "%PICK_FILE%" for /f "usebackq delims=" %%P in ("%PICK_FILE%") do if not defined GODOT_EXE set "GODOT_EXE=%%P"
+if exist "%PICK_FILE%" del /q "%PICK_FILE%" >nul 2>&1
+exit /b 0
