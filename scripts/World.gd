@@ -35,6 +35,7 @@ var player
 var town_objects: Array = []
 var lights: Array = []
 var altar_node: Node2D
+var meeting_node: Node2D
 var harvest_trees: Array[Node2D] = []
 var chop_count: int = 0
 
@@ -138,6 +139,35 @@ func set_lighting(hour: float, winter: bool) -> void:
 	decoration.call("set_winter",winter)
 	for lamp in lights:
 		lamp.enabled = hour >= 18.0 or hour < 7.0
+
+func show_meeting_circle() -> void:
+	if meeting_node != null:
+		return
+	meeting_node = Node2D.new()
+	meeting_node.position = Vector2(1285, 1075)
+	depth_root.add_child(meeting_node)
+	var ground: Polygon2D = Polygon2D.new()
+	ground.polygon = PackedVector2Array([Vector2(-70,-13),Vector2(62,-13),Vector2(85,17),Vector2(58,38),Vector2(-66,38),Vector2(-83,10)])
+	ground.color = Color("51432d")
+	meeting_node.add_child(ground)
+	for i in range(7):
+		var plank: Polygon2D = Polygon2D.new()
+		var xx: float = -60.0 + float(i)*19.0
+		plank.polygon = PackedVector2Array([Vector2(xx,-6),Vector2(xx+13,-6),Vector2(xx+15,31),Vector2(xx,31)])
+		plank.color = Color("806044") if i%2 else Color("a27b51")
+		meeting_node.add_child(plank)
+	var fire: PointLight2D = PointLight2D.new()
+	fire.texture = load("res://assets/terrain/light_glow.png")
+	fire.color = Color(1,0.58,0.19)
+	fire.energy = 0.7
+	fire.texture_scale = 1.8
+	fire.position = Vector2.ZERO
+	meeting_node.add_child(fire)
+
+func hide_meeting_circle() -> void:
+	if meeting_node != null:
+		meeting_node.queue_free()
+		meeting_node = null
 
 func show_altar() -> void:
 	if altar_node == null:
