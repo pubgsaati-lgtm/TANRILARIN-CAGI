@@ -22,6 +22,7 @@ var bubble_timer: float = 0.0
 var tool_handle: Line2D
 var tool_head: Line2D
 var working_timer: float = 0.0
+var health_bar: ProgressBar
 
 func setup(profile: Dictionary, skin: int) -> void:
 	data = profile.duplicate(true)
@@ -37,6 +38,15 @@ func setup(profile: Dictionary, skin: int) -> void:
 	sprite.offset = Vector2(0, -24)
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(sprite)
+	health_bar = ProgressBar.new()
+	health_bar.position = Vector2(-25,-63)
+	health_bar.size = Vector2(50,8)
+	health_bar.min_value = 0
+	health_bar.max_value = 100
+	health_bar.show_percentage = false
+	health_bar.visible = false
+	health_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(health_bar)
 	bubble = Label.new()
 	bubble.text = ""
 	bubble.position = Vector2(-65, -83)
@@ -65,6 +75,10 @@ func setup(profile: Dictionary, skin: int) -> void:
 		_set_inside_home()
 
 func sync_after_load() -> void:
+	if bool(data.get("dead",false)):
+		visible = false
+		move_mode = "dead"
+		return
 	if bool(data.get("inside",false)):
 		position = Vector2(float(data["home_x"]),float(data["home_y"]))
 		_set_inside_home()
@@ -122,8 +136,13 @@ func say(message: String, seconds: float = 3.0) -> void:
 	bubble_timer = seconds
 
 func _process(delta: float) -> void:
+	if bool(data.get("dead",false)):
+		visible = false
+		return
 	if bool(data.get("inside",false)):
 		return
+	health_bar.value = int(data.get("hp",100))
+	health_bar.visible = int(data.get("hp",100)) < 100 or move_mode == "attack"
 	if bubble_timer > 0.0:
 		bubble_timer -= delta
 		if bubble_timer <= 0.0:
@@ -168,11 +187,13 @@ func _process(delta: float) -> void:
 				worked.emit(self)
 		else:
 			frame_idx = 0
-	var using_tool: bool = move_mode == "work" and not walking and str(data.get("job","")) in ["Oduncu","Marangoz","Demirci","Avcı"]
+	var fighting: bool = move_mode == "attack" and not walking
+	var using_tool: bool = fighting or (move_mode == "work" and not walking and str(data.get("job","")) in ["Oduncu","Marangoz","Demirci","Avcı"])
 	tool_handle.visible = using_tool
 	tool_head.visible = using_tool
+	tool_head.default_color = Color("d5d5d4") if fighting else Color("abb7ac")
 	if using_tool:
-		var angle: float = sin(working_timer * 5.0) * 0.30
+		var angle: float = sin(Time.get_ticks_msec()/120.0) * 0.65 if fighting else sin(working_timer * 5.0) * 0.30
 		tool_handle.rotation = angle
 		tool_head.rotation = angle
 	sprite.frame = facing * 4 + frame_idx
