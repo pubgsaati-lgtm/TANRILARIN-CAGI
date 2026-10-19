@@ -207,11 +207,22 @@ func _season() -> String:
 	return SEASONS[int((day - 1) % 360 / 90)]
 
 func _weather_for_day() -> String:
-	var roll: int = (day * 29 + day * day * 7) % 11
-	if _season() == "Kış":
-		return "Kar fırtınası" if roll < 5 else ("Kar" if roll < 9 else "Soğuk")
-	if roll < 2: return "Yağmurlu"
-	if roll < 5: return "Bulutlu"
+	var roll: int = (day * 29 + day * day * 7) % 17
+	var season_name: String = _season()
+	if season_name == "Kış":
+		if roll < 5: return "Kar fırtınası"
+		if roll < 10: return "Kar"
+		if roll < 13: return "Sis"
+		return "Soğuk"
+	if season_name == "Yaz":
+		if roll == 0: return "Fırtına"
+		if roll < 3: return "Yağmurlu"
+		if roll < 5: return "Bulutlu"
+		return "Açık"
+	if roll < 2: return "Fırtına"
+	if roll < 5: return "Yağmurlu"
+	if roll < 8: return "Sis"
+	if roll < 12: return "Bulutlu"
 	return "Açık"
 
 func _daily_economy() -> void:
@@ -270,7 +281,7 @@ func _try_sermon() -> void:
 	activity = "Vaaz başlıyor. İnsanlar sesini duyuyor..."
 	player.sermon_locked = true
 	audience.clear()
-	var bad_outdoor: bool = _season() == "Kış" or weather == "Kar fırtınası"
+	var bad_outdoor: bool = weather == "Kar fırtınası" or weather == "Fırtına"
 	var hr: int = int(minute / 60.0)
 	for npc in villagers:
 		if bool(npc.data["follower"]):
@@ -283,6 +294,8 @@ func _try_sermon() -> void:
 		var willingness: int = 31 + int(npc.data["interest"]) + int(npc.data["trust"]) / 2 - int(npc.data["doubt"])
 		if hr < 6 or hr >= 22: willingness -= 35
 		if weather == "Yağmurlu": willingness -= 25
+		if weather in ["Sis","Kar"]: willingness -= 18
+		if _season() == "Kış": willingness -= 22
 		if npc.move_mode == "work": willingness -= 14
 		var roll: int = (int(npc.data["id"]) * 31 + sermon_count * 17 + day * 3) % 100
 		if roll > willingness: continue
@@ -307,14 +320,18 @@ func _show_sermon_choices() -> void:
 	_set_free_sermon_visible(true)
 
 func _choose_sermon(index: int) -> void:
-	_speak_sermon(str(choice_buttons[index].text).substr(3))
+	var chosen_sentence: String = str(choice_buttons[index].text).substr(3)
+	var mentions: Array[Dictionary] = SACRED.scan(chosen_sentence)
+	_speak_sermon(chosen_sentence)
 	_set_free_sermon_visible(false)
 	var strong: int = 0
 	var left_count: int = 0
 	var next_audience: Array[CagiVillager] = []
 	for npc in audience:
 		var npc_trait: String = str(npc.data["trait"])
-		var bonus: int = 0
+		var sacred_reaction: Dictionary = _apply_sacred_language(npc,mentions)
+		var bonus: int = int(sacred_reaction["interest"])
+
 		if index == 0 and npc_trait in ["yardımsever", "cömert", "pragmatik"]: bonus = 6
 		if index == 1 and npc_trait in ["meraklı", "şüpheci", "cesur"]: bonus = 5
 		if index == 2 and npc_trait in ["gelenekçi", "şüpheci"]: bonus = -7
@@ -840,9 +857,11 @@ func _choose_free_sermon() -> void:
 	var leaving: int = 0
 	var retained: Array[CagiVillager] = []
 	var seed_value: int = sermon_count * 13 + sermon_step * 71 + day
+	var mentions: Array[Dictionary] = SACRED.scan(text)
 	for npc in audience:
 		var reaction: Dictionary = SERMON_ANALYZER.reaction(result, npc.data, seed_value)
-		var gain: int = int(reaction["gain"])
+		var sacred_reaction: Dictionary = _apply_sacred_language(npc,mentions)
+		var gain: int = int(reaction["gain"]) + int(sacred_reaction["interest"]) + int(sacred_reaction["curiosity"]) / 2
 		npc.data["interest"] = clampi(int(npc.data["interest"]) + maxi(0,gain),0,100)
 		npc.data["trust"] = clampi(int(npc.data["trust"]) + int(gain / 2),0,100)
 		npc.data["doubt"] = clampi(int(npc.data["doubt"]) + int(reaction["doubt"]) + (4 if gain < 0 else 0),0,100)
@@ -867,6 +886,14 @@ func _choose_free_sermon() -> void:
 		tag_names.append(str(tag_name))
 	_event("Serbest vaaz · %s · etkilenen: %d, ayrılan: %d" % [", ".join(tag_names),strong,leaving])
 	influence += strong
+	sermon_history.append(text)
+	if sermon_history.size() > 30:
+		sermon_history.pop_front()
+	if not mentions.is_empty():
+		var words: PackedStringArray = PackedStringArray()
+		for mention in mentions:
+			words.append(str(mention["key"]))
+		_event("VAAZ HAFIZASI: " + ", ".join(words))
 	_set_free_sermon_visible(false)
 	free_sermon_input.text = ""
 	sermon_step += 1
@@ -931,3 +958,10 @@ func _choose_world_event(index: int) -> void:
 	dialog_mode = ""
 	choice_panel.visible = false
 	_set_free_sermon_visible(false)
+
+
+func _apply_sacred_language(npc: CagiVillager, mentions: Array[Dictionary]) -> Dictionary:
+	var reaction: Dictionary = SACRED.evaluate(mentions,npc.data)
+	for axis in ["trust","doubt","anger","curiosity","hostility"]:
+		npc.data[axis] = clampi(int(npc.data.get(axis,0)) + int(reaction[axis]),0,100)
+	return reaction
