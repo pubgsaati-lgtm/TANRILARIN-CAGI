@@ -40,6 +40,20 @@ func _run() -> void:
 	game._hourly_simulation(12)
 	check(int(employee.data["work_units"]) == 1,
 		"A citizen working did not receive hourly credit.")
+	# A multi-day jump must simulate scheduled off-screen work without
+	# pretending an ongoing fight is paid labor.
+	employee.data["work_units"] = 0
+	employee.move_mode = "inside"
+	employee.data["inside"] = true
+	game._hourly_simulation(13,true)
+	check(int(employee.data["work_units"]) == 1,
+		"Long time skip failed to simulate an ordinary scheduled work shift.")
+	employee.move_mode = "attack"
+	employee.data["attack_target"] = 1
+	game._hourly_simulation(14,true)
+	check(int(employee.data["work_units"]) == 1,
+		"Long time skip paid an actively fighting citizen.")
+	employee.data["attack_target"] = -1
 
 	var visitor = game.villagers[1]
 	visitor.data["inside"] = false
