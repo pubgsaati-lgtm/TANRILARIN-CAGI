@@ -14,7 +14,7 @@ const PATH_EDGE := Color(0.13,0.15,0.11,0.53)
 const PATH_CENTER := Color(0.47,0.39,0.27,0.65)
 
 func _ready() -> void:
-	z_index = -2
+	# Order is controlled by World.gd: grass first, details second.
 	queue_redraw()
 
 func _draw() -> void:
