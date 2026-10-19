@@ -9,6 +9,10 @@ const WEATHER_FX := preload("res://scripts/WeatherFX.gd")
 const CLIMATE := preload("res://scripts/ClimateController.gd")
 const SACRED := preload("res://scripts/SacredLanguage.gd")
 const STORY := preload("res://scripts/StoryArc.gd")
+const V07_SOCIAL := preload("res://scripts/V07Social.gd")
+const V07_HUB := preload("res://scripts/V07Hub.gd")
+const V07_HOME := preload("res://scripts/V07Home.gd")
+const V07_FX := preload("res://scripts/V07Particles.gd")
 const SAVE_PATH := "user://tanrilarin_cagi_godot_v04.json"
 const LEGACY_SAVE_PATH := "user://tanrilarin_cagi_godot_v01.json"
 const SEASONS := ["İlkbahar", "Yaz", "Sonbahar", "Kış"]
@@ -81,6 +85,35 @@ var meeting_built: bool = false
 var social_tick: float = 0.0
 var story_label: Label
 var story_info: Label
+var v07_hub: Control
+var v07_home: Control
+var v07_fx: Node2D
+var home_owned: bool = false
+var home_pos: Vector2 = Vector2(1518,1163)
+var home_items: Array = []
+var books: Array = []
+var next_book_id: int = 1
+var stand_active: bool = false
+var stand_book: int = -1
+var stand_pos: Vector2 = Vector2.ZERO
+var cult_created: bool = false
+var cult_name: String = ""
+var robe_style: int = 0
+var respect: int = 12
+var fame: int = 0
+var fear: int = 0
+var player_age: int = 26
+var player_hp: int = 100
+var mana: int = 100
+var stamina: int = 100
+var fire_lit: bool = false
+var inside_home: bool = false
+var game_over: bool = false
+var combat_cycle: float = 0.0
+var combat_cooldowns: Dictionary = {}
+var death_panel: PanelContainer
+var respect_bar: ProgressBar
+var outfit_overlay: Node2D
 
 func _ready() -> void:
 	world = WORLD.new()
@@ -90,6 +123,8 @@ func _ready() -> void:
 	player.position = Vector2(1250, 887)
 	world.depth_root.add_child(player)
 	_create_villagers()
+	v07_fx = V07_FX.new()
+	world.add_child(v07_fx)
 	_build_ui()
 	weather = _weather_for_day()
 	climate = CLIMATE.new()
@@ -120,7 +155,10 @@ func _create_villagers() -> void:
 			"home_x":door.x,"home_y":door.y,
 			"work_x":workplace.x,"work_y":workplace.y,
 			"x":start.x,"y":start.y,
-			"walk_speed":60.0 + float((i * 9) % 22),"visits":0
+			"walk_speed":60.0 + float((i * 9) % 22),"visits":0,
+			"hp":100,"max_hp":100,"dead":false,"loyalty":22,"fear":0,
+			"book_inventory":[],"read_books":{},"reading_book":-1,"reading_due":-1,
+			"attack_target":-1,"assault_day":-1,"wardrobe":0
 		}
 		var npc: CagiVillager = VILLAGER.new()
 		npc.setup(profile, i)
@@ -131,7 +169,7 @@ func _create_villagers() -> void:
 		villagers.append(npc)
 
 func _on_villager_worked(npc: CagiVillager) -> void:
-	if npc == null or not npc.visible:
+	if npc == null or not npc.visible or bool(npc.data.get("dead",false)):
 		return
 	if npc.move_mode != "work" or npc.position.distance_to(npc.destination) > 25.0:
 		return
@@ -151,7 +189,9 @@ func _on_villager_worked(npc: CagiVillager) -> void:
 func _process(delta: float) -> void:
 	for npc in villagers:
 		npc.travel_scale = clampf(speed_multiplier,1.0,12.0)
-	_advance_time(delta * 3.0 * speed_multiplier)
+	if not game_over:
+		_advance_time(delta * 3.0 * speed_multiplier)
+		_v07_combat(delta)
 	atmosphere_timer -= delta
 	if atmosphere_timer <= 0.0:
 		atmosphere_timer = 0.16
@@ -160,6 +200,7 @@ func _process(delta: float) -> void:
 	if social_tick >= 7.0:
 		social_tick = 0.0
 		_simulate_social_life()
+		_v07_book_stand()
 	if sermon_step == -2:
 		gathering_time -= delta
 		if gathering_time <= 0:
@@ -196,6 +237,7 @@ func _advance_time(add_minutes: float) -> void:
 		var clock_hour: int = posmod(absolute_hour,24)
 		if clock_hour == 0:
 			_daily_economy()
+			_v07_new_day()
 			day += 1
 			weather = _weather_for_day()
 			_event("Yeni gün: %d · %s · %s" % [day,_season(),weather])
@@ -267,6 +309,7 @@ func _daily_economy() -> void:
 func _hourly_simulation(clock_hour: int) -> void:
 	# Count an hour's shift for wages, even at accelerated game speed.
 	# Actual wood/stone still requires work performed visibly on the map.
+	_v07_book_hour(clock_hour)
 	if clock_hour < 9 or clock_hour >= 17 or weather in ["Fırtına","Kar fırtınası"]:
 		return
 	for npc in villagers:
@@ -277,6 +320,8 @@ func _hourly_simulation(clock_hour: int) -> void:
 func _update_routines() -> void:
 	var h: int = int(minute / 60.0)
 	for npc in villagers:
+		if bool(npc.data.get("dead",false)) or npc.move_mode in ["attack","flee","defend"]:
+			continue
 		if npc == visitor or audience.has(npc) or npc.move_mode == "arriving":
 			continue
 		var home: Vector2 = Vector2(float(npc.data["home_x"]),float(npc.data["home_y"]))
@@ -302,11 +347,11 @@ func _simulate_social_life() -> void:
 	# NPCs have real conversations in the market and spread remembered sermon words.
 	for i in range(villagers.size()):
 		var speaker: CagiVillager = villagers[i]
-		if not speaker.visible or speaker.move_mode != "market":
+		if not speaker.visible or bool(speaker.data.get("dead",false)) or speaker.move_mode != "market":
 			continue
 		for j in range(i+1,villagers.size()):
 			var listener: CagiVillager = villagers[j]
-			if not listener.visible or listener.move_mode != "market":
+			if not listener.visible or bool(listener.data.get("dead",false)) or listener.move_mode != "market":
 				continue
 			if speaker.position.distance_to(listener.position) > 90.0:
 				continue
@@ -541,7 +586,7 @@ func _talk() -> void:
 	var closest: CagiVillager
 	var best: float = 65.0
 	for npc in villagers:
-		if not npc.visible:
+		if not npc.visible or bool(npc.data.get("dead",false)):
 			continue
 		var distance: float = npc.position.distance_to(player.position)
 		if distance < best:
@@ -583,6 +628,8 @@ func _talk() -> void:
 		influence += 4
 		_event("%s için somut bir yardım yaptın." % npc_name)
 		_advance_story("yardim")
+		return
+	if stand_active and stand_book >= 0 and _v07_offer_book(closest):
 		return
 	if bool(closest.data["follower"]):
 		_toast("%s: 'Dinliyorum. Bana görev verebilirsin.'" % npc_name)
@@ -719,12 +766,19 @@ func _build_ui() -> void:
 	story_info = _label(root,"",Vector2(309,121),Vector2(645,38),13,CREAM)
 	_make_panel(root, Vector2(14, 10), Vector2(1252, 63))
 	_label(root, "TANRILARIN ÇAĞI", Vector2(29, 18), Vector2(360, 28), 25, GOLD)
-	_label(root, "KARAKUYU · İLK İNANÇ / GODOT V0.5", Vector2(31, 48), Vector2(360, 17), 11, Color("b0ad9c"))
+	_label(root, "KARAKUYU · YAŞAYAN DÜNYA / V0.7", Vector2(31, 48), Vector2(360, 17), 11, Color("b0ad9c"))
 	top_time = _label(root, "", Vector2(544, 18), Vector2(710, 27), 18, CREAM)
 	top_status = _label(root, "", Vector2(545, 46), Vector2(690, 20), 12, Color("b3b2a5"))
 	_make_panel(root, Vector2(14, 85), Vector2(262, 438))
 	_label(root,"İNANCIN · YÖNETİM",Vector2(29, 100),Vector2(230, 24),18,GOLD)
 	left_stats = _label(root,"",Vector2(29, 135),Vector2(234, 137),14,CREAM)
+	respect_bar = ProgressBar.new()
+	respect_bar.position = Vector2(29,268)
+	respect_bar.size = Vector2(232,12)
+	respect_bar.min_value = 0
+	respect_bar.max_value = 100
+	respect_bar.show_percentage = false
+	root.add_child(respect_bar)
 	buttons["sermon"] = _button(root,"V · CANLI VAAZ BAŞLAT",Vector2(29,285),Vector2(232,38),_try_sermon)
 	_button(root,"+1 OYUN SAATİ",Vector2(29,333),Vector2(111,34),func(): _advance_time(60.0))
 	_button(root,"+1 GÜN",Vector2(148,333),Vector2(113,34),func(): _advance_time(1440.0))
@@ -750,7 +804,7 @@ func _build_ui() -> void:
 	_button(root,"TAŞ TOPLA",Vector2(1131,536),Vector2(115,34),func(): _assign_task("Taş topla"))
 	_button(root,"BAĞIŞ TOPLA",Vector2(1001,579),Vector2(115,34),func(): _assign_task("Bağış topla"))
 	_button(root,"DİNLEN",Vector2(1131,579),Vector2(115,34),func(): _assign_task("Serbest"))
-	_label(root,"E: konuş · F3 hava · F4 +90 gün",Vector2(999,649),Vector2(253,38),12,Color("aaa89c"))
+	_label(root,"B kitap · T tarikat · R büyü · H ev",Vector2(999,649),Vector2(253,38),12,Color("aaa89c"))
 	free_sermon_caption = _label(root,"KENDİ VAAZINI YAZ (en az 5 kelime)",Vector2(318,359),Vector2(390,24),13,GOLD)
 	free_sermon_input = TextEdit.new()
 	free_sermon_input.position = Vector2(318,385)
@@ -776,6 +830,16 @@ func _build_ui() -> void:
 	info_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	info_toast.visible = false
 	_update_follower_list()
+	_button(root,"B · KİTAPLAR",Vector2(320,182),Vector2(150,35),func(): _open_v07(0))
+	_button(root,"T · TARİKAT",Vector2(478,182),Vector2(150,35),func(): _open_v07(1))
+	_button(root,"R · BÜYÜ",Vector2(636,182),Vector2(150,35),func(): _open_v07(2))
+	_button(root,"H · EV",Vector2(794,182),Vector2(150,35),func(): _open_v07(3))
+	v07_hub = V07_HUB.new()
+	ui.add_child(v07_hub)
+	v07_hub.connect("action_requested",Callable(self,"_v07_action"))
+	v07_home = V07_HOME.new()
+	ui.add_child(v07_home)
+	v07_home.connect("home_action",Callable(self,"_v07_home_action"))
 
 func _change_speed() -> void:
 	if speed_multiplier == 1.0: speed_multiplier = 4.0
@@ -802,7 +866,8 @@ func _update_all_ui() -> void:
 		if bool(npc.data.get("inside",false)): inside_count += 1
 		elif npc.move_mode == "work": working_count += 1
 		elif npc.move_mode == "market": market_count += 1
-	left_stats.text = "İnanç: %s\nMürit: %d / %d köylü\nAltın: %d\nOdun: %d   Taş: %d\nEtki: %d   Şüphe: %d\nEvde: %d  İşte: %d  Pazarda: %d" % [belief_name, follower_count, villagers.size(), coins, wood, stone, influence, suspicion, inside_count, working_count, market_count]
+	left_stats.text = "İnanç: %s\nMürit: %d / %d · Yaş: %d\nCan: %d  Mana: %d  Güç: %d\nAltın: %d · Odun: %d · Taş: %d\nSaygınlık: %d · Ün: %d · Korku: %d\nEtki: %d · Şüphe: %d" % [belief_name, follower_count, villagers.size(), player_age, player_hp, mana, stamina, coins, wood, stone, respect, fame, fear, influence, suspicion]
+	respect_bar.value = respect
 	var cooldown: float = 360.0 - (_absolute_minutes() - last_sermon_at)
 	buttons["sermon"].disabled = cooldown > 0.0 or sermon_step != -1
 	buttons["sermon"].text = "VAAZ: %dh %02dd BEKLE" % [int(cooldown / 60.0), int(cooldown) % 60] if cooldown > 0.0 else ("VAAZ DEVAM EDİYOR" if sermon_step != -1 else "V · CANLI VAAZ BAŞLAT")
@@ -839,9 +904,9 @@ func _update_follower_list() -> void:
 	follower_list.clear()
 	follow_ids.clear()
 	for npc in villagers:
-		if bool(npc.data["follower"]):
+		if bool(npc.data["follower"]) and not bool(npc.data.get("dead",false)):
 			follow_ids.append(int(npc.data["id"]))
-			follower_list.add_item("%s · %s" % [npc.data["name"], npc.data["job"]])
+			follower_list.add_item("%s · %s" % [npc.data["name"], V07_SOCIAL.loyalty_stage(npc.data)])
 	if follower_choice != null and not bool(follower_choice.data["follower"]): follower_choice = null
 	if follower_choice == null and not follow_ids.is_empty():
 		follower_choice = villagers[follow_ids[0]]
@@ -869,7 +934,7 @@ func _save_game() -> void:
 		"influence":influence,"suspicion":suspicion,"last_event_day":last_event_day,"voice_enabled":voice_enabled,
 		"story_step":story_step,"met_residents":met_residents,"helped_residents":helped_residents,
 		"sermon_history":sermon_history,"meeting_built":meeting_built,
-		"climate_v06":climate.call("snapshot")}
+		"climate_v06":climate.call("snapshot"),"v07":_v07_snapshot()}
 	var file: FileAccess = FileAccess.open(SAVE_PATH,FileAccess.WRITE)
 	if file == null:
 		_toast("Kayıt başarısız: dosya açılamadı.")
