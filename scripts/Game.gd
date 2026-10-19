@@ -13,6 +13,7 @@ const V07_SOCIAL := preload("res://scripts/V07Social.gd")
 const V07_HUB := preload("res://scripts/V07Hub.gd")
 const V07_HOME := preload("res://scripts/V07Home.gd")
 const V07_FX := preload("res://scripts/V07Particles.gd")
+const V07_ROBE := preload("res://scripts/V07Wardrobe.gd")
 const SAVE_PATH := "user://tanrilarin_cagi_godot_v04.json"
 const LEGACY_SAVE_PATH := "user://tanrilarin_cagi_godot_v01.json"
 const SEASONS := ["İlkbahar", "Yaz", "Sonbahar", "Kış"]
@@ -114,6 +115,9 @@ var combat_cooldowns: Dictionary = {}
 var death_panel: PanelContainer
 var respect_bar: ProgressBar
 var outfit_overlay: Node2D
+var home_model: Node2D
+var stand_model: Node2D
+var combat_clock: float = 0.0
 
 func _ready() -> void:
 	world = WORLD.new()
@@ -1219,3 +1223,381 @@ func _update_story_ui() -> void:
 		story_info.text += " (%d/2)" % met_residents.size()
 	if buttons.has("construction"):
 		buttons["construction"].text = "SUNAK (18 ODUN, 12 TAŞ)" if meeting_built else "TOPLANTI YERİ (6 ODUN, 2 TAŞ)"
+
+
+## ---- V0.7 living-world interactions -------------------------------------------------
+func _open_v07(tab: int) -> void:
+	if game_over or sermon_step != -1 or _dialog_active():
+		_toast("Önce devam eden vaazı veya konuşmayı tamamla.")
+		return
+	var list: Array = []
+	for npc in villagers:
+		var row: Dictionary = {
+			"id":int(npc.data.get("id",-1)),"name":str(npc.data.get("name","")),
+			"follower":bool(npc.data.get("follower",false)),
+			"dead":bool(npc.data.get("dead",false)),
+			"stage":V07_SOCIAL.loyalty_stage(npc.data)}
+		list.append(row)
+	v07_hub.call("sync_state",{"npcs":list,"books":books,
+		"cult_name":cult_name,"outfit":robe_style,
+		"report":"Saygınlık %d · Şöhret %d · Korku %d · Mana %d" % [respect,fame,fear,mana]})
+	v07_hub.call("switch_tab",tab)
+	if inside_home:
+		v07_home.visible = false
+	v07_hub.visible = true
+	player.sermon_locked = true
+
+func _close_v07() -> void:
+	v07_hub.visible = false
+	if inside_home:
+		v07_home.visible = true
+	player.sermon_locked = inside_home or sermon_step != -1 or game_over
+
+func _v07_action(action_name: String, payload: Dictionary) -> void:
+	match action_name:
+		"close":
+			_close_v07()
+		"cult_name":
+			var chosen: String = str(payload.get("name","")).strip_edges().substr(0,48)
+			if chosen.length() < 3:
+				_toast("Tarikatına en az 3 harfli bir ad ver.")
+				return
+			cult_name = chosen
+			cult_created = true
+			belief_name = chosen
+			fame = clampi(fame+2,0,100)
+			_event("Yeni tarikat: "+cult_name)
+			_toast("Tarikatın kuruldu: "+cult_name)
+		"outfit":
+			robe_style = clampi(int(payload.get("index",0)),0,5)
+			_v07_apply_outfit()
+			_toast("Cübbe ve sarık kıyafeti değiştirildi.")
+		"finish_book":
+			var book_title: String = str(payload.get("title","")).strip_edges()
+			var passages: Array = payload.get("pages",[])
+			if book_title.length() < 2 or passages.is_empty():
+				_toast("Kitabın adını ve sayfalarını doldur.")
+				return
+			var content: String = "\n".join(PackedStringArray(passages))
+			if content.strip_edges().length() < 12:
+				_toast("Kitabına biraz daha metin yaz.")
+				return
+			books.append({"id":next_book_id,"title":book_title,"pages":passages.duplicate(true),
+				"copies":1,"readers":[],"created_day":day})
+			next_book_id += 1
+			respect = clampi(respect+1,0,100)
+			_event("KİTAP TAMAMLANDI: "+book_title+" (1 asıl nüsha)")
+			_toast("Kitabın tamamlandı. Artık kopyalarını yazabilirsin.",4.0)
+			_close_v07()
+		"copy_book":
+			var bk_idx: int = _v07_book_index(int(payload.get("book_id",-1)))
+			var amount: int = clampi(int(payload.get("amount",1)),1,100)
+			if bk_idx < 0:
+				_toast("Kopyalamak için önce bir eser seç.")
+				return
+			if coins < amount:
+				_toast("%d kopya için %d altın gerekli." % [amount,amount])
+				return
+			coins -= amount
+			books[bk_idx]["copies"] = int(books[bk_idx].get("copies",0))+amount
+			_event("%s · %d kopya hazır." % [books[bk_idx]["title"],amount])
+			_toast("%d yeni kitap kopyası yazıldı." % amount)
+			_close_v07()
+		"stand":
+			if stand_active:
+				stand_active = false
+				_v07_show_stand()
+				_toast("Kitap standını kapattın.")
+			else:
+				var selected_id: int = int(payload.get("book_id",-1))
+				if _v07_book_index(selected_id) < 0:
+					_toast("Önce kitap listesinden bir eser seç.")
+					return
+				stand_book = selected_id
+				stand_active = true
+				stand_pos = player.position
+				_v07_show_stand()
+				_toast("Kitap standı kuruldu! Gelen NPC'ler kitap isteyebilir.")
+			_close_v07()
+		"brainwash":
+			var changed: int = 0
+			var resisted: int = 0
+			for npc in villagers:
+				if not bool(npc.data.get("follower",false)) or bool(npc.data.get("dead",false)):
+					continue
+				var outcome: Dictionary = V07_SOCIAL.brainwash(npc.data,day)
+				if bool(outcome["resisted"]):
+					resisted += 1
+				else:
+					changed += 1
+			if changed+resisted == 0:
+				_toast("Toplantı için en az bir müridin olmalı.")
+				return
+			fear = clampi(fear+changed/2,0,100)
+			suspicion += resisted
+			_event("Mürit toplantısı: %d sadıklaşan, %d karşı çıkan." % [changed,resisted])
+			_toast("Toplantı tamamlandı. Sadakat ve şüpheleri incele.")
+			_close_v07()
+		"spell":
+			_v07_spell(int(payload.get("target",-1)),int(payload.get("spell",0)))
+		"assassination":
+			_v07_order(int(payload.get("follower",-1)),int(payload.get("target",-1)))
+		"home_buy":
+			if home_owned:
+				_toast("Zaten bir evin var.")
+				return
+			if coins < 12:
+				_toast("Ev satın almak için 12 altın gerekli.")
+				return
+			coins -= 12
+			_v07_install_home()
+			_toast("Evini satın aldın! H menüsünden içeri gir.")
+			_close_v07()
+		"home_build":
+			if home_owned:
+				_toast("Zaten bir evin var.")
+				return
+			if wood < 10 or stone < 5:
+				_toast("Ev inşası için 10 odun ve 5 taş gerekli.")
+				return
+			wood -= 10
+			stone -= 5
+			_v07_install_home()
+			_toast("Evin tamamlandı! Mobilyalarını düzenle.")
+			_close_v07()
+		"home_enter":
+			if not home_owned:
+				_toast("Önce ev al veya inşa et.")
+				return
+			_close_v07()
+			_v07_enter_home()
+
+func _v07_install_home() -> void:
+	home_owned = true
+	if home_model == null or not is_instance_valid(home_model):
+		world.add_object("res://assets/objects/house_0.png",home_pos,0.0)
+		home_model = world.town_objects[world.town_objects.size()-1]
+		world.label_home(0,"Kurucu")
+	_event("Karakuyu'da bir evin var. Konum: köy meydanının güneydoğusu.")
+
+func _v07_enter_home() -> void:
+	if not home_owned:
+		return
+	inside_home = true
+	v07_hub.visible = false
+	v07_home.call("configure",home_items)
+	v07_home.visible = true
+	player.sermon_locked = true
+	_toast("Evin içindesin. Yatağa tıkla ve E ile uyu.")
+
+func _v07_home_action(action_name: String, payload: Dictionary) -> void:
+	match action_name:
+		"exit":
+			home_items = v07_home.call("snapshot")
+			inside_home = false
+			v07_home.visible = false
+			player.sermon_locked = sermon_step != -1 or game_over
+		"layout":
+			home_items = payload.get("items",[]).duplicate(true)
+		"sleep":
+			stamina = 100
+			player_hp = mini(100,player_hp+25)
+			mana = mini(100,mana+25)
+			_advance_time(480.0)
+			_toast("8 saat uyudun. Gücün ve canın yenilendi.")
+		"sit","rest":
+			stamina = mini(100,stamina+12)
+			_advance_time(45.0)
+			_toast("Dinlendin. Güç +12.")
+		"fire":
+			if not fire_lit and wood < 1:
+				_toast("Şömineyi yakmak için odun gerek.")
+				return
+			if not fire_lit:
+				wood -= 1
+			fire_lit = not fire_lit
+			_toast("Şömine "+("yakıldı." if fire_lit else "söndürüldü."))
+		"chest":
+			_toast("Sandık · Odun %d · Taş %d · Altın %d" % [wood,stone,coins])
+		"bookshelf":
+			_open_v07(0)
+		"add_furniture":
+			if coins < 3:
+				_toast("Yeni mobilya 3 altın.")
+				return
+			coins -= 3
+			v07_home.call("add_piece",int(payload.get("type",0)))
+
+func _v07_book_index(book_id: int) -> int:
+	for i in range(books.size()):
+		if int(books[i].get("id",-1)) == book_id:
+			return i
+	return -1
+
+func _v07_book_text(book_id: int) -> String:
+	var idx: int = _v07_book_index(book_id)
+	if idx < 0:
+		return ""
+	var pieces: PackedStringArray = PackedStringArray()
+	for passage in books[idx].get("pages",[]):
+		pieces.append(str(passage))
+	return "\n".join(pieces)
+
+func _v07_offer_book(npc: CagiVillager) -> bool:
+	var idx: int = _v07_book_index(stand_book)
+	if idx < 0 or int(books[idx].get("copies",0)) <= 0:
+		stand_active = false
+		_v07_show_stand()
+		return false
+	if int(npc.data.get("last_offer_day",-1)) == day or bool(npc.data.get("dead",false)):
+		return false
+	npc.data["last_offer_day"] = day
+	var chance: int = clampi(44+int(npc.data.get("curiosity",0))/3+
+		int(npc.data.get("interest",0))/4-int(npc.data.get("hostility",0))/2,8,92)
+	var roll: int = posmod(int(npc.data.get("id",0))*37+day*13+stand_book*7,100)
+	if roll >= chance:
+		npc.say("Bugün okumayacağım.",3.0)
+		return true
+	var inventory: Array = npc.data.get("book_inventory",[])
+	inventory.append(stand_book)
+	npc.data["book_inventory"] = inventory
+	books[idx]["copies"] = int(books[idx]["copies"])-1
+	npc.say("Kitabı okuyacağım!",4.0)
+	_event("%s '%s' kitabını aldı." % [npc.data["name"],books[idx]["title"]])
+	return true
+
+func _v07_show_stand() -> void:
+	if stand_model != null and is_instance_valid(stand_model):
+		stand_model.queue_free()
+		stand_model = null
+	if not stand_active:
+		return
+	stand_model = Node2D.new()
+	stand_model.position = stand_pos
+	world.depth_root.add_child(stand_model)
+	var desk: Polygon2D = Polygon2D.new()
+	desk.polygon = PackedVector2Array([Vector2(-37,-12),Vector2(37,-12),Vector2(34,12),Vector2(-34,12)])
+	desk.color = Color("8b583c")
+	stand_model.add_child(desk)
+	var sign: Label = Label.new()
+	sign.text = "KİTAPLAR"
+	sign.position = Vector2(-38,-51)
+	sign.add_theme_font_size_override("font_size",13)
+	stand_model.add_child(sign)
+
+func _v07_book_stand() -> void:
+	if not stand_active or game_over:
+		return
+	for npc in villagers:
+		if not npc.visible or bool(npc.data.get("dead",false)):
+			continue
+		if npc.position.distance_to(stand_pos) <= 100.0:
+			if _v07_offer_book(npc):
+				break
+
+func _v07_book_hour(hour: int) -> void:
+	if hour != 10 and hour != 18:
+		return
+	for npc in villagers:
+		if bool(npc.data.get("dead",false)):
+			continue
+		var book_id: int = int(npc.data.get("reading_book",-1))
+		if book_id >= 0 and day >= int(npc.data.get("reading_due",999999)):
+			var content: String = _v07_book_text(book_id)
+			if not content.is_empty():
+				var result: Dictionary = V07_SOCIAL.read_book(npc.data,content,SACRED,book_id)
+				var idx: int = _v07_book_index(book_id)
+				if idx >= 0:
+					var readers: Array = books[idx].get("readers",[])
+					if not readers.has(int(npc.data["id"])):
+						readers.append(int(npc.data["id"]))
+					books[idx]["readers"] = readers
+				_event("%s kitap okudu: %d özel kelime. %s" % [npc.data["name"],int(result["mentions"]),str(result["interest"])])
+			npc.data["reading_book"] = -1
+			npc.data["reading_due"] = -1
+		if int(npc.data.get("reading_book",-1)) < 0:
+			var inventory: Array = npc.data.get("book_inventory",[])
+			for one in inventory:
+				if not npc.data.get("read_books",{}).has(str(one)):
+					npc.data["reading_book"] = int(one)
+					npc.data["reading_due"] = day+1+int(npc.data["id"])%2
+					break
+
+func _v07_new_day() -> void:
+	player_age = 26 + maxi(0,int(floorf(float(day-12)/360.0)))
+	mana = mini(100,mana+6)
+	stamina = maxi(0,stamina-3)
+	if fire_lit and day%3 == 0:
+		fire_lit = false
+	if day%6 == 0 and respect < 100 and fame > 15:
+		respect = mini(100,respect+1)
+
+func _v07_snapshot() -> Dictionary:
+	if inside_home and v07_home != null:
+		home_items = v07_home.call("snapshot")
+	var draft_data: Dictionary = {}
+	if v07_hub != null:
+		draft_data = v07_hub.call("draft_snapshot")
+	return {"home_owned":home_owned,"home_items":home_items.duplicate(true),
+		"books":books.duplicate(true),"next_book_id":next_book_id,"stand_active":stand_active,
+		"stand_book":stand_book,"stand_x":stand_pos.x,"stand_y":stand_pos.y,
+		"cult_created":cult_created,"cult_name":cult_name,"robe_style":robe_style,
+		"respect":respect,"fame":fame,"fear":fear,"player_age":player_age,
+		"hp":player_hp,"mana":mana,"stamina":stamina,"fire_lit":fire_lit,"book_draft":draft_data}
+
+func _v07_restore(data: Dictionary) -> void:
+	home_owned = bool(data.get("home_owned",false))
+	home_items = data.get("home_items",[]).duplicate(true)
+	books = data.get("books",[]).duplicate(true)
+	next_book_id = maxi(1,int(data.get("next_book_id",1)))
+	stand_active = bool(data.get("stand_active",false))
+	stand_book = int(data.get("stand_book",-1))
+	stand_pos = Vector2(float(data.get("stand_x",0.0)),float(data.get("stand_y",0.0)))
+	cult_created = bool(data.get("cult_created",false))
+	cult_name = str(data.get("cult_name",""))
+	robe_style = clampi(int(data.get("robe_style",0)),0,5)
+	respect = clampi(int(data.get("respect",12)),0,100)
+	fame = clampi(int(data.get("fame",0)),0,100)
+	fear = clampi(int(data.get("fear",0)),0,100)
+	player_age = maxi(1,int(data.get("player_age",26)))
+	player_hp = clampi(int(data.get("hp",100)),0,100)
+	mana = clampi(int(data.get("mana",100)),0,100)
+	stamina = clampi(int(data.get("stamina",100)),0,100)
+	fire_lit = bool(data.get("fire_lit",false))
+	game_over = player_hp <= 0
+	inside_home = false
+	v07_home.visible = false
+	v07_hub.visible = false
+	v07_hub.call("restore_draft",data.get("book_draft",{}))
+	if home_model != null and is_instance_valid(home_model) and not home_owned:
+		world.town_objects.erase(home_model)
+		home_model.queue_free()
+		home_model = null
+	if home_owned:
+		_v07_install_home()
+	_v07_show_stand()
+	_v07_apply_outfit()
+	for npc in villagers:
+		if bool(npc.data.get("dead",false)):
+			npc.visible = false
+	_v07_update_death_screen()
+
+func _v07_apply_outfit() -> void:
+	if cult_created:
+		var robe_node: Node2D = player.get_node_or_null("CultRobe")
+		if robe_node == null:
+			robe_node = V07_ROBE.new()
+			robe_node.name = "CultRobe"
+			player.add_child(robe_node)
+		robe_node.call("set_style",robe_style)
+	for npc in villagers:
+		var follower: bool = bool(npc.data.get("follower",false)) and not bool(npc.data.get("dead",false))
+		var robe_node: Node2D = npc.get_node_or_null("CultRobe")
+		if follower and cult_created:
+			if robe_node == null:
+				robe_node = V07_ROBE.new()
+				robe_node.name = "CultRobe"
+				npc.add_child(robe_node)
+			robe_node.call("set_style",robe_style)
+		elif robe_node != null:
+			robe_node.queue_free()
