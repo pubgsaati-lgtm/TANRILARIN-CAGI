@@ -48,6 +48,15 @@ func _frame(x: float,y: float,w: float,h: float,heading: String = "") -> void:
 	draw_rect(Rect2(x+5,y+5,w-10,h-10),Color("4c3928"),false,1.0)
 	draw_line(Vector2(x+10,y+10),Vector2(x+w-10,y+10),GOLD,1.0)
 	draw_line(Vector2(x+10,y+h-9),Vector2(x+w-10,y+h-9),GOLD,1.0)
+	# Engraved L-corners and a tiny crimson cloth strip, without blocking world input.
+	for xx in [x+2.0,x+w-2.0]:
+		var dx: float = 1.0 if xx<x+w/2.0 else -1.0
+		draw_line(Vector2(xx,y+17),Vector2(xx+dx*16.0,y+17),GOLD,2.0)
+		draw_line(Vector2(xx,y+h-17),Vector2(xx+dx*16.0,y+h-17),GOLD,2.0)
+		draw_line(Vector2(xx,y+2),Vector2(xx,y+16),GOLD,2.0)
+		draw_line(Vector2(xx,y+h-2),Vector2(xx,y+h-16),GOLD,2.0)
+	if not heading.is_empty():
+		draw_colored_polygon(PackedVector2Array([Vector2(x+w-38,y+10),Vector2(x+w-25,y+10),Vector2(x+w-25,y+31),Vector2(x+w-31,y+27),Vector2(x+w-38,y+31)]),Color("812d2c"))
 	for sx in [x+4.0,x+w-4.0]:
 		for sy in [y+4.0,y+h-4.0]:
 			draw_circle(Vector2(sx,sy),3.5,GOLD)
@@ -124,11 +133,11 @@ func _left() -> void:
 		_text(53,yy,str(row[1]),14,CREAM)
 		var mode: String = str(row[3])
 		if mode.is_empty():
-			_text(265,yy,str(row[2]),14,GOLD_BRIGHT,100,HORIZONTAL_ALIGNMENT_RIGHT)
+			_text(182,yy,str(row[2]),14,GOLD_BRIGHT,80,HORIZONTAL_ALIGNMENT_RIGHT)
 		else:
 			var tint: Color = RED if mode=="hp" else (BLUE if mode=="mana" else GOLD)
 			_progress(160,yy-13,103,13,int(row[2]),tint)
-			_text(260,yy-2,str(row[2]),11,CREAM,80,HORIZONTAL_ALIGNMENT_RIGHT)
+			_text(210,yy-2,str(row[2]),11,CREAM,50,HORIZONTAL_ALIGNMENT_RIGHT)
 
 func _quest() -> void:
 	_frame(10,512,277,196,"▤  GÖREVLER & OLAYLAR")
@@ -181,7 +190,7 @@ func _right() -> void:
 		_text(1013,yy,str(item[0]),15,GOLD_BRIGHT)
 		_text(1037,yy,str(item[1]),13,CREAM)
 		_progress(1104,yy-14,144,12,int(item[2]),item[3])
-		_text(1248,yy-2,str(item[2]),11,CREAM,50,HORIZONTAL_ALIGNMENT_RIGHT)
+		_text(1212,yy-2,str(item[2]),11,CREAM,36,HORIZONTAL_ALIGNMENT_RIGHT)
 	draw_line(Vector2(1011,388),Vector2(1257,388),BRONZE,1)
 	_text(1014,405,"MÜRİT LİSTESİ",12,GOLD_BRIGHT)
 	_text(1014,479,"Seçili mürit: "+str(state.get("follower_name","Yok")).substr(0,23),11,MUTED)
@@ -226,8 +235,8 @@ func _actions() -> void:
 		var x: float = 311.0+float(i)*93.0
 		_rect(x,646,86,55,Color("22201e"))
 		draw_rect(Rect2(x,646,86,55),BRONZE,false,1)
-		_text(x+42,667,str(tiles[i][0]),24,GOLD_BRIGHT,80,HORIZONTAL_ALIGNMENT_CENTER)
-		_text(x+41,683,str(tiles[i][1])+" · "+str(tiles[i][2]),11,CREAM,80,HORIZONTAL_ALIGNMENT_CENTER)
+		_text(x+3,667,str(tiles[i][0]),24,GOLD_BRIGHT,80,HORIZONTAL_ALIGNMENT_CENTER)
+		_text(x+3,683,str(tiles[i][1])+" · "+str(tiles[i][2]),11,CREAM,80,HORIZONTAL_ALIGNMENT_CENTER)
 	_sun(314,638,3.0)
 	_sun(963,638,3.0)
 
