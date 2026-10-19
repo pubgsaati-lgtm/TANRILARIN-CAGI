@@ -1,0 +1,19 @@
+20 Ekim 2026 — Godot 4.7.1 stable, Windows
+
+17 test betiği PASS:
+SmokeV03, SmokeV04, SmokeV05, SmokeV06, SmokeV07,
+RegressionV08, SmokeV08, EdgesV08, SmokeV09HUD, SmokeOmens,
+ContentCatalogTest, ContentRulesTest, ContentProphecyTest,
+RitualStepsTest, ContentSaveTest, RitualPersistenceTest, ContentPanelTest.
+Ek olarak import ve MainScene açılışı PASS.
+
+1000 karışık kategori tanımıyla yükleme + iki sayfa sorgu:
+yerel ölçüm yaklaşık 8 ms; donanımdan bağımsız performans garantisi değildir.
+Örnek JSON paketi de doğrulandı.
+
+1280x720 gerçek Godot renderında katalog ve rol/adım ekranı incelendi.
+Yatay satırların sıkışması tespit edilip regresyon testiyle düzeltildi.
+Tek ajanla uygulanıp öz inceleme yapıldı; bağımsız kod incelemesi yapılmadı.
+
+Tekrar çalıştırma: V09_TEST.bat veya kılavuzdaki PowerShell komutu.
+Testler gerçek kullanıcı kayıtları yerine ayrı geçici dizin kullanır.

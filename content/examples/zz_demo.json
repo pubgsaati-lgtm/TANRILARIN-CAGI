@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "pack_id": "demo",
+  "entries": [
+    {
+      "id": "demo.incense",
+      "category": "material",
+      "name": "Gümüş tütsü",
+      "description": "Örnek ayinde tüketilen malzeme."
+    },
+    {
+      "id": "demo.prepare",
+      "category": "offering",
+      "name": "Tütsü hazırla",
+      "description": "3 altına 2 tütsü.",
+      "costs": [
+        {
+          "resource": "coins",
+          "amount": 3
+        }
+      ],
+      "effects": [
+        {
+          "type": "resource",
+          "resource": "demo.incense",
+          "amount": 2
+        }
+      ],
+      "cooldown": 60
+    },
+    {
+      "id": "demo.wealth",
+      "category": "prophecy",
+      "name": "Hazine 30 altın büyüyecek",
+      "description": "İlan anından itibaren net artış.",
+      "event": "wealth",
+      "target": 30
+    },
+    {
+      "id": "demo.vision",
+      "category": "spell",
+      "name": "Orman fısıltısı",
+      "description": "Orman açıklığında 8 mana harcayarak görüm.",
+      "conditions": [
+        {
+          "type": "place",
+          "value": "forest"
+        }
+      ],
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 8
+        }
+      ],
+      "effects": [
+        {
+          "type": "vision",
+          "text": "Yaprakların arasından gümüş bir iz geçti."
+        }
+      ],
+      "cooldown": 120
+    },
+    {
+      "id": "demo.rite",
+      "category": "ritual",
+      "name": "Gümüş iz ayini",
+      "description": "Katılımcı, çizim, mum, tütsü ve bekleme örneği.",
+      "base_chance": 65,
+      "sacrifices": 0,
+      "conditions": [
+        {
+          "type": "participants",
+          "min": 1
+        }
+      ],
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 5
+        }
+      ],
+      "steps": [
+        {
+          "type": "gather"
+        },
+        {
+          "type": "draw_symbol",
+          "costs": [
+            {
+              "resource": "core.chalk",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "type": "light_candles",
+          "costs": [
+            {
+              "resource": "core.wax",
+              "amount": 2
+            }
+          ]
+        },
+        {
+          "type": "offer",
+          "costs": [
+            {
+              "resource": "demo.incense",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "type": "wait",
+          "minutes": 5
+        }
+      ],
+      "effects": [
+        {
+          "type": "respect",
+          "amount": 4
+        },
+        {
+          "type": "vision",
+          "text": "Çemberin içinde gümüş bir iz belirdi."
+        }
+      ],
+      "failure_effects": [
+        {
+          "type": "memory",
+          "text": "Tütsümüz dağıldı; ayin karşılık bulmadı.",
+          "amount": -3
+        }
+      ]
+    }
+  ]
+}

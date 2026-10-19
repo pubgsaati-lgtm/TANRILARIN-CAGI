@@ -17,6 +17,7 @@ var quest_buttons: Array[Button] = []
 var tabs: TabContainer
 var notice: Label
 var omen_view
+var content_view
 
 func label(parent: Node, message: String) -> Label:
 	var result: Label = Label.new()
@@ -121,6 +122,10 @@ func _ready() -> void:
 	omen_view = OMENS_PANEL.new()
 	omens_page.add_child(omen_view)
 	omen_view.action_requested.connect(func(action_name, payload): action_requested.emit("omen_"+action_name,payload))
+	var content_page: VBoxContainer = page("KATALOG / AYİN")
+	content_view = preload("res://scripts/content/ContentPanel.gd").new()
+	content_page.add_child(content_view)
+	content_view.action_requested.connect(func(action_name, payload): action_requested.emit("omen_"+action_name,payload))
 	label(layout,"Q: yumruk · G: blok · X: kavgayı yatıştır · J: bu panel · ESC: kapat")
 	button(layout,"KAPAT","close")
 	SKIN.decorate_tree(self)
@@ -131,6 +136,7 @@ func _person_action(action_name: String) -> void:
 
 func sync(society, villagers: Array) -> void:
 	omen_view.sync(society.game.omens)
+	content_view.sync(society.game.omens)
 	status.text = "Konsey güveni: %d/100 · Rakip nüfuzu: %d/100 · İzin: %s · Vaaz yasağı: %s" % [society.council,society.rival,"var" if society.permit else "yok","%d. güne kadar" % society.ban_until if society.ban_until > society.game.day else "yok"]
 	var previous: int = npc_choice.get_selected_id()
 	npc_choice.clear()

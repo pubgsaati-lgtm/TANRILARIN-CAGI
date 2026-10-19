@@ -141,6 +141,7 @@ func daily_brawl() -> void:
 			if instigator.data.get("belief_stance","") == opponent.data.get("belief_stance",""):
 				continue
 			last_brawl = game.day
+			game.omens.record_event("brawl",{},game._absolute_minutes(),false)
 			instigator.data["attack_target"] = int(opponent.data["id"])
 			instigator.data["attack_reason"] = "tartışma"
 			instigator.data["lethal"] = false

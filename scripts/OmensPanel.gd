@@ -84,7 +84,7 @@ func sync(omens) -> void:
 	summary.text = "Kehanet: %s · Ritüel: %s" % [states.get(omens.prophecy.get("status",""),"Yok"),states.get(omens.ritual.get("status",""),"Yok")]
 	if not omens.prophecy.is_empty():
 		var deadline: float = float(omens.prophecy["deadline"])
-		summary.text += "\n%s için son zaman: %d. gün %02d:%02d" % [OMENS.EVENTS[omens.prophecy["kind"]],int(deadline/1440.0)+1,int(deadline/60.0)%24,int(deadline)%60]
+		summary.text += "\n%s için son zaman: %d. gün %02d:%02d" % [omens.prophecy_name(),int(deadline/1440.0)+1,int(deadline/60.0)%24,int(deadline)%60]
 	if not omens.ritual.is_empty():
 		var due: float = float(omens.ritual["due"])
 		summary.text += "\n%s: %d. gün %02d:00" % [OMENS.PLACES[omens.ritual["place"]],int(due/1440.0)+1,int(due/60.0)%24]

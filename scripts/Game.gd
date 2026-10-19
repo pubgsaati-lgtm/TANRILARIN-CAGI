@@ -684,6 +684,8 @@ func _choose_visitor(index: int) -> void:
 	if index == 2: n.data["doubt"] = clampi(int(n.data["doubt"]) + 11, 0, 100)
 	var joined: bool = int(n.data["interest"]) >= 50 and int(n.data["trust"]) >= 36 and int(n.data["doubt"]) < 54
 	if joined:
+		if not bool(n.data.get("follower",false)):
+			omens.record_event("follower_join",{},_absolute_minutes(),true)
 		n.data["follower"] = true
 		n.data["loyalty"] = maxi(40,int(n.data.get("loyalty",25)))
 		n.data["task"] = "Serbest"
@@ -813,6 +815,7 @@ func _build_shrine() -> void:
 	wood -= 18
 	stone -= 12
 	shrine_built = true
+	omens.record_event("shrine_built",{},_absolute_minutes(),true)
 	world.show_altar()
 	_event("İLK SUNAK İNŞA EDİLDİ.")
 	_toast("İlk sunak tamamlandı!",5.0)
@@ -1270,7 +1273,8 @@ func _load_game() -> void:
 	_v07_restore(obj.get("v07",{}))
 	society.restore(obj.get("v08",{}))
 	conflict.restore(obj.get("conflict_v08",{}))
-	omens.restore(obj.get("omens",{}))
+	var omen_data = obj.get("omens",{})
+	omens.restore(omen_data if omen_data is Dictionary else {})
 	_update_ritual_marker()
 	v08_panel.visible = false
 	combat_cooldowns.clear()
@@ -1952,6 +1956,7 @@ func _v07_order(follower_id: int, target_id: int) -> void:
 		_toast("Mürit vicdan azabı duydu; emri reddetti.")
 		return
 	agent.data["attack_target"] = target_id
+	omens.record_event("brawl",{},_absolute_minutes(),true)
 	agent.data["attack_reason"] = "emir"
 	agent.data["lethal"] = true
 	suspicion += 3
@@ -2031,6 +2036,7 @@ func _v07_try_spontaneous_assault() -> void:
 		if posmod(day*31+int(npc.data["id"])*17+sermon_count*11,100) >= clampi(rage-60,8,52):
 			continue
 		npc.data["attack_target"] = -2
+		omens.record_event("brawl",{},_absolute_minutes(),false)
 		npc.data["attack_reason"] = "düşmanlık"
 		npc.data["lethal"] = false
 		_abort_sermon()
@@ -2058,6 +2064,7 @@ func _v07_followers_defend(aggressor: CagiVillager) -> void:
 func _v07_hurt_npc(victim: CagiVillager, damage: int, attacker: CagiVillager) -> void:
 	if bool(victim.data.get("dead",false)) or float(victim.data.get("down_until",0.0)) > conflict.clock:
 		return
+	omens.record_event("brawl",{},_absolute_minutes(),attacker == null or attacker.data.get("attack_reason","") == "emir")
 	var attacker_id: int = -2 if attacker == null else int(attacker.data["id"])
 	var lethal: bool = attacker != null and bool(attacker.data.get("lethal",false))
 	var culpable: int = -2 if attacker != null and attacker.data.get("attack_reason","") == "emir" else attacker_id
@@ -2078,14 +2085,7 @@ func _v07_hurt_npc(victim: CagiVillager, damage: int, attacker: CagiVillager) ->
 			victim.data["attack_reason"] = "öz savunma"
 			victim.data["lethal"] = lethal
 	else:
-		victim.data["dead"] = true
-		victim.data["attack_target"] = -1
-		victim.data["follower"] = false
-		victim.move_mode = "dead"
-		victim.visible = false
-		_v07_corpse(victim.position)
-		conflict.disengage(victim)
-		victim.move_mode = "dead"
+		_remove_dead_npc(victim,true)
 		if culpable == -2:
 			suspicion += 18
 			respect = clampi(respect-9,0,100)
@@ -2094,6 +2094,26 @@ func _v07_hurt_npc(victim: CagiVillager, damage: int, attacker: CagiVillager) ->
 		_toast("%s öldü! Köy halkı olaya tepki veriyor." % victim.data["name"],5.0)
 		_update_follower_list()
 		_v07_witnesses(victim.position)
+
+func _remove_dead_npc(victim: CagiVillager, corpse: bool) -> void:
+	conflict.disengage(victim)
+	victim.data["dead"] = true
+	victim.data["hp"] = 0
+	victim.data["follower"] = false
+	victim.move_mode = "dead"
+	victim.visible = false
+	if corpse: _v07_corpse(victim.position)
+	_update_follower_list()
+
+func _content_sacrifice(victim: CagiVillager) -> void:
+	if bool(victim.data.get("dead",false)): return
+	society.report_crime(victim,-2,true)
+	_remove_dead_npc(victim,false)
+	suspicion += 18
+	respect = clampi(respect-9,0,100)
+	fear = clampi(fear+8,0,100)
+	_event("KURBAN: %s ayinde yaşamını yitirdi. Köy bunu unutmayacak." % victim.data["name"])
+	_v07_witnesses(victim.position)
 
 func _v07_hurt_player(damage: int, attacker: CagiVillager) -> void:
 	if game_over:
@@ -2223,6 +2243,21 @@ func _omen_action(action_name: String, payload: Dictionary) -> void:
 		"proclaim": omens.proclaim(str(payload.get("kind","")),int(payload.get("days",3)))
 		"explain": omens.explain(str(payload.get("choice","")))
 		"ritual": omens.schedule(str(payload.get("place","")),int(payload.get("hour",20)),str(payload.get("offering","")),payload.get("participants",[]))
+		"start_content":
+			if not omens.start_content_ritual(str(payload.get("id","")),payload.get("selection",{})):
+				_toast("Ayin planlanamadı: maliyet, koşullar, roller veya 24 saatlik hazırlık süresini kontrol et.")
+		"use_content":
+			if not omens.use_content(str(payload.get("id","")),payload.get("selection",{})):
+				_toast("İçerik kullanılamadı: kilit, maliyet, koşul veya bekleme süresi.")
+		"content_step":
+			if not omens.runner.perform_step(str(payload.get("action","")),payload.get("confirmation",{})):
+				_toast("Adım uygulanamadı: saat, alan, kişiler, malzeme ve onayı kontrol et.")
+		"cancel_content": omens.runner.cancel("Lider ayini iptal etti.")
+		"save_recipe":
+			var definition: Dictionary = omens.content_entry(str(payload.get("id","")))
+			definition["selection_defaults"] = payload.get("selection",{}).duplicate(true)
+			if omens.save_recipe(str(payload.get("name","")),definition).is_empty(): _toast("Tarif kaydedilemedi: geçerli ayin ve 1–80 karakterlik isim gerekli.")
+		"delete_recipe": omens.delete_recipe(str(payload.get("id","")))
 	_update_ritual_marker()
 	if v08_panel.visible:
 		v08_panel.call("sync",society,villagers)
@@ -2231,10 +2266,11 @@ func _update_ritual_marker() -> void:
 	if ritual_marker != null:
 		ritual_marker.queue_free()
 		ritual_marker = null
-	if omens.ritual.get("status","") not in ["scheduled","gathering","performing"]:
+	var current: Dictionary = omens.runner.state if omens.runner.active() else omens.ritual
+	if current.get("status","") not in ["scheduled","gathering","performing"]:
 		return
 	ritual_marker = Node2D.new()
-	ritual_marker.position = omens.site(omens.ritual["place"])
+	ritual_marker.position = omens.site(current["place"])
 	world.add_child(ritual_marker)
 	var circle: Line2D = Line2D.new()
 	circle.width = 3.0
@@ -2247,3 +2283,16 @@ func _update_ritual_marker() -> void:
 	caption.text = "RİTÜEL ALANI"
 	caption.position = Vector2(-50,-60)
 	ritual_marker.add_child(caption)
+	if current.get("symbol",false):
+		var symbol: Line2D = Line2D.new()
+		symbol.width = 3
+		symbol.default_color = Color("ede1cb")
+		for point in [Vector2(0,-32),Vector2(42,22),Vector2(-42,22),Vector2(0,-32)]: symbol.add_point(point)
+		ritual_marker.add_child(symbol)
+	if current.get("candles",false):
+		for offset in [Vector2(-50,0),Vector2(50,0)]:
+			var candle: Polygon2D = Polygon2D.new()
+			candle.polygon = PackedVector2Array([Vector2(-4,8),Vector2(4,8),Vector2(0,-10)])
+			candle.color = Color("ffd778")
+			candle.position = offset
+			ritual_marker.add_child(candle)

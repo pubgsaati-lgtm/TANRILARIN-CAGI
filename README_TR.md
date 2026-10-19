@@ -2,11 +2,13 @@
 
 **Yeni:** J → Kehanet / Ritüel. Gerçek hava ile sınanan kehanetler ve mekân/saat/adak/katılımcı seçilen ritüeller. [Kullanım ve kurallar](docs/KEHANET_RITUEL.md).
 
+**İçerik kataloğu güncellemesi:** J → **Katalog / Ayin**. Yedi kehanet, isimli tarifler, ayrı kurban/katılımcı rolleri, şekil çizme ve mum yakma dahil sıralı ayinler; büyü, malzeme ve adak örnekleri. JSON paketleriyle genişletme için [Türkçe TXT kılavuzu](ICERIK_EKLEME_KILAVUZU.txt) ve `content/examples/zz_demo.json` dosyasını kullanın. 1000 tanımla yükleme testi vardır; 1000 hazır içerik üretilmemiştir.
+
 **Ana oyun temeli:** Astra'nın TANRILARIN-CAGI-V08.zip paketi. Üzerine gotik HUD, iki sayfalı kitap editörü ve yeni Godot smoke testi eklendi. GitHub `main` bu birleşimdir; önceki oyun `backup-pre-astra-v08` dalında korunmaktadır.
 
 **Kontroller:** B kitap; T tarikat; R büyü; H ev; V vaaz; Q saldır; G blok; X yatıştır; J topluluk/konsey; sağ üst AYAR. Oyuncu testleri için `V09_TEST.bat`, oyun için `OYNA.bat`.
 
-**Doğrulama:** Godot 4.7.1 Windows üzerinde import, V03–V09 testleri, kehanet/ritüel testi ve ana sahne açılışı doğrulandı. Hata durumunda `.test-runs` içindeki logları paylaş.
+**Doğrulama (20 Ekim 2026):** Godot 4.7.1 Windows üzerinde 17 test betiği, import ve ana sahne açılışı geçti. 1000 karışık katalog tanımı yükleme/filtreleme testi, kritik ayin adımlarında gerçek kayıt/yükleme ve 1280×720 arayüz görsel kontrolü yapıldı. Hata durumunda `.test-runs` içindeki logları paylaş.
 
 ---
 
@@ -14,7 +16,7 @@
 
 **Ayrı ve düzenlenebilir Godot 4 projesi.** Hedef: Godot 4.7.x (GDScript, 2D, GL Compatibility, Windows PC). 
 
-**ÖNEMLİ TEST DURUMU:** Bu çalışma ortamında Godot editörü/çalıştırıcısı bulunamadığından Godot içinde açılış/oyuncu testi **henüz doğrulanmadı**. PNG ve dosya bağlantıları doğrulandı; Windows testi yapmadan “PASS” denmiyor. İlk açılışta GDScript hata verirse hata metnini gönder; mevcut sürümü küçük hotfix ile düzeltelim.
+**Arşiv notu:** Aşağıdaki V0.1 açıklamaları ilk sürüme aittir. Güncel test durumu sayfanın başındadır.
 
 ## 1 — Açmak / Oynamak
 

@@ -1,0 +1,395 @@
+TANRILARIN ÇAĞI — İÇERİK EKLEME KILAVUZU
+Katalog ve sıralı ayin güncellemesi • 20 Ekim 2026
+============================================================
+
+1. BAŞLANGIÇ
+ZIP'i tamamen çıkarın. Godot 4.7.x ile project.godot dosyasını açın
+veya Windows'ta OYNA.bat kullanın. Bu bir düzenlenebilir proje
+paketidir; Godot çalıştırıcısı ZIP'e dahil değildir.
+
+J > KATALOG / AYİN:
+- Kehanetler: 7 başlangıç tanımı (yağmur, kar, kavga, yeni mürit,
+  sunak tamamlanması, servet artışı, müridin ayrılması).
+- Ayin / Ritüel: Bereket çemberi ve İki gölgenin ayini.
+- Büyüler: Kıvılcım görüsü; ayinle açılan Perdenin ardı.
+- Adak / Hazırlık: 5 altına 4 mum, 2 tebeşir ve 2 kutsal ot.
+- Malzemeler: stoğunuzu görmek için seçin.
+Eski J > KEHANET / RİTÜEL ekranı ve eski basit ritüeller korunur.
+
+Malzeme hazırlığını kullanıp ayini seçin. Mekân, saat ve 1–5 uygun
+mürit seçin. Kurbanlı tarifte kurbanları AYRI listeden seçin.
+Örneğin 2 kurban + 1 tören katılımcısı için toplam 3 kişi gerekir.
+Yaşayan, en az 30 sadakatli, çatışmada olmayan müritler uygundur.
+Toplantı alanı ve sunak önce inşa edilmelidir; orman başlangıçta açıktır.
+
+Ayin bir saat önce toplanır. Başlangıç saati geçildiyse ertesi güne
+planlanır. Başlangıçtan itibaren bir saat içinde alanda J panelindeki
+Toplanmayı tamamla adımını uygulayın. Sonraki adımlar sırayla açılır.
+Panel açıkken simülasyon DURUR: toplanma ve süreli bekleme için kapatın.
+Hızlı zaman atlamak katılımcıları ışınlamaz.
+Başladıktan sonra alandan ayrılmak, gerekli kişinin kaybı, kavga veya
+24 saatlik üst süre başarısızlık doğurur. Maliyetler iade edilmez.
+Yeni ritüel hazırlığı 24 saat sürer; eski/yeni iki ritüel aynı anda çalışmaz.
+Mum ve şekil alanda basit görseller olarak gösterilir.
+Son görüm katalog ekranında, olayların geçmişi köy günlüğünde görünür.
+
+KURBAN:
+Son adımda isimler ve geri alınamaz sonuç ONAY penceresinde gösterilir.
+Onaylanmazsa kimse ölmez. Seçilen kişilerin hepsi tekrar kontrol edilir:
+bir kişi uygun değilse hiçbiri kurban edilmez.
+Ölümler kalıcıdır; başarısız ayin bile geri getirmez.
+Köyün korku, şüphe ve suç sonuçları uygulanır.
+Kurbanların ölümü ayini yanlışlıkla katılımcı kaybı sayıp bozmaz.
+Şiddet grafik olmayan oyun mekaniğidir.
+Ödül/görüm yalnızca ayinin sonucuyla verilir; kurban başarı garantisi değildir.
+
+2. YENİ PAKET EKLEME — KOD YAZMADAN
+content/examples/zz_demo.json dosyasını content/ içine KOPYALAYIN.
+Oyunu yeniden başlatın. Alt klasörler otomatik taranmaz.
+Dosyalar alfabetik sırayla yüklenir; core.json önce gelmelidir.
+Başka pakete referans veriyorsanız onun dosyası daha önce yüklenmelidir.
+Aynı paketteki ileri referanslar desteklenir.
+Dosyayı UTF-8 JSON olarak kaydedin; JSON içinde yorum veya sondaki
+fazladan virgül kullanılmaz.
+
+Paket alanları:
+  schema_version: 1
+  pack_id: örneğin "benim"
+  entries: içerik nesnelerinin listesi
+
+Her içerik:
+  id: "benim.eser_001" gibi kalıcı ve benzersiz kimlik
+  category: prophecy | spell | material | ritual | offering
+  name: 1–80 karakterlik görünen isim
+  description: açıklama
+  costs: maliyet listesi (isteğe bağlı)
+  conditions: önkoşul listesi (isteğe bağlı)
+  effects: başarı/kullanım etkileri (isteğe bağlı)
+  failure_effects: başarısızlık etkileri (isteğe bağlı)
+  locked: true ise bir unlock etkisiyle açılır (varsayılan false)
+
+Bir ID başka içerikle çakışırsa ÜZERİNE YAZILMAZ; paket reddedilir.
+Kimlikleri sonradan değiştirmek kayıt ve referansları etkiler.
+Bir paketi çoğaltırken pack_id, id'ler ve iç referansları birlikte değiştirin.
+1000 içerik için ayrı kod sınıfları gerekmez. Bunlar ayrı tanımlardır.
+İçerik sayısına 1000 gibi sabit üst sınır konulmamıştır; gerçek hız
+tanımların karmaşıklığına ve bilgisayara bağlıdır. Test 1000 tanım üretir,
+oyuna birbirinin kopyası 1000 içerik eklemez.
+
+3. MALİYETLER VE MALZEMELER
+Örnek: "costs": [{"resource":"coins","amount":5}]
+Yerleşik kaynaklar: coins (altın), wood (odun), mana.
+Yeni malzeme: category="material" ile tanımlayın; ID'sini resource yapın.
+Örnek: {"resource":"benim.tutsu","amount":2}
+Maliyet tutarı 1–10000 arasında tam sayıdır; aynı kaynağa ait kalemler
+toplanır. Hepsi karşılanamıyorsa hiçbir kalem düşülmez.
+Negatif veya kesirli maliyet kabul edilmez.
+Malzemeler kendiliğinden oluşmaz: offering/spell/ritual resource etkisiyle
+edinim yolu tanımlayın. Örnekte tütsü hazırlama bu işi yapar.
+Bir malzeme tanımı tek başına madencilik/toplama sistemi oluşturmaz.
+Envanter üst sınırı kaynak başına 1.000.000'dur.
+
+4. KOŞULLAR
+conditions bir listedir; bütün koşullar sağlanmalıdır:
+  {"type":"season","value":"İlkbahar"}
+    Değerler: İlkbahar, Yaz, Sonbahar, Kış.
+  {"type":"place","value":"forest"}
+    Mekânlar: meeting, shrine, forest.
+  {"type":"hour","min":20,"max":5}
+    0–23; bu örnek gece 20:00–05:59 aralığını kapsar.
+  {"type":"participants","min":2}
+    Asgari 0–10; ayin seçimi ayrıca 1–5 tören katılımcısıyla sınırlıdır.
+  {"type":"weather","axis":"rain","min":0,"max":0.5}
+    axis: rain, snowfall, wind; yoğunluk 0–1, min <= max.
+
+Ayin genel koşulları planlamada ve toplanma tamamlanırken kontrol edilir.
+Adıma ait koşullar o adım uygulanırken kontrol edilir.
+Anlık büyü/adak için gerçek oyuncu konumu ve yakın uygun kişiler kullanılır;
+menüde başka mekân seçmek oradaymışsınız gibi davranmaz.
+Kehanetler yer/katılımcı bağlamı taşımadığından bunlara yer/katılımcı
+koşulu koymayın; mevsim, hava ve saat koşullarını kullanabilirsiniz.
+
+5. ETKİLER
+  {"type":"resource","resource":"coins","amount":12}
+    1–10000 arası tam sayı kaynak VERİR. Tüketim için costs kullanın.
+  {"type":"fame","amount":3}
+  {"type":"respect","amount":-2}
+    Ün/saygınlık 0–100 aralığında tutulur; miktar -100..100.
+  {"type":"memory","amount":-4,"text":"Ayinin boşa çıktığını gördüm."}
+    Yaşayan müritlerin hafızası/güveni; metin en fazla 500 karakter.
+  {"type":"vision","text":"Perdenin ardında iki gölge görüyorsun."}
+    Ekranda/günlükte metin, oyuncu çevresinde görsel kıvılcım;
+    metin 1–2000 karakter. Video veya yeni harita üretmez.
+  {"type":"unlock","id":"benim.gizli_buyum"}
+    Pakette tanımlanmış kilitli içeriği açar.
+Etkiler listedeki sırayla uygulanır; bilinmeyen etki tüm paketi reddettirir.
+Bir effects/failure_effects/costs/conditions listesi en fazla 64 kayıt taşır.
+
+6. KEHANET TANIMI
+category="prophecy"; event aşağıdakilerden biri:
+rain, snow, brawl, follower_join, shrine_built, wealth, follower_leave.
+Yağmur/kar için gerçek yoğunluk en az 0.25 olmalıdır.
+target yalnızca wealth için 1–10000 net altın artışıdır.
+Diğer olaylarda target=1 kullanın; çoklu kavga veya çoklu mürit sayacı
+bu sürümde yoktur. Desteklenmeyen target değerleri reddedilir.
+Oyuncu ilan ederken süreyi 1–3 gün seçer. Son an dahildir.
+Zaten süren yağış/kavga veya tamamlanmış sunak öngörülemez.
+İlan öncesi olay sayılmaz. Tek aktif kehanet ve bir günlük bekleme vardır.
+Doğal olay +5 ün, doğrudan oyuncunun tetiklediği olay +2 ün;
+wealth net artışı oyuncunun yönetiminde olduğu için +2 ün sayılır.
+Başarısızlık -3 ün, güven kaybı ve açıklama seçimi doğurur.
+Özel effects/failure_effects bu temel sonuçlara EKLENİR.
+Ölüm, inançtan ayrılma olarak sayılmaz.
+
+7. BÜYÜ VE ADAK
+category="spell" veya "offering".
+costs + conditions + effects ve cooldown kullanılır.
+cooldown oyun dakikasıdır; 1–1440, varsayılan 60.
+Hazırlama, kaynak dönüşümü, görüm ve içerik açma gibi kombinasyonlar
+yalnızca veriyle yapılır. Mermi fiziği, yeni düşman veya yeni harita
+için ayrıca kod gerekir.
+
+8. SIRALI AYİN / RİTÜEL
+category="ritual", base_chance=10..90 (varsayılan 70),
+sacrifices=0..10 (tam sayı), steps=1..64 adım.
+İlk adım gather olmalı; başka gather bulunamaz.
+Desteklenen adımlar:
+  {"type":"gather"}
+  {"type":"draw_symbol","costs":[{"resource":"core.chalk","amount":1}]}
+  {"type":"light_candles","costs":[{"resource":"core.wax","amount":2}]}
+  {"type":"wait","minutes":10}
+  {"type":"offer","costs":[{"resource":"core.herb","amount":1}]}
+  {"type":"sacrifice"}
+Her adım costs ve conditions içerebilir. wait.minutes 1–1440.
+En fazla bir sacrifice adımı vardır; sacrifices > 0 ise bu adım zorunludur.
+sacrifices=0 iken sacrifice eklenemez.
+Örneğin sacrifices=2 demek kurban listesinden iki farklı kişi seçmek demektir.
+Kurbanlar son adımda olmak zorunda değildir; devamına wait/offer eklenebilir.
+Toplam seçilen kişi sayısı köydeki uygun yaşayan kişi sayısını aşamaz.
+
+Başarı: base_chance + mevcut mekân/saat/hava/mevsim/katılımcı değiştiricisi;
+son olasılık %10–90 arasında sınırlanır. Ormanda ilkbahar avantaj,
+kış dezavantaj; kötü hava dezavantaj sağlar.
+Zar planlamada kaydedilir. Başlamış aynı ayini yeniden yüklemek yeni zar atmaz.
+Başarı effects; kesilme veya başarısız zar failure_effects uygular.
+Tam bir eski kayda dönmek bütün dünyayı geri alır; bu bir çevrimiçi
+hile koruması değildir.
+
+9. KENDİ TARİFLERİNİ KAYDETME
+Katalogdan ayin seçin, mekân/saat ve rol seçimlerini ayarlayın.
+İsim yazıp TARİFİ KAYDET kullanın. Tarif kopyası listede görünür.
+Malzeme stokları tarife kopyalanmaz. Seçilmiş kişilerin kimlikleri
+varsayılan seçim olarak saklanır; başlatırken uygunluk yeniden denetlenir.
+Tarifi silmek yürüyen ayinin kayıtlı kopyasını silmez.
+Adım/maliyet/içerik tasarımını değiştirmek için JSON düzenlenir;
+oyun içi serbest adım editörü bu sürümün parçası değildir.
+Tarifler kayıt dosyasına dahildir; normal oyun kaydını kullanın.
+
+10. KAYIT UYUMLULUĞU VE HATALAR
+Eski yağmur/kar ve basit ritüel kayıtları desteklenir.
+Yeni durum, inventory/unlocked/recipes/cooldowns/runner ve schema_version
+alanlarıyla omens.content altında saklanır.
+Aktif ayin kendi tanım kopyasını taşır. Ana tarif silinse de desteklenen
+adımlarla devam eder. Referans verilen malzeme/etki desteğini kaldırırsanız
+güvenli iptal edilebilir; harcanan kaynaklar otomatik iade edilmez.
+Bozuk veya bilinmeyen kayıt alanları atlanır ve günlükte açıklanır.
+Kurbanın gerçekleştiği adım, kişi kimlikleri ve zar saklanır:
+yükleme aynı ölümü, tüketimi veya ödülü tekrar uygulamaz.
+
+Katalog hatalarını J > Katalog / Ayin hata sayısından ve köy günlüğünden
+izleyin. Mesaj dosya/içerik/alan bilgisini verir. Yaygın nedenler:
+- yinelenen ID veya pack_id önekiyle uyuşmayan ID;
+- eksik material/unlock referansı veya yanlış yükleme sırası;
+- negatif/kesirli maliyet;
+- bilinmeyen category, event, step.type, condition.type, effect.type;
+- ilk adımın gather olmaması;
+- kurban sayısı ile sacrifice adımının uyuşmaması;
+- geçersiz JSON virgülü veya tırnak.
+Önce tek paketi ekleyin, doğrulayın; sonra çoğaltın.
+Uygulama tanım değişikliklerini yeniden başlatmada okur; canlı yeniden
+yükleme desteklenmez.
+
+11. YENİ MEKANİK EKLEME — KOD GEREKEN YER
+scripts/content/ContentCatalog.gd:
+  kategori/alan ve işlem doğrulaması, referanslar.
+scripts/content/ContentRules.gd:
+  kaynak, koşul ve etki işleyicileri.
+scripts/content/RitualRunner.gd:
+  yeni adımın yürütülmesi, uygunluk, iptal ve kayıtlı ilerleme.
+scripts/content/ContentSave.gd:
+  yeni kayıt alanı/sürümü ve eski kayıttan dönüşüm.
+scripts/content/ContentPanel.gd:
+  yeni adım adı, kontrol ve onay ekranı.
+scripts/Omens.gd:
+  kehanet olayları, tarifler, anlık kullanım, bütünleştirme.
+scripts/Game.gd, scripts/Society.gd, scripts/ConflictDirector.gd:
+  gerçek olayların record_event ile bildirildiği oyun noktaları.
+
+Yeni bir adımı yalnızca STEPS listesine eklemek yeterli DEĞİLDİR.
+Doğrulama + yürütme + kayıt + arayüz + test birlikte eklenmelidir.
+Yeni bir event için gerçek oyun olayını record_event'e bağlayın.
+JSON'dan GDScript/komut çalıştırma özelliği yoktur.
+
+12. TESTLER
+Windows: V09_TEST.bat
+PowerShell:
+  .\V08_TEST.ps1 -GodotExe "C:\Godot\Godot.exe"
+Bu komut geçici .test-runs klasöründe ayrı APPDATA/LOCALAPPDATA kullanır;
+kişisel kayıtlarınıza dokunmaz.
+17 test betiği + import + ana sahne açılışı çalıştırılır.
+Yeni testler:
+ContentCatalogTest: 1000 karışık tanım, sayfalama, paket/alan/referans hataları.
+ContentRulesTest: atomik maliyet, miktarlar, koşul ve gerçek konum.
+ContentProphecyTest: 5 yeni kehanet, son süre, tek ödül, açıklama.
+RitualStepsTest: adım sırası, açık onay, geçersiz hedef, kurban rolleri.
+ContentSaveTest: eski kayıtlar, envanter, tarif ve bozuk kayıt.
+RitualPersistenceTest: her kritik adımda gerçek Game kayıt/yükleme,
+  ayin ortasında ölüm, tarif silinmesi, tek ödül ve tutarsız kayıt reddi.
+ContentPanelTest: filtre, tarif listesi ve sıkışmayan arayüz.
+PreviewContent.gd manuel görsel kontrol aracıdır; otomatik headless
+test listesine dahil değildir.
+Örnek paketler testte doğrulanır; oyuna otomatik kurulmaz.
+
+13. TAM KOPYALANABİLİR ÖRNEK PAKET
+Aşağıdaki JSON, content/examples/zz_demo.json ile aynıdır.
+Bütününü content/zz_demo.json olarak kaydedin. İkinci kopyayı aynı
+kimliklerle başka bir dosyaya koymayın.
+============================================================
+{
+  "schema_version": 1,
+  "pack_id": "demo",
+  "entries": [
+    {
+      "id": "demo.incense",
+      "category": "material",
+      "name": "Gümüş tütsü",
+      "description": "Örnek ayinde tüketilen malzeme."
+    },
+    {
+      "id": "demo.prepare",
+      "category": "offering",
+      "name": "Tütsü hazırla",
+      "description": "3 altına 2 tütsü.",
+      "costs": [
+        {
+          "resource": "coins",
+          "amount": 3
+        }
+      ],
+      "effects": [
+        {
+          "type": "resource",
+          "resource": "demo.incense",
+          "amount": 2
+        }
+      ],
+      "cooldown": 60
+    },
+    {
+      "id": "demo.wealth",
+      "category": "prophecy",
+      "name": "Hazine 30 altın büyüyecek",
+      "description": "İlan anından itibaren net artış.",
+      "event": "wealth",
+      "target": 30
+    },
+    {
+      "id": "demo.vision",
+      "category": "spell",
+      "name": "Orman fısıltısı",
+      "description": "Orman açıklığında 8 mana harcayarak görüm.",
+      "conditions": [
+        {
+          "type": "place",
+          "value": "forest"
+        }
+      ],
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 8
+        }
+      ],
+      "effects": [
+        {
+          "type": "vision",
+          "text": "Yaprakların arasından gümüş bir iz geçti."
+        }
+      ],
+      "cooldown": 120
+    },
+    {
+      "id": "demo.rite",
+      "category": "ritual",
+      "name": "Gümüş iz ayini",
+      "description": "Katılımcı, çizim, mum, tütsü ve bekleme örneği.",
+      "base_chance": 65,
+      "sacrifices": 0,
+      "conditions": [
+        {
+          "type": "participants",
+          "min": 1
+        }
+      ],
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 5
+        }
+      ],
+      "steps": [
+        {
+          "type": "gather"
+        },
+        {
+          "type": "draw_symbol",
+          "costs": [
+            {
+              "resource": "core.chalk",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "type": "light_candles",
+          "costs": [
+            {
+              "resource": "core.wax",
+              "amount": 2
+            }
+          ]
+        },
+        {
+          "type": "offer",
+          "costs": [
+            {
+              "resource": "demo.incense",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "type": "wait",
+          "minutes": 5
+        }
+      ],
+      "effects": [
+        {
+          "type": "respect",
+          "amount": 4
+        },
+        {
+          "type": "vision",
+          "text": "Çemberin içinde gümüş bir iz belirdi."
+        }
+      ],
+      "failure_effects": [
+        {
+          "type": "memory",
+          "text": "Tütsümüz dağıldı; ayin karşılık bulmadı.",
+          "amount": -3
+        }
+      ]
+    }
+  ]
+}

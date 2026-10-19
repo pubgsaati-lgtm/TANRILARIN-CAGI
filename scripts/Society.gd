@@ -124,6 +124,7 @@ func action(action_name: String, payload: Dictionary) -> void:
 						return
 					remember(npc,"expelled","Topluluktan kovuldum",-15,"expelled:%d" % game.day)
 					npc.data["follower"] = false
+					game.omens.record_event("follower_leave",{},game._absolute_minutes(),true)
 					npc.data["role"] = "serbest"
 					npc.data["faction"] = "Ayrılanlar"
 					log_event("%s topluluktan çıkarıldı; ailesi bunu unutmayacak." % npc.data["name"])
@@ -228,6 +229,7 @@ func daily(today: int) -> void:
 						ally.data["faction"] = npc.data["faction"]
 			else:
 				npc.data["follower"] = false
+				game.omens.record_event("follower_leave",{},game._absolute_minutes(),false)
 				npc.data["role"] = "serbest"
 				rival = mini(100,rival+5)
 				log_event("AYRILIK: %s kendi yoluna gitti." % npc.data["name"])

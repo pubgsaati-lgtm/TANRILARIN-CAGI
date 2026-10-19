@@ -23,7 +23,7 @@ $env:LOCALAPPDATA = Join-Path $testRoot 'local'
 New-Item -ItemType Directory -Path $env:APPDATA,$env:LOCALAPPDATA | Out-Null
 try {
     $tasks = @(@{Name='Import'; Args='--headless --editor --import --quit'})
-    foreach ($test in @('SmokeV03','SmokeV04','SmokeV05','SmokeV06','SmokeV07','RegressionV08','SmokeV08','EdgesV08','SmokeV09HUD','SmokeOmens')) {
+    foreach ($test in @('SmokeV03','SmokeV04','SmokeV05','SmokeV06','SmokeV07','RegressionV08','SmokeV08','EdgesV08','SmokeV09HUD','SmokeOmens','ContentCatalogTest','ContentRulesTest','ContentProphecyTest','RitualStepsTest','ContentSaveTest','RitualPersistenceTest','ContentPanelTest')) {
         $tasks += @{Name=$test; Args="--headless --script res://tests/$test.gd"}
     }
     $tasks += @{Name='MainScene'; Args='--headless --quit-after 120'}
@@ -44,7 +44,7 @@ try {
         }
         Write-Output "$($task.Name) PASS"
     }
-    Write-Output "V0.8 TUM TESTLER PASS. Loglar: $testRoot"
+    Write-Output "TUM TESTLER PASS. Loglar: $testRoot"
 } finally {
     $env:APPDATA = $originalAppData
     $env:LOCALAPPDATA = $originalLocalData
