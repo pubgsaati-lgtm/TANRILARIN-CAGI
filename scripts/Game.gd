@@ -149,26 +149,43 @@ func _absolute_minutes() -> float:
 	return float(day - 1) * 1440.0 + minute
 
 func _advance_time(add_minutes: float) -> void:
-	if add_minutes <= 0.0: return
-	minute += add_minutes
-	while minute >= 1440.0:
-		minute -= 1440.0
-		day += 1
-		_daily_economy()
-		weather = _weather_for_day()
-		_event("Yeni gün: %d. gün · %s · %s" % [day, _season(), weather])
-		_maybe_world_event()
-	var current_hour: int = int(_absolute_minutes() / 60.0)
-	if current_hour != last_hour_slot:
-		# Process every passed game hour, including accelerated time.
-		var pass_count: int = mini(240, current_hour - last_hour_slot)
-		for k in range(pass_count): _hourly_simulation()
-		last_hour_slot = current_hour
+	if add_minutes <= 0.0:
+		return
+	# Process every simulated hour in order, including hour boundaries
+	# skipped by +1 hour / +1 day. Day wages are paid AFTER the workday.
+	var previous_abs: float = _absolute_minutes()
+	var final_abs: float = previous_abs + add_minutes
+	var prev_hour: int = int(floorf(previous_abs / 60.0))
+	var final_hour: int = int(floorf(final_abs / 60.0))
+	for absolute_hour in range(prev_hour + 1, final_hour + 1):
+		var clock_hour: int = posmod(absolute_hour,24)
+		if clock_hour == 0:
+			_daily_economy()
+			day += 1
+			weather = _weather_for_day()
+			_event("Yeni gün: %d · %s · %s" % [day,_season(),weather])
+			_maybe_world_event()
+		else:
+			_hourly_simulation(clock_hour)
+	minute = fposmod(final_abs, 1440.0)
+	day = int(floorf(final_abs / 1440.0)) + 1
+	last_hour_slot = final_hour
+	if prev_hour != final_hour:
 		_update_routines()
-	var hour: int = int(minute / 60.0)
-	if light_update != hour:
-		light_update = hour
-		world.set_lighting(float(hour), _season() == "Kış")
+		var current_hour: int = int(minute / 60.0)
+		# On very fast skips, NPCs far away are simulated at home off-screen.
+		if add_minutes >= 180.0 or speed_multiplier >= 8.0:
+			if current_hour >= 23 or current_hour < 6:
+				for npc in villagers:
+					if npc == visitor or audience.has(npc):
+						continue
+					if npc.position.distance_to(player.position) > 360.0:
+						var door: Vector2 = Vector2(float(npc.data["home_x"]),float(npc.data["home_y"]))
+						npc.position = door
+						npc.return_inside_if_near_door()
+	if light_update != int(minute / 60.0):
+		light_update = int(minute / 60.0)
+		world.set_lighting(float(light_update),_season() == "Kış")
 
 func _season() -> String:
 	return SEASONS[int((day - 1) % 360 / 90)]
@@ -192,9 +209,15 @@ func _daily_economy() -> void:
 		if int(npc.data["money"]) == 0:
 			npc.data["interest"] = mini(100,int(npc.data["interest"]) + 1)
 
-func _hourly_simulation() -> void:
-	# Real resources arrive ONLY via the physical work animation.
-	pass
+func _hourly_simulation(clock_hour: int) -> void:
+	# Count an hour's shift for wages, even at accelerated game speed.
+	# Actual wood/stone still requires work performed visibly on the map.
+	if clock_hour < 9 or clock_hour >= 17:
+		return
+	for npc in villagers:
+		if npc == visitor or audience.has(npc):
+			continue
+		npc.data["work_units"] = int(npc.data.get("work_units", 0)) + 1
 
 func _update_routines() -> void:
 	var h: int = int(minute / 60.0)
