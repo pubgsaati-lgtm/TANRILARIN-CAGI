@@ -28,6 +28,7 @@ const JOB_SITES: Dictionary = {
 	"Balıkçı": Vector2(2260, 1330)
 }
 
+var decoration: Node2D
 var depth_root: Node2D
 var player
 var town_objects: Array = []
@@ -40,7 +41,8 @@ func _ready() -> void:
 	grass.centered = false
 	grass.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(grass)
-	add_child(DECOR.new())
+	decoration = DECOR.new()
+	add_child(decoration)
 	var modulator := CanvasModulate.new()
 	modulator.name = "WorldColor"
 	modulator.color = Color(1, 1, 1)
@@ -123,6 +125,7 @@ func set_lighting(hour: float, winter: bool) -> void:
 	else:
 		tone = Color(0.94,0.94,0.90) if winter else Color(1.0,0.96,0.91)
 	get_node("WorldColor").color = tone
+	decoration.set_winter(winter)
 	for lamp in lights:
 		lamp.enabled = hour >= 18.0 or hour < 7.0
 
@@ -137,6 +140,16 @@ func hide_altar() -> void:
 		altar_node.queue_free()
 		altar_node = null
 
+
+func label_home(home_id: int, owner_name: String) -> void:
+	var caption: Label = Label.new()
+	caption.text = "%s'in Evi" % owner_name
+	caption.position = HOMES[home_id] + Vector2(-50,-135)
+	caption.add_theme_font_size_override("font_size", 12)
+	caption.add_theme_color_override("font_color", Color("ead3a5"))
+	caption.add_theme_color_override("font_shadow_color", Color("171a17"))
+	caption.z_index = 3
+	depth_root.add_child(caption)
 
 func home_door(home_id: int) -> Vector2:
 	return HOMES[posmod(home_id, HOMES.size())] + Vector2(0, 30)
