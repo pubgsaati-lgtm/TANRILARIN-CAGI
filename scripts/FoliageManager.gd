@@ -50,7 +50,7 @@ func _process(delta: float) -> void:
 			"Sonbahar":
 				color = Color(1.0,0.65+0.15*(1.0-seasonal_progress),0.28,1.0-seasonal_progress*0.50)
 			"Kış":
-				color = Color(0.72,0.77,0.80,0.95)
+				color = Color(0.72,0.77,0.80,0.18 if i % 3 == 0 else 0.76)
 		if snow_cover > 0.10:
 			color = color.lerp(Color(0.89,0.94,0.98,1.0),snow_cover * 0.60)
 		tree.modulate = color
@@ -84,6 +84,21 @@ func _draw() -> void:
 			draw_rect(Rect2(x,y,4.0,3.0),Color("aa7937") if i%2 else Color("b85628"))
 		elif cold and snow_cover > 0.1 and i % 3 == 0:
 			draw_rect(Rect2(x,y,5.0,3.0),Color(0.9,0.95,1.0,snow_cover))
+	if cold:
+		# Sparse deciduous trees show exposed trunks and limbs.
+		for i in range(trees.size()):
+			if i % 3 != 0:
+				continue
+			var trunk: Node2D = trees[i]
+			if not is_instance_valid(trunk):
+				continue
+			var base: Vector2 = trunk.position
+			var tall: float = 25.0 + 18.0 * float(i % 5) / 4.0
+			draw_line(base,base+Vector2(0,-tall),Color("634737"),4.0,false)
+			draw_line(base+Vector2(0,-tall*0.65),base+Vector2(-15,-tall*1.05),Color("634737"),2.0,false)
+			draw_line(base+Vector2(0,-tall*0.77),base+Vector2(13,-tall*1.20),Color("70503a"),2.0,false)
+			if snow_cover > 0.1:
+				draw_line(base+Vector2(-15,-tall*1.05),base+Vector2(-5,-tall*0.86),Color(0.88,0.94,1.0,snow_cover),2.0,false)
 	if autumn:
 		var leaf_count: int = int(30+wind*115.0+season_progress*45.0)
 		var drift: Vector2 = Vector2(cos(wind_direction),sin(wind_direction)) * (20.0+80.0*wind)
