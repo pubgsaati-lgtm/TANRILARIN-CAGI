@@ -1,18 +1,21 @@
 extends Node2D
 class_name CagiVillager
-## Single visible villager. Data is owned by Game.gd and kept saveable.
+## V0.4: A citizen with a private home, visible commute, workplace and market routine.
 signal arrived(villager: Node2D)
+signal worked(villager: Node2D)
+
 var data: Dictionary = {}
-var destination: Vector2
-var move_mode := "routine"
-var walk_speed := 65.0
-var walking := false
-var facing := 0
-var frame_timer := 0.0
-var frame_idx := 0
+var destination: Vector2 = Vector2.ZERO
+var move_mode: String = "routine"
+var walk_speed: float = 65.0
+var walking: bool = false
+var facing: int = 0
+var frame_timer: float = 0.0
+var frame_idx: int = 0
 var sprite: Sprite2D
 var bubble: Label
-var bubble_timer := 0.0
+var bubble_timer: float = 0.0
+var working_timer: float = 0.0
 
 func setup(profile: Dictionary, skin: int) -> void:
 	data = profile.duplicate(true)
@@ -30,25 +33,54 @@ func setup(profile: Dictionary, skin: int) -> void:
 	add_child(sprite)
 	bubble = Label.new()
 	bubble.text = ""
-	bubble.position = Vector2(-65, -82)
+	bubble.position = Vector2(-65, -83)
 	bubble.custom_minimum_size = Vector2(130, 0)
 	bubble.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	bubble.add_theme_color_override("font_color", Color("fff0c7"))
-	bubble.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 1))
-	bubble.add_theme_constant_override("shadow_offset_x", 1)
-	bubble.add_theme_constant_override("shadow_offset_y", 2)
+	bubble.add_theme_color_override("font_shadow_color", Color(0,0,0,1))
 	bubble.add_theme_font_size_override("font_size", 12)
 	add_child(bubble)
+	if bool(data.get("inside", false)):
+		_set_inside_home()
+
+func _set_inside_home() -> void:
+	data["inside"] = true
+	visible = false
+	walking = false
+	move_mode = "inside"
+	destination = position
 
 func go_to(where: Vector2, mode_name: String) -> void:
+	# A citizen exits through their OWN door; never teleports to a random map point.
+	if bool(data.get("inside", false)):
+		if mode_name in ["home", "inside"]:
+			return
+		position = Vector2(float(data["home_x"]), float(data["home_y"]))
+		data["inside"] = false
+		visible = true
+		say("Evden çıkıyorum...", 2.4)
+	if destination.distance_to(where) < 2.0 and move_mode == mode_name:
+		return
 	destination = where
 	move_mode = mode_name
+	working_timer = 0.0
+
+func return_inside_if_near_door() -> void:
+	if bool(data.get("inside",false)):
+		return
+	var door: Vector2 = Vector2(float(data["home_x"]), float(data["home_y"]))
+	if position.distance_to(door) < 30.0:
+		_set_inside_home()
 
 func say(message: String, seconds: float = 3.0) -> void:
+	if not visible:
+		return
 	bubble.text = message
 	bubble_timer = seconds
 
 func _process(delta: float) -> void:
+	if bool(data.get("inside",false)):
+		return
 	if bubble_timer > 0.0:
 		bubble_timer -= delta
 		if bubble_timer <= 0.0:
@@ -66,10 +98,25 @@ func _process(delta: float) -> void:
 		if frame_timer >= 0.13:
 			frame_timer = 0.0
 			frame_idx = (frame_idx + 1) % 4
+		working_timer = 0.0
 	else:
+		if move_mode == "home":
+			position = destination
+			_set_inside_home()
+			return
 		if move_mode == "arriving":
 			move_mode = "waiting"
 			arrived.emit(self)
-		frame_idx = 0
-	if sprite != null:
-		sprite.frame = facing * 4 + frame_idx
+		if move_mode == "work":
+			# Actually perform a profession; Game.gd handles income and resources.
+			working_timer += delta
+			frame_timer += delta
+			if frame_timer >= 0.34:
+				frame_timer = 0.0
+				frame_idx = (frame_idx + 1) % 3
+			if working_timer >= 5.0:
+				working_timer -= 5.0
+				worked.emit(self)
+		else:
+			frame_idx = 0
+	sprite.frame = facing * 4 + frame_idx
