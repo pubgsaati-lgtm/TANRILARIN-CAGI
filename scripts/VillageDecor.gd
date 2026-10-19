@@ -10,11 +10,21 @@ const ROADS: Array = [
 	[Vector2(1280, 1100), Vector2(1700, 1210), Vector2(2050, 1240)]
 ]
 var winter_mode: bool = false
+var wetness: float = 0.0
+var snow_cover: float = 0.0
+var surface_refresh: float = 0.0
 
 func set_winter(enabled: bool) -> void:
-	if winter_mode == enabled:
-		return
+	# Compatibility with older village code; does not instantly create snow.
 	winter_mode = enabled
+
+func set_surface_state(wet: float, snow: float, _season: String) -> void:
+	var new_wet: float = clampf(wet,0.0,1.0)
+	var new_snow: float = clampf(snow,0.0,1.0)
+	if absf(new_wet-wetness) < 0.02 and absf(new_snow-snow_cover) < 0.02:
+		return
+	wetness = new_wet
+	snow_cover = new_snow
 	queue_redraw()
 
 const PALETTE_DIRT := Color(0.29,0.24,0.17,0.89)
@@ -80,8 +90,23 @@ func _draw() -> void:
 		var y: float = rng.randf_range(42,1620)
 		var c: Color = Color(0.20,0.34,0.18,0.72) if i % 4 != 0 else Color(0.45,0.39,0.25,0.62)
 		draw_rect(Rect2(snappedf(x,4),snappedf(y,4),rng.randi_range(2,5),rng.randi_range(2,5)),c)
-	if winter_mode:
-		draw_rect(Rect2(0,0,2496,1664),Color(0.79,0.84,0.88,0.29))
-		for i in range(900):
-			var frost: Vector2 = Vector2(rng.randf_range(0,2492),rng.randf_range(0,1660))
-			draw_rect(Rect2(frost,Vector2(4 if i%2==0 else 7,3)),Color(0.90,0.95,1.0,0.65))
+	# Darkened soil and road sheen remains after rain, fading as the land dries.
+	if wetness > 0.01:
+		draw_rect(Rect2(0,0,2496,1664),Color(0.025,0.045,0.065,wetness*0.23))
+		var puddles: RandomNumberGenerator = RandomNumberGenerator.new()
+		puddles.seed = 781155
+		for i in range(110):
+			var px: float = puddles.randf_range(80.0,2400.0)
+			var py: float = puddles.randf_range(80.0,1560.0)
+			var radius: float = puddles.randf_range(7.0,22.0)*wetness
+			draw_circle(Vector2(px,py),radius,Color(0.11,0.22,0.27,wetness*0.52))
+			draw_line(Vector2(px-radius*0.55,py-1),Vector2(px+radius*0.50,py-1),Color(0.55,0.69,0.74,wetness*0.40),1.6,false)
+	# Snow builds up gradually; no instant full-winter blanket on day changes.
+	if snow_cover > 0.01:
+		draw_rect(Rect2(0,0,2496,1664),Color(0.79,0.86,0.92,snow_cover*0.68))
+		var frost: RandomNumberGenerator = RandomNumberGenerator.new()
+		frost.seed = 199703
+		for i in range(int(100+snow_cover*1000.0)):
+			var p: Vector2 = Vector2(frost.randf_range(0,2490),frost.randf_range(0,1660))
+			var size_px: float = frost.randf_range(3.0,8.0+snow_cover*6.0)
+			draw_rect(Rect2(p,Vector2(size_px,size_px*0.50)),Color(0.94,0.97,1.0,snow_cover*0.90))
