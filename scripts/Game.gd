@@ -14,6 +14,8 @@ const V07_HUB := preload("res://scripts/V07Hub.gd")
 const V07_HOME := preload("res://scripts/V07Home.gd")
 const V07_FX := preload("res://scripts/V07Particles.gd")
 const V07_ROBE := preload("res://scripts/V07Wardrobe.gd")
+const V08_CHROME := preload("res://scripts/V08HudChrome.gd")
+const V08_SKIN := preload("res://scripts/V08Skin.gd")
 const SAVE_PATH := "user://tanrilarin_cagi_godot_v04.json"
 const LEGACY_SAVE_PATH := "user://tanrilarin_cagi_godot_v01.json"
 const SEASONS := ["İlkbahar", "Yaz", "Sonbahar", "Kış"]
@@ -116,6 +118,8 @@ var combat_cycle: float = 0.0
 var combat_cooldowns: Dictionary = {}
 var death_panel: PanelContainer
 var respect_bar: ProgressBar
+var hud_chrome: Control
+var utility_popup: Control
 var outfit_overlay: Node2D
 var home_model: Node2D
 var home_caption: Label
@@ -846,96 +850,132 @@ func _button(parent: Node, txt: String, p: Vector2, dims: Vector2, callback: Cal
 	parent.add_child(b)
 	return b
 
+func _hud_hotkey(parent: Control, box: Rect2, callback: Callable, hint: String) -> Button:
+	var button: Button = _button(parent,"",box.position,box.size,callback)
+	button.tooltip_text = hint
+	button.add_theme_stylebox_override("normal",StyleBoxEmpty.new())
+	button.add_theme_stylebox_override("pressed",StyleBoxEmpty.new())
+	button.add_theme_stylebox_override("disabled",StyleBoxEmpty.new())
+	button.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
+	var highlight_box: StyleBoxFlat = V08_SKIN.panel(Color(0.42,0.27,0.16,0.20),V08_SKIN.HIGHLIGHT,2,1)
+	button.add_theme_stylebox_override("hover",highlight_box)
+	return button
+
+func _toggle_hud_settings() -> void:
+	utility_popup.visible = not utility_popup.visible
+
 func _build_ui() -> void:
 	ui = CanvasLayer.new()
 	ui.layer = 10
 	add_child(ui)
 	var root: Control = Control.new()
 	root.name = "Hud"
-	root.size = Vector2(1280, 720)
+	root.size = Vector2(1280,720)
 	root.mouse_filter = Control.MOUSE_FILTER_PASS
 	ui.add_child(root)
 	weather_overlay = WEATHER_FX.new()
 	root.add_child(weather_overlay)
-	_make_panel(root,Vector2(295,85),Vector2(674,80))
-	story_label = _label(root,"GÖREV",Vector2(309,94),Vector2(645,23),15,GOLD)
-	story_info = _label(root,"",Vector2(309,121),Vector2(645,38),13,CREAM)
-	_make_panel(root, Vector2(14, 10), Vector2(1252, 63))
-	_label(root, "TANRILARIN ÇAĞI", Vector2(29, 18), Vector2(360, 28), 25, GOLD)
-	_label(root, "KARAKUYU · YAŞAYAN DÜNYA / V0.7", Vector2(31, 48), Vector2(360, 17), 11, Color("b0ad9c"))
-	top_time = _label(root, "", Vector2(544, 18), Vector2(710, 27), 18, CREAM)
-	top_status = _label(root, "", Vector2(545, 46), Vector2(690, 20), 12, Color("b3b2a5"))
-	_make_panel(root, Vector2(14, 85), Vector2(262, 438))
-	_label(root,"İNANCIN · YÖNETİM",Vector2(29, 100),Vector2(230, 24),18,GOLD)
-	left_stats = _label(root,"",Vector2(29, 135),Vector2(234, 137),14,CREAM)
+	hud_chrome = V08_CHROME.new()
+	root.add_child(hud_chrome)
+	# Game state remains on real, independent controls so V0.4-7 actions work.
+	top_time = _label(root,"",Vector2(600,15),Vector2(550,26),17,GOLD)
+	top_time.visible = false
+	top_status = _label(root,"",Vector2(600,42),Vector2(560,20),12,CREAM)
+	top_status.visible = false
+	left_stats = _label(root,"",Vector2(24,219),Vector2(247,259),14,CREAM)
+	left_stats.visible = false
+	selected_detail = _label(root,"",Vector2(1014,145),Vector2(236,260),14,CREAM)
+	selected_detail.visible = false
 	respect_bar = ProgressBar.new()
-	respect_bar.position = Vector2(29,268)
-	respect_bar.size = Vector2(232,12)
-	respect_bar.min_value = 0
+	respect_bar.position = Vector2(162,433)
+	respect_bar.size = Vector2(92,12)
 	respect_bar.max_value = 100
 	respect_bar.show_percentage = false
+	respect_bar.visible = false
 	root.add_child(respect_bar)
-	buttons["sermon"] = _button(root,"V · CANLI VAAZ BAŞLAT",Vector2(29,285),Vector2(232,38),_try_sermon)
-	_button(root,"+1 OYUN SAATİ",Vector2(29,333),Vector2(111,34),func(): _advance_time(60.0))
-	_button(root,"+1 GÜN",Vector2(148,333),Vector2(113,34),func(): _advance_time(1440.0))
-	buttons["speed"] = _button(root,"OYUN HIZI 1×",Vector2(29,376),Vector2(232,34),_change_speed)
-	_button(root,"KAYDET",Vector2(29,421),Vector2(111,35),_save_game)
-	_button(root,"YÜKLE",Vector2(148,421),Vector2(113,35),_load_game)
-	buttons["construction"] = _button(root,"TOPLANTI YERİ (6 ODUN, 2 TAŞ)",Vector2(29,466),Vector2(232,37),_build_shrine)
-	_make_panel(root,Vector2(14,531),Vector2(262,172))
-	_label(root,"KÖY GÜNLÜĞÜ",Vector2(29,543),Vector2(220,23),16,GOLD)
-	event_feed = _label(root,"",Vector2(29,572),Vector2(230,119),12,Color("c5c1b0"))
-	_make_panel(root,Vector2(987,85),Vector2(278,618))
-	_label(root,"KÖY HALKI & MÜRİTLER",Vector2(1000,100),Vector2(251,28),16,GOLD)
-	selected_detail = _label(root,"Haritada bir köylüye tıkla.",Vector2(1001,139),Vector2(250,192),14,CREAM)
-	_label(root,"MÜRİT LİSTESİ",Vector2(1001,338),Vector2(250,27),15,GOLD)
+	story_label = _label(root,"ANA GÖREV",Vector2(28,548),Vector2(245,30),15,GOLD)
+	story_label.visible = false
+	story_info = _label(root,"",Vector2(28,583),Vector2(242,61),13,CREAM)
+	story_info.visible = false
+	event_feed = _label(root,"",Vector2(28,666),Vector2(242,31),12,CREAM)
+	event_feed.visible = false
 	follower_list = ItemList.new()
-	follower_list.position = Vector2(1001,370)
-	follower_list.size = Vector2(246,120)
-	follower_list.add_theme_font_size_override("font_size", 13)
+	follower_list.position = Vector2(1012,415)
+	follower_list.size = Vector2(246,43)
+	follower_list.add_theme_font_size_override("font_size",12)
 	follower_list.item_selected.connect(_select_follower)
 	root.add_child(follower_list)
-	follow_status = _label(root,"Henüz müridin yok.",Vector2(1001,499),Vector2(248,31),12,Color("b3b2a5"))
-	_button(root,"ODUN TOPLA",Vector2(1001,536),Vector2(115,34),func(): _assign_task("Odun topla"))
-	_button(root,"TAŞ TOPLA",Vector2(1131,536),Vector2(115,34),func(): _assign_task("Taş topla"))
-	_button(root,"BAĞIŞ TOPLA",Vector2(1001,579),Vector2(115,34),func(): _assign_task("Bağış topla"))
-	_button(root,"DİNLEN",Vector2(1131,579),Vector2(115,34),func(): _assign_task("Serbest"))
-	_label(root,"B kitap · T tarikat · R büyü · H ev",Vector2(999,649),Vector2(253,38),12,Color("aaa89c"))
-	free_sermon_caption = _label(root,"KENDİ VAAZINI YAZ (en az 5 kelime)",Vector2(318,359),Vector2(390,24),13,GOLD)
+	V08_SKIN.style_tree(follower_list)
+	follow_status = _label(root,"",Vector2(1010,469),Vector2(240,20),12,CREAM)
+	follow_status.visible = false
+	var menu_btn: Button = _button(root,"⚙  AYAR",Vector2(1165,13),Vector2(98,46),_toggle_hud_settings)
+	V08_SKIN.style_button(menu_btn,true)
+	# Popup keeps all existing resource/task/time/save functions without cluttering the village.
+	utility_popup = Control.new()
+	utility_popup.position = Vector2(302,79)
+	utility_popup.size = Vector2(674,143)
+	root.add_child(utility_popup)
+	_make_panel(utility_popup,Vector2.ZERO,Vector2(674,143))
+	_button(utility_popup,"+1 SAAT",Vector2(14,13),Vector2(110,35),func(): _advance_time(60.0))
+	_button(utility_popup,"+1 GÜN",Vector2(134,13),Vector2(110,35),func(): _advance_time(1440.0))
+	buttons["speed"] = _button(utility_popup,"OYUN HIZI 1×",Vector2(254,13),Vector2(150,35),_change_speed)
+	_button(utility_popup,"KAYDET",Vector2(419,13),Vector2(105,35),_save_game)
+	_button(utility_popup,"YÜKLE",Vector2(536,13),Vector2(124,35),_load_game)
+	buttons["construction"] = _button(utility_popup,"TOPLANTI YERİ (6 ODUN, 2 TAŞ)",Vector2(14,63),Vector2(344,42),_build_shrine)
+	_button(utility_popup,"ODUN TOPLA",Vector2(365,63),Vector2(137,42),func(): _assign_task("Odun topla"))
+	_button(utility_popup,"TAŞ TOPLA",Vector2(512,63),Vector2(148,42),func(): _assign_task("Taş topla"))
+	_button(utility_popup,"BAĞIŞ TOPLA",Vector2(14,110),Vector2(150,26),func(): _assign_task("Bağış topla"))
+	_button(utility_popup,"DİNLEN",Vector2(170,110),Vector2(126,26),func(): _assign_task("Serbest"))
+	_label(utility_popup,"ZAMAN · KAYIT · MÜRİT GÖREVLERİ",Vector2(322,111),Vector2(334,24),12,GOLD)
+	for child in utility_popup.get_children():
+		if child is Button:
+			V08_SKIN.style_button(child as Button)
+	utility_popup.visible = false
+	# Seven real mouse hit areas precisely overlay the engraved HUD action tiles.
+	_hud_hotkey(root,Rect2(311,646,86,55),func(): _open_v07(0),"B · Kitap yaz ve çoğalt")
+	_hud_hotkey(root,Rect2(404,646,86,55),func(): _open_v07(1),"T · Tarikat yönet")
+	_hud_hotkey(root,Rect2(497,646,86,55),func(): _open_v07(2),"R · Büyü / ritüel")
+	_hud_hotkey(root,Rect2(590,646,86,55),func(): _open_v07(3),"H · Ev ve yaşam")
+	buttons["sermon"] = _hud_hotkey(root,Rect2(683,646,86,55),_try_sermon,"V · Serbest vaaz başlat")
+	_hud_hotkey(root,Rect2(776,646,86,55),_v07_player_attack,"Q · Saldır / kendini savun")
+	_hud_hotkey(root,Rect2(869,646,86,55),_talk,"E · NPC ile konuş")
+	_hud_hotkey(root,Rect2(1215,597,34,29),func(): hud_chrome.call("change_map_zoom",0.35),"Haritayı yakınlaştır")
+	_hud_hotkey(root,Rect2(1215,633,34,29),func(): hud_chrome.call("change_map_zoom",-0.35),"Haritayı uzaklaştır")
+	_label(root,"+",Vector2(1223,616),Vector2(18,18),16,GOLD)
+	_label(root,"−",Vector2(1223,650),Vector2(18,18),16,GOLD)
+	# Sermon/editor dialog remains functional but does not consume the village HUD.
+	choice_panel = _make_panel(root,Vector2(313,249),Vector2(660,365))
+	choice_heading = _label(root,"VAAZ",Vector2(337,266),Vector2(615,34),20,GOLD)
+	choice_subtext = _label(root,"",Vector2(339,306),Vector2(612,45),14,CREAM)
+	free_sermon_caption = _label(root,"VAAZ METNİNİ YAZ",Vector2(340,350),Vector2(602,28),14,GOLD)
 	free_sermon_input = TextEdit.new()
-	free_sermon_input.position = Vector2(318,385)
-	free_sermon_input.size = Vector2(620,64)
-	free_sermon_input.placeholder_text = "Köyümüzün açlarını doyurup karanlıkta birbirimize umut olacağız..."
+	free_sermon_input.position = Vector2(340,382)
+	free_sermon_input.size = Vector2(605,154)
+	free_sermon_input.placeholder_text = "İnsanlara söylemek istediğin sözleri kendi cümlelerinle yaz..."
 	free_sermon_input.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	root.add_child(free_sermon_input)
-	free_sermon_button = _button(root,"KENDİ SÖZLERİMİ SÖYLE",Vector2(318,453),Vector2(392,30),_choose_free_sermon)
-	voice_button = _button(root,"SES: AÇIK",Vector2(723,453),Vector2(215,30),_toggle_voice)
+	V08_SKIN.style_edit(free_sermon_input,true)
+	free_sermon_button = _button(root,"SÖZLERİMİ SÖYLE",Vector2(341,548),Vector2(393,42),_choose_free_sermon)
+	voice_button = _button(root,"SES: AÇIK",Vector2(746,548),Vector2(198,42),_toggle_voice)
 	_set_free_sermon_visible(false)
-	choice_panel = _make_panel(root,Vector2(300,485),Vector2(660,216))
-	choice_heading = _label(root,"VAAZ",Vector2(317,498),Vector2(627,22),17,GOLD)
-	choice_subtext = _label(root,"",Vector2(318,524),Vector2(623,38),13,CREAM)
 	for i in range(3):
-		var b: Button = _button(root,"",Vector2(319,562 + i * 43),Vector2(618,38),_choice_pressed.bind(i))
-		choice_buttons.append(b)
+		var choice: Button = _button(root,"",Vector2(340,382+i*57),Vector2(600,49),_choice_pressed.bind(i))
+		choice_buttons.append(choice)
+		choice.visible = false
 	choice_panel.visible = false
-	for b in choice_buttons: b.visible = false
 	choice_heading.visible = false
 	choice_subtext.visible = false
-	# These controls are direct children so visibility follows our choice panel manually.
-	info_toast = _label(root,"",Vector2(324,92),Vector2(633,50),17,GOLD)
+	info_toast = _label(root,"",Vector2(346,103),Vector2(602,53),18,GOLD)
 	info_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	info_toast.visible = false
 	_update_follower_list()
-	_button(root,"B · KİTAPLAR",Vector2(320,182),Vector2(150,35),func(): _open_v07(0))
-	_button(root,"T · TARİKAT",Vector2(478,182),Vector2(150,35),func(): _open_v07(1))
-	_button(root,"R · BÜYÜ",Vector2(636,182),Vector2(150,35),func(): _open_v07(2))
-	_button(root,"H · EV",Vector2(794,182),Vector2(150,35),func(): _open_v07(3))
 	v07_hub = V07_HUB.new()
 	ui.add_child(v07_hub)
 	v07_hub.connect("action_requested",Callable(self,"_v07_action"))
 	v07_home = V07_HOME.new()
 	ui.add_child(v07_home)
 	v07_home.connect("home_action",Callable(self,"_v07_home_action"))
+
 
 func _change_speed() -> void:
 	if speed_multiplier == 1.0: speed_multiplier = 4.0
