@@ -6,6 +6,7 @@ const VILLAGER := preload("res://scripts/Villager.gd")
 const SERMON_ANALYZER := preload("res://scripts/SermonAnalyzer.gd")
 const FANTASY_EVENTS := preload("res://scripts/FantasyEvents.gd")
 const WEATHER_FX := preload("res://scripts/WeatherFX.gd")
+const CLIMATE := preload("res://scripts/ClimateController.gd")
 const SACRED := preload("res://scripts/SacredLanguage.gd")
 const STORY := preload("res://scripts/StoryArc.gd")
 const SAVE_PATH := "user://tanrilarin_cagi_godot_v04.json"
@@ -70,6 +71,8 @@ var last_event_day: int = 0
 var active_world_event: Dictionary = {}
 var archived_v03_residents: Array = []
 var weather_overlay: Control
+var climate: RefCounted
+var atmosphere_timer: float = 0.0
 var story_step: int = 0
 var met_residents: Array[int] = []
 var helped_residents: Array[int] = []
@@ -89,8 +92,11 @@ func _ready() -> void:
 	_create_villagers()
 	_build_ui()
 	weather = _weather_for_day()
+	climate = CLIMATE.new()
+	climate.call("initialize",day,_season(),weather)
 	last_hour_slot = int(_absolute_minutes() / 60.0)
 	_update_routines()
+	_refresh_environment()
 	_event("Karakuyu'ya hoş geldin. V: vaaz · WASD: yürü · E: konuş")
 	_update_all_ui()
 
@@ -146,6 +152,10 @@ func _process(delta: float) -> void:
 	for npc in villagers:
 		npc.travel_scale = clampf(speed_multiplier,1.0,12.0)
 	_advance_time(delta * 3.0 * speed_multiplier)
+	atmosphere_timer -= delta
+	if atmosphere_timer <= 0.0:
+		atmosphere_timer = 0.16
+		_refresh_environment()
 	social_tick += delta
 	if social_tick >= 7.0:
 		social_tick = 0.0
@@ -178,7 +188,11 @@ func _advance_time(add_minutes: float) -> void:
 	var final_abs: float = previous_abs + add_minutes
 	var prev_hour: int = int(floorf(previous_abs / 60.0))
 	var final_hour: int = int(floorf(final_abs / 60.0))
+	var climate_checkpoint: float = previous_abs
 	for absolute_hour in range(prev_hour + 1, final_hour + 1):
+		var until_boundary: float = float(absolute_hour)*60.0-climate_checkpoint
+		climate.call("advance",until_boundary,day,_season(),weather)
+		climate_checkpoint = float(absolute_hour)*60.0
 		var clock_hour: int = posmod(absolute_hour,24)
 		if clock_hour == 0:
 			_daily_economy()
@@ -188,6 +202,7 @@ func _advance_time(add_minutes: float) -> void:
 			_maybe_world_event()
 		else:
 			_hourly_simulation(clock_hour)
+	climate.call("advance",maxf(0.0,final_abs-climate_checkpoint),day,_season(),weather)
 	minute = fposmod(final_abs, 1440.0)
 	day = int(floorf(final_abs / 1440.0)) + 1
 	last_hour_slot = final_hour
@@ -204,9 +219,17 @@ func _advance_time(add_minutes: float) -> void:
 						var door: Vector2 = Vector2(float(npc.data["home_x"]),float(npc.data["home_y"]))
 						npc.position = door
 						npc.return_inside_if_near_door()
-	if light_update != int(minute / 60.0):
-		light_update = int(minute / 60.0)
-		world.set_lighting(float(light_update),_season() == "Kış")
+	if prev_hour != final_hour or add_minutes >= 20.0:
+		_refresh_environment()
+
+func _refresh_environment() -> void:
+	if climate == null or world == null:
+		return
+	var state: Dictionary = climate.call("snapshot")
+	var hour_float: float = minute / 60.0
+	world.apply_environment(hour_float,day,_season(),state)
+	if weather_overlay != null:
+		weather_overlay.call("set_climate",state,hour_float)
 
 func _season() -> String:
 	return SEASONS[int((day - 1) % 360 / 90)]
