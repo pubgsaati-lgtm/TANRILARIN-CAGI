@@ -750,7 +750,7 @@ func _build_ui() -> void:
 	_button(root,"TAŞ TOPLA",Vector2(1131,536),Vector2(115,34),func(): _assign_task("Taş topla"))
 	_button(root,"BAĞIŞ TOPLA",Vector2(1001,579),Vector2(115,34),func(): _assign_task("Bağış topla"))
 	_button(root,"DİNLEN",Vector2(1131,579),Vector2(115,34),func(): _assign_task("Serbest"))
-	_label(root,"E: konuş  •  NPC'ye tıkla: incele",Vector2(999,649),Vector2(253,38),12,Color("aaa89c"))
+	_label(root,"E: konuş · F3 hava · F4 +90 gün",Vector2(999,649),Vector2(253,38),12,Color("aaa89c"))
 	free_sermon_caption = _label(root,"KENDİ VAAZINI YAZ (en az 5 kelime)",Vector2(318,359),Vector2(390,24),13,GOLD)
 	free_sermon_input = TextEdit.new()
 	free_sermon_input.position = Vector2(318,385)
