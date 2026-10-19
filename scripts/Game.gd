@@ -241,14 +241,15 @@ func _process(delta: float) -> void:
 		_simulate_social_life()
 		_v07_book_stand()
 		conflict.daily_brawl()
-	if sermon_step != -1:
+	# Paused menus freeze sermon arrivals and the audience-gathering countdown.
+	if not paused and sermon_step != -1:
 		_v07_arrivals(delta)
-	if sermon_step == -2:
+	if not paused and sermon_step == -2:
 		gathering_time -= delta
 		if gathering_time <= 0:
 			sermon_step = 0
 			_show_sermon_choices()
-	if visitor != null and visitor.move_mode == "waiting" and not _dialog_active() and sermon_step == -1:
+	if not paused and visitor != null and visitor.move_mode == "waiting" and not _dialog_active() and sermon_step == -1:
 		if visitor.position.distance_to(player.position) < 72.0:
 			_start_visitor_dialog()
 	if toast_time > 0.0:
@@ -378,7 +379,11 @@ func _hourly_simulation(clock_hour: int) -> void:
 	if clock_hour < 9 or clock_hour >= 17 or weather in ["Fırtına","Kar fırtınası"]:
 		return
 	for npc in villagers:
-		if bool(npc.data.get("dead",false)) or npc == visitor or audience.has(npc):
+		# Citizens at home, in a fight, unconscious, or in dialogue earn no wages.
+		# Keep off-screen work credit for routine fast-forward simulation.
+		if bool(npc.data.get("dead",false)) or bool(npc.data.get("inside",false)):
+			continue
+		if npc == visitor or audience.has(npc) or npc.move_mode in ["home","inside","attack","flee","defend","down","arriving","waiting","listening","leaving"]:
 			continue
 		npc.data["work_units"] = int(npc.data.get("work_units", 0)) + 1
 
