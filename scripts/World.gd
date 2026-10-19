@@ -84,6 +84,7 @@ func _ready() -> void:
 				break
 		if beside_house: continue
 		add_object("res://assets/objects/tree_%d.png" % rng.randi_range(0,4), Vector2(x,y), -1.0)
+	_install_cc0_pixels()
 	# Three visible trees on the lumberjack's job site.
 	for i in range(3):
 		add_object("res://assets/objects/tree_%d.png" % (i % 5),
@@ -187,6 +188,31 @@ func find_route(from: Vector2, to: Vector2) -> PackedVector2Array:
 	if nav_grid == null or nav_grid.is_point_solid(a) or nav_grid.is_point_solid(b):
 		return PackedVector2Array()
 	return nav_grid.get_point_path(a,b)
+
+## Genuine Kenney Tiny Town 16x16 CC0 sheet; props match current pixel scale.
+func _install_cc0_pixels() -> void:
+	var sheet: Texture2D = load("res://assets/packs/kenney_tiny_town_tilemap.png")
+	if sheet == null:
+		return
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 244995
+	var available: Array[Vector2i] = [Vector2i(2,0),Vector2i(3,0),Vector2i(1,1),Vector2i(3,1),Vector2i(7,1),Vector2i(8,1),Vector2i(5,2),Vector2i(6,2)]
+	for i in range(95):
+		var pos: Vector2 = Vector2(rng.randf_range(90,2390),rng.randf_range(70,1560))
+		if pos.distance_to(Vector2(1260,900)) < 230:
+			continue
+		var which: Vector2i = available[i % available.size()]
+		var tile: AtlasTexture = AtlasTexture.new()
+		tile.atlas = sheet
+		tile.region = Rect2(float(which.x*17),float(which.y*17),16,16)
+		var sprite: Sprite2D = Sprite2D.new()
+		sprite.texture = tile
+		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sprite.scale = Vector2(2,2)
+		sprite.position = pos
+		sprite.modulate = Color(0.74,0.77,0.67,0.95)
+		depth_root.add_child(sprite)
+		town_objects.append(sprite)
 
 func home_door(home_id: int) -> Vector2:
 	return HOMES[posmod(home_id, HOMES.size())] + Vector2(0, 30)
