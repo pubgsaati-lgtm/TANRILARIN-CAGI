@@ -790,7 +790,9 @@ func _save_game() -> void:
 		"belief":belief_name,"villagers":records,"journal":event_log,
 		"archived_v03_residents":archived_v03_residents,
 		"active_world_event":active_world_event,"event_dialog_active":dialog_mode == "world_event",
-		"influence":influence,"suspicion":suspicion,"last_event_day":last_event_day,"voice_enabled":voice_enabled}
+		"influence":influence,"suspicion":suspicion,"last_event_day":last_event_day,"voice_enabled":voice_enabled,
+		"story_step":story_step,"met_residents":met_residents,"helped_residents":helped_residents,
+		"sermon_history":sermon_history,"meeting_built":meeting_built}
 	var file: FileAccess = FileAccess.open(SAVE_PATH,FileAccess.WRITE)
 	if file == null:
 		_toast("Kayıt başarısız: dosya açılamadı.")
@@ -828,6 +830,21 @@ func _load_game() -> void:
 	suspicion = int(obj.get("suspicion", 0))
 	last_event_day = int(obj.get("last_event_day", 0))
 	voice_enabled = bool(obj.get("voice_enabled", true))
+	story_step = clampi(int(obj.get("story_step",0)),0,STORY.STEPS.size())
+	met_residents.clear()
+	for person_id in obj.get("met_residents",[]):
+		met_residents.append(int(person_id))
+	helped_residents.clear()
+	for person_id in obj.get("helped_residents",[]):
+		helped_residents.append(int(person_id))
+	sermon_history.clear()
+	for sentence in obj.get("sermon_history",[]):
+		sermon_history.append(str(sentence))
+	meeting_built = bool(obj.get("meeting_built",false))
+	if meeting_built:
+		world.show_meeting_circle()
+	else:
+		world.hide_meeting_circle()
 	if voice_button != null:
 		voice_button.text = "SES: AÇIK" if voice_enabled else "SES: KAPALI"
 	player.position = Vector2(float(obj.get("player_x",1250)),float(obj.get("player_y",887)))
@@ -861,6 +878,13 @@ func _load_game() -> void:
 				merged["inside"] = false
 			if not merged.has("work_units"):
 				merged["work_units"] = 0
+			if not merged.has("word_memory"):
+				merged["word_memory"] = {}
+			if not merged.has("belief_stance"):
+				merged["belief_stance"] = ["geleneksel","kuşkucu","araştırmacı","bağımsız"][i % 4]
+			for stat_name in ["curiosity","hostility","social_bond"]:
+				if not merged.has(stat_name):
+					merged[stat_name] = 0
 			villagers[i].data = merged
 			villagers[i].position = Vector2(float(d.get("x",door.x)),float(d.get("y",door.y)))
 			villagers[i].sync_after_load()
