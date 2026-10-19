@@ -235,11 +235,11 @@ func _choose_sermon(index: int) -> void:
 	var left_count: int = 0
 	var next_audience: Array[CagiVillager] = []
 	for npc in audience:
-		var trait: String = str(npc.data["trait"])
+		var npc_trait: String = str(npc.data["trait"])
 		var bonus: int = 0
-		if index == 0 and trait in ["yardımsever", "cömert", "pragmatik"]: bonus = 6
-		if index == 1 and trait in ["meraklı", "şüpheci", "cesur"]: bonus = 5
-		if index == 2 and trait in ["gelenekçi", "şüpheci"]: bonus = -7
+		if index == 0 and npc_trait in ["yardımsever", "cömert", "pragmatik"]: bonus = 6
+		if index == 1 and npc_trait in ["meraklı", "şüpheci", "cesur"]: bonus = 5
+		if index == 2 and npc_trait in ["gelenekçi", "şüpheci"]: bonus = -7
 		var variability: int = (int(npc.data["id"]) * 7 + sermon_count * 11 + sermon_step * 9) % 7
 		var gain: int = 1 + variability + bonus
 		npc.data["interest"] = clampi(int(npc.data["interest"]) + maxi(0, gain), 0, 100)
