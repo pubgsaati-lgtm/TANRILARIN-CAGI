@@ -125,7 +125,7 @@ func set_lighting(hour: float, winter: bool) -> void:
 	else:
 		tone = Color(0.94,0.94,0.90) if winter else Color(1.0,0.96,0.91)
 	get_node("WorldColor").color = tone
-	decoration.set_winter(winter)
+	decoration.call("set_winter",winter)
 	for lamp in lights:
 		lamp.enabled = hour >= 18.0 or hour < 7.0
 
