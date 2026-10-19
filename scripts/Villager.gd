@@ -19,6 +19,8 @@ var frame_idx: int = 0
 var sprite: Sprite2D
 var bubble: Label
 var bubble_timer: float = 0.0
+var tool_handle: Line2D
+var tool_head: Line2D
 var working_timer: float = 0.0
 
 func setup(profile: Dictionary, skin: int) -> void:
@@ -44,6 +46,21 @@ func setup(profile: Dictionary, skin: int) -> void:
 	bubble.add_theme_color_override("font_shadow_color", Color(0,0,0,1))
 	bubble.add_theme_font_size_override("font_size", 12)
 	add_child(bubble)
+	# Simple pixel-friendly held tool, swung while working.
+	tool_handle = Line2D.new()
+	tool_handle.points = PackedVector2Array([Vector2(11,-15),Vector2(25,-35)])
+	tool_handle.width = 3.0
+	tool_handle.default_color = Color("a57c52")
+	tool_handle.antialiased = false
+	tool_handle.visible = false
+	add_child(tool_handle)
+	tool_head = Line2D.new()
+	tool_head.points = PackedVector2Array([Vector2(21,-39),Vector2(30,-30)])
+	tool_head.width = 6.0
+	tool_head.default_color = Color("abb7ac")
+	tool_head.antialiased = false
+	tool_head.visible = false
+	add_child(tool_head)
 	if bool(data.get("inside", false)):
 		_set_inside_home()
 
@@ -151,4 +168,11 @@ func _process(delta: float) -> void:
 				worked.emit(self)
 		else:
 			frame_idx = 0
+	var using_tool: bool = move_mode == "work" and not walking and str(data.get("job","")) in ["Oduncu","Marangoz","Demirci","Avcı"]
+	tool_handle.visible = using_tool
+	tool_head.visible = using_tool
+	if using_tool:
+		var angle: float = sin(working_timer * 5.0) * 0.30
+		tool_handle.rotation = angle
+		tool_head.rotation = angle
 	sprite.frame = facing * 4 + frame_idx
