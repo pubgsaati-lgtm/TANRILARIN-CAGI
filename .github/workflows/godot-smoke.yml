@@ -1,14 +1,7 @@
 name: Godot 4.7.1 V0.4 Smoke
 
+# Manual smoke only until private-repository runner access is verified.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "scripts/**"
-      - "scenes/**"
-      - "tests/**"
-      - "project.godot"
-      - ".github/workflows/godot-smoke.yml"
   workflow_dispatch:
 
 permissions:
