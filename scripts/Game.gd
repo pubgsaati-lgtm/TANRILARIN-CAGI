@@ -241,14 +241,15 @@ func _process(delta: float) -> void:
 		_simulate_social_life()
 		_v07_book_stand()
 		conflict.daily_brawl()
-	if sermon_step != -1:
+	# Paused menus freeze sermon arrivals and the audience-gathering countdown.
+	if not paused and sermon_step != -1:
 		_v07_arrivals(delta)
-	if sermon_step == -2:
+	if not paused and sermon_step == -2:
 		gathering_time -= delta
 		if gathering_time <= 0:
 			sermon_step = 0
 			_show_sermon_choices()
-	if visitor != null and visitor.move_mode == "waiting" and not _dialog_active() and sermon_step == -1:
+	if not paused and visitor != null and visitor.move_mode == "waiting" and not _dialog_active() and sermon_step == -1:
 		if visitor.position.distance_to(player.position) < 72.0:
 			_start_visitor_dialog()
 	if toast_time > 0.0:
@@ -304,7 +305,7 @@ func _advance_time_segment(add_minutes: float) -> void:
 			_event("Yeni gün: %d · %s · %s" % [day,_season(),weather])
 			_maybe_world_event()
 		else:
-			_hourly_simulation(clock_hour)
+			_hourly_simulation(clock_hour,add_minutes >= 180.0)
 		omens.advance(float(absolute_hour)*60.0)
 	climate.call("advance",maxf(0.0,final_abs-climate_checkpoint),day,_season(),weather)
 	minute = fposmod(final_abs, 1440.0)
@@ -371,14 +372,18 @@ func _daily_economy() -> void:
 		if int(npc.data["money"]) == 0:
 			npc.data["interest"] = mini(100,int(npc.data["interest"]) + 1)
 
-func _hourly_simulation(clock_hour: int) -> void:
-	# Count an hour's shift for wages, even at accelerated game speed.
-	# Actual wood/stone still requires work performed visibly on the map.
+func _hourly_simulation(clock_hour: int, fast_forward: bool = false) -> void:
+	# Regular play requires actual NPC work activity. On long time skips,
+	# simulate the scheduled workday off-screen without pathfinding thousands of steps.
 	_v07_book_hour(clock_hour)
 	if clock_hour < 9 or clock_hour >= 17 or weather in ["Fırtına","Kar fırtınası"]:
 		return
 	for npc in villagers:
 		if bool(npc.data.get("dead",false)) or npc == visitor or audience.has(npc):
+			continue
+		if npc.move_mode in ["attack","flee","defend","down"] or int(npc.data.get("attack_target",-1)) != -1:
+			continue
+		if not fast_forward and (bool(npc.data.get("inside",false)) or npc.move_mode != "work"):
 			continue
 		npc.data["work_units"] = int(npc.data.get("work_units", 0)) + 1
 
@@ -1288,6 +1293,7 @@ func _load_game() -> void:
 	_update_routines()
 	_refresh_environment()
 	_update_follower_list()
+	_sync_story_progress()
 	active_world_event = obj.get("active_world_event", {})
 	if bool(obj.get("event_dialog_active",false)) and not active_world_event.is_empty():
 		dialog_mode = "world_event"
@@ -1462,9 +1468,27 @@ func _advance_story(expected: String) -> void:
 	if str(mission["id"]) != expected:
 		return
 	story_step += 1
-	var following: Dictionary = STORY.current(story_step)
 	_event("GÖREV TAMAMLANDI: " + str(mission["title"]))
-	_toast("YENİ GÖREV: " + str(following["title"]),5.0)
+	_sync_story_progress()
+	_toast("YENİ GÖREV: " + str(STORY.current(story_step)["title"]),5.0)
+
+func _sync_story_progress() -> void:
+	# If the player completed objectives early, never demand the same action
+	# again or trap them behind an already-built meeting place.
+	for _step in range(3):
+		var completed: bool = false
+		if story_step == 3:
+			completed = meeting_built
+		elif story_step == 4:
+			for npc in villagers:
+				if bool(npc.data.get("follower",false)) and not bool(npc.data.get("dead",false)):
+					completed = true
+					break
+		if not completed:
+			break
+		var earlier: Dictionary = STORY.current(story_step)
+		story_step += 1
+		_event("ÖNCEDEN TAMAMLANMIŞ GÖREV: " + str(earlier["title"]))
 
 func _update_story_ui() -> void:
 	if story_label == null:

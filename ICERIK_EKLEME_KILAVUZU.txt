@@ -236,7 +236,7 @@ PowerShell:
   .\V08_TEST.ps1 -GodotExe "C:\Godot\Godot.exe"
 Bu komut geçici .test-runs klasöründe ayrı APPDATA/LOCALAPPDATA kullanır;
 kişisel kayıtlarınıza dokunmaz.
-17 test betiği + import + ana sahne açılışı çalıştırılır.
+18 test betiği (CheckupV09 dahil) + import + ana sahne açılışı çalıştırılır.
 Yeni testler:
 ContentCatalogTest: 1000 karışık tanım, sayfalama, paket/alan/referans hataları.
 ContentRulesTest: atomik maliyet, miktarlar, koşul ve gerçek konum.
