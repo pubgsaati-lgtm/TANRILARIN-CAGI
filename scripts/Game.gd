@@ -5,6 +5,9 @@ const PLAYER := preload("res://scripts/Player.gd")
 const VILLAGER := preload("res://scripts/Villager.gd")
 const SERMON_ANALYZER := preload("res://scripts/SermonAnalyzer.gd")
 const FANTASY_EVENTS := preload("res://scripts/FantasyEvents.gd")
+const WEATHER_FX := preload("res://scripts/WeatherFX.gd")
+const SACRED := preload("res://scripts/SacredLanguage.gd")
+const STORY := preload("res://scripts/StoryArc.gd")
 const SAVE_PATH := "user://tanrilarin_cagi_godot_v04.json"
 const LEGACY_SAVE_PATH := "user://tanrilarin_cagi_godot_v01.json"
 const SEASONS := ["İlkbahar", "Yaz", "Sonbahar", "Kış"]
@@ -66,6 +69,14 @@ var suspicion: int = 0
 var last_event_day: int = 0
 var active_world_event: Dictionary = {}
 var archived_v03_residents: Array = []
+var weather_overlay: Control
+var story_step: int = 0
+var met_residents: Array[int] = []
+var helped_residents: Array[int] = []
+var sermon_history: Array[String] = []
+var meeting_built: bool = false
+var story_label: Label
+var story_info: Label
 
 func _ready() -> void:
 	world = WORLD.new()
@@ -97,6 +108,8 @@ func _create_villagers() -> void:
 			"interest":9 + (i * 17) % 27,"trust":6 + (i * 7) % 26,
 			"doubt":8 + (i * 13) % 25,"sermons":0,"follower":false,
 			"task":"Serbest","anger":0,"inside":false,"work_units":0,
+			"belief_stance":["geleneksel","kuşkucu","araştırmacı","bağımsız"][i % 4],
+			"word_memory":{},"curiosity":0,"hostility":0,"social_bond":0,"personal_need":"odun" if i == 0 else ("erzak" if i == 1 else "konuşma"),
 			"home_x":door.x,"home_y":door.y,
 			"work_x":workplace.x,"work_y":workplace.y,
 			"x":start.x,"y":start.y,
@@ -546,9 +559,11 @@ func _build_ui() -> void:
 	root.size = Vector2(1280, 720)
 	root.mouse_filter = Control.MOUSE_FILTER_PASS
 	ui.add_child(root)
+	weather_overlay = WEATHER_FX.new()
+	root.add_child(weather_overlay)
 	_make_panel(root, Vector2(14, 10), Vector2(1252, 63))
 	_label(root, "TANRILARIN ÇAĞI", Vector2(29, 18), Vector2(360, 28), 25, GOLD)
-	_label(root, "KARAKUYU · YAŞAYAN KÖY / GODOT V0.4", Vector2(31, 48), Vector2(360, 17), 11, Color("b0ad9c"))
+	_label(root, "KARAKUYU · İLK İNANÇ / GODOT V0.5", Vector2(31, 48), Vector2(360, 17), 11, Color("b0ad9c"))
 	top_time = _label(root, "", Vector2(544, 18), Vector2(710, 27), 18, CREAM)
 	top_status = _label(root, "", Vector2(545, 46), Vector2(690, 20), 12, Color("b3b2a5"))
 	_make_panel(root, Vector2(14, 85), Vector2(262, 438))
@@ -617,6 +632,9 @@ func _update_all_ui() -> void:
 	var mins: int = int(minute) % 60
 	top_time.text = "%d. GÜN  ·  %02d:%02d  ·  %s" % [day, hour, mins, _season()]
 	top_status.text = "%s  |  %s  |  VAAZ %d  |  %s" % [weather, belief_name, sermon_count, "SUNAK VAR" if shrine_built else "İLK SUNAK YOK"]
+	if weather_overlay != null:
+		weather_overlay.call("set_conditions",weather,hour)
+	_update_story_ui()
 	var follower_count: int = 0
 	var inside_count: int = 0
 	var working_count: int = 0
