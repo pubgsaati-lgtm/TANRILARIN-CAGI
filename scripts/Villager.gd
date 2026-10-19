@@ -6,6 +6,9 @@ signal worked(villager: Node2D)
 
 var data: Dictionary = {}
 var destination: Vector2 = Vector2.ZERO
+var route: PackedVector2Array = PackedVector2Array()
+var route_index: int = 0
+var path_solver: Callable
 var move_mode: String = "routine"
 var walk_speed: float = 65.0
 var walking: bool = false
@@ -51,6 +54,8 @@ func sync_after_load() -> void:
 	else:
 		visible = true
 		destination = position
+		route = PackedVector2Array()
+		route_index = 0
 		move_mode = "routine"
 
 func _set_inside_home() -> void:
@@ -59,6 +64,11 @@ func _set_inside_home() -> void:
 	walking = false
 	move_mode = "inside"
 	destination = position
+	route = PackedVector2Array()
+	route_index = 0
+
+func set_path_solver(solver: Callable) -> void:
+	path_solver = solver
 
 func go_to(where: Vector2, mode_name: String) -> void:
 	# A citizen exits through their OWN door; never teleports to a random map point.
@@ -74,6 +84,12 @@ func go_to(where: Vector2, mode_name: String) -> void:
 	destination = where
 	move_mode = mode_name
 	working_timer = 0.0
+	route = PackedVector2Array()
+	route_index = 0
+	if path_solver.is_valid():
+		route = path_solver.call(position,where)
+		if route.size() > 0:
+			route_index = 0
 
 func return_inside_if_near_door() -> void:
 	if bool(data.get("inside",false)):
@@ -95,8 +111,14 @@ func _process(delta: float) -> void:
 		bubble_timer -= delta
 		if bubble_timer <= 0.0:
 			bubble.text = ""
-	var dv: Vector2 = destination - position
-	walking = dv.length() > 5.0
+	var waypoint: Vector2 = destination
+	if route_index < route.size():
+		waypoint = route[route_index]
+		if position.distance_to(waypoint) < 9.0:
+			route_index += 1
+			waypoint = route[route_index] if route_index < route.size() else destination
+	var dv: Vector2 = waypoint - position
+	walking = dv.length() > 5.0 or route_index < route.size()
 	if walking:
 		var step: Vector2 = dv.normalized() * walk_speed * travel_scale * delta
 		position += step if step.length() < dv.length() else dv
