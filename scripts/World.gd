@@ -28,6 +28,7 @@ const JOB_SITES: Dictionary = {
 	"Balıkçı": Vector2(2260, 1330)
 }
 
+var nav_grid: AStarGrid2D
 var decoration: Node2D
 var depth_root: Node2D
 var player
@@ -59,6 +60,7 @@ func _ready() -> void:
 		var home_pos: Vector2 = HOMES[i]
 		add_object("res://assets/objects/house_%d.png" % (i % 5), home_pos, 0.0)
 		add_collision(home_pos + Vector2(0, -17), Vector2(98, 34))
+	_build_navigation()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 516771
 	# Woods are placed outside the central square and major footpaths.
@@ -150,6 +152,34 @@ func label_home(home_id: int, owner_name: String) -> void:
 	caption.add_theme_color_override("font_shadow_color", Color("171a17"))
 	caption.z_index = 3
 	depth_root.add_child(caption)
+
+func _build_navigation() -> void:
+	# A 32px walk grid blocks the feet of buildings, not their roofs.
+	nav_grid = AStarGrid2D.new()
+	nav_grid.region = Rect2i(0,0,78,52)
+	nav_grid.cell_size = Vector2(32,32)
+	nav_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
+	nav_grid.update()
+	var blocking: Array[Rect2] = []
+	for house_data in HOUSES:
+		var center: Vector2 = Vector2(float(house_data[1]),float(house_data[2]))
+		blocking.append(Rect2(center + Vector2(-55,-44),Vector2(110,48)))
+	for home_pos in HOMES:
+		blocking.append(Rect2(home_pos + Vector2(-54,-44),Vector2(108,48)))
+	for yy in range(52):
+		for xx in range(78):
+			var probe: Vector2 = Vector2(float(xx*32+16),float(yy*32+16))
+			for block in blocking:
+				if block.has_point(probe):
+					nav_grid.set_point_solid(Vector2i(xx,yy),true)
+					break
+
+func find_route(from: Vector2, to: Vector2) -> PackedVector2Array:
+	var a: Vector2i = Vector2i(clampi(int(from.x/32),0,77),clampi(int(from.y/32),0,51))
+	var b: Vector2i = Vector2i(clampi(int(to.x/32),0,77),clampi(int(to.y/32),0,51))
+	if nav_grid == null or nav_grid.is_point_solid(a) or nav_grid.is_point_solid(b):
+		return PackedVector2Array()
+	return nav_grid.get_point_path(a,b)
 
 func home_door(home_id: int) -> Vector2:
 	return HOMES[posmod(home_id, HOMES.size())] + Vector2(0, 30)
