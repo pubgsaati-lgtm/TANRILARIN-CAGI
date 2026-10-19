@@ -94,7 +94,7 @@ func _create_villagers() -> void:
 			"family":"Ev %d" % (i % 8 + 1),"trait":TRAITS[i % TRAITS.size()],
 			"interest":9 + (i * 17) % 27,"trust":6 + (i * 7) % 26,
 			"doubt":8 + (i * 13) % 25,"sermons":0,"follower":false,
-			"task":"Serbest","home_x":home.x,"home_y":home.y,
+			"task":"Serbest","anger":0,"home_x":home.x,"home_y":home.y,
 			"work_x":work.x,"work_y":work.y,"x":start.x,"y":start.y,
 			"walk_speed":50.0 + float((i * 9) % 22),"visits":0
 		}
@@ -632,6 +632,7 @@ func _save_game() -> void:
 		"wood":wood,"stone":stone,"coins":coins,"shrine":shrine_built,
 		"player_x":player.position.x,"player_y":player.position.y,
 		"belief":belief_name,"villagers":records,"journal":event_log,
+		"active_world_event":active_world_event,"event_dialog_active":dialog_mode == "world_event",
 		"influence":influence,"suspicion":suspicion,"last_event_day":last_event_day,"voice_enabled":voice_enabled}
 	var file: FileAccess = FileAccess.open(SAVE_PATH,FileAccess.WRITE)
 	if file == null:
@@ -696,7 +697,14 @@ func _load_game() -> void:
 	light_update = -1
 	_update_routines()
 	_update_follower_list()
-	_event("Godot V0.1 kaydı yüklendi.")
+	active_world_event = obj.get("active_world_event", {})
+	if bool(obj.get("event_dialog_active",false)) and not active_world_event.is_empty():
+		dialog_mode = "world_event"
+		var event_options: Array = []
+		for event_item in active_world_event.get("choices",[]):
+			event_options.append(str(event_item.get("label","Devam et")))
+		_show_choices("VEYRATH · " + str(active_world_event["title"]),str(active_world_event["body"]),event_options)
+	_event("Godot V0.3 kaydı yüklendi.")
 	_toast("Kayıt yüklendi. HTML kayıtları ayrı korunur.")
 
 ## V0.3: Claude fikrinden uyarlanmis serbest vaaz, Turkce TTS ve dunya olaylari.
@@ -740,8 +748,9 @@ func _choose_free_sermon() -> void:
 		npc.data["interest"] = clampi(int(npc.data["interest"]) + maxi(0,gain),0,100)
 		npc.data["trust"] = clampi(int(npc.data["trust"]) + int(gain / 2),0,100)
 		npc.data["doubt"] = clampi(int(npc.data["doubt"]) + int(reaction["doubt"]) + (4 if gain < 0 else 0),0,100)
-		if gain < -3 and (int(npc.data["id"]) + seed_value) % 3 != 0:
-			npc.say("Buna katılmıyorum!")
+		npc.data["anger"] = clampi(int(npc.data.get("anger", 0)) + int(reaction["doubt"]) + (3 if gain < -3 else -1), 0, 100)
+		if (gain < -3 or int(npc.data.get("anger",0)) >= 35) and (int(npc.data["id"]) + seed_value) % 3 != 0:
+			npc.say("YUH! Katılmıyorum!" if int(npc.data.get("anger",0)) >= 35 else "Buna katılmıyorum!")
 			npc.go_to(Vector2(float(npc.data["home_x"]),float(npc.data["home_y"])),"leaving")
 			leaving += 1
 			continue
@@ -755,7 +764,7 @@ func _choose_free_sermon() -> void:
 		retained.append(npc)
 	audience = retained
 	_speak_sermon(text)
-	var tag_names: Array[String] = []
+	var tag_names: PackedStringArray = PackedStringArray()
 	for tag_name in result["tags"].keys():
 		tag_names.append(str(tag_name))
 	_event("Serbest vaaz · %s · etkilenen: %d, ayrılan: %d" % [", ".join(tag_names),strong,leaving])
