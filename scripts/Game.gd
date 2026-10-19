@@ -1601,3 +1601,273 @@ func _v07_apply_outfit() -> void:
 			robe_node.call("set_style",robe_style)
 		elif robe_node != null:
 			robe_node.queue_free()
+
+
+## ---- V0.7 dark-fantasy rituals and LIVE conflicts ---------------------------------
+func _v07_spell(target_id: int, kind: int) -> void:
+	if target_id < 0 or target_id >= villagers.size():
+		_toast("Büyü yapmak için listeden bir hedef seç.")
+		return
+	var npc: CagiVillager = villagers[target_id]
+	if bool(npc.data.get("dead",false)):
+		_toast("Bu karakter artık hayatta değil.")
+		return
+	var costs: Array[int] = [15,30,22,40]
+	if kind < 0 or kind >= costs.size():
+		return
+	if mana < costs[kind]:
+		_toast("Yeterli manan yok. Gerekli: %d" % costs[kind])
+		return
+	mana -= costs[kind]
+	var resistance: int = int(npc.data.get("doubt",0))+int(npc.data.get("hostility",0))/2
+	var affinity: int = int(npc.data.get("interest",0))+int(npc.data.get("trust",0))/3
+	var favorable: bool = posmod(day*17+target_id*41+kind*13,100) < clampi(42+affinity/3-resistance/3,8,82)
+	var names: Array[String] = ["Rüyaya Gir","Cin Musallatı","Kehanet Göster","Karanlık Ritüel"]
+	match kind:
+		0:
+			npc.data["curiosity"] = mini(100,int(npc.data.get("curiosity",0))+12)
+			npc.data["fear"] = mini(100,int(npc.data.get("fear",0))+6)
+			npc.data["trust"] = clampi(int(npc.data.get("trust",0))+(7 if favorable else -6),0,100)
+		1:
+			npc.data["fear"] = mini(100,int(npc.data.get("fear",0))+24)
+			npc.data["hostility"] = mini(100,int(npc.data.get("hostility",0))+(7 if favorable else 20))
+			npc.data["anger"] = mini(100,int(npc.data.get("anger",0))+(3 if favorable else 16))
+		2:
+			npc.data["interest"] = clampi(int(npc.data.get("interest",0))+(12 if favorable else 3),0,100)
+			npc.data["doubt"] = clampi(int(npc.data.get("doubt",0))+(-7 if favorable else 10),0,100)
+		3:
+			npc.data["fear"] = mini(100,int(npc.data.get("fear",0))+20)
+			npc.data["curiosity"] = mini(100,int(npc.data.get("curiosity",0))+13)
+			npc.data["hostility"] = mini(100,int(npc.data.get("hostility",0))+(4 if favorable else 18))
+			suspicion += 6
+	fear = clampi(fear+(5 if kind in [1,3] else 1),0,100)
+	fame = clampi(fame+1,0,100)
+	if npc.visible:
+		v07_fx.call("emit_spell",npc.position,24)
+		npc.say("Bu nasıl bir şey?!",4.0)
+	_event("%s üzerinde '%s'. Tepki: %s" % [npc.data["name"],names[kind],"merak" if favorable else "direniş"])
+	_toast("%s etkilendi. Sonuçları NPC detayında incele." % str(npc.data["name"]))
+	_close_v07()
+
+func _v07_order(follower_id: int, target_id: int) -> void:
+	if follower_id < 0 or follower_id >= villagers.size() or target_id < 0 or target_id >= villagers.size() or follower_id == target_id:
+		_toast("Önce farklı bir mürit ve hedef NPC seç.")
+		return
+	var agent: CagiVillager = villagers[follower_id]
+	var victim: CagiVillager = villagers[target_id]
+	if not bool(agent.data.get("follower",false)) or bool(agent.data.get("dead",false)) or bool(victim.data.get("dead",false)):
+		_toast("Emir verilecek mürit ve hedef hayatta olmalı.")
+		return
+	var loyalty: int = int(agent.data.get("loyalty",22))
+	if loyalty < 70:
+		agent.say("Böyle bir şeyi yapamam!",4.0)
+		agent.data["doubt"] = mini(100,int(agent.data.get("doubt",0))+8)
+		_event("%s öldürme emrini reddetti!" % agent.data["name"])
+		_toast("Mürit bu emri reddetti. Sadakat seviyesi gerekli.")
+		return
+	if loyalty < 90 and posmod(day*7+follower_id*17,100) > loyalty:
+		agent.data["loyalty"] = maxi(0,loyalty-8)
+		_toast("Mürit vicdan azabı duydu; emri reddetti.")
+		return
+	agent.data["attack_target"] = target_id
+	agent.data["attack_reason"] = "emir"
+	suspicion += 3
+	_event("%s, %s'e saldırmak üzere yola çıktı!" % [agent.data["name"],victim.data["name"]])
+	_toast("Emir verildi: Çatışma haritada canlı gerçekleşecek.",4.0)
+	_close_v07()
+
+func _v07_combat(delta: float) -> void:
+	if game_over or inside_home:
+		return
+	combat_clock += delta
+	combat_cycle -= delta
+	if combat_cycle > 0.0:
+		return
+	combat_cycle = 0.38
+	_v07_try_spontaneous_assault()
+	for attacker in villagers:
+		if bool(attacker.data.get("dead",false)):
+			continue
+		var attack_id: int = int(attacker.data.get("attack_target",-1))
+		if attack_id == -1:
+			continue
+		var opponent_pos: Vector2
+		var victim: CagiVillager
+		if attack_id == -2:
+			opponent_pos = player.position
+		elif attack_id >= 0 and attack_id < villagers.size() and attack_id != int(attacker.data["id"]):
+			victim = villagers[attack_id]
+			if bool(victim.data.get("dead",false)):
+				attacker.data["attack_target"] = -1
+				attacker.go_to(world.work_site(str(attacker.data.get("job",""))),"routine")
+				continue
+			opponent_pos = victim.position
+		else:
+			attacker.data["attack_target"] = -1
+			continue
+		if bool(attacker.data.get("inside",false)):
+			attacker.go_to(Vector2(float(attacker.data["home_x"]),float(attacker.data["home_y"]))+Vector2(0,39),"attack")
+		if not attacker.visible:
+			continue
+		var distance: float = attacker.position.distance_to(opponent_pos)
+		if distance > 35.0:
+			if attacker.destination.distance_to(opponent_pos) > 22.0:
+				attacker.go_to(opponent_pos + Vector2(13,10),"attack")
+			continue
+		if combat_clock < float(combat_cooldowns.get(str(attacker.data["id"]),0.0)):
+			continue
+		combat_cooldowns[str(attacker.data["id"])] = combat_clock + 1.15+float(int(attacker.data["id"])%4)*0.20
+		var damage: int = 7+posmod(day*3+int(attacker.data["id"])*7+roundi(combat_clock*8.0),11)
+		if attack_id == -2:
+			_v07_hurt_player(damage,attacker)
+		elif victim != null:
+			_v07_hurt_npc(victim,damage,attacker)
+
+func _v07_try_spontaneous_assault() -> void:
+	if sermon_step == -1:
+		return
+	for npc in villagers:
+		if bool(npc.data.get("dead",false)) or bool(npc.data.get("follower",false)) or not npc.visible:
+			continue
+		if int(npc.data.get("attack_target",-1)) != -1:
+			continue
+		if int(npc.data.get("assault_day",-1)) == day:
+			continue
+		if npc.position.distance_to(player.position) > 115.0:
+			continue
+		var rage: int = int(npc.data.get("anger",0))+int(npc.data.get("hostility",0))
+		if rage < 95:
+			continue
+		npc.data["assault_day"] = day
+		if posmod(day*31+int(npc.data["id"])*17+sermon_count*11,100) >= clampi(rage-60,8,52):
+			continue
+		npc.data["attack_target"] = -2
+		npc.data["attack_reason"] = "düşmanlık"
+		npc.say("KES SESİNİ!",3.0)
+		_event("%s vaazın ortasında sana saldırdı!" % npc.data["name"])
+		_toast("SALDIRI! Savunmak için Q'ya bas!",4.0)
+		_v07_followers_defend(npc)
+		break
+
+func _v07_followers_defend(aggressor: CagiVillager) -> void:
+	for ally in villagers:
+		if not bool(ally.data.get("follower",false)) or bool(ally.data.get("dead",false)):
+			continue
+		if int(ally.data.get("attack_target",-1)) != -1:
+			continue
+		if ally.position.distance_to(player.position) > 240:
+			continue
+		if int(ally.data.get("loyalty",0)) < 35:
+			continue
+		ally.data["attack_target"] = int(aggressor.data["id"])
+		ally.data["attack_reason"] = "koruma"
+		ally.say("LİDERİMİ KORUYUN!",3.0)
+
+func _v07_hurt_npc(victim: CagiVillager, damage: int, attacker: CagiVillager) -> void:
+	if bool(victim.data.get("dead",false)):
+		return
+	victim.data["hp"] = maxi(0,int(victim.data.get("hp",100))-damage)
+	v07_fx.call("emit_blood",victim.position+Vector2(0,-17),7)
+	victim.say("AH! -%d CAN" % damage,1.4)
+	var attacker_id: int = -2 if attacker == null else int(attacker.data["id"])
+	if int(victim.data["hp"]) > 0:
+		if int(victim.data.get("attack_target",-1)) == -1:
+			victim.data["attack_target"] = attacker_id
+			victim.data["attack_reason"] = "öz savunma"
+	else:
+		victim.data["dead"] = true
+		victim.data["attack_target"] = -1
+		victim.data["follower"] = false
+		victim.move_mode = "dead"
+		victim.visible = false
+		_v07_corpse(victim.position)
+		suspicion += 18
+		fear = clampi(fear+8,0,100)
+		respect = clampi(respect-9,0,100)
+		_event("ÖLÜM: %s öldürüldü! Köyde korku ve soruşturma başladı." % victim.data["name"])
+		_toast("%s öldü! Köy halkı olaya tepki veriyor." % victim.data["name"],5.0)
+		_update_follower_list()
+		_v07_witnesses(victim.position)
+
+func _v07_hurt_player(damage: int, attacker: CagiVillager) -> void:
+	player_hp = maxi(0,player_hp-damage)
+	v07_fx.call("emit_blood",player.position+Vector2(0,-16),11)
+	_toast("%s sana vurdu! -%d HP · Q ile karşılık ver." % [attacker.data["name"],damage],2.0)
+	_v07_followers_defend(attacker)
+	if player_hp <= 0:
+		game_over = true
+		player.sermon_locked = true
+		sermon_step = -1
+		_event("KURUCU ÖLDÜ. Son kaydı yükleyerek yeniden dene.")
+		_v07_update_death_screen()
+
+func _v07_player_attack() -> void:
+	if game_over or inside_home or v07_hub.visible or stamina < 5:
+		return
+	var nearest: CagiVillager
+	var nearest_distance: float = 63.0
+	for npc in villagers:
+		if not npc.visible or bool(npc.data.get("dead",false)):
+			continue
+		var distance: float = npc.position.distance_to(player.position)
+		if distance < nearest_distance:
+			nearest = npc
+			nearest_distance = distance
+	if nearest == null:
+		_toast("Yakında saldırabileceğin kimse yok.")
+		return
+	var cooldown: float = float(combat_cooldowns.get("player",0.0))
+	if combat_clock < cooldown:
+		return
+	combat_cooldowns["player"] = combat_clock + 1.0
+	stamina -= 5
+	_v07_hurt_npc(nearest,10+posmod(day+roundi(combat_clock*7),9),null)
+	_event("Kurucu, %s'e vurdu!" % nearest.data["name"])
+	if int(nearest.data.get("hp",0)) > 0 and int(nearest.data.get("attack_target",-1)) == -2:
+		_v07_followers_defend(nearest)
+
+func _v07_corpse(at: Vector2) -> void:
+	var stain: Polygon2D = Polygon2D.new()
+	stain.position = at
+	stain.polygon = PackedVector2Array([Vector2(-14,-2),Vector2(12,-4),Vector2(18,2),Vector2(-11,7)])
+	stain.color = Color("6d171b")
+	world.depth_root.add_child(stain)
+
+func _v07_witnesses(at: Vector2) -> void:
+	for npc in villagers:
+		if not npc.visible or bool(npc.data.get("dead",false)):
+			continue
+		if npc.position.distance_to(at) > 160:
+			continue
+		npc.data["fear"] = mini(100,int(npc.data.get("fear",0))+13)
+		npc.data["doubt"] = mini(100,int(npc.data.get("doubt",0))+7)
+		npc.say("MUHAFIZLAR! CİNAYET!",4.0)
+		if not bool(npc.data.get("follower",false)):
+			npc.go_to(Vector2(float(npc.data["home_x"]),float(npc.data["home_y"])),"home")
+
+func _v07_update_death_screen() -> void:
+	if death_panel == null:
+		death_panel = PanelContainer.new()
+		death_panel.position = Vector2(410,250)
+		death_panel.custom_minimum_size = Vector2(460,210)
+		ui.add_child(death_panel)
+		var group: VBoxContainer = VBoxContainer.new()
+		group.add_theme_constant_override("separation",17)
+		death_panel.add_child(group)
+		var title: Label = Label.new()
+		title.text = "KURUCU ÖLDÜ"
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title.add_theme_font_size_override("font_size",33)
+		group.add_child(title)
+		var description: Label = Label.new()
+		description.text = "Karakuyu'da hikâyen sona erdi. Son kaydından devam edebilirsin."
+		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		group.add_child(description)
+		var button: Button = Button.new()
+		button.text = "SON KAYDI YÜKLE"
+		button.pressed.connect(_load_game)
+		group.add_child(button)
+	death_panel.visible = game_over
+	if game_over:
+		v07_hub.visible = false
+		v07_home.visible = false
