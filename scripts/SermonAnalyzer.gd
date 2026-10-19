@@ -12,7 +12,7 @@ const ROOTS := {
 	"gelenek": ["ata", "gelenek", "kadim", "eski", "tore", "tapinak"],
 	"ozgurluk": ["ozgur", "secim", "irade", "vicdan", "hosgoru", "zorlam", "herkes"]
 }
-const NEGATION := ["degil", "hayir", "asla", "yapma", "etme", "istemiyor", "yasak", "hic"]
+const NEGATION := ["degil", "hayir", "asla", "yapma", "etme", "istemiyor", "yasak", "hic", "verme", "istemem"]
 
 static func fold(value: String) -> String:
 	var result: String = value.to_lower()
@@ -41,9 +41,12 @@ static func analyze(text: String) -> Dictionary:
 			if not matched:
 				continue
 			var negated: bool = false
-			for j in range(maxi(0, i - 3), i):
-				if tokens[j] in NEGATION:
-					negated = true
+			for j in range(maxi(0, i - 3), mini(tokens.size(), i + 3)):
+				for negative_root in NEGATION:
+					if tokens[j].begins_with(str(negative_root)):
+						negated = true
+						break
+				if negated:
 					break
 			value += -1 if negated else 1
 		if value != 0:
