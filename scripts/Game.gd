@@ -117,6 +117,7 @@ var death_panel: PanelContainer
 var respect_bar: ProgressBar
 var outfit_overlay: Node2D
 var home_model: Node2D
+var home_caption: Label
 var stand_model: Node2D
 var combat_clock: float = 0.0
 var last_brainwash_at: float = -999999.0
@@ -1472,12 +1473,12 @@ func _v07_install_home() -> void:
 	if home_model == null or not is_instance_valid(home_model):
 		world.add_object("res://assets/objects/house_0.png",home_pos,0.0)
 		home_model = world.town_objects[world.town_objects.size()-1]
-		var caption: Label = Label.new()
-		caption.text = "KURUCUNUN EVİ · E"
-		caption.position = home_pos+Vector2(-58,-135)
-		caption.add_theme_font_size_override("font_size",13)
-		caption.add_theme_color_override("font_color",Color("e9ce94"))
-		world.depth_root.add_child(caption)
+		home_caption = Label.new()
+		home_caption.text = "KURUCUNUN EVİ · E"
+		home_caption.position = home_pos+Vector2(-58,-135)
+		home_caption.add_theme_font_size_override("font_size",13)
+		home_caption.add_theme_color_override("font_color",Color("e9ce94"))
+		world.depth_root.add_child(home_caption)
 	_event("Karakuyu'da bir evin var. Konum: köy meydanının güneydoğusu.")
 
 func _v07_enter_home() -> void:
@@ -1679,6 +1680,9 @@ func _v07_restore(data: Dictionary) -> void:
 		world.town_objects.erase(home_model)
 		home_model.queue_free()
 		home_model = null
+		if home_caption != null and is_instance_valid(home_caption):
+			home_caption.queue_free()
+			home_caption = null
 	if home_owned:
 		_v07_install_home()
 	_v07_show_stand()
@@ -1689,8 +1693,12 @@ func _v07_restore(data: Dictionary) -> void:
 	_v07_update_death_screen()
 
 func _v07_apply_outfit() -> void:
+	if not cult_created:
+		var former: Node2D = player.get_node_or_null("CultRobe") as Node2D
+		if former != null:
+			former.queue_free()
 	if cult_created:
-		var robe_node: Node2D = player.get_node_or_null("CultRobe")
+		var robe_node: Node2D = player.get_node_or_null("CultRobe") as Node2D
 		if robe_node == null:
 			robe_node = V07_ROBE.new()
 			robe_node.name = "CultRobe"
@@ -1698,7 +1706,7 @@ func _v07_apply_outfit() -> void:
 		robe_node.call("set_style",robe_style)
 	for npc in villagers:
 		var follower: bool = bool(npc.data.get("follower",false)) and not bool(npc.data.get("dead",false))
-		var robe_node: Node2D = npc.get_node_or_null("CultRobe")
+		var robe_node: Node2D = npc.get_node_or_null("CultRobe") as Node2D
 		if follower and cult_created:
 			if robe_node == null:
 				robe_node = V07_ROBE.new()
