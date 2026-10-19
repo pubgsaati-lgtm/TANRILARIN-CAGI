@@ -35,6 +35,7 @@ var last_sermon_at := -100000.0
 var sermon_step := -1
 var gathering_time := 0.0
 var audience: Array[CagiVillager] = []
+var pending_audience: Array[CagiVillager] = []
 var activity := ""
 var visitor: CagiVillager
 var selected: CagiVillager
@@ -205,6 +206,8 @@ func _process(delta: float) -> void:
 		social_tick = 0.0
 		_simulate_social_life()
 		_v07_book_stand()
+	if sermon_step != -1:
+		_v07_arrivals(delta)
 	if sermon_step == -2:
 		gathering_time -= delta
 		if gathering_time <= 0:
@@ -377,56 +380,83 @@ func _simulate_social_life() -> void:
 			return
 
 func _try_sermon() -> void:
-	if _dialog_active() or sermon_step != -1: return
-	var remaining: float = 360.0 - (_absolute_minutes() - last_sermon_at)
+	if game_over or inside_home or v07_hub.visible or _dialog_active() or sermon_step != -1:
+		return
+	var remaining: float = 360.0 - (_absolute_minutes()-last_sermon_at)
 	if remaining > 0.0:
-		_toast("Yeni vaaz için %d saat %d dakika bekle." % [int(remaining / 60), int(remaining) % 60])
+		_toast("Yeni vaaz için %d saat %d dakika bekle." % [int(remaining/60.0),int(remaining)%60])
 		return
 	last_sermon_at = _absolute_minutes()
 	sermon_count += 1
 	sermon_step = -2
-	gathering_time = 5.0
-	activity = "Vaaz başlıyor. İnsanlar sesini duyuyor..."
+	gathering_time = 7.0
 	player.sermon_locked = true
 	audience.clear()
-	var storm_force: float = float(climate.get("wind")) * maxf(float(climate.get("rain")),float(climate.get("snowfall")))
-	var bad_outdoor: bool = storm_force >= 0.64
-	var hr: int = int(minute / 60.0)
+	pending_audience.clear()
+	var rain: float = float(climate.get("rain"))
+	var snow: float = float(climate.get("snowfall"))
+	var wind: float = float(climate.get("wind"))
+	var limit: int = clampi(2+int(fame/18)+int(sermon_count/8),2,10)
+	var reach: float = 330.0+minf(250.0,float(fame)*3.0)
 	for npc in villagers:
-		if bool(npc.data["follower"]):
-			# Followers can attend but still have daily jobs.
-			pass
-		if bad_outdoor or bool(npc.data.get("inside",false)): continue
-		var dist: float = npc.position.distance_to(player.position)
-		var reach: float = 650.0 if weather == "Açık" else 450.0
-		if dist > reach: continue
-		var willingness: int = 31 + int(npc.data["interest"]) + int(npc.data["trust"]) / 2 - int(npc.data["doubt"])
-		if hr < 6 or hr >= 22: willingness -= 35
-		if float(climate.get("rain")) >= 0.5: willingness -= 25
-		if float(climate.get("fog")) >= 0.50 or float(climate.get("snowfall")) >= 0.45: willingness -= 18
-		if _season() == "Kış": willingness -= 22
-		if npc.move_mode == "work": willingness -= 14
-		var roll: int = (int(npc.data["id"]) * 31 + sermon_count * 17 + day * 3) % 100
-		if roll > willingness: continue
-		var angle: float = float(audience.size()) * 2.39996
-		var radius: float = 62.0 + floorf(float(audience.size()) / 9.0) * 30.0
-		var dest: Vector2 = player.position + Vector2(cos(angle) * radius, sin(angle) * radius * 0.72 + 37.0)
-		npc.go_to(dest, "listening")
-		audience.append(npc)
-	_event("%d. vaaz başladı. %d köylü gelmeye karar verdi." % [sermon_count, audience.size()])
-	if bad_outdoor:
-		_event("Kış soğuğu! Açık havadaki vaaza kimse gelmedi.")
-	_show_choices("VAZ BAŞLIYOR", "Kalabalık toplanıyor... Ellerini kaldırıp ilk sözlerini söylüyorsun.", [])
-	_toast("Konuşmaya başladın! Kalabalığın gelişini izle.")
+		if pending_audience.size() >= limit:
+			break
+		if not npc.visible or bool(npc.data.get("dead",false)):
+			continue
+		if npc.position.distance_to(player.position) > reach:
+			continue
+		if V07_SOCIAL.should_attend(npc.data,sermon_count,fame,day,rain,snow,wind,_season(),int(minute/60.0)):
+			npc.data["sermon_delay"] = 2.0+float(int(npc.data["id"])%5)*2.6
+			pending_audience.append(npc)
+	_event("%d. vaaz başladı. %d kişi uzaktan ilgilendi; dinleyenler zamanla gelecek." % [sermon_count,pending_audience.size()])
+	_show_choices("VAZ BAŞLIYOR","İnsanlar işini bırakmak zorunda değil. Merak edenler yavaş yavaş yaklaşabilir.",[])
+	_toast("Vaaz başlıyor. Yalnızca kendi sözlerini söyleyeceksin.")
 
 func _show_sermon_choices() -> void:
-	var phases: Array = [
-		["'Aç kalan komşunu doyur!'", "'Karanlığa boyun eğmeyin!'", "'Eski tanrılar bizi terk etti!'"],
-		["'Sorularınızı birlikte cevaplayalım.'", "'Hastaları ve yoksulları koruyacağız.'", "'Bu dünyaya yeni bir güç doğuyor!'"],
-		["'İsteyen bizimle bir yolculuğa çıksın.'", "'Kimse sorgulamaktan korkmasın.'", "'Küllerin gücüne tanık olacaksınız!'"],
-	]
-	_show_choices("VAAZ · SÖZ %d/3" % (sermon_step + 1), "Hazır söz seçebilir veya aşağıya kendi vaazını yazabilirsin.", phases[sermon_step])
+	if sermon_step != 0:
+		return
+	_show_choices("SERBEST VAAZ","Kendi sözlerini yaz. Dinleyen az olabilir, hatta hiç kimse gelmeyebilir.",[])
 	_set_free_sermon_visible(true)
+
+func _v07_arrivals(delta: float) -> void:
+	if sermon_step == -1:
+		return
+	for i in range(pending_audience.size()-1,-1,-1):
+		var npc: CagiVillager = pending_audience[i]
+		if not is_instance_valid(npc) or bool(npc.data.get("dead",false)) or not npc.visible:
+			pending_audience.remove_at(i)
+			continue
+		var rain: float = float(climate.get("rain"))
+		var snow: float = float(climate.get("snowfall"))
+		if rain >= 0.70 or snow >= 0.70:
+			if not bool(npc.data.get("follower",false)):
+				pending_audience.remove_at(i)
+				continue
+		var delay: float = float(npc.data.get("sermon_delay",0.0))-delta
+		npc.data["sermon_delay"] = delay
+		if delay > 0.0:
+			continue
+		if npc.move_mode != "listening":
+			var number: int = audience.size()+i
+			var angle: float = float(number)*2.39996
+			var destination_pos: Vector2 = player.position+Vector2(cos(angle)*70.0,sin(angle)*43.0+38.0)
+			npc.go_to(destination_pos,"listening")
+		if npc.position.distance_to(player.position) < 115.0:
+			audience.append(npc)
+			pending_audience.remove_at(i)
+			npc.say("Dinleyelim bakalım...",3.0)
+	# NPCs can leave if rain intensifies after a sermon has begun.
+	var current_rain: float = float(climate.get("rain"))
+	var current_snow: float = float(climate.get("snowfall"))
+	if current_rain >= 0.78 or current_snow >= 0.82:
+		for i in range(audience.size()-1,-1,-1):
+			var person: CagiVillager = audience[i]
+			if bool(person.data.get("follower",false)):
+				continue
+			if posmod(int(person.data["id"])+day,3) == 0:
+				continue
+			person.go_to(world.home_door(int(person.data["id"])),"home")
+			audience.remove_at(i)
 
 func _choose_sermon(index: int) -> void:
 	var chosen_sentence: String = str(choice_buttons[index].text).substr(3)
@@ -474,6 +504,9 @@ func _choose_sermon(index: int) -> void:
 func _finish_sermon() -> void:
 	for npc in audience:
 		npc.data["sermons"] = int(npc.data["sermons"]) + 1
+	fame = clampi(fame+1+audience.size()/2,0,100)
+	respect = clampi(respect+(1 if not audience.is_empty() else 0),0,100)
+	pending_audience.clear()
 	sermon_step = -1
 	player.sermon_locked = false
 	choice_panel.visible = false
@@ -548,7 +581,9 @@ func _choose_visitor(index: int) -> void:
 	var joined: bool = int(n.data["interest"]) >= 50 and int(n.data["trust"]) >= 36 and int(n.data["doubt"]) < 54
 	if joined:
 		n.data["follower"] = true
+		n.data["loyalty"] = maxi(40,int(n.data.get("loyalty",25)))
 		n.data["task"] = "Serbest"
+		_v07_apply_outfit()
 		n.say("Seninle yürüyeceğim!", 6.0)
 		_event("YENİ MÜRİDİNİZ OLDU: %s · %s" % [n.data["name"], n.data["job"]])
 		_advance_story("murat")
@@ -1133,11 +1168,7 @@ func _choose_free_sermon() -> void:
 		_event("VAAZ HAFIZASI: " + ", ".join(words))
 	_set_free_sermon_visible(false)
 	free_sermon_input.text = ""
-	sermon_step += 1
-	if sermon_step < 3:
-		_show_sermon_choices()
-	else:
-		_finish_sermon()
+	_finish_sermon()
 
 func _maybe_world_event() -> void:
 	if day < 16 or day % 4 != 0 or last_event_day == day:
