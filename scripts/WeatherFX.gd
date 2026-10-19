@@ -24,6 +24,8 @@ func _ready() -> void:
 func set_climate(new_state: Dictionary, time_hour: float) -> void:
 	climate = new_state.duplicate()
 	hour = time_hour
+	# Also clear particles/grey clouds after precipitation ends.
+	queue_redraw()
 
 func set_conditions(_new_weather: String, new_hour: int) -> void:
 	# Legacy call kept so V0.5 tests and older code can still invoke it.
