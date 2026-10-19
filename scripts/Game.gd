@@ -371,6 +371,19 @@ func _finish_sermon() -> void:
 	_set_free_sermon_visible(false)
 	_event("Vaaz tamamlandı. Kalan dinleyici: %d. Köylüler seni daha iyi tanıyor." % audience.size())
 	_collect_donations()
+	if story_step == 2:
+		_advance_story("vaaz")
+	elif story_step == 5 and sermon_count >= 2:
+		_event("Köy konseyi, büyüyen topluluğunu resmen sorgulamaya başladı.")
+		suspicion += 4
+		_advance_story("konsey")
+		var council: Dictionary = FANTASY_EVENTS.EVENTS[5].duplicate(true)
+		active_world_event = council
+		dialog_mode = "world_event"
+		var council_choices: Array = []
+		for option in council["choices"]:
+			council_choices.append(str(option["label"]))
+		_show_choices("KÖY KONSEYİ · İTİRAZ",str(council["body"]),council_choices)
 	audience.clear()
 	_queue_next_visitor()
 	_update_routines()
@@ -429,6 +442,7 @@ func _choose_visitor(index: int) -> void:
 		n.data["task"] = "Serbest"
 		n.say("Seninle yürüyeceğim!", 6.0)
 		_event("YENİ MÜRİDİNİZ OLDU: %s · %s" % [n.data["name"], n.data["job"]])
+		_advance_story("murat")
 		_toast("YENİ MÜRİDİNİZ OLDU: " + str(n.data["name"]), 5.0)
 	else:
 		n.say("Bunu düşüneceğim.", 5.0)
@@ -462,20 +476,56 @@ func _choice_pressed(index: int) -> void:
 		_choose_sermon(index)
 
 func _talk() -> void:
-	if _dialog_active() or sermon_step != -1: return
+	if _dialog_active() or sermon_step != -1:
+		return
 	var closest: CagiVillager
-	var best: float = 62.0
+	var best: float = 65.0
 	for npc in villagers:
-		var d: float = npc.position.distance_to(player.position)
-		if d < best:
-			best = d
+		if not npc.visible:
+			continue
+		var distance: float = npc.position.distance_to(player.position)
+		if distance < best:
+			best = distance
 			closest = npc
 	if closest == null:
-		_toast("Yakınında konuşacak biri yok.")
+		_toast("Yakınında konuşacak kimse yok.")
 		return
 	selected = closest
+	var npc_id: int = int(closest.data["id"])
+	var npc_name: String = str(closest.data["name"])
+	closest.data["social_bond"] = mini(100,int(closest.data.get("social_bond",0)) + 2)
+	if story_step == 0:
+		if not met_residents.has(npc_id):
+			met_residents.append(npc_id)
+			closest.say("Memnun oldum. Burada herkesin bir hikâyesi var.",5.0)
+			_event("%s ile tanıştın (%d/2)." % [npc_name,met_residents.size()])
+			if met_residents.size() >= 2:
+				_advance_story("tanis")
+		else:
+			closest.say("Yine görüştük.",2.0)
+		return
+	if story_step == 1 and npc_id in [0,1] and not helped_residents.has(npc_id):
+		if npc_id == 0:
+			if wood < 3:
+				_toast("Ahmet'e yardım için 3 odun gerek.")
+				return
+			wood -= 3
+			wood += 2 # Ahmet is grateful and returns finished timber.
+			closest.say("Sağ ol! İşlediğim iki odunu da sen al.",5.0)
+		else:
+			if coins < 5:
+				_toast("Leyla'ya yardım için 5 altın gerek.")
+				return
+			coins -= 5
+			closest.say("Bu parayla evdekilere ilaç alabileceğim.",5.0)
+		helped_residents.append(npc_id)
+		closest.data["trust"] = clampi(int(closest.data["trust"]) + 16,0,100)
+		influence += 4
+		_event("%s için somut bir yardım yaptın." % npc_name)
+		_advance_story("yardim")
+		return
 	if bool(closest.data["follower"]):
-		_toast("%s: 'Buyur, kurucum. Bir görevim var mı?'" % closest.data["name"])
+		_toast("%s: 'Dinliyorum. Bana görev verebilirsin.'" % npc_name)
 		return
 	if visitor == null:
 		visitor = closest
