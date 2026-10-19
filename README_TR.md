@@ -1,0 +1,72 @@
+# TANRILARIN ÇAĞI — KARAKUYU / Godot Pixel V0.1
+
+**Ayrı ve düzenlenebilir Godot 4 projesi.** Hedef: Godot 4.7.x (GDScript, 2D, GL Compatibility, Windows PC). 
+
+**ÖNEMLİ TEST DURUMU:** Bu çalışma ortamında Godot editörü/çalıştırıcısı bulunamadığından Godot içinde açılış/oyuncu testi **henüz doğrulanmadı**. PNG ve dosya bağlantıları doğrulandı; Windows testi yapmadan “PASS” denmiyor. İlk açılışta GDScript hata verirse hata metnini gönder; mevcut sürümü küçük hotfix ile düzeltelim.
+
+## 1 — Açmak / Oynamak
+
+1. ZIP dosyasını **tamamen çıkar** (ZIP içinden doğrudan açma).
+2. Godot 4.7.x Project Manager > **Import** > paketteki `project.godot` dosyasını seç.
+3. Assetlerin ilk içe aktarımını bitirmesini bekle. **F6 değil F5** ile ana sahneyi başlat.
+4. **WASD / yön tuşları:** hareket. **V:** olduğun yerde vaaza başla. **1 / 2 / 3:** vaaz veya ziyaretçi cevaplarını seç. **E:** yakındaki köylüyle konuş. **Fare sol tık:** NPC bilgilerini sağ panelde göster.
+5. Vaaz başlamasıyla NPC'ler animasyonlu yürüyerek yaklaşır. 5 gerçek saniye toplanmalarını izle; üç farklı öğreti sözü seç. Beğenmeyen bazı köylüler ayrılabilir.
+6. Sonraki vaaz için en az **6 oyun saati** geçmeli. +1 Saat / +1 Gün / 1×-4×-12× düğmeleri var.
+7. Birkaç vaazdan sonra bir köylü seni bulup konuşabilir. Cevaplara bağlı olarak **MÜRİT** olabilir; sağ mürit listesinden görev ata.
+8. **Kaydet/Yükle:** Godot'un `user://tanrilarin_cagi_godot_v01.json` alanına kaydeder. HTML'nin tarayıcı kaydına dokunmaz.
+
+## 2 — Bu Godot sürümünde bulunanlar
+
+- Büyük, özgün 2D piksel köy tabanı, modüler ev/orman/çeşme/sahne, gece/akşam renkleri ve gece meşale ışıkları.
+- 4 yön x 4 kare sprite sheet; WASD hareket ve vaaz sırasında karakterin yerinde kalması.
+- 30 tanımlı NPC: yaş, meslek, gelir, günlük değişen cüzdan, aile, karakter özelliği, güven, ilgi, şüphe, dinlenen vaazlar.
+- Saat, 360 günlük yıl, 4 mevsim, yağmur/kar koşulları; kışın açık havada sıfır dinleyici.
+- Üç aşamalı canlı vaaz. Dinleyici yürüyerek gelir, sözlere tepki verir, bazen kalabalıktan ayrılır; bir sonraki vaaz 6 saat sonra.
+- İlk iki/çoklu vaaz sonrasında kendi isteğiyle yaklaşabilen NPC ve üç seçenekli özel konuşma; eşik sağlanırsa mürit olur. **Sabit '15 vaaz zorunlu' kuralı yok.**
+- Mürit görevlerinin ilk prototipi: odun/taş üretimi için haritada iş alanına giderler. Bağışlar gönüllüdür ama kutuyla dinleyici arası yürüme animasyonu **henüz yok**.
+- Odun ve taştan **sunak inşa etme** (18 odun + 12 taş). Sunak tamamlandığında haritaya eklenir.
+- Farklı mesleklerin maaşı ve günlük yaşam giderlerinden oluşan basit, değişen NPC ekonomik durumu.
+- Ayrı Godot JSON save/load sistemi.
+
+## 3 — Bilerek sonraya bıraktıklarımız
+
+- 3/4 açıdan detaylı karakter ve dekor animasyonlarının tümü, ev satın alma ve gerçek yürünebilir iç mekân.
+- Oturma/ayakta vaaz dinleme, megafon/ses kristaliyle duyulma, kişiye özel diyalog havuzları.
+- Müritlerin fiziksel odun taşıması / bağış kutusuyla tek tek yürüyerek para toplaması, tam inşaat iş akışı.
+- İllüzyon, gerçek büyü, ritüel ağaçları, rakip inançlar, mezhepler, geniş dünya.
+- Ticari kalite Graveyard Keeper ayrıntısında sprite tasarım revizyonu. Şimdilik **bağımsız üretilmiş pixel-art placeholder seti** kullanılır; başka oyunun sprite'ı/asset'i kopyalanmadı.
+
+## 4 — Proje ağacı
+
+```text
+project.godot              Godot import dosyası
+scenes/Main.tscn          Ana sahne
+scripts/Game.gd           Simülasyon, vaaz, diyalog, HUD, save/load
+scripts/World.gd          Köy yerleşimi, çarpışma, gün ışığı
+scripts/Player.gd         Karakter kontrolü/kamera/sprite
+scripts/Villager.gd       NPC hareketi, animasyon ve konuşma baloncuğu
+assets/                    Orijinal PNG sprite ve zeminler
+HTML_V0_2_KORUNAN/        Değiştirilmeden saklanmış eski HTML oyunu
+tools/generate_assets.py  Özgün pixel-art varlıkları yeniden üretir
+tools/make_preview.py     SAHNE_ONIZLEMESI.png oluşturur (gerçek ekran yakalaması değil)
+tools/validate_project.py Dosya/sprite bağlantıları statik denetim
+tools/WINDOWS_GODOT_TEST.bat  Windows'ta isteğe bağlı Godot test yardımcısı
+docs/                     Plan, test raporu ve örnek sahne önizlemesi
+```
+
+## 5 — Güvenlik / Koruma
+
+Bu **yeni bağımsız proje klasörüdür**. KÜL-YEMİNİ, PARSEL, herhangi bir GitHub repo/dal, main/test/godottest ve orijinal HTML V0.2 dosyası değiştirilmedi. Godot oyunu HTML'yi açarak çalışmaz; sistemler GDScript ile **yeniden uygulanmıştır**, bir kod dosyasını otomatik çevirmiş gibi düşünme.
+
+## 6 — Oyuncu testi için kontrol sırası
+
+1. Editöre import edip F5 bas. Godot Output'ta kırmızı parser hatası var mı?
+2. WASD ile köyde gez, evlerin içinden geçilebiliyor mu?
+3. Sabah açık havada V'ye bas. NPC'ler yürüyerek geliyor mu? 3 tur söz seçilebiliyor mu?
+4. Vaaz bittikten hemen sonra V tekrar çalışmamalı. +1 Saat düğmesiyle altı saat tamamlanınca yeniden başlasın.
+5. Birkaç vaazdan sonra bir NPC yaklaşsın; üç seçenek arasından konuş. Mürit paneli güncellensin.
+6. Mürit seçip oduna ata; saatler geçince odun artsın. Yeterli kaynakla sunağı inşa et.
+7. +1 Gün ile 275. gün civarına geç; kışın açık hava vaazında kimse gelmesin.
+8. Kaydet / Yükle; kaynaklar, NPC ilişkileri, para, saat ve inşa durumu aynı kalsın.
+
+Başarısız bir adımı ve Godot Output satırını paylaşırsan sıradaki düzeltmeyi onun üzerine yapabiliriz.

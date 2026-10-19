@@ -1,0 +1,662 @@
+extends Node2D
+## TANRILARIN CAGI / Godot prototype: social simulation, no click-spam conversion.
+const WORLD := preload("res://scripts/World.gd")
+const PLAYER := preload("res://scripts/Player.gd")
+const VILLAGER := preload("res://scripts/Villager.gd")
+const SAVE_PATH := "user://tanrilarin_cagi_godot_v01.json"
+const SEASONS := ["İlkbahar", "Yaz", "Sonbahar", "Kış"]
+const PROFS := ["Oduncu", "Çiftçi", "Demirci", "Dokumacı", "Tüccar", "Şifacı", "Marangoz", "Avcı", "Fırıncı", "Balıkçı"]
+const TRAITS := ["meraklı", "gelenekçi", "yardımsever", "şüpheci", "cesur", "utangaç", "cömert", "pragmatik"]
+const NAMES := ["Ahmet", "Leyla", "İlyas", "Meryem", "Hasan", "Zehra", "Davut", "Suna", "Emre", "Ayla", "Yusuf", "Narin", "Hüseyin", "Gül", "Salih", "Melis", "Faruk", "İnci", "Kadir", "Esra", "Harun", "Asya", "Kerem", "Derya", "Bora", "Sibel", "Orhan", "Lale", "Mahir", "Nisa"]
+const GREEN := Color("8ecaad")
+const GOLD := Color("e9c48a")
+const CREAM := Color("ede1cb")
+var world: CagiWorld
+var player: CagiPlayer
+var villagers: Array[CagiVillager] = []
+var day := 12
+var minute := 480.0
+var speed_multiplier := 1.0
+var last_hour_slot := -1
+var sermon_count := 0
+var last_sermon_at := -100000.0
+var sermon_step := -1
+var gathering_time := 0.0
+var audience: Array[CagiVillager] = []
+var activity := ""
+var visitor: CagiVillager
+var selected: CagiVillager
+var follower_choice: CagiVillager
+var dialog_mode := ""
+var event_log: Array[String] = []
+var wood := 8
+var stone := 3
+var coins := 16
+var belief_name := "Küllerin Yolu"
+var shrine_built := false
+var weather := "Açık"
+var ui: CanvasLayer
+var top_time: Label
+var top_status: Label
+var left_stats: Label
+var event_feed: Label
+var selected_detail: Label
+var follower_list: ItemList
+var follow_ids: Array[int] = []
+var follow_status: Label
+var choice_panel: PanelContainer
+var choice_heading: Label
+var choice_subtext: Label
+var choice_buttons: Array[Button] = []
+var buttons: Dictionary = {}
+var info_toast: Label
+var toast_time := 0.0
+var redraw_wait := 0.0
+var light_update := -1
+
+func _ready() -> void:
+	world = WORLD.new()
+	add_child(world)
+	player = PLAYER.new()
+	player.name = "Kurucu"
+	player.position = Vector2(1250, 887)
+	world.depth_root.add_child(player)
+	_create_villagers()
+	_build_ui()
+	weather = _weather_for_day()
+	last_hour_slot = int(_absolute_minutes() / 60.0)
+	_update_routines()
+	_event("Karakuyu'ya hoş geldin. V: vaaz · WASD: yürü · E: konuş")
+	_update_all_ui()
+
+func _create_villagers() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 48075
+	for i in range(30):
+		var profession: String = str(PROFS[i % PROFS.size()])
+		var home := Vector2(1250.0 + rng.randf_range(-630.0, 630.0), 810.0 + rng.randf_range(-400.0, 390.0))
+		var work := Vector2(1250.0 + rng.randf_range(-440.0, 440.0), 810.0 + rng.randf_range(-305.0, 305.0))
+		var start := Vector2(1250.0 + rng.randf_range(-320.0, 320.0), 810.0 + rng.randf_range(-240.0, 260.0))
+		var profile := {
+			"id":i,"name":NAMES[i],"job":profession,"age":22 + (i * 7) % 44,
+			"income":4 + (i * 11) % 29,"money":3 + (i * 13) % 45,
+			"family":"Ev %d" % (i % 8 + 1),"trait":TRAITS[i % TRAITS.size()],
+			"interest":9 + (i * 17) % 27,"trust":6 + (i * 7) % 26,
+			"doubt":8 + (i * 13) % 25,"sermons":0,"follower":false,
+			"task":"Serbest","home_x":home.x,"home_y":home.y,
+			"work_x":work.x,"work_y":work.y,"x":start.x,"y":start.y,
+			"walk_speed":50.0 + float((i * 9) % 22),"visits":0
+		}
+		var n: CagiVillager = VILLAGER.new()
+		n.setup(profile, i)
+		world.depth_root.add_child(n)
+		villagers.append(n)
+
+func _process(delta: float) -> void:
+	_advance_time(delta * 3.0 * speed_multiplier)
+	if sermon_step == -2:
+		gathering_time -= delta
+		if gathering_time <= 0:
+			sermon_step = 0
+			_show_sermon_choices()
+	if visitor != null and visitor.move_mode == "waiting" and not _dialog_active() and sermon_step == -1:
+		if visitor.position.distance_to(player.position) < 72.0:
+			_start_visitor_dialog()
+	if toast_time > 0.0:
+		toast_time -= delta
+		if toast_time <= 0.0: info_toast.visible = false
+	redraw_wait -= delta
+	if redraw_wait <= 0.0:
+		redraw_wait = 0.25
+		_update_all_ui()
+
+func _absolute_minutes() -> float:
+	return float(day - 1) * 1440.0 + minute
+
+func _advance_time(add_minutes: float) -> void:
+	if add_minutes <= 0.0: return
+	minute += add_minutes
+	while minute >= 1440.0:
+		minute -= 1440.0
+		day += 1
+		_daily_economy()
+		weather = _weather_for_day()
+		_event("Yeni gün: %d. gün · %s · %s" % [day, _season(), weather])
+	var current_hour := int(_absolute_minutes() / 60.0)
+	if current_hour != last_hour_slot:
+		# Process every passed game hour, including accelerated time.
+		var pass_count := mini(240, current_hour - last_hour_slot)
+		for k in range(pass_count): _hourly_simulation()
+		last_hour_slot = current_hour
+		_update_routines()
+	var hour := int(minute / 60.0)
+	if light_update != hour:
+		light_update = hour
+		world.set_lighting(float(hour), _season() == "Kış")
+
+func _season() -> String:
+	return SEASONS[int((day - 1) % 360 / 90)]
+
+func _weather_for_day() -> String:
+	var roll := (day * 29 + day * day * 7) % 11
+	if _season() == "Kış":
+		return "Kar fırtınası" if roll < 5 else ("Kar" if roll < 9 else "Soğuk")
+	if roll < 2: return "Yağmurlu"
+	if roll < 5: return "Bulutlu"
+	return "Açık"
+
+func _daily_economy() -> void:
+	# Every NPC has income AND living costs. Money changes without player input.
+	for npc in villagers:
+		var wage := int(npc.data["income"])
+		var upkeep := 6 + (int(npc.data["id"]) % 7)
+		var old_cash := int(npc.data["money"])
+		npc.data["money"] = maxi(0, old_cash + wage - upkeep)
+		if int(npc.data["money"]) == 0 and wage < upkeep:
+			npc.data["interest"] = mini(100, int(npc.data["interest"]) + 1)
+
+func _hourly_simulation() -> void:
+	for npc in villagers:
+		if not bool(npc.data["follower"]): continue
+		var task: String = str(npc.data["task"])
+		if task == "Odun topla":
+			wood += 2 if npc.data["job"] == "Oduncu" else 1
+		elif task == "Taş topla":
+			stone += 2 if npc.data["job"] == "Marangoz" else 1
+		elif task == "Bağış topla":
+			# Collection only happens visibly at the actual sermon.
+			pass
+
+func _update_routines() -> void:
+	var h := int(minute / 60.0)
+	for npc in villagers:
+		if npc == visitor or audience.has(npc) or npc.move_mode == "arriving": continue
+		var duty := str(npc.data["task"])
+		if bool(npc.data["follower"]) and duty == "Odun topla":
+			npc.go_to(Vector2(1910, 910 + (int(npc.data["id"]) % 7) * 12), "work")
+		elif bool(npc.data["follower"]) and duty == "Taş topla":
+			npc.go_to(Vector2(870, 1040 + (int(npc.data["id"]) % 7) * 9), "work")
+		elif h >= 21 or h < 7:
+			npc.go_to(Vector2(float(npc.data["home_x"]), float(npc.data["home_y"])), "home")
+		elif h >= 8 and h < 17:
+			npc.go_to(Vector2(float(npc.data["work_x"]), float(npc.data["work_y"])), "work")
+		else:
+			npc.go_to(Vector2(1250 + (int(npc.data["id"]) % 11 - 5) * 33, 900 + (int(npc.data["id"]) % 5 - 2) * 28), "social")
+
+func _try_sermon() -> void:
+	if _dialog_active() or sermon_step != -1: return
+	var remaining := 360.0 - (_absolute_minutes() - last_sermon_at)
+	if remaining > 0.0:
+		_toast("Yeni vaaz için %d saat %d dakika bekle." % [int(remaining / 60), int(remaining) % 60])
+		return
+	last_sermon_at = _absolute_minutes()
+	sermon_count += 1
+	sermon_step = -2
+	gathering_time = 5.0
+	activity = "Vaaz başlıyor. İnsanlar sesini duyuyor..."
+	player.sermon_locked = true
+	audience.clear()
+	var bad_outdoor := _season() == "Kış" or weather == "Kar fırtınası"
+	var hr := int(minute / 60.0)
+	for npc in villagers:
+		if bool(npc.data["follower"]):
+			# Followers can attend but still have daily jobs.
+			pass
+		if bad_outdoor: continue
+		var dist := npc.position.distance_to(player.position)
+		var reach := 650.0 if weather == "Açık" else 450.0
+		if dist > reach: continue
+		var willingness := 31 + int(npc.data["interest"]) + int(npc.data["trust"]) / 2 - int(npc.data["doubt"])
+		if hr < 6 or hr >= 22: willingness -= 35
+		if weather == "Yağmurlu": willingness -= 25
+		var roll := (int(npc.data["id"]) * 31 + sermon_count * 17 + day * 3) % 100
+		if roll > willingness: continue
+		var angle := float(audience.size()) * 2.39996
+		var radius := 62.0 + floorf(float(audience.size()) / 9.0) * 30.0
+		var dest := player.position + Vector2(cos(angle) * radius, sin(angle) * radius * 0.72 + 37.0)
+		npc.go_to(dest, "listening")
+		audience.append(npc)
+	_event("%d. vaaz başladı. %d köylü gelmeye karar verdi." % [sermon_count, audience.size()])
+	if bad_outdoor:
+		_event("Kış soğuğu! Açık havadaki vaaza kimse gelmedi.")
+	_show_choices("VAZ BAŞLIYOR", "Kalabalık toplanıyor... Ellerini kaldırıp ilk sözlerini söylüyorsun.", [])
+	_toast("Konuşmaya başladın! Kalabalığın gelişini izle.")
+
+func _show_sermon_choices() -> void:
+	var phases := [
+		["'Aç kalan komşunu doyur!'", "'Karanlığa boyun eğmeyin!'", "'Eski tanrılar bizi terk etti!'"],
+		["'Sorularınızı birlikte cevaplayalım.'", "'Hastaları ve yoksulları koruyacağız.'", "'Bu dünyaya yeni bir güç doğuyor!'"],
+		["'İsteyen bizimle bir yolculuğa çıksın.'", "'Kimse sorgulamaktan korkmasın.'", "'Küllerin gücüne tanık olacaksınız!'"],
+	]
+	_show_choices("VAAZ · SÖZ %d/3" % (sermon_step + 1), "Dinleyiciler sözlerine tepki veriyor. Her söz farklı kişileri etkiler.", phases[sermon_step])
+
+func _choose_sermon(index: int) -> void:
+	var strong := 0
+	var left_count := 0
+	var next_audience: Array[CagiVillager] = []
+	for npc in audience:
+		var trait: String = str(npc.data["trait"])
+		var bonus := 0
+		if index == 0 and trait in ["yardımsever", "cömert", "pragmatik"]: bonus = 6
+		if index == 1 and trait in ["meraklı", "şüpheci", "cesur"]: bonus = 5
+		if index == 2 and trait in ["gelenekçi", "şüpheci"]: bonus = -7
+		var variability := (int(npc.data["id"]) * 7 + sermon_count * 11 + sermon_step * 9) % 7
+		var gain := 1 + variability + bonus
+		npc.data["interest"] = clampi(int(npc.data["interest"]) + maxi(0, gain), 0, 100)
+		npc.data["trust"] = clampi(int(npc.data["trust"]) + int(gain / 2), 0, 100)
+		if gain < 0:
+			npc.data["doubt"] = clampi(int(npc.data["doubt"]) + 5, 0, 100)
+			npc.say("Katılmıyorum!")
+			if (int(npc.data["id"]) + sermon_step) % 2 == 0:
+				npc.go_to(Vector2(float(npc.data["home_x"]),float(npc.data["home_y"])), "leaving")
+				left_count += 1
+				continue
+		else:
+			if gain > 7:
+				npc.say("İlginç sözler...")
+				strong += 1
+			elif gain > 2:
+				npc.say("Dinliyorum.")
+		next_audience.append(npc)
+	audience = next_audience
+	activity = "Vaazın %d. bölümünde %d kişi etkilendi, %d kişi ayrıldı." % [sermon_step + 1, strong, left_count]
+	_event(activity)
+	sermon_step += 1
+	if sermon_step < 3:
+		_show_sermon_choices()
+	else:
+		_finish_sermon()
+
+func _finish_sermon() -> void:
+	for npc in audience:
+		npc.data["sermons"] = int(npc.data["sermons"]) + 1
+	sermon_step = -1
+	player.sermon_locked = false
+	choice_panel.visible = false
+	_event("Vaaz tamamlandı. Kalan dinleyici: %d. Köylüler seni daha iyi tanıyor." % audience.size())
+	_collect_donations()
+	for npc in audience:
+		npc.go_to(Vector2(float(npc.data["work_x"]),float(npc.data["work_y"])), "routine")
+	audience.clear()
+	_queue_next_visitor()
+	_update_routines()
+	_toast("Vaaz bitti. Sonuçları ve yakınlaşan köylüleri izle.")
+
+func _collect_donations() -> void:
+	var collectors := 0
+	for npc in villagers:
+		if bool(npc.data["follower"]) and npc.data["task"] == "Bağış topla": collectors += 1
+	if collectors == 0: return
+	var raised := 0
+	for npc in villagers:
+		if not bool(npc.data["follower"]) and int(npc.data["interest"]) > 33:
+			if (int(npc.data["id"]) + sermon_count) % 4 == 0 and int(npc.data["money"]) > 2:
+				npc.data["money"] = int(npc.data["money"]) - 1
+				raised += 1
+	coins += raised
+	_event("Gönüllü bağış: +%d altın; herkes bağış yapmadı." % raised)
+
+func _queue_next_visitor() -> void:
+	if visitor != null or sermon_count < 2: return
+	var candidates: Array[CagiVillager] = []
+	for npc in villagers:
+		if not bool(npc.data["follower"]) and int(npc.data["sermons"]) >= 2 and int(npc.data["interest"]) >= 31:
+			candidates.append(npc)
+	if candidates.is_empty(): return
+	candidates.sort_custom(func(a: CagiVillager, b: CagiVillager) -> bool:
+		return int(a.data["interest"]) + int(a.data["trust"]) > int(b.data["interest"]) + int(b.data["trust"]))
+	visitor = candidates[0]
+	visitor.go_to(player.position + Vector2(36, 28), "arriving")
+	visitor.say("Bir şey sorabilir miyim?", 8.0)
+	_event("%s seninle özel olarak konuşmak için geliyor." % visitor.data["name"])
+
+func _start_visitor_dialog() -> void:
+	if visitor == null: return
+	visitor.data["visits"] = int(visitor.data["visits"]) + 1
+	dialog_mode = "visitor"
+	var name_text: String = str(visitor.data["name"])
+	var preface := "%s (%s) seni sorguluyor: 'Sözlerini duydum. Neden sana güvenmeliyim?'" % [name_text, visitor.data["job"]]
+	if int(visitor.data["interest"]) > 60:
+		preface = "%s: 'Vaazlarını dinledim. Belki topluluğunuza katılmalıyım. Bana yer var mı?'" % name_text
+	_show_choices("KÖYLÜ SENİNLE KONUŞUYOR", preface, ["Dürüstçe anlat; soru sormasını sağla", "Sorununu dinle; birlikte çözüm ara", "İnanç için hemen bağlılık talep et"])
+
+func _choose_visitor(index: int) -> void:
+	if visitor == null: return
+	var n: CagiVillager = visitor
+	var gain: int = int([11, 15, -7][index])
+	n.data["trust"] = clampi(int(n.data["trust"]) + gain, 0, 100)
+	n.data["interest"] = clampi(int(n.data["interest"]) + (6 if index != 2 else -4), 0, 100)
+	if index == 2: n.data["doubt"] = clampi(int(n.data["doubt"]) + 11, 0, 100)
+	var joined := int(n.data["interest"]) >= 50 and int(n.data["trust"]) >= 36 and int(n.data["doubt"]) < 54
+	if joined:
+		n.data["follower"] = true
+		n.data["task"] = "Serbest"
+		n.say("Seninle yürüyeceğim!", 6.0)
+		_event("YENİ MÜRİDİNİZ OLDU: %s · %s" % [n.data["name"], n.data["job"]])
+		_toast("YENİ MÜRİDİNİZ OLDU: " + str(n.data["name"]), 5.0)
+	else:
+		n.say("Bunu düşüneceğim.", 5.0)
+		_event("%s konuşmadan sonra ayrıldı; kararını henüz vermedi." % n.data["name"])
+	n.go_to(Vector2(float(n.data["home_x"]),float(n.data["home_y"])), "routine")
+	selected = n
+	visitor = null
+	dialog_mode = ""
+	choice_panel.visible = false
+	_update_routines()
+	_update_follower_list()
+
+func _dialog_active() -> bool:
+	return dialog_mode != ""
+
+func _show_choices(heading: String, body: String, choices: Array) -> void:
+	choice_panel.visible = true
+	choice_heading.text = heading
+	choice_subtext.text = body
+	for i in range(choice_buttons.size()):
+		choice_buttons[i].visible = i < choices.size()
+		if i < choices.size(): choice_buttons[i].text = "%d. %s" % [i + 1, choices[i]]
+
+func _choice_pressed(index: int) -> void:
+	if dialog_mode == "visitor":
+		_choose_visitor(index)
+	elif sermon_step >= 0:
+		_choose_sermon(index)
+
+func _talk() -> void:
+	if _dialog_active() or sermon_step != -1: return
+	var closest: CagiVillager
+	var best := 62.0
+	for npc in villagers:
+		var d: float = npc.position.distance_to(player.position)
+		if d < best:
+			best = d
+			closest = npc
+	if closest == null:
+		_toast("Yakınında konuşacak biri yok.")
+		return
+	selected = closest
+	if bool(closest.data["follower"]):
+		_toast("%s: 'Buyur, kurucum. Bir görevim var mı?'" % closest.data["name"])
+		return
+	if visitor == null:
+		visitor = closest
+		_start_visitor_dialog()
+
+func _assign_task(task_name: String) -> void:
+	if follower_choice == null or not bool(follower_choice.data["follower"]):
+		_toast("Önce mürit kazan ve sağ listeden birini seç.")
+		return
+	follower_choice.data["task"] = task_name
+	_event("%s görevlendirildi: %s" % [follower_choice.data["name"], task_name])
+	_toast("Görev verildi: " + task_name)
+	_update_routines()
+
+func _build_shrine() -> void:
+	if shrine_built:
+		_toast("İlk sunak zaten inşa edildi.")
+		return
+	if wood < 18 or stone < 12:
+		_toast("Sunak için 18 odun ve 12 taş gerekiyor.")
+		return
+	wood -= 18
+	stone -= 12
+	shrine_built = true
+	world.show_altar()
+	_event("İLK SUNAK İNŞA EDİLDİ! İnancının ilk kalıcı yapısı hazır.")
+	_toast("İlk sunak tamamlandı!", 5.0)
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not (event is InputEventKey): return
+	var key_event: InputEventKey = event as InputEventKey
+	if not key_event.pressed or key_event.echo: return
+	if key_event.keycode == KEY_V: _try_sermon()
+	elif key_event.keycode == KEY_E: _talk()
+	elif key_event.keycode == KEY_ESCAPE:
+		if dialog_mode != "":
+			dialog_mode = ""
+			visitor = null
+			choice_panel.visible = false
+	elif key_event.keycode >= KEY_1 and key_event.keycode <= KEY_3:
+		if choice_panel.visible and (sermon_step >= 0 or _dialog_active()):
+			_choice_pressed(key_event.keycode - KEY_1)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		var at: Vector2 = get_global_mouse_position()
+		for npc in villagers:
+			if npc.position.distance_to(at) < 21.0:
+				selected = npc
+				_update_selected_detail()
+				break
+
+func _make_panel(p: Control, pos: Vector2, size: Vector2) -> PanelContainer:
+	var card := PanelContainer.new()
+	card.position = pos
+	card.size = size
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.075,0.102,0.105,0.92)
+	box.border_color = Color("735c41")
+	box.set_border_width_all(1)
+	box.set_corner_radius_all(8)
+	box.shadow_color = Color(0,0,0,0.5)
+	box.shadow_size = 6
+	card.add_theme_stylebox_override("panel", box)
+	p.add_child(card)
+	return card
+
+func _label(parent: Node, txt: String, p: Vector2, dims: Vector2, fsize: int = 15, color: Color = CREAM) -> Label:
+	var l := Label.new()
+	l.text = txt
+	l.position = p
+	l.size = dims
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_font_size_override("font_size", fsize)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.clip_text = true
+	parent.add_child(l)
+	return l
+
+func _button(parent: Node, txt: String, p: Vector2, dims: Vector2, callback: Callable) -> Button:
+	var b := Button.new()
+	b.text = txt
+	b.position = p
+	b.size = dims
+	b.add_theme_font_size_override("font_size", 13)
+	b.add_theme_color_override("font_color", GOLD)
+	b.pressed.connect(callback)
+	parent.add_child(b)
+	return b
+
+func _build_ui() -> void:
+	ui = CanvasLayer.new()
+	ui.layer = 10
+	add_child(ui)
+	var root := Control.new()
+	root.name = "Hud"
+	root.size = Vector2(1280, 720)
+	root.mouse_filter = Control.MOUSE_FILTER_PASS
+	ui.add_child(root)
+	_make_panel(root, Vector2(14, 10), Vector2(1252, 63))
+	_label(root, "TANRILARIN ÇAĞI", Vector2(29, 18), Vector2(360, 28), 25, GOLD)
+	_label(root, "KARAKUYU · İLK KIVILCIM / GODOT 0.1", Vector2(31, 48), Vector2(360, 17), 11, Color("b0ad9c"))
+	top_time = _label(root, "", Vector2(544, 18), Vector2(710, 27), 18, CREAM)
+	top_status = _label(root, "", Vector2(545, 46), Vector2(690, 20), 12, Color("b3b2a5"))
+	_make_panel(root, Vector2(14, 85), Vector2(262, 438))
+	_label(root,"İNANCIN · YÖNETİM",Vector2(29, 100),Vector2(230, 24),18,GOLD)
+	left_stats = _label(root,"",Vector2(29, 135),Vector2(234, 137),14,CREAM)
+	buttons["sermon"] = _button(root,"V · CANLI VAAZ BAŞLAT",Vector2(29,285),Vector2(232,38),_try_sermon)
+	_button(root,"+1 OYUN SAATİ",Vector2(29,333),Vector2(111,34),func(): _advance_time(60.0))
+	_button(root,"+1 GÜN",Vector2(148,333),Vector2(113,34),func(): _advance_time(1440.0))
+	buttons["speed"] = _button(root,"OYUN HIZI 1×",Vector2(29,376),Vector2(232,34),_change_speed)
+	_button(root,"KAYDET",Vector2(29,421),Vector2(111,35),_save_game)
+	_button(root,"YÜKLE",Vector2(148,421),Vector2(113,35),_load_game)
+	_button(root,"SUNAK (18 ODUN, 12 TAŞ)",Vector2(29,466),Vector2(232,37),_build_shrine)
+	_make_panel(root,Vector2(14,531),Vector2(262,172))
+	_label(root,"KÖY GÜNLÜĞÜ",Vector2(29,543),Vector2(220,23),16,GOLD)
+	event_feed = _label(root,"",Vector2(29,572),Vector2(230,119),12,Color("c5c1b0"))
+	_make_panel(root,Vector2(987,85),Vector2(278,618))
+	_label(root,"KÖY HALKI & MÜRİTLER",Vector2(1000,100),Vector2(251,28),16,GOLD)
+	selected_detail = _label(root,"Haritada bir köylüye tıkla.",Vector2(1001,139),Vector2(250,192),14,CREAM)
+	_label(root,"MÜRİT LİSTESİ",Vector2(1001,338),Vector2(250,27),15,GOLD)
+	follower_list = ItemList.new()
+	follower_list.position = Vector2(1001,370)
+	follower_list.size = Vector2(246,120)
+	follower_list.add_theme_font_size_override("font_size", 13)
+	follower_list.item_selected.connect(_select_follower)
+	root.add_child(follower_list)
+	follow_status = _label(root,"Henüz müridin yok.",Vector2(1001,499),Vector2(248,31),12,Color("b3b2a5"))
+	_button(root,"ODUN TOPLA",Vector2(1001,536),Vector2(115,34),func(): _assign_task("Odun topla"))
+	_button(root,"TAŞ TOPLA",Vector2(1131,536),Vector2(115,34),func(): _assign_task("Taş topla"))
+	_button(root,"BAĞIŞ TOPLA",Vector2(1001,579),Vector2(115,34),func(): _assign_task("Bağış topla"))
+	_button(root,"DİNLEN",Vector2(1131,579),Vector2(115,34),func(): _assign_task("Serbest"))
+	_label(root,"E: konuş  •  NPC'ye tıkla: incele",Vector2(999,649),Vector2(253,38),12,Color("aaa89c"))
+	choice_panel = _make_panel(root,Vector2(300,485),Vector2(660,216))
+	choice_heading = _label(root,"VAAZ",Vector2(317,498),Vector2(627,22),17,GOLD)
+	choice_subtext = _label(root,"",Vector2(318,524),Vector2(623,38),13,CREAM)
+	for i in range(3):
+		var b := _button(root,"",Vector2(319,562 + i * 43),Vector2(618,38),_choice_pressed.bind(i))
+		choice_buttons.append(b)
+	choice_panel.visible = false
+	for b in choice_buttons: b.visible = false
+	choice_heading.visible = false
+	choice_subtext.visible = false
+	# These controls are direct children so visibility follows our choice panel manually.
+	info_toast = _label(root,"",Vector2(324,92),Vector2(633,50),17,GOLD)
+	info_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	info_toast.visible = false
+	_update_follower_list()
+
+func _change_speed() -> void:
+	if speed_multiplier == 1.0: speed_multiplier = 4.0
+	elif speed_multiplier == 4.0: speed_multiplier = 12.0
+	else: speed_multiplier = 1.0
+	buttons["speed"].text = "OYUN HIZI %d×" % int(speed_multiplier)
+
+func _update_all_ui() -> void:
+	var hour := int(minute / 60.0)
+	var mins := int(minute) % 60
+	top_time.text = "%d. GÜN  ·  %02d:%02d  ·  %s" % [day, hour, mins, _season()]
+	top_status.text = "%s  |  %s  |  VAAZ %d  |  %s" % [weather, belief_name, sermon_count, "SUNAK VAR" if shrine_built else "İLK SUNAK YOK"]
+	var follower_count := 0
+	for npc in villagers:
+		if bool(npc.data["follower"]): follower_count += 1
+	left_stats.text = "İnanç: %s\nMürit: %d / %d köylü\nAltın: %d\nOdun: %d   Taş: %d\nAçık hava vaazı: 6 saatte bir" % [belief_name, follower_count, villagers.size(), coins, wood, stone]
+	var cooldown := 360.0 - (_absolute_minutes() - last_sermon_at)
+	buttons["sermon"].disabled = cooldown > 0.0 or sermon_step != -1
+	buttons["sermon"].text = "VAAZ: %dh %02dd BEKLE" % [int(cooldown / 60.0), int(cooldown) % 60] if cooldown > 0.0 else ("VAAZ DEVAM EDİYOR" if sermon_step != -1 else "V · CANLI VAAZ BAŞLAT")
+	event_feed.text = "\n".join(event_log.slice(maxi(0,event_log.size() - 5),event_log.size()))
+	_update_selected_detail()
+	if follower_choice != null:
+		follow_status.text = "Seçili: %s · %s" % [follower_choice.data["name"],follower_choice.data["task"]]
+	else: follow_status.text = "Henüz müridin yok; önce vaaz ver."
+	# Keep the overlay visible only while a sermon/dialog is active.
+	var showing := choice_panel.visible
+	choice_heading.visible = showing
+	choice_subtext.visible = showing
+	for b in choice_buttons:
+		if not showing: b.visible = false
+
+func _event(message: String) -> void:
+	event_log.append(message)
+	if event_log.size() > 40: event_log.pop_front()
+
+func _toast(message: String, seconds: float = 3.4) -> void:
+	info_toast.text = message
+	info_toast.visible = true
+	toast_time = seconds
+
+func _update_selected_detail() -> void:
+	if selected == null:
+		selected_detail.text = "NPC'ye tıklayarak kişiliğini ve geçimini öğren.\n\nHer köylünün işi, parası, şüphesi ve güveni var."
+		return
+	var d: Dictionary = selected.data
+	selected_detail.text = "%s · %d yaş\n%s | %s\nAile: %s\nGelir: %d / gün · Cüzdan: %d altın\nİlgi: %d / 100 · Güven: %d / 100\nŞüphe: %d / 100 · Dinlediği vaaz: %d\nDurum: %s" % [d["name"],d["age"],d["job"],d["trait"],d["family"],d["income"],d["money"],d["interest"],d["trust"],d["doubt"],d["sermons"],"MÜRİT" if bool(d["follower"]) else "Bağımsız"]
+
+func _update_follower_list() -> void:
+	if follower_list == null: return
+	follower_list.clear()
+	follow_ids.clear()
+	for npc in villagers:
+		if bool(npc.data["follower"]):
+			follow_ids.append(int(npc.data["id"]))
+			follower_list.add_item("%s · %s" % [npc.data["name"], npc.data["job"]])
+	if follower_choice != null and not bool(follower_choice.data["follower"]): follower_choice = null
+	if follower_choice == null and not follow_ids.is_empty():
+		follower_choice = villagers[follow_ids[0]]
+		follower_list.select(0)
+
+func _select_follower(index: int) -> void:
+	if index >= 0 and index < follow_ids.size():
+		follower_choice = villagers[follow_ids[index]]
+		selected = follower_choice
+
+func _save_game() -> void:
+	var records: Array = []
+	for npc in villagers:
+		var d: Dictionary = npc.data.duplicate(true)
+		d["x"] = npc.position.x
+		d["y"] = npc.position.y
+		records.append(d)
+	var save := {"version":1,"day":day,"minute":minute,"speed":speed_multiplier,
+		"last_sermon_at":last_sermon_at,"sermon_count":sermon_count,
+		"wood":wood,"stone":stone,"coins":coins,"shrine":shrine_built,
+		"player_x":player.position.x,"player_y":player.position.y,
+		"belief":belief_name,"villagers":records,"journal":event_log}
+	var file := FileAccess.open(SAVE_PATH,FileAccess.WRITE)
+	if file == null:
+		_toast("Kayıt başarısız: dosya açılamadı.")
+		return
+	file.store_string(JSON.stringify(save, "  "))
+	file.close()
+	_toast("Oyun kaydedildi: Godot user://")
+	_event("Oyun kaydedildi.")
+
+func _load_game() -> void:
+	if not FileAccess.file_exists(SAVE_PATH):
+		_toast("Henüz kaydedilmiş Godot oyunu yok.")
+		return
+	var file := FileAccess.open(SAVE_PATH,FileAccess.READ)
+	if file == null: return
+	var obj = JSON.parse_string(file.get_as_text())
+	file.close()
+	if not (obj is Dictionary) or int(obj.get("version",0)) != 1:
+		_toast("Kayıt okunamadı / sürüm uyuşmuyor.")
+		return
+	day = int(obj.get("day",12))
+	minute = float(obj.get("minute",480.0))
+	speed_multiplier = float(obj.get("speed",1.0))
+	last_sermon_at = float(obj.get("last_sermon_at",-100000.0))
+	sermon_count = int(obj.get("sermon_count",0))
+	wood = int(obj.get("wood",8))
+	stone = int(obj.get("stone",3))
+	coins = int(obj.get("coins",16))
+	shrine_built = bool(obj.get("shrine",false))
+	if shrine_built: world.show_altar()
+	else: world.hide_altar()
+	belief_name = str(obj.get("belief","Küllerin Yolu"))
+	player.position = Vector2(float(obj.get("player_x",1250)),float(obj.get("player_y",887)))
+	sermon_step = -1
+	player.sermon_locked = false
+	choice_panel.visible = false
+	dialog_mode = ""
+	visitor = null
+	audience.clear()
+	var records: Array = obj.get("villagers",[])
+	for d in records:
+		if not (d is Dictionary): continue
+		var i := int(d.get("id",-1))
+		if i >= 0 and i < villagers.size():
+			villagers[i].data = d.duplicate(true)
+			villagers[i].position = Vector2(float(d.get("x",1250)),float(d.get("y",800)))
+	selected = null
+	follower_choice = null
+	event_log.clear()
+	for l in obj.get("journal",[]): event_log.append(str(l))
+	weather = _weather_for_day()
+	last_hour_slot = int(_absolute_minutes() / 60.0)
+	light_update = -1
+	_update_routines()
+	_update_follower_list()
+	_event("Godot V0.1 kaydı yüklendi.")
+	_toast("Kayıt yüklendi. HTML kayıtları ayrı korunur.")
