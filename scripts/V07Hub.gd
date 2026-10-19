@@ -264,3 +264,21 @@ func sync_state(state: Dictionary) -> void:
 
 func switch_tab(index: int) -> void:
 	tabs.current_tab = clampi(index,0,tabs.get_tab_count()-1)
+
+func draft_snapshot() -> Dictionary:
+	_save_pages()
+	return {"draft":draft.duplicate(),"spread":spread,"title":book_title.text}
+
+func restore_draft(value: Dictionary) -> void:
+	var stored: Array = value.get("draft",[])
+	if stored.is_empty():
+		_new_book()
+		return
+	draft.clear()
+	for item in stored:
+		draft.append(str(item))
+	spread = clampi(int(value.get("spread",0)),0,98)
+	if spread % 2 == 1:
+		spread -= 1
+	book_title.text = str(value.get("title",""))
+	_show_pages()
