@@ -1610,7 +1610,7 @@ func _v07_book_hour(hour: int) -> void:
 		if book_id >= 0 and day >= int(npc.data.get("reading_due",999999)):
 			var content: String = _v07_book_text(book_id)
 			if not content.is_empty():
-				var result: Dictionary = V07_SOCIAL.read_book(npc.data,content,SACRED,book_id)
+				var result: Dictionary = V07_SOCIAL.read_book(npc.data,content,book_id)
 				var idx: int = _v07_book_index(book_id)
 				if idx >= 0:
 					var readers: Array = books[idx].get("readers",[])
