@@ -1,0 +1,40 @@
+name: Godot 4.7.1 V0.4 Smoke
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/**"
+      - "scenes/**"
+      - "tests/**"
+      - "project.godot"
+      - ".github/workflows/godot-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gdscript-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download official Godot 4.7.1
+        shell: bash
+        run: |
+          curl -fL --retry 3 "https://github.com/godotengine/godot/releases/download/4.7.1-stable/Godot_v4.7.1-stable_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot-bin
+          chmod +x /tmp/godot-bin/Godot_v4.7.1-stable_linux.x86_64
+      - name: Import project assets and parse scripts
+        shell: bash
+        run: |
+          /tmp/godot-bin/Godot_v4.7.1-stable_linux.x86_64 --headless --editor --path . --import --quit
+      - name: Test ten homes, work schedules, navigation and night entry
+        shell: bash
+        run: |
+          /tmp/godot-bin/Godot_v4.7.1-stable_linux.x86_64 --headless --path . --script res://tests/SmokeV04.gd
+      - name: Main scene launch for 120 frames
+        shell: bash
+        run: |
+          /tmp/godot-bin/Godot_v4.7.1-stable_linux.x86_64 --headless --path . --quit-after 120
