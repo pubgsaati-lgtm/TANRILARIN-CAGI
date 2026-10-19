@@ -182,42 +182,41 @@ func _weather_for_day() -> String:
 	return "Açık"
 
 func _daily_economy() -> void:
-	# Every NPC has income AND living costs. Money changes without player input.
+	# Work pays wages, idle residents do not earn free money.
 	for npc in villagers:
-		var wage: int = int(npc.data["income"])
-		var upkeep: int = 6 + (int(npc.data["id"]) % 7)
-		var old_cash: int = int(npc.data["money"])
-		npc.data["money"] = maxi(0, old_cash + wage - upkeep)
-		if int(npc.data["money"]) == 0 and wage < upkeep:
-			npc.data["interest"] = mini(100, int(npc.data["interest"]) + 1)
+		var amount: int = int(npc.data.get("work_units",0))
+		var wage: int = int(npc.data["income"]) if amount > 0 else 0
+		var upkeep: int = 6 + int(npc.data["id"]) % 7
+		npc.data["money"] = maxi(0,int(npc.data["money"]) + wage - upkeep)
+		npc.data["work_units"] = 0
+		if int(npc.data["money"]) == 0:
+			npc.data["interest"] = mini(100,int(npc.data["interest"]) + 1)
 
 func _hourly_simulation() -> void:
-	for npc in villagers:
-		if not bool(npc.data["follower"]): continue
-		var task: String = str(npc.data["task"])
-		if task == "Odun topla":
-			wood += 2 if npc.data["job"] == "Oduncu" else 1
-		elif task == "Taş topla":
-			stone += 2 if npc.data["job"] == "Marangoz" else 1
-		elif task == "Bağış topla":
-			# Collection only happens visibly at the actual sermon.
-			pass
+	# Real resources arrive ONLY via the physical work animation.
+	pass
 
 func _update_routines() -> void:
 	var h: int = int(minute / 60.0)
 	for npc in villagers:
-		if npc == visitor or audience.has(npc) or npc.move_mode == "arriving": continue
+		if npc == visitor or audience.has(npc) or npc.move_mode == "arriving":
+			continue
+		var home: Vector2 = Vector2(float(npc.data["home_x"]),float(npc.data["home_y"]))
+		var workplace: Vector2 = Vector2(float(npc.data["work_x"]),float(npc.data["work_y"]))
+		var i: int = int(npc.data["id"])
 		var duty: String = str(npc.data["task"])
-		if bool(npc.data["follower"]) and duty == "Odun topla":
-			npc.go_to(Vector2(1910, 910 + (int(npc.data["id"]) % 7) * 12), "work")
+		if h >= 20 or h < 7:
+			npc.go_to(home, "home")
+		elif h < 8 + i % 3:
+			npc.go_to(home + Vector2(8 + i % 4 * 8, 58), "morning")
+		elif bool(npc.data["follower"]) and duty == "Odun topla":
+			npc.go_to(world.work_site("Oduncu") + Vector2(i % 3 * 12, 0), "work")
 		elif bool(npc.data["follower"]) and duty == "Taş topla":
-			npc.go_to(Vector2(870, 1040 + (int(npc.data["id"]) % 7) * 9), "work")
-		elif h >= 21 or h < 7:
-			npc.go_to(Vector2(float(npc.data["home_x"]), float(npc.data["home_y"])), "home")
-		elif h >= 8 and h < 17:
-			npc.go_to(Vector2(float(npc.data["work_x"]), float(npc.data["work_y"])), "work")
-		else:
-			npc.go_to(Vector2(1250 + (int(npc.data["id"]) % 11 - 5) * 33, 900 + (int(npc.data["id"]) % 5 - 2) * 28), "social")
+			npc.go_to(Vector2(850 + i % 3 * 21,1060), "work")
+		elif h < 17:
+			npc.go_to(workplace, "work")
+		elif h < 20:
+			npc.go_to(world.market_spot(i), "market")
 
 func _try_sermon() -> void:
 	if _dialog_active() or sermon_step != -1: return
@@ -238,13 +237,14 @@ func _try_sermon() -> void:
 		if bool(npc.data["follower"]):
 			# Followers can attend but still have daily jobs.
 			pass
-		if bad_outdoor: continue
+		if bad_outdoor or bool(npc.data.get("inside",false)): continue
 		var dist: float = npc.position.distance_to(player.position)
 		var reach: float = 650.0 if weather == "Açık" else 450.0
 		if dist > reach: continue
 		var willingness: int = 31 + int(npc.data["interest"]) + int(npc.data["trust"]) / 2 - int(npc.data["doubt"])
 		if hr < 6 or hr >= 22: willingness -= 35
 		if weather == "Yağmurlu": willingness -= 25
+		if npc.move_mode == "work": willingness -= 14
 		var roll: int = (int(npc.data["id"]) * 31 + sermon_count * 17 + day * 3) % 100
 		if roll > willingness: continue
 		var angle: float = float(audience.size()) * 2.39996
@@ -315,8 +315,6 @@ func _finish_sermon() -> void:
 	_set_free_sermon_visible(false)
 	_event("Vaaz tamamlandı. Kalan dinleyici: %d. Köylüler seni daha iyi tanıyor." % audience.size())
 	_collect_donations()
-	for npc in audience:
-		npc.go_to(Vector2(float(npc.data["work_x"]),float(npc.data["work_y"])), "routine")
 	audience.clear()
 	_queue_next_visitor()
 	_update_routines()
@@ -337,6 +335,8 @@ func _collect_donations() -> void:
 	_event("Gönüllü bağış: +%d altın; herkes bağış yapmadı." % raised)
 
 func _queue_next_visitor() -> void:
+	var h: int = int(minute / 60.0)
+	if h >= 20 or h < 7: return
 	if visitor != null or sermon_count < 2: return
 	var candidates: Array[CagiVillager] = []
 	for npc in villagers:
