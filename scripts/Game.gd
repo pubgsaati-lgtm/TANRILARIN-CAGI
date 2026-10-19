@@ -284,7 +284,7 @@ func _update_routines() -> void:
 		var i: int = int(npc.data["id"])
 		var duty: String = str(npc.data["task"])
 		var storm_force: float = float(climate.get("wind")) * maxf(float(climate.get("rain")),float(climate.get("snowfall")))
-	if h >= 20 or h < 7 or storm_force >= 0.62:
+		if h >= 20 or h < 7 or storm_force >= 0.62:
 			npc.go_to(home, "home")
 		elif h < 8 + i % 3:
 			npc.go_to(home + Vector2(8 + i % 4 * 8, 58), "morning")
