@@ -9,6 +9,14 @@ const ROADS: Array = [
 	[Vector2(650, 1110), Vector2(935, 1215), Vector2(1275, 1050)],
 	[Vector2(1280, 1100), Vector2(1700, 1210), Vector2(2050, 1240)]
 ]
+var winter_mode: bool = false
+
+func set_winter(enabled: bool) -> void:
+	if winter_mode == enabled:
+		return
+	winter_mode = enabled
+	queue_redraw()
+
 const PALETTE_DIRT := Color(0.29,0.24,0.17,0.89)
 const PATH_EDGE := Color(0.13,0.15,0.11,0.53)
 const PATH_CENTER := Color(0.47,0.39,0.27,0.65)
@@ -72,3 +80,8 @@ func _draw() -> void:
 		var y: float = rng.randf_range(42,1620)
 		var c: Color = Color(0.20,0.34,0.18,0.72) if i % 4 != 0 else Color(0.45,0.39,0.25,0.62)
 		draw_rect(Rect2(snappedf(x,4),snappedf(y,4),rng.randi_range(2,5),rng.randi_range(2,5)),c)
+	if winter_mode:
+		draw_rect(Rect2(0,0,2496,1664),Color(0.79,0.84,0.88,0.29))
+		for i in range(900):
+			var frost: Vector2 = Vector2(rng.randf_range(0,2492),rng.randf_range(0,1660))
+			draw_rect(Rect2(frost,Vector2(4 if i%2==0 else 7,3)),Color(0.90,0.95,1.0,0.65))
