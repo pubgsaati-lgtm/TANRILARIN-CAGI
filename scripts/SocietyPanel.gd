@@ -71,7 +71,8 @@ func _ready() -> void:
 	layout.offset_bottom = -20
 	layout.add_theme_constant_override("separation",10)
 	add_child(layout)
-	label(layout,"✥  KARAKUYU · ÖĞRETİ, AİLELER, HİZİPLER VE KONSEY")
+	var heading := label(layout,"KARAKUYU  /  TOPLULUK VE AYİNLER")
+	heading.add_theme_font_size_override("font_size",24)
 	status = label(layout,"")
 	notice = label(layout,"Her karar köylülerin hafızasında yer bırakır.")
 	notice.add_theme_color_override("font_color",Color("e9c48a"))
@@ -129,6 +130,10 @@ func _ready() -> void:
 	label(layout,"Q: yumruk · G: blok · X: kavgayı yatıştır · J: bu panel · ESC: kapat")
 	button(layout,"KAPAT","close")
 	SKIN.decorate_tree(self)
+	SKIN.tabs(tabs)
+	heading.add_theme_color_override("font_color",SKIN.GOLD_LIGHT)
+	status.add_theme_color_override("font_color",SKIN.MUTED)
+	notice.add_theme_color_override("font_color",SKIN.GOLD_LIGHT)
 	visible = false
 
 func _person_action(action_name: String) -> void:
@@ -165,6 +170,7 @@ func sync(society, villagers: Array) -> void:
 		quest_buttons[index].visible = (index == 0 and stage == 0 and int(society.quest["due"]) < 0) or (index in [1,2] and stage == 1) or (index in [3,4] and stage == 2)
 	report.text = "SON VAAZ VE KATILIM\n" + "\n".join(society.feedback)
 	journal.text = "KÖY GÜNLÜĞÜ\n" + "\n".join(society.civic_log)
+	journal.text += "\n\nSON OLAYLAR\n" + "\n".join(society.game.event_log)
 
 func show_npc() -> void:
 	if npc_choice.selected < 0 or npc_choice.selected >= npc_data.size():

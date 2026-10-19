@@ -3,6 +3,7 @@ extends Control
 signal action_requested(action_name: String, payload: Dictionary)
 const SKIN := preload("res://scripts/V08Skin.gd")
 const BOOK_ART := preload("res://scripts/V08BookChrome.gd")
+const ICONS := preload("res://scripts/HudIcons.gd")
 var tabs: TabContainer
 var book_title: LineEdit
 var page_left: TextEdit
@@ -77,7 +78,7 @@ func _ready() -> void:
 	title.add_theme_color_override("font_color",SKIN.GOLD_LIGHT)
 	add_child(title)
 	var caption: Label=Label.new()
-	caption.text="KARAKUYU · ASTRA TOPLUM & KİTAP ARŞİVİ · V0.9"
+	caption.text="KARAKUYU · ÖĞRETİLER VE SIRLAR ARŞİVİ"
 	caption.position=Vector2(500,38);caption.size=Vector2(510,27)
 	caption.add_theme_color_override("font_color",SKIN.MUTED)
 	caption.add_theme_font_size_override("font_size",14)
@@ -100,11 +101,17 @@ func _ready() -> void:
 	report=_label(self,"Astra toplum sistemi · B kitap, J topluluk, T tarikat · ESC kapat")
 	report.position=Vector2(64,661);report.size=Vector2(1100,28)
 	SKIN.decorate_tree(self)
+	SKIN.tabs(tabs)
+	page_label.add_theme_color_override("font_color",SKIN.GOLD_LIGHT)
+	title.add_theme_color_override("font_color",SKIN.GOLD_LIGHT)
+	caption.add_theme_color_override("font_color",SKIN.MUTED)
 	SKIN.edit(book_title,false)
 	SKIN.edit(page_left,true)
 	SKIN.edit(page_right,true)
 	page_left.add_theme_font_size_override("font_size",17)
 	page_right.add_theme_font_size_override("font_size",17)
+	page_left.add_theme_stylebox_override("normal",_book_page_style())
+	page_right.add_theme_stylebox_override("normal",_book_page_style())
 	report.add_theme_color_override("font_color",SKIN.GOLD_LIGHT)
 	SKIN.button(close_button)
 
@@ -150,11 +157,11 @@ func _build_book() -> void:
 	var fresh: Button=_button(page,"✎  YENİ KİTAP",_new_book)
 	fresh.position=Vector2(505,95);fresh.size=Vector2(152,38)
 	page_left=_make_parchment(page)
-	page_left.position=Vector2(83,172);page_left.size=Vector2(446,202)
 	page_left.custom_minimum_size=Vector2.ZERO
+	page_left.position=Vector2(83,172);page_left.size=Vector2(446,202)
 	page_right=_make_parchment(page)
-	page_right.position=Vector2(613,172);page_right.size=Vector2(453,202)
 	page_right.custom_minimum_size=Vector2.ZERO
+	page_right.position=Vector2(613,172);page_right.size=Vector2(453,202)
 	var previous: Button=_button(page,"◀  ÖNCEKİ",func(): _turn_book(-2))
 	previous.position=Vector2(79,389);previous.size=Vector2(176,36)
 	page_label=_label(page,"Sayfalar 1–2")
@@ -270,6 +277,7 @@ func _build_ritual() -> void:
 	spell = OptionButton.new()
 	for item in ["Rüyasına Gir · 15 Mana","Cin Musallatı · 30 Mana","Kehanet Göster · 22 Mana","Karanlık Ritüel · 40 Mana"]:
 		spell.add_item(item)
+		spell.set_item_icon(spell.item_count-1,ICONS.texture(["prophecy","spell","offering","ritual"][spell.item_count-1]))
 	page.add_child(spell)
 	_button(page,"BÜYÜYÜ UYGULA",func(): action_requested.emit("spell",{"spell":spell.selected,"target":_id(magic_target)}))
 	_label(page,"Korku, merak ve inanç tepkileri herkeste aynı değil. Büyü kullanımı şüphe ve düşmanlığı da büyütebilir.")

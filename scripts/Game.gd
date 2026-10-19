@@ -160,7 +160,6 @@ func _ready() -> void:
 	v08_panel.z_index = 10
 	ui.add_child(v08_panel)
 	v08_panel.action_requested.connect(_v08_action)
-	_button(ui.get_node("Hud"),"J · TOPLULUK",Vector2(964,18),Vector2(178,40),_open_v08)
 	weather = _weather_for_day()
 	climate = CLIMATE.new()
 	climate.call("initialize",day,_season(),weather)
@@ -791,7 +790,7 @@ func _talk() -> void:
 
 func _assign_task(task_name: String) -> void:
 	if follower_choice == null or not bool(follower_choice.data["follower"]):
-		_toast("Önce mürit kazan ve sağ listeden birini seç.")
+		_toast("Önce mürit kazan ve yönetim çekmecesinden birini seç.")
 		return
 	follower_choice.data["task"] = task_name
 	_event("%s görevlendirildi: %s" % [follower_choice.data["name"], task_name])
@@ -882,6 +881,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_F4:
 			_advance_time(90.0*1440.0)
 		KEY_ESCAPE:
+			utility_popup.visible = false
 			if dialog_mode != "":
 				dialog_mode = ""
 				visitor = null
@@ -958,6 +958,44 @@ func _hud_interact() -> void:
 func _toggle_hud_settings() -> void:
 	utility_popup.visible = not utility_popup.visible
 
+func _hud_action(action: String) -> void:
+	match action:
+		"book": _open_v07(0)
+		"cult": _open_v07(1)
+		"spell": _open_v07(2)
+		"home": _open_v07(3)
+		"sermon": _try_sermon()
+		"attack": _v07_player_attack()
+		"talk": _hud_interact()
+		"settings": _toggle_hud_settings()
+		"zoom_in": hud_chrome.change_map_zoom(0.35)
+		"zoom_out": hud_chrome.change_map_zoom(-0.35)
+		"society": _open_v08()
+		"catalog", "objective":
+			_open_v08()
+			if v08_panel.visible:
+				var objective: Dictionary = _hud_objective()
+				v08_panel.tabs.current_tab = 5 if action == "catalog" else ((4 if objective.get("legacy",false) else 5) if objective.get("ritual",false) else 3)
+	if v07_hub.visible or v08_panel.visible: utility_popup.visible = false
+
+func _hud_objective() -> Dictionary:
+	var result: Dictionary = {"kind":"ANA GÖREV","title":story_label.text.trim_prefix("ANA GÖREV • "),"detail":story_info.text,"ritual":false}
+	if omens == null: return result
+	if omens.runner.active():
+		var active: Dictionary = omens.runner.state
+		var step: Dictionary = omens.runner.current_step()
+		var phase: String = {"scheduled":"PLANLI AYİN","gathering":"TOPLANMA","performing":"AKTİF AYİN"}.get(active.status,"AYİN")
+		var next_step: String = {"gather":"Toplanmayı tamamla","draw_symbol":"Şekli çiz","light_candles":"Mumları yak","wait":"Beklemeyi başlat","offer":"Adağı sun","sacrifice":"Kurban işlemini onayla"}.get(step.get("type",""),"Töreni incele")
+		var detail: String = "Adım %d/%d · %s" % [int(active.index)+1,active.definition.steps.size(),next_step]
+		if active.status == "scheduled":
+			detail = "%d. gün %02d:00 · %d katılımcı" % [int(float(active.due)/1440.0)+1,int(float(active.due)/60.0)%24,active.participants.size()]
+		elif active.has("wait_until"):
+			detail = "Bekleniyor · %d dakika kaldı" % maxi(0,int(ceil(float(active.wait_until)-_absolute_minutes())))
+		return {"kind":phase,"title":active.definition.name,"detail":detail+"\nAlana git; adımlar için ayini aç.","ritual":true}
+	if omens.ritual.get("status","") in ["scheduled","gathering","performing"]:
+		result = {"kind":"AKTİF RİTÜEL","title":"Topluluk ritüeli","detail":"Tören alanına git. J → Kehanet / Ritüel ekranından durumu izle.","ritual":true,"legacy":true}
+	return result
+
 func _build_ui() -> void:
 	ui = CanvasLayer.new()
 	ui.layer = 10
@@ -971,6 +1009,7 @@ func _build_ui() -> void:
 	root.add_child(weather_overlay)
 	hud_chrome = V08_CHROME.new()
 	root.add_child(hud_chrome)
+	hud_chrome.action_requested.connect(_hud_action)
 	# Data-only labels: Astra social and quest logic still writes these fields.
 	top_time = _label(root,"",Vector2(500,12),Vector2(580,29),17,GOLD)
 	top_status = _label(root,"",Vector2(500,38),Vector2(580,24),12,CREAM)
@@ -996,32 +1035,39 @@ func _build_ui() -> void:
 	root.add_child(follower_list)
 	follow_status = _label(root,"",Vector2(1015,468),Vector2(240,26),12,CREAM)
 	follow_status.visible=false
-	var settings: Button = _button(root,"⚙ AYAR",Vector2(1161,16),Vector2(109,44),_toggle_hud_settings)
 	utility_popup=Control.new()
 	utility_popup.position=Vector2(302,79)
-	utility_popup.size=Vector2(672,142)
+	utility_popup.size=Vector2(672,410)
 	root.add_child(utility_popup)
-	_make_panel(utility_popup,Vector2.ZERO,Vector2(672,142))
+	_make_panel(utility_popup,Vector2.ZERO,Vector2(672,410))
 	_button(utility_popup,"+1 SAAT",Vector2(12,12),Vector2(110,36),func(): _advance_time(60.0))
 	_button(utility_popup,"+1 GÜN",Vector2(130,12),Vector2(110,36),func(): _advance_time(1440.0))
 	buttons["speed"]=_button(utility_popup,"OYUN HIZI 1×",Vector2(251,12),Vector2(145,36),_change_speed)
 	_button(utility_popup,"KAYDET",Vector2(410,12),Vector2(113,36),_save_game)
 	_button(utility_popup,"YÜKLE",Vector2(535,12),Vector2(123,36),_load_game)
 	buttons["construction"]=_button(utility_popup,"TOPLANTI YERİ",Vector2(12,64),Vector2(175,36),_build_shrine)
+	buttons["construction"].clip_text = true
 	_button(utility_popup,"ODUN TOPLA",Vector2(196,64),Vector2(111,36),func(): _assign_task("Odun topla"))
 	_button(utility_popup,"TAŞ TOPLA",Vector2(315,64),Vector2(111,36),func(): _assign_task("Taş topla"))
 	_button(utility_popup,"BAĞIŞ TOPLA",Vector2(432,64),Vector2(112,36),func(): _assign_task("Bağış topla"))
 	_button(utility_popup,"DİNLEN",Vector2(550,64),Vector2(110,36),func(): _assign_task("Serbest"))
+	_label(utility_popup,"MÜRİTLER · Görev vermek için seç",Vector2(16,116),Vector2(305,24),13,GOLD)
+	follower_list.reparent(utility_popup)
+	follower_list.position = Vector2(16,148)
+	follower_list.size = Vector2(300,122)
+	selected_detail.reparent(utility_popup)
+	selected_detail.position = Vector2(336,116)
+	selected_detail.size = Vector2(320,240)
+	selected_detail.visible = true
+	left_stats.reparent(utility_popup)
+	left_stats.position = Vector2(16,280)
+	left_stats.size = Vector2(300,112)
+	left_stats.add_theme_font_size_override("font_size",11)
+	left_stats.visible = true
+	_button(utility_popup,"KAPAT",Vector2(542,365),Vector2(114,30),_toggle_hud_settings)
+	_button(utility_popup,"HARİTA AÇ / KAPAT",Vector2(336,365),Vector2(194,30),func(): hud_chrome.minimap.visible = not hud_chrome.minimap.visible; utility_popup.visible = false)
 	utility_popup.visible=false
-	_hud_hotkey(root,Vector2(311,646),Vector2(86,55),func(): _open_v07(0),"B · Kitap yaz")
-	_hud_hotkey(root,Vector2(404,646),Vector2(86,55),func(): _open_v07(1),"T · Tarikat")
-	_hud_hotkey(root,Vector2(497,646),Vector2(86,55),func(): _open_v07(2),"R · Ritüel")
-	_hud_hotkey(root,Vector2(590,646),Vector2(86,55),func(): _open_v07(3),"H · Ev")
-	buttons["sermon"]=_hud_hotkey(root,Vector2(683,646),Vector2(86,55),_try_sermon,"V · Vaaz")
-	_hud_hotkey(root,Vector2(776,646),Vector2(86,55),_v07_player_attack,"Q · Saldır")
-	_hud_hotkey(root,Vector2(869,646),Vector2(86,55),_hud_interact,"E · Etkileşim")
-	_hud_hotkey(root,Vector2(1214,604),Vector2(34,28),func(): hud_chrome.call("change_map_zoom",0.35),"Haritayı yakınlaştır")
-	_hud_hotkey(root,Vector2(1214,638),Vector2(34,28),func(): hud_chrome.call("change_map_zoom",-0.35),"Haritayı uzaklaştır")
+	buttons["sermon"] = hud_chrome.actions.sermon
 	choice_panel=_make_panel(root,Vector2(309,251),Vector2(661,357))
 	choice_heading=_label(root,"VAAZ",Vector2(332,264),Vector2(615,36),18,GOLD)
 	choice_subtext=_label(root,"",Vector2(332,305),Vector2(615,48),14,CREAM)
@@ -1043,9 +1089,7 @@ func _build_ui() -> void:
 	choice_panel.visible=false
 	choice_heading.visible=false
 	choice_subtext.visible=false
-	info_toast=_label(root,"",Vector2(340,176),Vector2(617,56),17,GOLD)
-	info_toast.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	info_toast.visible=false
+	info_toast = hud_chrome.toast_label
 	_update_follower_list()
 	v07_hub=V07_HUB.new()
 	ui.add_child(v07_hub)
@@ -1084,7 +1128,6 @@ func _update_all_ui() -> void:
 	respect_bar.value = respect
 	var cooldown: float = 360.0 - (_absolute_minutes() - last_sermon_at)
 	buttons["sermon"].disabled = cooldown > 0.0 or sermon_step != -1
-	buttons["sermon"].text = ""
 	buttons["sermon"].tooltip_text = "Vaaz için %d saat %d dakika bekle" % [int(cooldown / 60.0),int(cooldown)%60] if cooldown > 0.0 else "V · Serbest vaaz"
 	event_feed.text = "\n".join(event_log.slice(maxi(0,event_log.size() - 5),event_log.size()))
 	_update_selected_detail()
@@ -1108,13 +1151,15 @@ func _update_all_ui() -> void:
 			"rain":rain,"wind":wind,"wet":wet,"age":player_age,"belief":belief_name,
 			"hp":player_hp,"mana":mana,"stamina":stamina,"wood":wood,"stone":stone,"coins":coins,
 			"respect":respect,"fame":fame,"fear":fear,"influence":influence,"followers":follower_count,
-			"quest":story_label.text,"quest_desc":story_info.text,"last_event":note,
+			"citizen_texture":selected.sprite.texture if selected != null else null,
+			"quest":story_label.text,"quest_desc":story_info.text,"last_event":note,"objective":_hud_objective(),
 			"follower_name":str(follower_choice.data["name"]) if follower_choice!=null else "Yok"}
 		hud_chrome.call("update_view",stats,person,player.position,dots)
 
 func _event(message: String) -> void:
 	event_log.append(message)
 	if event_log.size() > 40: event_log.pop_front()
+	if info_toast != null: _toast(message,4.5)
 
 func _toast(message: String, seconds: float = 3.4) -> void:
 	if v08_panel != null and v08_panel.visible:
@@ -1499,7 +1544,8 @@ func _update_story_ui() -> void:
 	if story_step == 0:
 		story_info.text += " (%d/2)" % met_residents.size()
 	if buttons.has("construction"):
-		buttons["construction"].text = "SUNAK (18 ODUN, 12 TAŞ)" if meeting_built else "TOPLANTI YERİ (6 ODUN, 2 TAŞ)"
+		buttons["construction"].text = "SUNAK KUR" if meeting_built else "TOPLANTI YERİ KUR"
+		buttons["construction"].tooltip_text = "18 odun + 12 taş" if meeting_built else "6 odun + 2 taş"
 
 
 ## ---- V0.7 living-world interactions -------------------------------------------------
@@ -1522,6 +1568,7 @@ func _open_v07(tab: int) -> void:
 	if inside_home:
 		v07_home.visible = false
 	v07_hub.visible = true
+	utility_popup.visible = false
 	player.sermon_locked = true
 
 func _close_v07() -> void:
@@ -2242,6 +2289,7 @@ func _open_v08() -> void:
 		return
 	v08_panel.call("sync",society,villagers)
 	v08_panel.visible = true
+	utility_popup.visible = false
 	player.sermon_locked = true
 
 func _v08_action(action_name: String, payload: Dictionary) -> void:

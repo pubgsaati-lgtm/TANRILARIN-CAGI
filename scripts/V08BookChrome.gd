@@ -21,6 +21,11 @@ func _draw() -> void:
 		draw_line(Vector2(545,53+j*27),Vector2(558,64+j*27),Color("bb874e"),1)
 	draw_rect(Rect2(18,422,1080,95),Color("171719"))
 	draw_rect(Rect2(18,422,1080,95),Color("aa7842"),false,2)
+	for corner in [Vector2(25,23),Vector2(1084,23),Vector2(25,399),Vector2(1084,399)]:
+		var direction := Vector2(1 if corner.x < 100 else -1,1 if corner.y < 100 else -1)
+		draw_line(corner,corner+Vector2(42,0)*direction,Color("dfbd79"),2)
+		draw_line(corner,corner+Vector2(0,34)*direction,Color("dfbd79"),2)
+		draw_circle(corner+direction*Vector2(8,8),3,Color("dfbd79"))
 	draw_string(ThemeDB.fallback_font,Vector2(64,85),"KİTABIN ADI",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("52371f"))
 	draw_string(ThemeDB.fallback_font,Vector2(65,162),"SOL SAYFA",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("52371f"))
 	draw_string(ThemeDB.fallback_font,Vector2(596,162),"SAĞ SAYFA",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("52371f"))

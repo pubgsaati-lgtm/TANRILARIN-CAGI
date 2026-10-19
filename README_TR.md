@@ -1,14 +1,20 @@
 # TANRILARIN ÇAĞI — ASTRA TABANLI V0.9 / GOTİK HUD
 
+**Kompakt siyah-altın HUD:** İnce kaynak/saat şeridi, kurucu portresi ve sağlık/yorgunluk göstergeleri, seçili NPC portresi ve sosyal değerleri, ikonlu eylem çubuğu. Sağdaki görev kartı aktif ayin sırasında sıradaki adımı veya bekleme süresini gösterir. Mana mekaniği korunur; yorgunluk, mevcut güç değerinin ters gösterimidir (100 − güç).
+
+**Ekran uyumu:** Kitap, büyü seçimi ve J → Katalog / Ayin aynı siyah-altın tema ve kategori ikonlarını kullanır. Sağ üst sürgü simgesi yönetim çekmecesini açar: mürit seçimi, kaynak görevleri, inşaat, kayıt/yükleme, hız ve açılıp kapanabilen mini harita buradadır. Harita çizimleri ve oyun kuralları değiştirilmedi. Bildirimler kısa süre görünür; geçmiş J → Günlük / Vaaz bölümünde takip edilir.
+
+**HUD testi:** `tests/RunContent.ps1 HudLayoutTest` veya tam paket için `V08_TEST.ps1 -GodotExe C:\Godot\Godot.exe`. `tests/PreviewHud.gd` görsel kontrol betiği HUD, kitap, katalog ve örnek ayin durumunun PNG görüntülerini `.test-runs` içine üretir; örnek durumlar kayıt dosyasına yazılmaz.
+
 **Yeni:** J → Kehanet / Ritüel. Gerçek hava ile sınanan kehanetler ve mekân/saat/adak/katılımcı seçilen ritüeller. [Kullanım ve kurallar](docs/KEHANET_RITUEL.md).
 
 **İçerik kataloğu güncellemesi:** J → **Katalog / Ayin**. Yedi kehanet, isimli tarifler, ayrı kurban/katılımcı rolleri, şekil çizme ve mum yakma dahil sıralı ayinler; büyü, malzeme ve adak örnekleri. JSON paketleriyle genişletme için [Türkçe TXT kılavuzu](ICERIK_EKLEME_KILAVUZU.txt) ve `content/examples/zz_demo.json` dosyasını kullanın. 1000 tanımla yükleme testi vardır; 1000 hazır içerik üretilmemiştir.
 
 **Ana oyun temeli:** Astra'nın TANRILARIN-CAGI-V08.zip paketi. Üzerine gotik HUD, iki sayfalı kitap editörü ve yeni Godot smoke testi eklendi. GitHub `main` bu birleşimdir; önceki oyun `backup-pre-astra-v08` dalında korunmaktadır.
 
-**Kontroller:** B kitap; T tarikat; R büyü; H ev; V vaaz; Q saldır; G blok; X yatıştır; J topluluk/konsey; sağ üst AYAR. Oyuncu testleri için `V09_TEST.bat`, oyun için `OYNA.bat`.
+**Kontroller:** B kitap; T tarikat; R büyü; H ev; V vaaz; Q saldır; G blok; X yatıştır; J topluluk/konsey; sağ üst sürgü simgesi yönetim. Alt sağdaki Katalog / Ayin düğmesi doğrudan kataloğu açar. Oyuncu testleri için `V09_TEST.bat`, oyun için `OYNA.bat`.
 
-**Doğrulama (20 Ekim 2026):** Godot 4.7.1 Windows üzerinde 17 test betiği, import ve ana sahne açılışı geçti. 1000 karışık katalog tanımı yükleme/filtreleme testi, kritik ayin adımlarında gerçek kayıt/yükleme ve 1280×720 arayüz görsel kontrolü yapıldı. Hata durumunda `.test-runs` içindeki logları paylaş.
+**Doğrulama (20 Ekim 2026):** Godot 4.7.1 Windows üzerinde 19 test betiği, import ve ana sahne açılışı geçti. 1000 karışık katalog tanımı yükleme/filtreleme testi, kritik ayin adımlarında gerçek kayıt/yükleme, HUD canlı veri/yönlendirme/taşma testleri ve 1280×720 arayüz görsel kontrolü yapıldı. Hata durumunda `.test-runs` içindeki logları paylaş.
 
 ---
 

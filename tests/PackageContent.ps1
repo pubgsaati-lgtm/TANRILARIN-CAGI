@@ -1,4 +1,7 @@
-param([Parameter(Mandatory=$true)][string]$OutputDirectory)
+param(
+    [Parameter(Mandatory=$true)][string]$OutputDirectory,
+    [ValidatePattern('^[A-Za-z0-9_-]+\.zip$')][string]$ArchiveName = 'TANRILARIN-CAGI-KATALOG-AYIN-2026-10-20.zip'
+)
 $ErrorActionPreference = 'Stop'
 $root = [IO.Path]::GetFullPath((Split-Path $PSScriptRoot -Parent))
 $output = [IO.Path]::GetFullPath($OutputDirectory)
@@ -17,7 +20,7 @@ foreach ($file in $files) {
     New-Item -ItemType Directory -Force -Path (Split-Path $destination -Parent) | Out-Null
     Copy-Item -LiteralPath $file.FullName -Destination $destination
 }
-$archive = Join-Path $output 'TANRILARIN-CAGI-KATALOG-AYIN-2026-10-20.zip'
+$archive = Join-Path $output $ArchiveName
 if (Test-Path -LiteralPath $archive) { throw "Arsiv zaten var: $archive" }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [IO.Compression.ZipFile]::CreateFromDirectory($stage,$archive)

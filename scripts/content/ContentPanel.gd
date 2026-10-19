@@ -2,6 +2,8 @@ extends VBoxContainer
 
 const CATEGORY_KEYS := ["prophecy","ritual","spell","offering","material"]
 const STEP_NAMES := {"gather":"Toplanmayı tamamla","draw_symbol":"Şekli çiz","light_candles":"Mumları yak","wait":"Beklemeyi başlat","offer":"Adağı sun","sacrifice":"Kurban işlemini onayla"}
+const ICONS = preload("res://scripts/HudIcons.gd")
+const SKIN = preload("res://scripts/V08Skin.gd")
 signal action_requested(action_name: String, payload: Dictionary)
 var omens
 var category: OptionButton
@@ -56,9 +58,12 @@ func _ready() -> void:
 	add_theme_constant_override("separation",8)
 	status = label(self,"")
 	var filter_row: HBoxContainer = HBoxContainer.new()
+	filter_row.add_theme_constant_override("separation",12)
 	add_child(filter_row)
 	category = OptionButton.new()
-	for caption in ["Kehanetler","Ayin / Ritüel","Büyüler","Adak / Hazırlık","Malzemeler"]: category.add_item(caption)
+	for caption in ["Kehanetler","Ayin / Ritüel","Büyüler","Adak / Hazırlık","Malzemeler"]:
+		category.add_item(caption)
+		category.set_item_icon(category.item_count-1,ICONS.texture(CATEGORY_KEYS[category.item_count-1]))
 	filter_row.add_child(category)
 	search = LineEdit.new()
 	search.placeholder_text = "İsim veya kimlikle ara..."
@@ -67,9 +72,12 @@ func _ready() -> void:
 	category.item_selected.connect(func(_index): refresh(true))
 	search.text_changed.connect(func(_text): refresh(true))
 	var body: HBoxContainer = HBoxContainer.new()
+	body.add_theme_constant_override("separation",18)
 	add_child(body)
 	results = ItemList.new()
 	results.custom_minimum_size = Vector2(350,180)
+	results.fixed_icon_size = Vector2i(24,24)
+	results.add_theme_constant_override("v_separation",10)
 	results.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	results.item_selected.connect(choose)
 	body.add_child(results)
@@ -77,6 +85,9 @@ func _ready() -> void:
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail.custom_minimum_size.x = 350
 	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var detail_style := SKIN.panel(Color("1b2028"),Color("665333"),1)
+	for edge in ["left","right","top","bottom"]: detail_style.set("content_margin_"+edge,14)
+	detail.add_theme_stylebox_override("normal",detail_style)
 	var pagination: HBoxContainer = HBoxContainer.new()
 	add_child(pagination)
 	previous_button = button(pagination,"←",func(): page = maxi(0,page-1); refresh())
@@ -128,7 +139,9 @@ func _ready() -> void:
 	recipe_button = button(recipe_row,"TARİFİ KAYDET",save_selected_recipe)
 	delete_button = button(recipe_row,"TARİFİ SİL",func(): action_requested.emit("delete_recipe",{"id":selected_id}))
 	active_status = label(self,"")
+	active_status.add_theme_font_size_override("font_size",17)
 	step_button = button(self,"SIRADAKİ ADIM",perform_current_step)
+	step_button.icon = ICONS.texture("ritual")
 	button(self,"AKTİF AYİNİ İPTAL ET",func(): action_requested.emit("cancel_content",{}))
 	label(self,"Panel açıkken zaman durur. Toplanma/bekleme için kapat; alandayken J → Katalog / Ayin ile adımları uygula. Harcanan malzemeler ve kurbanlar geri gelmez.")
 	confirm = ConfirmationDialog.new()
@@ -182,7 +195,7 @@ func refresh(reset: bool = false) -> void:
 	results.clear()
 	var retained: bool = false
 	for entry in matched.slice(page*25,page*25+25):
-		results.add_item(str(entry.name)+(" [KİLİTLİ]" if not omens.rules.available(entry) else ""))
+		results.add_item(str(entry.name)+(" [KİLİTLİ]" if not omens.rules.available(entry) else ""),ICONS.texture(category_key))
 		results.set_item_metadata(results.item_count-1,entry.id)
 		if entry.id == selected_id:
 			retained = true
@@ -195,7 +208,7 @@ func refresh(reset: bool = false) -> void:
 	status.text = "KATALOG · %d tanım · Hata: %d\nSon görüm: %s" % [omens.catalog.entries.size(),omens.catalog.errors.size(),omens.rules.vision if not omens.rules.vision.is_empty() else "Yok"]
 	var state: Dictionary = omens.runner.state
 	var step: Dictionary = omens.runner.current_step()
-	active_status.text = "Aktif ayin: "+str(state.get("status","yok"))
+	active_status.text = "AYİN · "+str({"scheduled":"Planlandı","gathering":"Toplanılıyor","performing":"Tören sürüyor","completed":"Tamamlandı","failed":"Başarısız","cancelled":"İptal edildi"}.get(state.get("status",""),"Aktif ayin yok"))
 	if not state.is_empty():
 		var due: float = float(state.due)
 		active_status.text += " · %s · %d. gün %02d:00 · adım %d/%d" % [state.definition.name,int(due/1440.0)+1,int(due/60.0)%24,int(state.index)+1,state.definition.steps.size()]
