@@ -73,9 +73,9 @@ func _default_items() -> Array[Dictionary]:
 		{"type":7,"x":625.0,"y":460.0,"rotation":0}
 	]
 
-func configure(items: Array) -> void:
+func configure(items: Array, start_furnished: bool = true) -> void:
 	furniture.clear()
-	if items.is_empty():
+	if items.is_empty() and start_furnished:
 		furniture = _default_items()
 	else:
 		for raw_item in items:
