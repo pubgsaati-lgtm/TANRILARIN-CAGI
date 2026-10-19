@@ -698,3 +698,129 @@ func _load_game() -> void:
 	_update_follower_list()
 	_event("Godot V0.1 kaydı yüklendi.")
 	_toast("Kayıt yüklendi. HTML kayıtları ayrı korunur.")
+
+## V0.3: Claude fikrinden uyarlanmis serbest vaaz, Turkce TTS ve dunya olaylari.
+func _set_free_sermon_visible(enabled: bool) -> void:
+	if free_sermon_input == null:
+		return
+	free_sermon_input.visible = enabled
+	free_sermon_caption.visible = enabled
+	free_sermon_button.visible = enabled
+	voice_button.visible = enabled
+
+func _toggle_voice() -> void:
+	voice_enabled = not voice_enabled
+	voice_button.text = "SES: AÇIK" if voice_enabled else "SES: KAPALI"
+	_toast("Sesli vaaz %s." % ("açıldı" if voice_enabled else "kapatıldı"))
+
+func _speak_sermon(text: String) -> void:
+	if not voice_enabled:
+		return
+	var voices: PackedStringArray = DisplayServer.tts_get_voices_for_language("tr")
+	if voices.is_empty():
+		_toast("Türkçe sistem sesi yok; vaaz metni yine etkili.")
+		return
+	DisplayServer.tts_speak(text, voices[0], 70, 1.0, 0.92, 0, true)
+
+func _choose_free_sermon() -> void:
+	if sermon_step < 0 or sermon_step >= 3:
+		return
+	var text: String = free_sermon_input.text.strip_edges().substr(0, 450)
+	var result: Dictionary = SERMON_ANALYZER.analyze(text)
+	if int(result["words"]) < 5:
+		_toast("En az 5 kelimelik anlamlı bir vaaz yaz.")
+		return
+	var strong: int = 0
+	var leaving: int = 0
+	var retained: Array[CagiVillager] = []
+	var seed_value: int = sermon_count * 13 + sermon_step * 71 + day
+	for npc in audience:
+		var reaction: Dictionary = SERMON_ANALYZER.reaction(result, npc.data, seed_value)
+		var gain: int = int(reaction["gain"])
+		npc.data["interest"] = clampi(int(npc.data["interest"]) + maxi(0,gain),0,100)
+		npc.data["trust"] = clampi(int(npc.data["trust"]) + int(gain / 2),0,100)
+		npc.data["doubt"] = clampi(int(npc.data["doubt"]) + int(reaction["doubt"]) + (4 if gain < 0 else 0),0,100)
+		if gain < -3 and (int(npc.data["id"]) + seed_value) % 3 != 0:
+			npc.say("Buna katılmıyorum!")
+			npc.go_to(Vector2(float(npc.data["home_x"]),float(npc.data["home_y"])),"leaving")
+			leaving += 1
+			continue
+		if gain >= 6:
+			npc.say("Bunu düşünmeliyim...")
+			strong += 1
+		elif gain < 0:
+			npc.say("Şüpheliyim...")
+		else:
+			npc.say("Dinliyorum.")
+		retained.append(npc)
+	audience = retained
+	_speak_sermon(text)
+	var tag_names: Array[String] = []
+	for tag_name in result["tags"].keys():
+		tag_names.append(str(tag_name))
+	_event("Serbest vaaz · %s · etkilenen: %d, ayrılan: %d" % [", ".join(tag_names),strong,leaving])
+	influence += strong
+	_set_free_sermon_visible(false)
+	free_sermon_input.text = ""
+	sermon_step += 1
+	if sermon_step < 3:
+		_show_sermon_choices()
+	else:
+		_finish_sermon()
+
+func _maybe_world_event() -> void:
+	if day < 16 or day % 4 != 0 or last_event_day == day:
+		return
+	if _dialog_active() or sermon_step != -1 or visitor != null:
+		return
+	active_world_event = FANTASY_EVENTS.event_for(day, _season() == "Kış")
+	if active_world_event.is_empty():
+		return
+	last_event_day = day
+	dialog_mode = "world_event"
+	var options: Array = []
+	for item in active_world_event.get("choices",[]):
+		options.append(str(item.get("label", "Devam et")))
+	_show_choices("VEYRATH · " + str(active_world_event["title"]),str(active_world_event["body"]),options)
+	_event("Dünya olayı: " + str(active_world_event["title"]))
+	_toast("Köyde yeni bir olay yaşanıyor!",4.0)
+
+func _choose_world_event(index: int) -> void:
+	if active_world_event.is_empty():
+		return
+	var options: Array = active_world_event.get("choices",[])
+	if index < 0 or index >= options.size():
+		return
+	var picked: Dictionary = options[index]
+	if coins < int(picked.get("cost",0)):
+		_toast("Bu karar için yeterli altının yok.")
+		return
+	if wood < int(picked.get("wood_cost",0)):
+		_toast("Bu karar için yeterli odunun yok.")
+		return
+	if bool(picked.get("followers_required",false)):
+		var anyone: bool = false
+		for npc in villagers:
+			if bool(npc.data["follower"]):
+				anyone = true
+				break
+		if not anyone:
+			_toast("Bu iş için en az bir gönüllü mürit gerekli.")
+			return
+	var effects: Dictionary = picked.get("effects",{})
+	coins = maxi(0,coins + int(effects.get("coins",0)))
+	wood = maxi(0,wood + int(effects.get("wood",0)))
+	stone = maxi(0,stone + int(effects.get("stone",0)))
+	influence = maxi(0,influence + int(effects.get("trust",0)))
+	suspicion = maxi(0,suspicion + int(effects.get("suspicion",0)))
+	for npc in villagers:
+		if (int(npc.data["id"]) + day) % 7 != 0:
+			continue
+		npc.data["trust"] = clampi(int(npc.data["trust"]) + int(effects.get("trust",0)),0,100)
+		npc.data["doubt"] = clampi(int(npc.data["doubt"]) + int(effects.get("doubt",0)),0,100)
+	_event("Olay sonucu: " + str(picked.get("outcome","")))
+	_toast(str(picked.get("outcome","")),5.5)
+	active_world_event.clear()
+	dialog_mode = ""
+	choice_panel.visible = false
+	_set_free_sermon_visible(false)
