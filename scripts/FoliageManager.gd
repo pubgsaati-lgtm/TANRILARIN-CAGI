@@ -51,6 +51,15 @@ func _process(delta: float) -> void:
 				color = Color(1.0,0.65+0.15*(1.0-seasonal_progress),0.28,1.0-seasonal_progress*0.50)
 			"Kış":
 				color = Color(0.72,0.77,0.80,0.18 if i % 3 == 0 else 0.76)
+		# Seasonal colors blend across roughly 15 in-game days.
+		var previous: Color = color
+		match season:
+			"İlkbahar": previous = Color(0.72,0.77,0.80,0.76)
+			"Yaz": previous = Color(0.74,1.0,0.71,1.0)
+			"Sonbahar": previous = Color(0.92,1.0,0.91,1.0)
+			"Kış": previous = Color(1.0,0.65,0.28,0.50)
+		var seasonal_blend: float = clampf(seasonal_progress*6.0,0.0,1.0)
+		color = previous.lerp(color,seasonal_blend)
 		if snow_cover > 0.10:
 			color = color.lerp(Color(0.89,0.94,0.98,1.0),snow_cover * 0.60)
 		tree.modulate = color
@@ -74,7 +83,7 @@ func _draw() -> void:
 		var x: float = rng.randf_range(100.0,2390.0)
 		var y: float = rng.randf_range(90.0,1560.0)
 		# Wildflower patches grow in spring, lush grasses peak in summer.
-		if spring and (i % 4 < int(1.0+season_progress*3.0)):
+		if spring and snow_cover < 0.3 and (i % 4 < int(1.0+season_progress*3.0)):
 			var petal: Color = Color("eec0d4") if i%3 == 0 else Color("eedc80")
 			draw_circle(Vector2(x,y),2.3+season_progress*1.5,petal)
 			draw_line(Vector2(x,y+2),Vector2(x,y+8),Color("4c8b47"),1.5)
