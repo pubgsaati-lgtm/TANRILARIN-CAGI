@@ -119,6 +119,7 @@ var outfit_overlay: Node2D
 var home_model: Node2D
 var stand_model: Node2D
 var combat_clock: float = 0.0
+var last_brainwash_at: float = -999999.0
 
 func _ready() -> void:
 	world = WORLD.new()
@@ -366,6 +367,30 @@ func _simulate_social_life() -> void:
 				continue
 			speaker.data["social_bond"] = mini(100,int(speaker.data.get("social_bond",0)) + 1)
 			listener.data["social_bond"] = mini(100,int(listener.data.get("social_bond",0)) + 1)
+			# Readers lend a physical copy to a different citizen; the new reader
+			# reads it over the next day instead of instantly converting.
+			var passed_book: bool = false
+			var read_books: Dictionary = speaker.data.get("read_books",{})
+			var listener_reads: Dictionary = listener.data.get("read_books",{})
+			for known_id in read_books.keys():
+				if listener_reads.has(str(known_id)):
+					continue
+				var inventory: Array = speaker.data.get("book_inventory",[])
+				var pass_id: int = int(known_id)
+				if not inventory.has(pass_id):
+					continue
+				inventory.erase(pass_id)
+				speaker.data["book_inventory"] = inventory
+				var new_inventory: Array = listener.data.get("book_inventory",[])
+				new_inventory.append(pass_id)
+				listener.data["book_inventory"] = new_inventory
+				speaker.say("Bu kitabı sen de oku!",3.3)
+				listener.say("Teşekkür ederim.",3.3)
+				_event("%s kitabını %s'e ödünç verdi." % [speaker.data["name"],listener.data["name"]])
+				passed_book = true
+				break
+			if passed_book:
+				return
 			var memories: Dictionary = speaker.data.get("word_memory",{})
 			if not memories.is_empty():
 				var remembered_word: String = str(memories.keys()[0])
@@ -966,7 +991,7 @@ func _update_selected_detail() -> void:
 		selected_detail.text = "NPC'ye tıklayarak kişiliğini ve geçimini öğren.\n\nHer köylünün işi, parası, şüphesi ve güveni var."
 		return
 	var d: Dictionary = selected.data
-	selected_detail.text = "%s · %d yaş\n%s | %s\nEvi: %02d · Şu an: %s\nGünlük gelir: %d · Para: %d\nİlgi: %d · Güven: %d\nŞüphe: %d · Vaaz: %d\n%s" % [d["name"],d["age"],d["job"],d["trait"],int(d.get("home_id",0))+1, "EVDE" if bool(d.get("inside",false)) else selected.move_mode, d["income"],d["money"],d["interest"],d["trust"],d["doubt"],d["sermons"],"MÜRİT" if bool(d["follower"]) else "Bağımsız"]
+	selected_detail.text = "%s · %d yaş · %s\n%s | %s\nHP: %d/100 · Korku: %d\nİlgi %d · Güven %d\nŞüphe %d · Öfke %d\nSadakat %d · %s\nOkuduğu kitap: %d\n%s" % [d["name"],int(d["age"]),str(d.get("job","")),str(d.get("trait","")), "ÖLDÜ" if bool(d.get("dead",false)) else selected.move_mode, int(d.get("hp",100)),int(d.get("fear",0)),int(d.get("interest",0)),int(d.get("trust",0)),int(d.get("doubt",0)),int(d.get("anger",0)),int(d.get("loyalty",0)),V07_SOCIAL.loyalty_stage(d),d.get("read_books",{}).size(),"MÜRİT" if bool(d.get("follower",false)) else "Bağımsız"]
 
 func _update_follower_list() -> void:
 	if follower_list == null: return
@@ -1385,6 +1410,9 @@ func _v07_action(action_name: String, payload: Dictionary) -> void:
 				_toast("Kitap standı kuruldu! Gelen NPC'ler kitap isteyebilir.")
 			_close_v07()
 		"brainwash":
+			if _absolute_minutes()-last_brainwash_at < 360.0:
+				_toast("Bir sonraki tarikat toplantısı için 6 oyun saati bekle.")
+				return
 			var changed: int = 0
 			var resisted: int = 0
 			for npc in villagers:
@@ -1398,10 +1426,12 @@ func _v07_action(action_name: String, payload: Dictionary) -> void:
 			if changed+resisted == 0:
 				_toast("Toplantı için en az bir müridin olmalı.")
 				return
+			last_brainwash_at = _absolute_minutes()
 			fear = clampi(fear+changed/2,0,100)
 			suspicion += resisted
 			_event("Mürit toplantısı: %d sadıklaşan, %d karşı çıkan." % [changed,resisted])
 			_toast("Toplantı tamamlandı. Sadakat ve şüpheleri incele.")
+			_update_follower_list()
 			_close_v07()
 		"spell":
 			_v07_spell(int(payload.get("target",-1)),int(payload.get("spell",0)))
@@ -1442,7 +1472,12 @@ func _v07_install_home() -> void:
 	if home_model == null or not is_instance_valid(home_model):
 		world.add_object("res://assets/objects/house_0.png",home_pos,0.0)
 		home_model = world.town_objects[world.town_objects.size()-1]
-		world.label_home(0,"Kurucu")
+		var caption: Label = Label.new()
+		caption.text = "KURUCUNUN EVİ · E"
+		caption.position = home_pos+Vector2(-58,-135)
+		caption.add_theme_font_size_override("font_size",13)
+		caption.add_theme_color_override("font_color",Color("e9ce94"))
+		world.depth_root.add_child(caption)
 	_event("Karakuyu'da bir evin var. Konum: köy meydanının güneydoğusu.")
 
 func _v07_enter_home() -> void:
@@ -1515,6 +1550,10 @@ func _v07_offer_book(npc: CagiVillager) -> bool:
 		_v07_show_stand()
 		return false
 	if int(npc.data.get("last_offer_day",-1)) == day or bool(npc.data.get("dead",false)):
+		return false
+	var prior_reads: Dictionary = npc.data.get("read_books",{})
+	var already_holds: Array = npc.data.get("book_inventory",[])
+	if prior_reads.has(str(stand_book)) or already_holds.has(stand_book):
 		return false
 	npc.data["last_offer_day"] = day
 	var chance: int = clampi(44+int(npc.data.get("curiosity",0))/3+
@@ -1608,6 +1647,7 @@ func _v07_snapshot() -> Dictionary:
 		"stand_book":stand_book,"stand_x":stand_pos.x,"stand_y":stand_pos.y,
 		"cult_created":cult_created,"cult_name":cult_name,"robe_style":robe_style,
 		"respect":respect,"fame":fame,"fear":fear,"player_age":player_age,
+		"last_brainwash_at":last_brainwash_at,
 		"hp":player_hp,"mana":mana,"stamina":stamina,"fire_lit":fire_lit,"book_draft":draft_data}
 
 func _v07_restore(data: Dictionary) -> void:
@@ -1625,6 +1665,7 @@ func _v07_restore(data: Dictionary) -> void:
 	fame = clampi(int(data.get("fame",0)),0,100)
 	fear = clampi(int(data.get("fear",0)),0,100)
 	player_age = maxi(1,int(data.get("player_age",26)))
+	last_brainwash_at = float(data.get("last_brainwash_at",-999999.0))
 	player_hp = clampi(int(data.get("hp",100)),0,100)
 	mana = clampi(int(data.get("mana",100)),0,100)
 	stamina = clampi(int(data.get("stamina",100)),0,100)
@@ -1765,6 +1806,10 @@ func _v07_combat(delta: float) -> void:
 			if bool(victim.data.get("dead",false)):
 				attacker.data["attack_target"] = -1
 				attacker.go_to(world.work_site(str(attacker.data.get("job",""))),"routine")
+				continue
+			if bool(victim.data.get("inside",false)):
+				if attacker.destination.distance_to(world.home_door(attack_id)) > 25.0:
+					attacker.go_to(world.home_door(attack_id)+Vector2(0,38),"attack")
 				continue
 			opponent_pos = victim.position
 		else:
@@ -1932,6 +1977,10 @@ func _v07_update_death_screen() -> void:
 		button.text = "SON KAYDI YÜKLE"
 		button.pressed.connect(_load_game)
 		group.add_child(button)
+		var again: Button = Button.new()
+		again.text = "YENİ OYUNA BAŞLA"
+		again.pressed.connect(func(): get_tree().reload_current_scene())
+		group.add_child(again)
 	death_panel.visible = game_over
 	if game_over:
 		v07_hub.visible = false
