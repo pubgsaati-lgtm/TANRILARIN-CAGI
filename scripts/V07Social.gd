@@ -49,7 +49,7 @@ static func brainwash(npc: Dictionary, day: int) -> Dictionary:
 	return {"resisted":opposition,"stage":loyalty_stage(npc),"change":change}
 
 static func read_book(npc: Dictionary, text: String, sacred_script: Script, book_id: int) -> Dictionary:
-	var mentions: Array[Dictionary] = sacred_script.scan(text.substr(0,16000))
+	var mentions: Array[Dictionary] = sacred_script.call("scan",text.substr(0,16000))
 	var total: int = 0
 	var curiosity_gain: int = 0
 	var seen: Dictionary = {}
@@ -59,7 +59,7 @@ static func read_book(npc: Dictionary, text: String, sacred_script: Script, book
 		seen[key] = counted+1
 		if counted >= 3:
 			continue
-		var reaction: Dictionary = sacred_script.evaluate([mention],npc)
+		var reaction: Dictionary = sacred_script.call("evaluate",[mention],npc)
 		var scale: float = 1.0 / float(counted+1)
 		total += roundi(float(reaction.get("interest",0))*scale)
 		curiosity_gain += roundi(float(reaction.get("curiosity",0))*scale)
