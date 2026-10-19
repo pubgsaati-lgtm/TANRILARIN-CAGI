@@ -66,7 +66,6 @@ var suspicion: int = 0
 var last_event_day: int = 0
 var active_world_event: Dictionary = {}
 var archived_v03_residents: Array = []
-var settlement_line: Label
 
 func _ready() -> void:
 	world = WORLD.new()
@@ -547,7 +546,7 @@ func _build_ui() -> void:
 	ui.add_child(root)
 	_make_panel(root, Vector2(14, 10), Vector2(1252, 63))
 	_label(root, "TANRILARIN ÇAĞI", Vector2(29, 18), Vector2(360, 28), 25, GOLD)
-	_label(root, "KARAKUYU · İLK KIVILCIM / GODOT 0.1", Vector2(31, 48), Vector2(360, 17), 11, Color("b0ad9c"))
+	_label(root, "KARAKUYU · YAŞAYAN KÖY / GODOT V0.4", Vector2(31, 48), Vector2(360, 17), 11, Color("b0ad9c"))
 	top_time = _label(root, "", Vector2(544, 18), Vector2(710, 27), 18, CREAM)
 	top_status = _label(root, "", Vector2(545, 46), Vector2(690, 20), 12, Color("b3b2a5"))
 	_make_panel(root, Vector2(14, 85), Vector2(262, 438))
@@ -617,9 +616,15 @@ func _update_all_ui() -> void:
 	top_time.text = "%d. GÜN  ·  %02d:%02d  ·  %s" % [day, hour, mins, _season()]
 	top_status.text = "%s  |  %s  |  VAAZ %d  |  %s" % [weather, belief_name, sermon_count, "SUNAK VAR" if shrine_built else "İLK SUNAK YOK"]
 	var follower_count: int = 0
+	var inside_count: int = 0
+	var working_count: int = 0
+	var market_count: int = 0
 	for npc in villagers:
 		if bool(npc.data["follower"]): follower_count += 1
-	left_stats.text = "İnanç: %s\nMürit: %d / %d köylü\nAltın: %d\nOdun: %d   Taş: %d\nEtki: %d   Şüphe: %d\nVaaz molası: 6 saat" % [belief_name, follower_count, villagers.size(), coins, wood, stone, influence, suspicion]
+		if bool(npc.data.get("inside",false)): inside_count += 1
+		elif npc.move_mode == "work": working_count += 1
+		elif npc.move_mode == "market": market_count += 1
+	left_stats.text = "İnanç: %s\nMürit: %d / %d köylü\nAltın: %d\nOdun: %d   Taş: %d\nEtki: %d   Şüphe: %d\nEvde: %d  İşte: %d  Pazarda: %d" % [belief_name, follower_count, villagers.size(), coins, wood, stone, influence, suspicion, inside_count, working_count, market_count]
 	var cooldown: float = 360.0 - (_absolute_minutes() - last_sermon_at)
 	buttons["sermon"].disabled = cooldown > 0.0 or sermon_step != -1
 	buttons["sermon"].text = "VAAZ: %dh %02dd BEKLE" % [int(cooldown / 60.0), int(cooldown) % 60] if cooldown > 0.0 else ("VAAZ DEVAM EDİYOR" if sermon_step != -1 else "V · CANLI VAAZ BAŞLAT")
@@ -649,7 +654,7 @@ func _update_selected_detail() -> void:
 		selected_detail.text = "NPC'ye tıklayarak kişiliğini ve geçimini öğren.\n\nHer köylünün işi, parası, şüphesi ve güveni var."
 		return
 	var d: Dictionary = selected.data
-	selected_detail.text = "%s · %d yaş\n%s | %s\nAile: %s\nGelir: %d / gün · Cüzdan: %d altın\nİlgi: %d / 100 · Güven: %d / 100\nŞüphe: %d / 100 · Dinlediği vaaz: %d\nDurum: %s" % [d["name"],d["age"],d["job"],d["trait"],d["family"],d["income"],d["money"],d["interest"],d["trust"],d["doubt"],d["sermons"],"MÜRİT" if bool(d["follower"]) else "Bağımsız"]
+	selected_detail.text = "%s · %d yaş\n%s | %s\nEvi: %02d · Şu an: %s\nGünlük gelir: %d · Para: %d\nİlgi: %d · Güven: %d\nŞüphe: %d · Vaaz: %d\n%s" % [d["name"],d["age"],d["job"],d["trait"],int(d.get("home_id",0))+1, "EVDE" if bool(d.get("inside",false)) else selected.move_mode, d["income"],d["money"],d["interest"],d["trust"],d["doubt"],d["sermons"],"MÜRİT" if bool(d["follower"]) else "Bağımsız"]
 
 func _update_follower_list() -> void:
 	if follower_list == null: return
@@ -775,7 +780,9 @@ func _load_game() -> void:
 		for event_item in active_world_event.get("choices",[]):
 			event_options.append(str(event_item.get("label","Devam et")))
 		_show_choices("VEYRATH · " + str(active_world_event["title"]),str(active_world_event["body"]),event_options)
-	_event("Godot V0.3 kaydı yüklendi.")
+	_event("Godot V0.4 kaydı yüklendi. Önceki kayıt korunuyor.")
+	if not archived_v03_residents.is_empty():
+		_event("%d eski köylünün kaydı arşivde (henüz aktif değil)." % archived_v03_residents.size())
 	_toast("Kayıt yüklendi. HTML kayıtları ayrı korunur.")
 
 ## V0.3: Claude fikrinden uyarlanmis serbest vaaz, Turkce TTS ve dunya olaylari.
