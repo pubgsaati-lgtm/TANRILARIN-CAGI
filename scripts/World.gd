@@ -1,5 +1,6 @@
 extends Node2D
 class_name CagiWorld
+const DECOR := preload("res://scripts/VillageDecor.gd")
 ## Visible landscape and non-destructive collision footprints.
 const HOUSES = [
 	["Ev", 610, 514, 0], ["Demirci", 920, 428, 1],
@@ -39,6 +40,7 @@ func _ready() -> void:
 	grass.centered = false
 	grass.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(grass)
+	add_child(DECOR.new())
 	var modulator := CanvasModulate.new()
 	modulator.name = "WorldColor"
 	modulator.color = Color(1, 1, 1)
