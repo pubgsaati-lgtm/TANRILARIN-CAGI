@@ -733,12 +733,32 @@ func _load_game() -> void:
 	visitor = null
 	audience.clear()
 	var records: Array = obj.get("villagers",[])
+	archived_v03_residents = obj.get("archived_v03_residents",[]).duplicate(true)
 	for d in records:
 		if not (d is Dictionary): continue
 		var i: int = int(d.get("id",-1))
 		if i >= 0 and i < villagers.size():
-			villagers[i].data = d.duplicate(true)
-			villagers[i].position = Vector2(float(d.get("x",1250)),float(d.get("y",800)))
+			var merged: Dictionary = villagers[i].data.duplicate(true)
+			for key in d.keys():
+				merged[key] = d[key]
+			# New settlement owns the house and workplace address.
+			var door: Vector2 = world.home_door(i)
+			var workplace: Vector2 = world.work_site(str(merged["job"]))
+			merged["home_id"] = i
+			merged["family"] = "Kendi evi %02d" % (i + 1)
+			merged["home_x"] = door.x
+			merged["home_y"] = door.y
+			merged["work_x"] = workplace.x
+			merged["work_y"] = workplace.y
+			if not merged.has("inside"):
+				merged["inside"] = false
+			if not merged.has("work_units"):
+				merged["work_units"] = 0
+			villagers[i].data = merged
+			villagers[i].position = Vector2(float(d.get("x",door.x)),float(d.get("y",door.y)))
+			villagers[i].sync_after_load()
+		elif i >= villagers.size() and not archived_v03_residents.has(d):
+			archived_v03_residents.append(d.duplicate(true))
 	selected = null
 	follower_choice = null
 	event_log.clear()
