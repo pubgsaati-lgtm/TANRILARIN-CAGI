@@ -148,7 +148,7 @@ func _build_book() -> void:
 	# to a single-character width when the book has two large TextEdits.
 	var page: Control = Control.new()
 	page.name = "▤  KİTAP YAZ"
-	page.custom_minimum_size = Vector2(1150,523)
+	page.custom_minimum_size = Vector2(1120,505)
 	page.mouse_filter = Control.MOUSE_FILTER_PASS
 	tabs.add_child(page)
 	var art: Control = BOOK_CHROME.new()
@@ -252,7 +252,7 @@ func _copy_book() -> void:
 
 func _build_cult() -> void:
 	var page: VBoxContainer = _column(tabs)
-	page.name = "TARİKAT / MÜRİTLER"
+	page.name = "TARİKAT & MÜRİTLER"
 	_label(page,"Tarikatını kur, isimlendir, özel kıyafetlerini seç ve mürit toplantısı yap.")
 	var line: HBoxContainer = _row(page)
 	_label(line,"Tarikat adı")
@@ -288,7 +288,7 @@ func _id(option: OptionButton) -> int:
 
 func _build_ritual() -> void:
 	var page: VBoxContainer = _column(tabs)
-	page.name = "BÜYÜ / RİTÜEL"
+	page.name = "BÜYÜ & RİTÜEL"
 	_label(page,"Fantastik büyüler, gerçek NPC kişiliklerini ve sana duydukları duyguları etkiler.")
 	_label(page,"Hedef NPC'yi seç. Mana bedeli büyü türüne bağlı.")
 	magic_target = OptionButton.new()
@@ -303,7 +303,7 @@ func _build_ritual() -> void:
 
 func _build_home() -> void:
 	var page: VBoxContainer = _column(tabs)
-	page.name = "EV / YAŞAM"
+	page.name = "EV & YAŞAM"
 	_label(page,"Karakuyu'da bir ev edin; yatağını, koltuğunu, masanı ve kitaplığını istediğin gibi yerleştir.")
 	_label(page,"Ev almak 12 altın; inşa etmek 10 odun ve 5 taş. Oyuncunun evi köy merkezinin yakınındadır.")
 	_button(page,"EV SATIN AL (12 ALTIN)",func(): action_requested.emit("home_buy",{}))
