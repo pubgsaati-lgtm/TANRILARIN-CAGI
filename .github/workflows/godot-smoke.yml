@@ -1,4 +1,4 @@
-name: Godot 4.7.1 V0.4 Smoke
+name: Godot 4.7.1 Astra V0.9 Checkup
 
 # Manual smoke only until private-repository runner access is verified.
 on:
@@ -23,10 +23,17 @@ jobs:
         shell: bash
         run: |
           /tmp/godot-bin/Godot_v4.7.1-stable_linux.x86_64 --headless --editor --path . --import --quit
-      - name: Test ten homes, work schedules, navigation and night entry
+      - name: Test legacy gameplay, Astra society, HUD and V0.9 checkup
         shell: bash
         run: |
-          /tmp/godot-bin/Godot_v4.7.1-stable_linux.x86_64 --headless --path . --script res://tests/SmokeV04.gd
+          set -o pipefail
+          export XDG_DATA_HOME="$RUNNER_TEMP/tanrilar-v09-test-data"
+          mkdir -p "$XDG_DATA_HOME"
+          for test in SmokeV03 SmokeV04 SmokeV05 SmokeV06 SmokeV07 RegressionV08 SmokeV08 EdgesV08 SmokeV09HUD CheckupV09; do
+            echo "Running $test..."
+            /tmp/godot-bin/Godot_v4.7.1-stable_linux.x86_64 --headless --path . --script "res://tests/$test.gd" 2>&1 | tee "$RUNNER_TEMP/$test.log"
+            if grep -E 'SCRIPT ERROR|ERROR:|Parse Error' "$RUNNER_TEMP/$test.log"; then exit 1; fi
+          done
       - name: Main scene launch for 120 frames
         shell: bash
         run: |
