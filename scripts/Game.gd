@@ -104,6 +104,7 @@ func _create_villagers() -> void:
 		}
 		var npc: CagiVillager = VILLAGER.new()
 		npc.setup(profile, i)
+		npc.set_path_solver(Callable(world,"find_route"))
 		npc.worked.connect(_on_villager_worked)
 		world.depth_root.add_child(npc)
 		world.label_home(i,str(profile["name"]))
