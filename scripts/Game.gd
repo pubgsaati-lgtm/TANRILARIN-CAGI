@@ -1289,6 +1289,7 @@ func _load_game() -> void:
 	_update_routines()
 	_refresh_environment()
 	_update_follower_list()
+	_sync_story_progress()
 	active_world_event = obj.get("active_world_event", {})
 	if bool(obj.get("event_dialog_active",false)) and not active_world_event.is_empty():
 		dialog_mode = "world_event"
@@ -1463,9 +1464,27 @@ func _advance_story(expected: String) -> void:
 	if str(mission["id"]) != expected:
 		return
 	story_step += 1
-	var following: Dictionary = STORY.current(story_step)
 	_event("GÖREV TAMAMLANDI: " + str(mission["title"]))
-	_toast("YENİ GÖREV: " + str(following["title"]),5.0)
+	_sync_story_progress()
+	_toast("YENİ GÖREV: " + str(STORY.current(story_step)["title"]),5.0)
+
+func _sync_story_progress() -> void:
+	# If the player completed objectives early, never demand the same action
+	# again or trap them behind an already-built meeting place.
+	for _step in range(3):
+		var completed: bool = false
+		if story_step == 3:
+			completed = meeting_built
+		elif story_step == 4:
+			for npc in villagers:
+				if bool(npc.data.get("follower",false)) and not bool(npc.data.get("dead",false)):
+					completed = true
+					break
+		if not completed:
+			break
+		var earlier: Dictionary = STORY.current(story_step)
+		story_step += 1
+		_event("ÖNCEDEN TAMAMLANMIŞ GÖREV: " + str(earlier["title"]))
 
 func _update_story_ui() -> void:
 	if story_label == null:
