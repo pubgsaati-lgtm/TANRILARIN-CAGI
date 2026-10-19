@@ -93,6 +93,7 @@ var v07_fx: Node2D
 var home_owned: bool = false
 var home_pos: Vector2 = Vector2(1518,1163)
 var home_items: Array = []
+var home_layout_started: bool = false
 var books: Array = []
 var next_book_id: int = 1
 var stand_active: bool = false
@@ -1486,7 +1487,8 @@ func _v07_enter_home() -> void:
 		return
 	inside_home = true
 	v07_hub.visible = false
-	v07_home.call("configure",home_items)
+	v07_home.call("configure",home_items,not home_layout_started)
+	home_layout_started = true
 	v07_home.visible = true
 	player.sermon_locked = true
 	_toast("Evin içindesin. Yatağa tıkla ve E ile uyu.")
@@ -1500,6 +1502,7 @@ func _v07_home_action(action_name: String, payload: Dictionary) -> void:
 			player.sermon_locked = sermon_step != -1 or game_over
 		"layout":
 			home_items = payload.get("items",[]).duplicate(true)
+			home_layout_started = true
 		"sleep":
 			stamina = 100
 			player_hp = mini(100,player_hp+25)
@@ -1644,6 +1647,7 @@ func _v07_snapshot() -> Dictionary:
 	if v07_hub != null:
 		draft_data = v07_hub.call("draft_snapshot")
 	return {"home_owned":home_owned,"home_items":home_items.duplicate(true),
+		"home_layout_started":home_layout_started,
 		"books":books.duplicate(true),"next_book_id":next_book_id,"stand_active":stand_active,
 		"stand_book":stand_book,"stand_x":stand_pos.x,"stand_y":stand_pos.y,
 		"cult_created":cult_created,"cult_name":cult_name,"robe_style":robe_style,
@@ -1654,6 +1658,7 @@ func _v07_snapshot() -> Dictionary:
 func _v07_restore(data: Dictionary) -> void:
 	home_owned = bool(data.get("home_owned",false))
 	home_items = data.get("home_items",[]).duplicate(true)
+	home_layout_started = bool(data.get("home_layout_started",not home_items.is_empty()))
 	books = data.get("books",[]).duplicate(true)
 	next_book_id = maxi(1,int(data.get("next_book_id",1)))
 	stand_active = bool(data.get("stand_active",false))
