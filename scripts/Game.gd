@@ -75,6 +75,7 @@ var met_residents: Array[int] = []
 var helped_residents: Array[int] = []
 var sermon_history: Array[String] = []
 var meeting_built: bool = false
+var social_tick: float = 0.0
 var story_label: Label
 var story_info: Label
 
@@ -145,6 +146,10 @@ func _process(delta: float) -> void:
 	for npc in villagers:
 		npc.travel_scale = clampf(speed_multiplier,1.0,12.0)
 	_advance_time(delta * 3.0 * speed_multiplier)
+	social_tick += delta
+	if social_tick >= 7.0:
+		social_tick = 0.0
+		_simulate_social_life()
 	if sermon_step == -2:
 		gathering_time -= delta
 		if gathering_time <= 0:
@@ -239,7 +244,7 @@ func _daily_economy() -> void:
 func _hourly_simulation(clock_hour: int) -> void:
 	# Count an hour's shift for wages, even at accelerated game speed.
 	# Actual wood/stone still requires work performed visibly on the map.
-	if clock_hour < 9 or clock_hour >= 17:
+	if clock_hour < 9 or clock_hour >= 17 or weather in ["Fırtına","Kar fırtınası"]:
 		return
 	for npc in villagers:
 		if npc == visitor or audience.has(npc):
@@ -255,7 +260,7 @@ func _update_routines() -> void:
 		var workplace: Vector2 = Vector2(float(npc.data["work_x"]),float(npc.data["work_y"]))
 		var i: int = int(npc.data["id"])
 		var duty: String = str(npc.data["task"])
-		if h >= 20 or h < 7:
+		if h >= 20 or h < 7 or weather in ["Fırtına","Kar fırtınası"]:
 			npc.go_to(home, "home")
 		elif h < 8 + i % 3:
 			npc.go_to(home + Vector2(8 + i % 4 * 8, 58), "morning")
@@ -267,6 +272,36 @@ func _update_routines() -> void:
 			npc.go_to(workplace, "work")
 		elif h < 20:
 			npc.go_to(world.market_spot(i), "market")
+
+
+func _simulate_social_life() -> void:
+	# NPCs have real conversations in the market and spread remembered sermon words.
+	for i in range(villagers.size()):
+		var speaker: CagiVillager = villagers[i]
+		if not speaker.visible or speaker.move_mode != "market":
+			continue
+		for j in range(i+1,villagers.size()):
+			var listener: CagiVillager = villagers[j]
+			if not listener.visible or listener.move_mode != "market":
+				continue
+			if speaker.position.distance_to(listener.position) > 90.0:
+				continue
+			speaker.data["social_bond"] = mini(100,int(speaker.data.get("social_bond",0)) + 1)
+			listener.data["social_bond"] = mini(100,int(listener.data.get("social_bond",0)) + 1)
+			var memories: Dictionary = speaker.data.get("word_memory",{})
+			if not memories.is_empty():
+				var remembered_word: String = str(memories.keys()[0])
+				var listener_memory: Dictionary = listener.data.get("word_memory",{})
+				if not listener_memory.has(remembered_word):
+					listener_memory[remembered_word] = 1
+					listener.data["word_memory"] = listener_memory
+					listener.data["curiosity"] = mini(100,int(listener.data.get("curiosity",0)) + 1)
+					speaker.say("Şu vaazda " + remembered_word + " duydum...",3.3)
+					listener.say("İlginç, bunu araştıracağım.",3.3)
+			elif (day + i + j) % 3 == 0:
+				speaker.say("Bu yıl hasat nasıl olacak?",2.5)
+				listener.say("Hava hiç belli değil.",2.5)
+			return
 
 func _try_sermon() -> void:
 	if _dialog_active() or sermon_step != -1: return
