@@ -128,6 +128,8 @@ func _on_villager_worked(npc: Node2D) -> void:
 	world.announce_work(job,npc.position)
 
 func _process(delta: float) -> void:
+	for npc in villagers:
+		npc.travel_scale = clampf(speed_multiplier,1.0,12.0)
 	_advance_time(delta * 3.0 * speed_multiplier)
 	if sermon_step == -2:
 		gathering_time -= delta
