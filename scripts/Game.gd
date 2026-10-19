@@ -14,6 +14,9 @@ const V07_HUB := preload("res://scripts/V07Hub.gd")
 const V07_HOME := preload("res://scripts/V07Home.gd")
 const V07_FX := preload("res://scripts/V07Particles.gd")
 const V07_ROBE := preload("res://scripts/V07Wardrobe.gd")
+const SOCIETY := preload("res://scripts/Society.gd")
+const SOCIETY_PANEL := preload("res://scripts/SocietyPanel.gd")
+const CONFLICT := preload("res://scripts/ConflictDirector.gd")
 const V08_CHROME := preload("res://scripts/V08HudChrome.gd")
 const V08_SKIN := preload("res://scripts/V08Skin.gd")
 const SAVE_PATH := "user://tanrilarin_cagi_godot_v04.json"
@@ -28,6 +31,7 @@ const CREAM := Color("ede1cb")
 var world: CagiWorld
 var player: CagiPlayer
 var villagers: Array[CagiVillager] = []
+var initial_profiles: Array[Dictionary] = []
 var day := 12
 var minute := 480.0
 var speed_multiplier := 1.0
@@ -118,14 +122,17 @@ var combat_cycle: float = 0.0
 var combat_cooldowns: Dictionary = {}
 var death_panel: PanelContainer
 var respect_bar: ProgressBar
-var hud_chrome: Control
-var utility_popup: Control
 var outfit_overlay: Node2D
 var home_model: Node2D
 var home_caption: Label
 var stand_model: Node2D
 var combat_clock: float = 0.0
 var last_brainwash_at: float = -999999.0
+var society
+var conflict
+var v08_panel: Control
+var hud_chrome: Control
+var utility_popup: Control
 
 func _ready() -> void:
 	world = WORLD.new()
@@ -138,6 +145,17 @@ func _ready() -> void:
 	v07_fx = V07_FX.new()
 	world.add_child(v07_fx)
 	_build_ui()
+	society = SOCIETY.new()
+	add_child(society)
+	society.setup(self)
+	conflict = CONFLICT.new()
+	add_child(conflict)
+	conflict.setup(self)
+	v08_panel = SOCIETY_PANEL.new()
+	v08_panel.z_index = 10
+	ui.add_child(v08_panel)
+	v08_panel.action_requested.connect(_v08_action)
+	_button(ui.get_node("Hud"),"J · TOPLULUK",Vector2(964,18),Vector2(178,40),_open_v08)
 	weather = _weather_for_day()
 	climate = CLIMATE.new()
 	climate.call("initialize",day,_season(),weather)
@@ -173,6 +191,7 @@ func _create_villagers() -> void:
 			"attack_target":-1,"assault_day":-1,"wardrobe":0
 		}
 		var npc: CagiVillager = VILLAGER.new()
+		initial_profiles.append(profile.duplicate(true))
 		npc.setup(profile, i)
 		npc.set_path_solver(Callable(world,"find_route"))
 		npc.worked.connect(_on_villager_worked)
@@ -199,20 +218,24 @@ func _on_villager_worked(npc: CagiVillager) -> void:
 	world.announce_work(job,npc.position)
 
 func _process(delta: float) -> void:
+	var paused: bool = game_over or v08_panel.visible or v07_hub.visible or inside_home or _dialog_active()
 	for npc in villagers:
+		npc.simulation_paused = paused
 		npc.travel_scale = clampf(speed_multiplier,1.0,12.0)
-	if not game_over:
+	if not paused:
 		_advance_time(delta * 3.0 * speed_multiplier)
+		conflict.tick(delta)
 		_v07_combat(delta)
 	atmosphere_timer -= delta
 	if atmosphere_timer <= 0.0:
 		atmosphere_timer = 0.16
 		_refresh_environment()
-	social_tick += delta
+	social_tick += 0.0 if paused else delta
 	if social_tick >= 7.0:
 		social_tick = 0.0
 		_simulate_social_life()
 		_v07_book_stand()
+		conflict.daily_brawl()
 	if sermon_step != -1:
 		_v07_arrivals(delta)
 	if sermon_step == -2:
@@ -235,7 +258,10 @@ func _absolute_minutes() -> float:
 	return float(day - 1) * 1440.0 + minute
 
 func _advance_time(add_minutes: float) -> void:
-	if add_minutes <= 0.0:
+	if add_minutes <= 0.0 or game_over:
+		return
+	if conflict != null and conflict.active() and add_minutes >= 60.0:
+		_toast("Kavga sürerken zamanı atlayamazsın.")
 		return
 	# Process every simulated hour in order, including hour boundaries
 	# skipped by +1 hour / +1 day. Day wages are paid AFTER the workday.
@@ -249,10 +275,12 @@ func _advance_time(add_minutes: float) -> void:
 		climate.call("advance",until_boundary,day,_season(),weather)
 		climate_checkpoint = float(absolute_hour)*60.0
 		var clock_hour: int = posmod(absolute_hour,24)
+		minute = float(clock_hour)*60.0
 		if clock_hour == 0:
 			_daily_economy()
 			_v07_new_day()
 			day += 1
+			society.daily(day)
 			weather = _weather_for_day()
 			_event("Yeni gün: %d · %s · %s" % [day,_season(),weather])
 			_maybe_world_event()
@@ -336,7 +364,7 @@ func _hourly_simulation(clock_hour: int) -> void:
 func _update_routines() -> void:
 	var h: int = int(minute / 60.0)
 	for npc in villagers:
-		if bool(npc.data.get("dead",false)) or npc.move_mode in ["attack","flee","defend"]:
+		if bool(npc.data.get("dead",false)) or npc.move_mode in ["attack","flee","defend","down"]:
 			continue
 		if npc == visitor or audience.has(npc) or npc.move_mode == "arriving":
 			continue
@@ -413,8 +441,15 @@ func _simulate_social_life() -> void:
 			return
 
 func _try_sermon() -> void:
-	if game_over or inside_home or v07_hub.visible or _dialog_active() or sermon_step != -1:
+	if game_over or inside_home or v07_hub.visible or v08_panel.visible or _dialog_active() or sermon_step != -1:
 		return
+	if day < society.ban_until:
+		_toast("Konsey vaaz iznini %d. güne kadar askıya aldı." % society.ban_until)
+		return
+	if conflict.active():
+		_toast("Önce kavgayı bitir veya yatıştır.")
+		return
+	society.feedback.clear()
 	var remaining: float = 360.0 - (_absolute_minutes()-last_sermon_at)
 	if remaining > 0.0:
 		_toast("Yeni vaaz için %d saat %d dakika bekle." % [int(remaining/60.0),int(remaining)%60])
@@ -432,13 +467,26 @@ func _try_sermon() -> void:
 	var limit: int = clampi(2+int(fame/18)+int(sermon_count/8),2,10)
 	var reach: float = 330.0+minf(250.0,float(fame)*3.0)
 	for npc in villagers:
-		if pending_audience.size() >= limit:
-			break
-		if not npc.visible or bool(npc.data.get("dead",false)):
+		if bool(npc.data.get("dead",false)):
+			continue
+		if not npc.visible or npc.move_mode == "down":
+			society.feedback.append("%s: evinde veya dinleniyor." % npc.data["name"])
 			continue
 		if npc.position.distance_to(player.position) > reach:
+			society.feedback.append("%s: vaazı duyacak kadar yakın değil." % npc.data["name"])
 			continue
-		if V07_SOCIAL.should_attend(npc.data,sermon_count,fame,day,rain,snow,wind,_season(),int(minute/60.0)):
+		var chance: int = V07_SOCIAL.sermon_chance(npc.data,sermon_count,fame,day,rain,snow,wind,_season(),int(minute/60.0))
+		chance = clampi(chance+(5 if society.permit else 0),0,99)
+		var roll: int = posmod(int(npc.data["id"])*47+day*23+sermon_count*37+int(npc.data["sermons"])*13,100)
+		var reason: String = "ilgi, güven ve şüphe dengesi"
+		if rain > 0.3 or snow > 0.3:
+			reason = "kötü hava katılımı azaltıyor"
+		elif npc.data["job"] == "Çiftçi" and int(minute/60.0) in range(9,17):
+			reason = "çalışma saati"
+		if pending_audience.size() >= limit:
+			reason = "bu vaazın dinleyici sınırı doldu"
+		society.feedback.append("%s: katılım %%%d · %s" % [npc.data["name"],chance,reason])
+		if roll < chance and pending_audience.size() < limit:
 			npc.data["sermon_delay"] = 2.0+float(int(npc.data["id"])%5)*2.6
 			pending_audience.append(npc)
 	_event("%d. vaaz başladı. %d kişi uzaktan ilgilendi; dinleyenler zamanla gelecek." % [sermon_count,pending_audience.size()])
@@ -584,7 +632,7 @@ func _queue_next_visitor() -> void:
 	if visitor != null or sermon_count < 2: return
 	var candidates: Array[CagiVillager] = []
 	for npc in villagers:
-		if not bool(npc.data["follower"]) and int(npc.data["sermons"]) >= 2 and int(npc.data["interest"]) >= 31:
+		if not bool(npc.data.get("dead",false)) and npc.move_mode != "down" and int(npc.data.get("attack_target",-1)) == -1 and not bool(npc.data["follower"]) and int(npc.data["sermons"]) >= 2 and int(npc.data["interest"]) >= 31:
 			candidates.append(npc)
 	if candidates.is_empty(): return
 	candidates.sort_custom(func(a: CagiVillager, b: CagiVillager) -> bool:
@@ -658,7 +706,7 @@ func _talk() -> void:
 	var closest: CagiVillager
 	var best: float = 65.0
 	for npc in villagers:
-		if not npc.visible or bool(npc.data.get("dead",false)):
+		if not conflict.available(npc) or int(npc.data.get("attack_target",-1)) != -1:
 			continue
 		var distance: float = npc.position.distance_to(player.position)
 		if distance < best:
@@ -696,6 +744,7 @@ func _talk() -> void:
 			coins -= 5
 			closest.say("Bu parayla evdekilere ilaç alabileceğim.",5.0)
 		helped_residents.append(npc_id)
+		society.remember(closest,"help","İhtiyacım olduğunda bana yardım etti",4,"story:help")
 		closest.data["trust"] = clampi(int(closest.data["trust"]) + 16,0,100)
 		influence += 4
 		_event("%s için somut bir yardım yaptın." % npc_name)
@@ -763,6 +812,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var key_event: InputEventKey = event as InputEventKey
 	if not key_event.pressed or key_event.echo:
 		return
+	if v08_panel.visible:
+		if key_event.keycode == KEY_ESCAPE:
+			_v08_action("close",{})
+		return
 	if v07_hub.visible:
 		if key_event.keycode == KEY_ESCAPE:
 			_close_v07()
@@ -770,6 +823,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if inside_home or game_over:
 		return
 	match key_event.keycode:
+		KEY_J:
+			_open_v08()
+		KEY_G:
+			conflict.block()
+		KEY_X:
+			conflict.calm()
 		KEY_B:
 			_open_v07(0)
 		KEY_T:
@@ -816,7 +875,14 @@ func _make_panel(p: Control, pos: Vector2, size: Vector2) -> PanelContainer:
 	card.position = pos
 	card.size = size
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
-	card.add_theme_stylebox_override("panel",V08_SKIN.panel(Color("111317"),V08_SKIN.GOLD,4,2))
+	var box: StyleBoxFlat = StyleBoxFlat.new()
+	box.bg_color = Color(0.075,0.102,0.105,0.92)
+	box.border_color = Color("735c41")
+	box.set_border_width_all(1)
+	box.set_corner_radius_all(8)
+	box.shadow_color = Color(0,0,0,0.5)
+	box.shadow_size = 6
+	card.add_theme_stylebox_override("panel", box)
 	p.add_child(card)
 	return card
 
@@ -839,21 +905,18 @@ func _button(parent: Node, txt: String, p: Vector2, dims: Vector2, callback: Cal
 	b.position = p
 	b.size = dims
 	b.add_theme_font_size_override("font_size", 13)
-	V08_SKIN.style_button(b)
+	V08_SKIN.button(b)
 	b.pressed.connect(callback)
 	parent.add_child(b)
 	return b
 
-func _hud_hotkey(parent: Control, box: Rect2, callback: Callable, hint: String) -> Button:
-	var button: Button = _button(parent,"",box.position,box.size,callback)
-	button.tooltip_text = hint
-	button.add_theme_stylebox_override("normal",StyleBoxEmpty.new())
-	button.add_theme_stylebox_override("pressed",StyleBoxEmpty.new())
-	button.add_theme_stylebox_override("disabled",StyleBoxEmpty.new())
-	button.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
-	var highlight_box: StyleBoxFlat = V08_SKIN.panel(Color(0.42,0.27,0.16,0.20),V08_SKIN.HIGHLIGHT,2,1)
-	button.add_theme_stylebox_override("hover",highlight_box)
-	return button
+func _hud_hotkey(root: Control, pos: Vector2, size_xy: Vector2, action: Callable, hint: String) -> Button:
+	var hit: Button = _button(root,"",pos,size_xy,action)
+	hit.tooltip_text = hint
+	for style_name in ["normal","pressed","focus","disabled"]:
+		hit.add_theme_stylebox_override(style_name,StyleBoxEmpty.new())
+	hit.add_theme_stylebox_override("hover",V08_SKIN.panel(Color(0.45,0.26,0.14,0.25),V08_SKIN.GOLD_LIGHT,1))
+	return hit
 
 func _hud_interact() -> void:
 	if home_owned and player.position.distance_to(home_pos+Vector2(0,42)) < 83.0:
@@ -877,102 +940,86 @@ func _build_ui() -> void:
 	root.add_child(weather_overlay)
 	hud_chrome = V08_CHROME.new()
 	root.add_child(hud_chrome)
-	# Game state remains on real, independent controls so V0.4-7 actions work.
-	top_time = _label(root,"",Vector2(600,15),Vector2(550,26),17,GOLD)
-	top_time.visible = false
-	top_status = _label(root,"",Vector2(600,42),Vector2(560,20),12,CREAM)
-	top_status.visible = false
-	left_stats = _label(root,"",Vector2(24,219),Vector2(247,259),14,CREAM)
-	left_stats.visible = false
-	selected_detail = _label(root,"",Vector2(1014,145),Vector2(236,260),14,CREAM)
-	selected_detail.visible = false
+	# Data-only labels: Astra social and quest logic still writes these fields.
+	top_time = _label(root,"",Vector2(500,12),Vector2(580,29),17,GOLD)
+	top_status = _label(root,"",Vector2(500,38),Vector2(580,24),12,CREAM)
+	left_stats = _label(root,"",Vector2(25,220),Vector2(240,236),14,CREAM)
+	selected_detail = _label(root,"",Vector2(1015,144),Vector2(236,260),13,CREAM)
+	story_label = _label(root,"ANA GÖREV",Vector2(29,551),Vector2(233,27),15,GOLD)
+	story_info = _label(root,"",Vector2(29,585),Vector2(235,62),12,CREAM)
+	event_feed = _label(root,"",Vector2(29,665),Vector2(234,31),12,CREAM)
+	for item in [top_time,top_status,left_stats,selected_detail,story_label,story_info,event_feed]:
+		item.visible = false
 	respect_bar = ProgressBar.new()
-	respect_bar.position = Vector2(162,433)
-	respect_bar.size = Vector2(92,12)
+	respect_bar.position = Vector2(172,429)
+	respect_bar.size = Vector2(93,13)
 	respect_bar.max_value = 100
 	respect_bar.show_percentage = false
 	respect_bar.visible = false
 	root.add_child(respect_bar)
-	story_label = _label(root,"ANA GÖREV",Vector2(28,548),Vector2(245,30),15,GOLD)
-	story_label.visible = false
-	story_info = _label(root,"",Vector2(28,583),Vector2(242,61),13,CREAM)
-	story_info.visible = false
-	event_feed = _label(root,"",Vector2(28,666),Vector2(242,31),12,CREAM)
-	event_feed.visible = false
 	follower_list = ItemList.new()
-	follower_list.position = Vector2(1012,415)
-	follower_list.size = Vector2(246,43)
-	follower_list.add_theme_font_size_override("font_size",12)
+	follower_list.position=Vector2(1015,414)
+	follower_list.size=Vector2(241,44)
 	follower_list.item_selected.connect(_select_follower)
+	follower_list.add_theme_stylebox_override("panel",V08_SKIN.panel(Color("14151a"),Color("80502b"),1))
 	root.add_child(follower_list)
-	V08_SKIN.style_tree(follower_list)
-	follow_status = _label(root,"",Vector2(1010,469),Vector2(240,20),12,CREAM)
-	follow_status.visible = false
-	var menu_btn: Button = _button(root,"⚙  AYAR",Vector2(1165,13),Vector2(98,46),_toggle_hud_settings)
-	V08_SKIN.style_button(menu_btn,true)
-	# Popup keeps all existing resource/task/time/save functions without cluttering the village.
-	utility_popup = Control.new()
-	utility_popup.position = Vector2(302,79)
-	utility_popup.size = Vector2(674,143)
+	follow_status = _label(root,"",Vector2(1015,468),Vector2(240,26),12,CREAM)
+	follow_status.visible=false
+	var settings: Button = _button(root,"⚙ AYAR",Vector2(1161,16),Vector2(109,44),_toggle_hud_settings)
+	utility_popup=Control.new()
+	utility_popup.position=Vector2(302,79)
+	utility_popup.size=Vector2(672,142)
 	root.add_child(utility_popup)
-	_make_panel(utility_popup,Vector2.ZERO,Vector2(674,143))
-	_button(utility_popup,"+1 SAAT",Vector2(14,13),Vector2(110,35),func(): _advance_time(60.0))
-	_button(utility_popup,"+1 GÜN",Vector2(134,13),Vector2(110,35),func(): _advance_time(1440.0))
-	buttons["speed"] = _button(utility_popup,"OYUN HIZI 1×",Vector2(254,13),Vector2(150,35),_change_speed)
-	_button(utility_popup,"KAYDET",Vector2(419,13),Vector2(105,35),_save_game)
-	_button(utility_popup,"YÜKLE",Vector2(536,13),Vector2(124,35),_load_game)
-	buttons["construction"] = _button(utility_popup,"TOPLANTI YERİ (6 ODUN, 2 TAŞ)",Vector2(14,63),Vector2(344,42),_build_shrine)
-	_button(utility_popup,"ODUN TOPLA",Vector2(365,63),Vector2(137,42),func(): _assign_task("Odun topla"))
-	_button(utility_popup,"TAŞ TOPLA",Vector2(512,63),Vector2(148,42),func(): _assign_task("Taş topla"))
-	_button(utility_popup,"BAĞIŞ TOPLA",Vector2(14,110),Vector2(150,26),func(): _assign_task("Bağış topla"))
-	_button(utility_popup,"DİNLEN",Vector2(170,110),Vector2(126,26),func(): _assign_task("Serbest"))
-	_label(utility_popup,"ZAMAN · KAYIT · MÜRİT GÖREVLERİ",Vector2(322,111),Vector2(334,24),12,GOLD)
-	for child in utility_popup.get_children():
-		if child is Button:
-			V08_SKIN.style_button(child as Button)
-	utility_popup.visible = false
-	# Seven real mouse hit areas precisely overlay the engraved HUD action tiles.
-	_hud_hotkey(root,Rect2(311,646,86,55),func(): _open_v07(0),"B · Kitap yaz ve çoğalt")
-	_hud_hotkey(root,Rect2(404,646,86,55),func(): _open_v07(1),"T · Tarikat yönet")
-	_hud_hotkey(root,Rect2(497,646,86,55),func(): _open_v07(2),"R · Büyü / ritüel")
-	_hud_hotkey(root,Rect2(590,646,86,55),func(): _open_v07(3),"H · Ev ve yaşam")
-	buttons["sermon"] = _hud_hotkey(root,Rect2(683,646,86,55),_try_sermon,"V · Serbest vaaz başlat")
-	_hud_hotkey(root,Rect2(776,646,86,55),_v07_player_attack,"Q · Saldır / kendini savun")
-	_hud_hotkey(root,Rect2(869,646,86,55),_hud_interact,"E · Etkileşim / eve gir")
-	_hud_hotkey(root,Rect2(1215,597,34,29),func(): hud_chrome.call("change_map_zoom",0.35),"Haritayı yakınlaştır")
-	_hud_hotkey(root,Rect2(1215,633,34,29),func(): hud_chrome.call("change_map_zoom",-0.35),"Haritayı uzaklaştır")
-	_label(root,"+",Vector2(1223,616),Vector2(18,18),16,GOLD)
-	_label(root,"−",Vector2(1223,650),Vector2(18,18),16,GOLD)
-	# Sermon/editor dialog remains functional but does not consume the village HUD.
-	choice_panel = _make_panel(root,Vector2(313,249),Vector2(660,365))
-	choice_heading = _label(root,"VAAZ",Vector2(337,266),Vector2(615,34),20,GOLD)
-	choice_subtext = _label(root,"",Vector2(339,306),Vector2(612,45),14,CREAM)
-	free_sermon_caption = _label(root,"VAAZ METNİNİ YAZ",Vector2(340,350),Vector2(602,28),14,GOLD)
-	free_sermon_input = TextEdit.new()
-	free_sermon_input.position = Vector2(340,382)
-	free_sermon_input.size = Vector2(605,154)
-	free_sermon_input.placeholder_text = "İnsanlara söylemek istediğin sözleri kendi cümlelerinle yaz..."
-	free_sermon_input.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	_make_panel(utility_popup,Vector2.ZERO,Vector2(672,142))
+	_button(utility_popup,"+1 SAAT",Vector2(12,12),Vector2(110,36),func(): _advance_time(60.0))
+	_button(utility_popup,"+1 GÜN",Vector2(130,12),Vector2(110,36),func(): _advance_time(1440.0))
+	buttons["speed"]=_button(utility_popup,"OYUN HIZI 1×",Vector2(251,12),Vector2(145,36),_change_speed)
+	_button(utility_popup,"KAYDET",Vector2(410,12),Vector2(113,36),_save_game)
+	_button(utility_popup,"YÜKLE",Vector2(535,12),Vector2(123,36),_load_game)
+	buttons["construction"]=_button(utility_popup,"TOPLANTI YERİ",Vector2(12,64),Vector2(175,36),_build_shrine)
+	_button(utility_popup,"ODUN TOPLA",Vector2(196,64),Vector2(111,36),func(): _assign_task("Odun topla"))
+	_button(utility_popup,"TAŞ TOPLA",Vector2(315,64),Vector2(111,36),func(): _assign_task("Taş topla"))
+	_button(utility_popup,"BAĞIŞ TOPLA",Vector2(432,64),Vector2(112,36),func(): _assign_task("Bağış topla"))
+	_button(utility_popup,"DİNLEN",Vector2(550,64),Vector2(110,36),func(): _assign_task("Serbest"))
+	utility_popup.visible=false
+	_hud_hotkey(root,Vector2(311,646),Vector2(86,55),func(): _open_v07(0),"B · Kitap yaz")
+	_hud_hotkey(root,Vector2(404,646),Vector2(86,55),func(): _open_v07(1),"T · Tarikat")
+	_hud_hotkey(root,Vector2(497,646),Vector2(86,55),func(): _open_v07(2),"R · Ritüel")
+	_hud_hotkey(root,Vector2(590,646),Vector2(86,55),func(): _open_v07(3),"H · Ev")
+	buttons["sermon"]=_hud_hotkey(root,Vector2(683,646),Vector2(86,55),_try_sermon,"V · Vaaz")
+	_hud_hotkey(root,Vector2(776,646),Vector2(86,55),_v07_player_attack,"Q · Saldır")
+	_hud_hotkey(root,Vector2(869,646),Vector2(86,55),_hud_interact,"E · Etkileşim")
+	_hud_hotkey(root,Vector2(1214,604),Vector2(34,28),func(): hud_chrome.call("change_map_zoom",0.35),"Haritayı yakınlaştır")
+	_hud_hotkey(root,Vector2(1214,638),Vector2(34,28),func(): hud_chrome.call("change_map_zoom",-0.35),"Haritayı uzaklaştır")
+	choice_panel=_make_panel(root,Vector2(309,251),Vector2(661,357))
+	choice_heading=_label(root,"VAAZ",Vector2(332,264),Vector2(615,36),18,GOLD)
+	choice_subtext=_label(root,"",Vector2(332,305),Vector2(615,48),14,CREAM)
+	free_sermon_caption=_label(root,"KENDİ SÖZLERİNİ YAZ",Vector2(334,350),Vector2(600,25),13,GOLD)
+	free_sermon_input=TextEdit.new()
+	free_sermon_input.position=Vector2(336,382)
+	free_sermon_input.size=Vector2(609,153)
+	free_sermon_input.placeholder_text="Köy halkına söylemek istediğin sözleri kendi cümlelerinle yaz..."
+	free_sermon_input.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
 	root.add_child(free_sermon_input)
-	V08_SKIN.style_edit(free_sermon_input,true)
-	free_sermon_button = _button(root,"SÖZLERİMİ SÖYLE",Vector2(341,548),Vector2(393,42),_choose_free_sermon)
-	voice_button = _button(root,"SES: AÇIK",Vector2(746,548),Vector2(198,42),_toggle_voice)
+	V08_SKIN.edit(free_sermon_input,true)
+	free_sermon_button=_button(root,"SÖZLERİMİ SÖYLE",Vector2(336,547),Vector2(388,39),_choose_free_sermon)
+	voice_button=_button(root,"SES: AÇIK",Vector2(740,547),Vector2(206,39),_toggle_voice)
 	_set_free_sermon_visible(false)
 	for i in range(3):
-		var choice: Button = _button(root,"",Vector2(340,382+i*57),Vector2(600,49),_choice_pressed.bind(i))
-		choice_buttons.append(choice)
-		choice.visible = false
-	choice_panel.visible = false
-	choice_heading.visible = false
-	choice_subtext.visible = false
-	info_toast = _label(root,"",Vector2(346,103),Vector2(602,53),18,GOLD)
-	info_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	info_toast.visible = false
+		var option: Button=_button(root,"",Vector2(336,380+i*53),Vector2(609,45),_choice_pressed.bind(i))
+		choice_buttons.append(option)
+		option.visible=false
+	choice_panel.visible=false
+	choice_heading.visible=false
+	choice_subtext.visible=false
+	info_toast=_label(root,"",Vector2(340,176),Vector2(617,56),17,GOLD)
+	info_toast.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	info_toast.visible=false
 	_update_follower_list()
-	v07_hub = V07_HUB.new()
+	v07_hub=V07_HUB.new()
 	ui.add_child(v07_hub)
 	v07_hub.connect("action_requested",Callable(self,"_v07_action"))
-	v07_home = V07_HOME.new()
+	v07_home=V07_HOME.new()
 	ui.add_child(v07_home)
 	v07_home.connect("home_action",Callable(self,"_v07_home_action"))
 
@@ -1007,7 +1054,7 @@ func _update_all_ui() -> void:
 	var cooldown: float = 360.0 - (_absolute_minutes() - last_sermon_at)
 	buttons["sermon"].disabled = cooldown > 0.0 or sermon_step != -1
 	buttons["sermon"].text = ""
-	buttons["sermon"].tooltip_text = "VAAZ: %d saat %d dakika bekle" % [int(cooldown / 60.0),int(cooldown)%60] if cooldown > 0.0 else ("Vaaz devam ediyor" if sermon_step != -1 else "V · SERBEST VAAZ")
+	buttons["sermon"].tooltip_text = "Vaaz için %d saat %d dakika bekle" % [int(cooldown / 60.0),int(cooldown)%60] if cooldown > 0.0 else "V · Serbest vaaz"
 	event_feed.text = "\n".join(event_log.slice(maxi(0,event_log.size() - 5),event_log.size()))
 	_update_selected_detail()
 	if follower_choice != null:
@@ -1020,29 +1067,28 @@ func _update_all_ui() -> void:
 	for b in choice_buttons:
 		if not showing: b.visible = false
 	if hud_chrome != null:
-		var locations: Array = []
-		for villager in villagers:
-			if villager.visible and not bool(villager.data.get("dead",false)):
-				locations.append(villager.position)
-		var npc_view: Dictionary = selected.data if selected != null else {}
-		var short_event: String = event_log[event_log.size()-1] if not event_log.is_empty() else "Karakuyu seni bekliyor."
-		var stats: Dictionary = {
-			"belief":belief_name,"day":day,"hour":hour,"minute":mins,"season":_season(),
-			"weather":weather,"rain":rain,"wind":wind,"wet":wet,
-			"age":player_age,"hp":player_hp,"mana":mana,"stamina":stamina,
-			"coins":coins,"wood":wood,"stone":stone,"respect":respect,
-			"influence":influence,"fame":fame,"fear":fear,"followers":follower_count,
-			"quest":story_label.text,"quest_desc":story_info.text,
-			"last_event":short_event,
-			"follower_name":str(follower_choice.data["name"]) if follower_choice != null else "Yok"
-		}
-		hud_chrome.call("update_view",stats,npc_view,player.position,locations)
+		var dots: Array=[]
+		for citizen in villagers:
+			if citizen.visible and not bool(citizen.data.get("dead",false)):
+				dots.append(citizen.position)
+		var person: Dictionary=selected.data if selected!=null else {}
+		var note: String=event_log[event_log.size()-1] if not event_log.is_empty() else "Karakuyu seni bekliyor."
+		var stats: Dictionary={"day":day,"hour":hour,"minute":mins,"season":_season(),"weather":weather,
+			"rain":rain,"wind":wind,"wet":wet,"age":player_age,"belief":belief_name,
+			"hp":player_hp,"mana":mana,"stamina":stamina,"wood":wood,"stone":stone,"coins":coins,
+			"respect":respect,"fame":fame,"fear":fear,"influence":influence,"followers":follower_count,
+			"quest":story_label.text,"quest_desc":story_info.text,"last_event":note,
+			"follower_name":str(follower_choice.data["name"]) if follower_choice!=null else "Yok"}
+		hud_chrome.call("update_view",stats,person,player.position,dots)
 
 func _event(message: String) -> void:
 	event_log.append(message)
 	if event_log.size() > 40: event_log.pop_front()
 
 func _toast(message: String, seconds: float = 3.4) -> void:
+	if v08_panel != null and v08_panel.visible:
+		v08_panel.notice.text = message
+		return
 	info_toast.text = message
 	info_toast.visible = true
 	toast_time = seconds
@@ -1092,7 +1138,8 @@ func _save_game() -> void:
 		"influence":influence,"suspicion":suspicion,"last_event_day":last_event_day,"voice_enabled":voice_enabled,
 		"story_step":story_step,"met_residents":met_residents,"helped_residents":helped_residents,
 		"sermon_history":sermon_history,"meeting_built":meeting_built,
-		"climate_v06":climate.call("snapshot"),"v07":_v07_snapshot()}
+		"climate_v06":climate.call("snapshot"),"v07":_v07_snapshot(),
+		"v08":society.snapshot(),"conflict_v08":conflict.snapshot()}
 	var file: FileAccess = FileAccess.open(SAVE_PATH,FileAccess.WRITE)
 	if file == null:
 		_toast("Kayıt başarısız: dosya açılamadı.")
@@ -1156,13 +1203,14 @@ func _load_game() -> void:
 	active_world_event.clear()
 	visitor = null
 	audience.clear()
+	pending_audience.clear()
 	var records: Array = obj.get("villagers",[])
 	archived_v03_residents = obj.get("archived_v03_residents",[]).duplicate(true)
 	for d in records:
 		if not (d is Dictionary): continue
 		var i: int = int(d.get("id",-1))
 		if i >= 0 and i < villagers.size():
-			var merged: Dictionary = villagers[i].data.duplicate(true)
+			var merged: Dictionary = initial_profiles[i].duplicate(true)
 			for key in d.keys():
 				merged[key] = d[key]
 			# New settlement owns the house and workplace address.
@@ -1197,6 +1245,15 @@ func _load_game() -> void:
 	weather = _weather_for_day()
 	climate.call("restore",obj.get("climate_v06",{}),day,_season(),weather)
 	_v07_restore(obj.get("v07",{}))
+	society.restore(obj.get("v08",{}))
+	conflict.restore(obj.get("conflict_v08",{}))
+	v08_panel.visible = false
+	combat_cooldowns.clear()
+	combat_clock = 0.0
+	combat_cycle = 0.0
+	for npc in villagers:
+		if float(npc.data.get("down_until",0.0)) > conflict.clock and not bool(npc.data.get("dead",false)):
+			npc.go_to(npc.position,"down")
 	last_hour_slot = int(_absolute_minutes() / 60.0)
 	light_update = -1
 	_update_routines()
@@ -1250,11 +1307,27 @@ func _choose_free_sermon() -> void:
 	var retained: Array[CagiVillager] = []
 	var seed_value: int = sermon_count * 13 + sermon_step * 71 + day
 	var mentions: Array[Dictionary] = SACRED.scan(text)
+	var repeated: bool = false
+	for previous in sermon_history:
+		if SERMON_ANALYZER.fold(previous.strip_edges()) == SERMON_ANALYZER.fold(text):
+			repeated = true
+			break
 	for npc in audience:
+		if bool(npc.data.get("dead",false)) or npc.move_mode == "down":
+			continue
 		var reaction: Dictionary = SERMON_ANALYZER.reaction(result, npc.data, seed_value)
 		var sacred_reaction: Dictionary = _apply_sacred_language(npc,mentions)
 		var gain: int = int(reaction["gain"]) + int(sacred_reaction["interest"]) + int(sacred_reaction["curiosity"]) / 2
-		npc.data["interest"] = clampi(int(npc.data["interest"]) + maxi(0,gain),0,100)
+		gain += society.sermon_bonus(npc,result["tags"],repeated)
+		if repeated:
+			gain = mini(0,gain)
+		npc.data["interest"] = clampi(int(npc.data["interest"]) + gain,0,100)
+		var reason: String = "kişilik ve meslek tepkisi"
+		if repeated:
+			reason = "aynı vaazı tekrar duydu; yeni ilgi kazanılmadı"
+		elif int(npc.data.get("promise_due",-1)) >= 0 and not bool(npc.data.get("promise_kept",false)):
+			reason = "yardım sözünün yerine getirilmesini bekliyor"
+		society.feedback.append("%s: %+d ilgi · %s (%s)" % [npc.data["name"],gain,reason,npc.data["trait"]])
 		npc.data["trust"] = clampi(int(npc.data["trust"]) + int(gain / 2),0,100)
 		npc.data["doubt"] = clampi(int(npc.data["doubt"]) + int(reaction["doubt"]) + (4 if gain < 0 else 0),0,100)
 		npc.data["anger"] = clampi(int(npc.data.get("anger", 0)) + int(reaction["doubt"]) + (3 if gain < -3 else -1), 0, 100)
@@ -1378,7 +1451,7 @@ func _update_story_ui() -> void:
 
 ## ---- V0.7 living-world interactions -------------------------------------------------
 func _open_v07(tab: int) -> void:
-	if game_over or sermon_step != -1 or _dialog_active():
+	if game_over or sermon_step != -1 or _dialog_active() or v08_panel.visible or conflict.active():
 		_toast("Önce devam eden vaazı veya konuşmayı tamamla.")
 		return
 	var list: Array = []
@@ -1413,10 +1486,11 @@ func _v07_action(action_name: String, payload: Dictionary) -> void:
 			if chosen.length() < 3:
 				_toast("Tarikatına en az 3 harfli bir ad ver.")
 				return
+			if not cult_created:
+				fame = clampi(fame+2,0,100)
 			cult_name = chosen
 			cult_created = true
 			belief_name = chosen
-			fame = clampi(fame+2,0,100)
 			_event("Yeni tarikat: "+cult_name)
 			_toast("Tarikatın kuruldu: "+cult_name)
 		"outfit":
@@ -1480,6 +1554,8 @@ func _v07_action(action_name: String, payload: Dictionary) -> void:
 				if not bool(npc.data.get("follower",false)) or bool(npc.data.get("dead",false)):
 					continue
 				var outcome: Dictionary = V07_SOCIAL.brainwash(npc.data,day)
+				if society.doctrine.has("baris"):
+					society.remember(npc,"pressure","Barış öğretisine rağmen baskı gördüm",-4,"pressure:%d" % day,false)
 				if bool(outcome["resisted"]):
 					resisted += 1
 				else:
@@ -1542,6 +1618,9 @@ func _v07_install_home() -> void:
 	_event("Karakuyu'da bir evin var. Konum: köy meydanının güneydoğusu.")
 
 func _v07_enter_home() -> void:
+	if conflict.active() or sermon_step != -1 or _dialog_active():
+		_toast("Önce devam eden etkileşimi veya kavgayı tamamla.")
+		return
 	if not home_owned:
 		return
 	inside_home = true
@@ -1849,6 +1928,7 @@ func _v07_order(follower_id: int, target_id: int) -> void:
 		return
 	agent.data["attack_target"] = target_id
 	agent.data["attack_reason"] = "emir"
+	agent.data["lethal"] = true
 	suspicion += 3
 	_event("%s, %s'e saldırmak üzere yola çıktı!" % [agent.data["name"],victim.data["name"]])
 	_toast("Emir verildi: Çatışma haritada canlı gerçekleşecek.",4.0)
@@ -1864,7 +1944,7 @@ func _v07_combat(delta: float) -> void:
 	combat_cycle = 0.38
 	_v07_try_spontaneous_assault()
 	for attacker in villagers:
-		if bool(attacker.data.get("dead",false)):
+		if bool(attacker.data.get("dead",false)) or float(attacker.data.get("down_until",0.0)) > conflict.clock:
 			continue
 		var attack_id: int = int(attacker.data.get("attack_target",-1))
 		if attack_id == -1:
@@ -1875,7 +1955,7 @@ func _v07_combat(delta: float) -> void:
 			opponent_pos = player.position
 		elif attack_id >= 0 and attack_id < villagers.size() and attack_id != int(attacker.data["id"]):
 			victim = villagers[attack_id]
-			if bool(victim.data.get("dead",false)):
+			if bool(victim.data.get("dead",false)) or float(victim.data.get("down_until",0.0)) > conflict.clock:
 				attacker.data["attack_target"] = -1
 				attacker.go_to(world.work_site(str(attacker.data.get("job",""))),"routine")
 				continue
@@ -1902,6 +1982,8 @@ func _v07_combat(delta: float) -> void:
 		var damage: int = 7+posmod(day*3+int(attacker.data["id"])*7+roundi(combat_clock*8.0),11)
 		if attack_id == -2:
 			_v07_hurt_player(damage,attacker)
+			if game_over:
+				return
 		elif victim != null:
 			_v07_hurt_npc(victim,damage,attacker)
 
@@ -1909,7 +1991,7 @@ func _v07_try_spontaneous_assault() -> void:
 	if sermon_step == -1:
 		return
 	for npc in villagers:
-		if bool(npc.data.get("dead",false)) or bool(npc.data.get("follower",false)) or not npc.visible:
+		if not conflict.available(npc) or bool(npc.data.get("follower",false)):
 			continue
 		if int(npc.data.get("attack_target",-1)) != -1:
 			continue
@@ -1925,6 +2007,8 @@ func _v07_try_spontaneous_assault() -> void:
 			continue
 		npc.data["attack_target"] = -2
 		npc.data["attack_reason"] = "düşmanlık"
+		npc.data["lethal"] = false
+		_abort_sermon()
 		npc.say("KES SESİNİ!",3.0)
 		_event("%s vaazın ortasında sana saldırdı!" % npc.data["name"])
 		_toast("SALDIRI! Savunmak için Q'ya bas!",4.0)
@@ -1933,7 +2017,7 @@ func _v07_try_spontaneous_assault() -> void:
 
 func _v07_followers_defend(aggressor: CagiVillager) -> void:
 	for ally in villagers:
-		if not bool(ally.data.get("follower",false)) or bool(ally.data.get("dead",false)):
+		if not bool(ally.data.get("follower",false)) or not conflict.available(ally) or ally == aggressor:
 			continue
 		if int(ally.data.get("attack_target",-1)) != -1:
 			continue
@@ -1943,19 +2027,31 @@ func _v07_followers_defend(aggressor: CagiVillager) -> void:
 			continue
 		ally.data["attack_target"] = int(aggressor.data["id"])
 		ally.data["attack_reason"] = "koruma"
+		ally.data["lethal"] = false
 		ally.say("LİDERİMİ KORUYUN!",3.0)
 
 func _v07_hurt_npc(victim: CagiVillager, damage: int, attacker: CagiVillager) -> void:
-	if bool(victim.data.get("dead",false)):
+	if bool(victim.data.get("dead",false)) or float(victim.data.get("down_until",0.0)) > conflict.clock:
 		return
+	var attacker_id: int = -2 if attacker == null else int(attacker.data["id"])
+	var lethal: bool = attacker != null and bool(attacker.data.get("lethal",false))
+	var culpable: int = -2 if attacker != null and attacker.data.get("attack_reason","") == "emir" else attacker_id
+	var defending: bool = int(victim.data.get("attack_target",-1)) == attacker_id
+	if not defending or (lethal and damage >= int(victim.data.get("hp",100)) and culpable == -2):
+		society.report_crime(victim,culpable,lethal and damage >= int(victim.data.get("hp",100)))
+	if culpable == -2:
+		society.remember(victim,"violence","Liderin şiddetine uğradım",-14 if society.doctrine.has("baris") else -8,"violence:%d" % day)
 	victim.data["hp"] = maxi(0,int(victim.data.get("hp",100))-damage)
 	v07_fx.call("emit_blood",victim.position+Vector2(0,-17),7)
 	victim.say("AH! -%d CAN" % damage,1.4)
-	var attacker_id: int = -2 if attacker == null else int(attacker.data["id"])
+	if int(victim.data["hp"]) <= 0 and not lethal:
+		conflict.knockout(victim)
+		return
 	if int(victim.data["hp"]) > 0:
 		if int(victim.data.get("attack_target",-1)) == -1:
 			victim.data["attack_target"] = attacker_id
 			victim.data["attack_reason"] = "öz savunma"
+			victim.data["lethal"] = lethal
 	else:
 		victim.data["dead"] = true
 		victim.data["attack_target"] = -1
@@ -1963,15 +2059,22 @@ func _v07_hurt_npc(victim: CagiVillager, damage: int, attacker: CagiVillager) ->
 		victim.move_mode = "dead"
 		victim.visible = false
 		_v07_corpse(victim.position)
-		suspicion += 18
+		conflict.disengage(victim)
+		victim.move_mode = "dead"
+		if culpable == -2:
+			suspicion += 18
+			respect = clampi(respect-9,0,100)
 		fear = clampi(fear+8,0,100)
-		respect = clampi(respect-9,0,100)
 		_event("ÖLÜM: %s öldürüldü! Köyde korku ve soruşturma başladı." % victim.data["name"])
 		_toast("%s öldü! Köy halkı olaya tepki veriyor." % victim.data["name"],5.0)
 		_update_follower_list()
 		_v07_witnesses(victim.position)
 
 func _v07_hurt_player(damage: int, attacker: CagiVillager) -> void:
+	if game_over:
+		return
+	damage = conflict.incoming(damage)
+	_abort_sermon()
 	player_hp = maxi(0,player_hp-damage)
 	v07_fx.call("emit_blood",player.position+Vector2(0,-16),11)
 	_toast("%s sana vurdu! -%d HP · Q ile karşılık ver." % [attacker.data["name"],damage],2.0)
@@ -1984,17 +2087,9 @@ func _v07_hurt_player(damage: int, attacker: CagiVillager) -> void:
 		_v07_update_death_screen()
 
 func _v07_player_attack() -> void:
-	if game_over or inside_home or v07_hub.visible or stamina < 5:
+	if game_over or inside_home or v07_hub.visible or v08_panel.visible or _dialog_active() or stamina < 5:
 		return
-	var nearest: CagiVillager
-	var nearest_distance: float = 63.0
-	for npc in villagers:
-		if not npc.visible or bool(npc.data.get("dead",false)):
-			continue
-		var distance: float = npc.position.distance_to(player.position)
-		if distance < nearest_distance:
-			nearest = npc
-			nearest_distance = distance
+	var nearest: CagiVillager = conflict.target()
 	if nearest == null:
 		_toast("Yakında saldırabileceğin kimse yok.")
 		return
@@ -2002,6 +2097,7 @@ func _v07_player_attack() -> void:
 	if combat_clock < cooldown:
 		return
 	combat_cooldowns["player"] = combat_clock + 1.0
+	_abort_sermon()
 	stamina -= 5
 	_v07_hurt_npc(nearest,10+posmod(day+roundi(combat_clock*7),9),null)
 	_event("Kurucu, %s'e vurdu!" % nearest.data["name"])
@@ -2057,3 +2153,37 @@ func _v07_update_death_screen() -> void:
 	if game_over:
 		v07_hub.visible = false
 		v07_home.visible = false
+		v08_panel.visible = false
+
+func _abort_sermon() -> void:
+	if sermon_step == -1:
+		return
+	sermon_step = -1
+	audience.clear()
+	pending_audience.clear()
+	_set_free_sermon_visible(false)
+	choice_panel.visible = false
+	player.sermon_locked = false
+	_update_routines()
+	_event("Vaaz çatışma nedeniyle kesildi.")
+
+func _open_v08() -> void:
+	if game_over or inside_home or v07_hub.visible or _dialog_active() or sermon_step != -1 or conflict.active():
+		_toast("Önce konuşmayı, vaazı veya kavgayı tamamla.")
+		return
+	v08_panel.call("sync",society,villagers)
+	v08_panel.visible = true
+	player.sermon_locked = true
+
+func _v08_action(action_name: String, payload: Dictionary) -> void:
+	if action_name == "close":
+		v08_panel.visible = false
+		player.sermon_locked = inside_home or sermon_step != -1 or game_over
+		return
+	if action_name == "noop" or game_over:
+		return
+	society.action(action_name,payload)
+	_update_follower_list()
+	_v07_apply_outfit()
+	if v08_panel.visible:
+		v08_panel.call("sync",society,villagers)

@@ -23,6 +23,7 @@ var tool_handle: Line2D
 var tool_head: Line2D
 var working_timer: float = 0.0
 var health_bar: ProgressBar
+var simulation_paused: bool = false
 
 func setup(profile: Dictionary, skin: int) -> void:
 	data = profile.duplicate(true)
@@ -136,10 +137,16 @@ func say(message: String, seconds: float = 3.0) -> void:
 	bubble_timer = seconds
 
 func _process(delta: float) -> void:
+	if simulation_paused:
+		return
 	if bool(data.get("dead",false)):
 		visible = false
 		return
 	if bool(data.get("inside",false)):
+		return
+	if move_mode == "down":
+		health_bar.visible = true
+		health_bar.value = int(data.get("hp",1))
 		return
 	health_bar.value = int(data.get("hp",100))
 	health_bar.visible = int(data.get("hp",100)) < 100 or move_mode == "attack"

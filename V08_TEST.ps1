@@ -1,0 +1,51 @@
+param([string]$GodotExe)
+$ErrorActionPreference = 'Stop'
+$gameRoot = $PSScriptRoot
+if (-not $GodotExe) {
+    $savedPath = Join-Path $env:LOCALAPPDATA 'TANRILARIN-CAGI/godot_exe.txt'
+    if (Test-Path -LiteralPath $savedPath) {
+        $GodotExe = (Get-Content -LiteralPath $savedPath -Raw).Trim()
+    }
+}
+if (-not $GodotExe -or -not (Test-Path -LiteralPath $GodotExe)) {
+    $candidate = Get-ChildItem -Path (Join-Path $env:USERPROFILE 'Desktop/Godot*.exe') -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($candidate) { $GodotExe = $candidate.FullName }
+}
+if (-not $GodotExe -or -not (Test-Path -LiteralPath $GodotExe)) {
+    throw 'Godot bulunamadi. V08_TEST.ps1 -GodotExe C:\Godot\Godot.exe ile tekrar deneyin.'
+}
+$originalAppData = $env:APPDATA
+$originalLocalData = $env:LOCALAPPDATA
+$testRoot = Join-Path $gameRoot ('.test-runs/' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Force -Path $testRoot | Out-Null
+$env:APPDATA = Join-Path $testRoot 'user'
+$env:LOCALAPPDATA = Join-Path $testRoot 'local'
+New-Item -ItemType Directory -Path $env:APPDATA,$env:LOCALAPPDATA | Out-Null
+try {
+    $tasks = @(@{Name='Import'; Args='--headless --editor --import --quit'})
+    foreach ($test in @('SmokeV03','SmokeV04','SmokeV05','SmokeV06','SmokeV07','RegressionV08','SmokeV08','EdgesV08','SmokeV09HUD')) {
+        $tasks += @{Name=$test; Args="--headless --script res://tests/$test.gd"}
+    }
+    $tasks += @{Name='MainScene'; Args='--headless --quit-after 120'}
+    foreach ($task in $tasks) {
+        $outPath = Join-Path $testRoot ($task.Name + '.log')
+        $errPath = Join-Path $testRoot ($task.Name + '-errors.log')
+        $arguments = $task.Args + ' --path "' + $gameRoot + '"'
+        $process = Start-Process -FilePath $GodotExe -ArgumentList $arguments -WindowStyle Hidden -PassThru -RedirectStandardOutput $outPath -RedirectStandardError $errPath
+        if (-not $process.WaitForExit(90000)) {
+            Stop-Process -Id $process.Id
+            throw "$($task.Name) zaman asimi. Loglar: $testRoot"
+        }
+        $process.Refresh()
+        $errors = Get-Content -LiteralPath $errPath -Raw
+        if ($process.ExitCode -ne 0 -or $errors -match '(SCRIPT ERROR|ERROR:|Parse Error)') {
+            Write-Output $errors
+            throw "$($task.Name) basarisiz. Loglar: $testRoot"
+        }
+        Write-Output "$($task.Name) PASS"
+    }
+    Write-Output "V0.8 TUM TESTLER PASS. Loglar: $testRoot"
+} finally {
+    $env:APPDATA = $originalAppData
+    $env:LOCALAPPDATA = $originalLocalData
+}

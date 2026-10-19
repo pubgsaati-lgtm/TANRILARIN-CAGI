@@ -1,8 +1,8 @@
 extends Control
-## V0.8 dark-fantasy book and cult management console. All gameplay mutations go through Game.
+## V0.7 in-game management console. All gameplay mutations go through Game.
 signal action_requested(action_name: String, payload: Dictionary)
 const SKIN := preload("res://scripts/V08Skin.gd")
-const BOOK_CHROME := preload("res://scripts/V08BookChrome.gd")
+const BOOK_ART := preload("res://scripts/V08BookChrome.gd")
 var tabs: TabContainer
 var book_title: LineEdit
 var page_left: TextEdit
@@ -38,9 +38,8 @@ func _label(parent: Node, message: String) -> Label:
 	label_node.text = message
 	label_node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if parent is HBoxContainer:
-		label_node.custom_minimum_size.x = 138
+		label_node.custom_minimum_size.x = 140
 		label_node.autowrap_mode = TextServer.AUTOWRAP_OFF
-		label_node.clip_text = true
 	label_node.add_theme_font_size_override("font_size",15)
 	parent.add_child(label_node)
 	return label_node
@@ -58,45 +57,39 @@ func _row(parent: Node) -> HBoxContainer:
 	return node
 
 func _ready() -> void:
-	name = "V08GothicManagement"
+	name = "ASTRA_V09_GothicBookAndCult"
 	size = Vector2(1280,720)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
 	var cover: ColorRect = ColorRect.new()
-	cover.color = Color("0b0c10")
+	cover.color = Color("0b0d10")
 	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(cover)
-	var back: PanelContainer = PanelContainer.new()
-	back.position = Vector2(17,9)
-	back.size = Vector2(1246,701)
-	back.add_theme_stylebox_override("panel",SKIN.panel(Color("121417"),SKIN.GOLD,4,3))
-	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(back)
-	var crest: Label = Label.new()
-	crest.text = "✺  TANRILARIN ÇAĞI"
-	crest.position = Vector2(40,25)
-	crest.size = Vector2(450,37)
-	crest.add_theme_font_size_override("font_size",27)
-	crest.add_theme_color_override("font_color",SKIN.HIGHLIGHT)
-	add_child(crest)
-	var subtitle: Label = Label.new()
-	subtitle.text = "KARAKUYU  ·  KİTAP & TARİKAT ARŞİVİ  ·  V0.8"
-	subtitle.position = Vector2(501,37)
-	subtitle.size = Vector2(500,24)
-	subtitle.add_theme_font_size_override("font_size",13)
-	subtitle.add_theme_color_override("font_color",SKIN.MUTED)
-	add_child(subtitle)
-	var close: Button = _button(self,"✖  KAPAT (ESC)",func(): action_requested.emit("close",{}))
-	close.position = Vector2(1077,27)
-	close.size = Vector2(151,38)
-	tabs = TabContainer.new()
-	tabs.position = Vector2(43,86)
-	tabs.size = Vector2(1194,552)
-	tabs.add_theme_stylebox_override("panel",SKIN.panel(Color("131417"),SKIN.RUNE,3,2))
-	tabs.add_theme_stylebox_override("tab_selected",SKIN.panel(Color("4a2c23"),SKIN.GOLD,3,2))
-	tabs.add_theme_stylebox_override("tab_unselected",SKIN.panel(Color("1b1c20"),SKIN.RUNE,3,1))
-	tabs.add_theme_stylebox_override("tab_hovered",SKIN.panel(Color("332821"),SKIN.GOLD,3,1))
-	tabs.add_theme_color_override("font_selected_color",SKIN.HIGHLIGHT)
+	var rim: PanelContainer=PanelContainer.new()
+	rim.position=Vector2(16,8);rim.size=Vector2(1248,702)
+	rim.add_theme_stylebox_override("panel",SKIN.panel(Color("121417"),SKIN.GOLD,3))
+	rim.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	add_child(rim)
+	var title: Label=Label.new()
+	title.text="✺  TANRILARIN ÇAĞI"
+	title.position=Vector2(38,23);title.size=Vector2(460,38)
+	title.add_theme_font_size_override("font_size",26)
+	title.add_theme_color_override("font_color",SKIN.GOLD_LIGHT)
+	add_child(title)
+	var caption: Label=Label.new()
+	caption.text="KARAKUYU · ASTRA TOPLUM & KİTAP ARŞİVİ · V0.9"
+	caption.position=Vector2(500,38);caption.size=Vector2(510,27)
+	caption.add_theme_color_override("font_color",SKIN.MUTED)
+	caption.add_theme_font_size_override("font_size",14)
+	add_child(caption)
+	var close_button: Button=_button(self,"✖  KAPAT (ESC)",func(): action_requested.emit("close",{}))
+	close_button.position=Vector2(1071,25);close_button.size=Vector2(162,41)
+	tabs=TabContainer.new()
+	tabs.position=Vector2(43,86);tabs.size=Vector2(1194,553)
+	tabs.add_theme_stylebox_override("panel",SKIN.panel(Color("15171a"),Color("785532"),2))
+	tabs.add_theme_stylebox_override("tab_selected",SKIN.panel(Color("553021"),SKIN.GOLD,2))
+	tabs.add_theme_stylebox_override("tab_unselected",SKIN.panel(Color("1c1d20"),Color("795136"),1))
+	tabs.add_theme_color_override("font_selected_color",SKIN.GOLD_LIGHT)
 	tabs.add_theme_color_override("font_unselected_color",SKIN.MUTED)
 	tabs.add_theme_font_size_override("font_size",15)
 	add_child(tabs)
@@ -104,20 +97,16 @@ func _ready() -> void:
 	_build_cult()
 	_build_ritual()
 	_build_home()
-	report = _label(self,"Sözlerin artık kitap olabilir. Önce kitabın adını yaz, sonra sayfalara geç.")
-	report.position = Vector2(62,661)
-	report.size = Vector2(1070,26)
-	SKIN.style_tree(self)
-	# Parchment inputs must override the generic dark-input style.
-	SKIN.style_edit(book_title,false)
-	SKIN.style_edit(page_left,true)
-	SKIN.style_edit(page_right,true)
+	report=_label(self,"Astra toplum sistemi · B kitap, J topluluk, T tarikat · ESC kapat")
+	report.position=Vector2(64,661);report.size=Vector2(1100,28)
+	SKIN.decorate_tree(self)
+	SKIN.edit(book_title,false)
+	SKIN.edit(page_left,true)
+	SKIN.edit(page_right,true)
 	page_left.add_theme_font_size_override("font_size",17)
 	page_right.add_theme_font_size_override("font_size",17)
-	report.add_theme_color_override("font_color",SKIN.HIGHLIGHT)
-	crest.add_theme_color_override("font_color",SKIN.HIGHLIGHT)
-	subtitle.add_theme_color_override("font_color",SKIN.MUTED)
-	SKIN.style_button(close,true)
+	report.add_theme_color_override("font_color",SKIN.GOLD_LIGHT)
+	SKIN.button(close_button)
 
 func _book_page_style() -> StyleBoxFlat:
 	var style: StyleBoxFlat = StyleBoxFlat.new()
@@ -144,66 +133,50 @@ func _make_parchment(parent: Node) -> TextEdit:
 	return box
 
 func _build_book() -> void:
-	# Fixed positions prevent HBoxContainer from reducing Turkish headings
-	# to a single-character width when the book has two large TextEdits.
-	var page: Control = Control.new()
-	page.name = "▤  KİTAP YAZ"
-	page.custom_minimum_size = Vector2(1120,505)
-	page.mouse_filter = Control.MOUSE_FILTER_PASS
+	# Absolute book geometry keeps Turkish labels HORIZONTAL, never one-character columns.
+	var page: Control=Control.new()
+	page.name="▤  KİTAP YAZ"
+	page.custom_minimum_size=Vector2(1115,514)
+	page.mouse_filter=Control.MOUSE_FILTER_PASS
 	tabs.add_child(page)
-	var art: Control = BOOK_CHROME.new()
-	art.position = Vector2(13,0)
+	var art: Control=BOOK_ART.new()
+	art.position=Vector2(13,0)
 	page.add_child(art)
-	book_title = LineEdit.new()
-	book_title.position = Vector2(116,93)
-	book_title.size = Vector2(375,38)
-	book_title.placeholder_text = "Örn: Küllerin Hakikati"
+	book_title=LineEdit.new()
+	book_title.position=Vector2(118,95)
+	book_title.size=Vector2(373,38)
+	book_title.placeholder_text="Örn: Küllerin Hakikati"
 	page.add_child(book_title)
-	var new_button: Button = _button(page,"✎  YENİ KİTAP",_new_book)
-	new_button.position = Vector2(504,93)
-	new_button.size = Vector2(150,38)
-	page_left = _make_parchment(page)
-	page_left.position = Vector2(83,170)
-	page_left.size = Vector2(450,205)
-	page_left.custom_minimum_size = Vector2.ZERO
-	page_right = _make_parchment(page)
-	page_right.position = Vector2(618,170)
-	page_right.size = Vector2(450,205)
-	page_right.custom_minimum_size = Vector2.ZERO
-	var previous: Button = _button(page,"◀  ÖNCEKİ",func(): _turn_book(-2))
-	previous.position = Vector2(80,390)
-	previous.size = Vector2(166,34)
-	page_label = _label(page,"Sayfa 1–2")
-	page_label.position = Vector2(280,395)
-	page_label.size = Vector2(205,27)
-	page_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var next_button: Button = _button(page,"SONRAKİ  ▶",func(): _turn_book(2))
-	next_button.position = Vector2(490,390)
-	next_button.size = Vector2(167,34)
-	var finish_button: Button = _button(page,"✦  ESERİ TAMAMLA",_finish_book)
-	finish_button.position = Vector2(873,390)
-	finish_button.size = Vector2(202,35)
-	book_list = ItemList.new()
-	book_list.position = Vector2(82,450)
-	book_list.size = Vector2(365,62)
+	var fresh: Button=_button(page,"✎  YENİ KİTAP",_new_book)
+	fresh.position=Vector2(505,95);fresh.size=Vector2(152,38)
+	page_left=_make_parchment(page)
+	page_left.position=Vector2(83,172);page_left.size=Vector2(446,202)
+	page_left.custom_minimum_size=Vector2.ZERO
+	page_right=_make_parchment(page)
+	page_right.position=Vector2(613,172);page_right.size=Vector2(453,202)
+	page_right.custom_minimum_size=Vector2.ZERO
+	var previous: Button=_button(page,"◀  ÖNCEKİ",func(): _turn_book(-2))
+	previous.position=Vector2(79,389);previous.size=Vector2(176,36)
+	page_label=_label(page,"Sayfalar 1–2")
+	page_label.position=Vector2(286,393);page_label.size=Vector2(198,25)
+	page_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	var next: Button=_button(page,"SONRAKİ  ▶",func(): _turn_book(2))
+	next.position=Vector2(489,389);next.size=Vector2(174,36)
+	var finish: Button=_button(page,"✦  ESERİ TAMAMLA",_finish_book)
+	finish.position=Vector2(868,389);finish.size=Vector2(200,36)
+	book_list=ItemList.new()
+	book_list.position=Vector2(85,449);book_list.size=Vector2(362,63)
 	book_list.item_selected.connect(_selected_book)
 	page.add_child(book_list)
-	book_status = _label(page,"ESERLERİM · BASKI ARŞİVİ")
-	book_status.position = Vector2(476,447)
-	book_status.size = Vector2(360,22)
-	copies = SpinBox.new()
-	copies.position = Vector2(476,476)
-	copies.size = Vector2(98,35)
-	copies.min_value = 1
-	copies.max_value = 100
-	copies.value = 3
+	book_status=_label(page,"ESERLERİM · BASKI ARŞİVİ")
+	book_status.position=Vector2(475,446);book_status.size=Vector2(360,24)
+	copies=SpinBox.new();copies.position=Vector2(476,476);copies.size=Vector2(97,34)
+	copies.min_value=1;copies.max_value=100;copies.value=3
 	page.add_child(copies)
-	var copy_btn: Button = _button(page,"KOPYALARINI YAZ",_copy_book)
-	copy_btn.position = Vector2(585,475)
-	copy_btn.size = Vector2(205,36)
-	var stand: Button = _button(page,"KİTAP STANDI KUR",func(): action_requested.emit("stand",{"book_id":active_book_id}))
-	stand.position = Vector2(805,475)
-	stand.size = Vector2(270,36)
+	var copy_button: Button=_button(page,"KOPYALARINI YAZ",_copy_book)
+	copy_button.position=Vector2(582,474);copy_button.size=Vector2(207,37)
+	var stand_button: Button=_button(page,"KİTAP STANDI KUR",func(): action_requested.emit("stand",{"book_id":active_book_id}))
+	stand_button.position=Vector2(805,474);stand_button.size=Vector2(263,37)
 
 func _save_pages() -> void:
 	while draft.size() <= spread+1:

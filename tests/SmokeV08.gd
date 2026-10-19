@@ -1,89 +1,108 @@
 extends SceneTree
-## V0.8 premium HUD smoke. Does not write user saves or edit game data.
+
 const GAME = preload("res://scripts/Game.gd")
+var failures: Array[String] = []
 
 func _initialize() -> void:
 	call_deferred("_run")
+
+func check(condition: bool, message: String) -> void:
+	if not condition:
+		failures.append(message)
+		push_error(message)
 
 func _run() -> void:
 	var game = GAME.new()
 	root.add_child(game)
 	await process_frame
-	if game.hud_chrome == null or game.utility_popup == null:
-		_fail("Premium HUD background or management drawer missing")
+	game.set_process(false)
+	game.voice_enabled = false
+	if not game.has_method("_v08_action"):
+		check(false, "V08 playable systems missing")
+		game.queue_free()
+		await process_frame
+		quit(1)
 		return
-	if game.hud_chrome.mouse_filter != Control.MOUSE_FILTER_IGNORE:
-		_fail("Decorative HUD should not intercept clicks on villagers")
-		return
-	game._update_all_ui()
-	var chrome: Control = game.hud_chrome
-	var view_state: Dictionary = chrome.get("state")
-	if not view_state.has("hp") or not view_state.has("day") or not view_state.has("respect"):
-		_fail("Main HUD is not connected to actual gameplay state")
-		return
-	if game.utility_popup.visible:
-		_fail("Management drawer should start closed")
-		return
-	game._toggle_hud_settings()
-	if not game.utility_popup.visible:
-		_fail("Management drawer failed to open")
-		return
-	game._toggle_hud_settings()
-	if game.utility_popup.visible:
-		_fail("Management drawer failed to close")
-		return
-	for id in ["sermon","construction","speed"]:
-		if not game.buttons.has(id):
-			_fail("Existing gameplay function removed from HUD: "+id)
-			return
-	game._open_v07(0)
-	if not game.v07_hub.visible:
-		_fail("Book editor failed to open")
-		return
-	var book_window: Control = game.v07_hub
-	var book_title: LineEdit = book_window.get("book_title") as LineEdit
-	var page_left: TextEdit = book_window.get("page_left") as TextEdit
-	var page_right: TextEdit = book_window.get("page_right") as TextEdit
-	if book_title.size.x < 300.0:
-		_fail("Book title field was squeezed horizontally")
-		return
-	if page_left.size.x < 400.0 or page_right.size.x < 400.0:
-		_fail("Parchment pages are too narrow for writing")
-		return
-	if page_left.position.x+page_left.size.x > page_right.position.x:
-		_fail("Book pages overlap")
-		return
-	if page_right.position.x+page_right.size.x > 1150.0:
-		_fail("Book editor spills outside the management panel")
-		return
-	var footer: Label = book_window.get("report") as Label
-	if footer.size.x < 600.0:
-		_fail("Book footer text is not given horizontal space")
-		return
-	game._close_v07()
-	if game.v07_hub.visible or game.player.sermon_locked:
-		_fail("Management interface did not release movement")
-		return
-	game.selected = game.villagers[0]
-	game._update_all_ui()
-	var chosen: Dictionary = chrome.get("citizen")
-	if int(chosen.get("id",-1)) != 0:
-		_fail("Selected citizen does not update character inspector")
-		return
-	game.player.position = Vector2(1150,950)
-	game._update_all_ui()
-	var point: Vector2 = chrome.get("map_player")
-	if point.distance_to(game.player.position) > 0.1:
-		_fail("Minimap does not follow actual player coordinates")
-		return
-	var previous: float = float(chrome.get("zoom"))
-	chrome.call("change_map_zoom",0.35)
-	if float(chrome.get("zoom")) <= previous:
-		_fail("Minimap zoom buttons are not functional")
-		return
-	print("V0.8 HUD SMOKE PASS: premium live HUD, click-through, functional toolbar, settings drawer, two wide parchment pages, NPC inspector, live minimap")
-	quit(0)
-
-func _fail(message: String) -> void:
-	push_error("V0.8 HUD SMOKE FAIL: "+message)
-	quit(1)
+	var society = game.society
+	game._v07_action("cult_name", {"name":"Karakuyu Kardeşliği"})
+	game._v08_action("doctrine", {"values":["paylasim","bilgi","baris"]})
+	check(society.doctrine.size() == 3, "Three doctrines must persist")
+	game._v08_action("doctrine", {"values":["baris","baris","baris"]})
+	check(society.doctrine.size() == 3 and society.doctrine.has("bilgi"), "Invalid doctrines must not replace selection")
+	var npc = game.villagers[0]
+	var family = game.villagers[1]
+	var original_trust: int = family.data["trust"]
+	society.remember(npc, "help", "Bana yardım etti", 8, "help:12")
+	society.remember(npc, "help", "Bana yardım etti", 8, "help:12")
+	check(npc.data["memories"].size() == 1, "Same event must not duplicate memories")
+	check(int(family.data["trust"]) > original_trust, "Family must react to help")
+	npc.data["follower"] = true
+	npc.data["loyalty"] = 65
+	game._v08_action("role", {"npc":0,"role":"vaiz"})
+	check(npc.data["role"] == "vaiz", "Role must be assigned")
+	var before_influence: int = game.influence
+	game.day += 1
+	society.daily(game.day)
+	check(game.influence > before_influence, "Preacher must produce influence")
+	npc.data["doubt"] = 90
+	npc.data["loyalty"] = 20
+	game.day += 1
+	society.daily(game.day)
+	check(int(npc.data["dissent_stage"]) == 1, "Dissent must start with warning")
+	game.day += 1
+	society.daily(game.day)
+	check(int(npc.data["dissent_stage"]) == 2, "Dissent must form faction before departure")
+	game.coins = 100
+	game._v08_action("reconcile", {"npc":0})
+	check(int(npc.data["dissent_stage"]) == 0, "Reconciliation must resolve warning")
+	game._v08_action("quest", {"choice":"investigate"})
+	game.day += 1
+	society.daily(game.day)
+	check(int(society.quest["stage"]) == 1, "Investigation must await finding")
+	game._v08_action("quest", {"choice":"evidence"})
+	game._v08_action("quest", {"choice":"repair"})
+	game.day += 1
+	society.daily(game.day)
+	check(int(society.quest["stage"]) == 4, "Well chain must reach consequence")
+	var snapshot: Dictionary = society.snapshot()
+	society.restore({})
+	society.restore(JSON.parse_string(JSON.stringify(snapshot)))
+	check(int(society.quest["stage"]) == 4 and society.doctrine.size() == 3, "JSON roundtrip must restore V08 state")
+	for resident in game.villagers:
+		resident.data["inside"] = false
+		resident.visible = true
+		resident.position = Vector2(200,200)
+		resident.data["attack_target"] = -1
+	var enemy = game.villagers[2]
+	enemy.position = game.player.position + Vector2(20,0)
+	enemy.data["attack_target"] = -2
+	game.stamina = 100
+	game.conflict.block()
+	var hp_before: int = game.player_hp
+	game._v07_hurt_player(20,enemy)
+	check(game.player_hp > hp_before-20, "Block must mitigate damage")
+	enemy.data["hp"] = 5
+	game._v07_hurt_npc(enemy,15,null)
+	check(not bool(enemy.data["dead"]) and int(enemy.data["hp"]) == 1, "Punches must knock out rather than kill")
+	check(int(enemy.data["attack_target"]) == -1, "Knockout must stop retaliation")
+	game.conflict.tick(21.0)
+	check(int(enemy.data["hp"]) >= 20, "Knocked-out NPC must recover")
+	var witness = game.villagers[3]
+	witness.position = enemy.position + Vector2(12,0)
+	society.report_crime(enemy,-2,false)
+	check(not society.cases.is_empty(), "Witnessed violence must open case")
+	game.day += 1
+	society.daily(game.day)
+	check(society.ban_until > game.day, "Conviction must cause temporary preaching ban")
+	game._open_v08()
+	check(game.v08_panel.visible, "V08 management must be accessible")
+	game._v08_action("close",{})
+	game._save_game()
+	society.doctrine.clear()
+	game._load_game()
+	check(society.doctrine.size() == 3, "Actual save/load must preserve doctrine")
+	check(game.villagers[0].data["memories"].size() > 0, "Actual save/load must preserve memories")
+	game.queue_free()
+	await process_frame
+	print("V08 SMOKE: %d failures" % failures.size())
+	quit(0 if failures.is_empty() else 1)

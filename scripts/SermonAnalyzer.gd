@@ -15,7 +15,7 @@ const ROOTS := {
 const NEGATION := ["degil", "hayir", "asla", "yapma", "etme", "istemiyor", "yasak", "hic", "verme", "istemem"]
 
 static func fold(value: String) -> String:
-	var result: String = value.to_lower()
+	var result: String = value.replace("İ", "i").replace("I", "ı").to_lower()
 	var table: Dictionary = {"ç":"c", "ğ":"g", "ı":"i", "ö":"o", "ş":"s", "ü":"u", "â":"a", "î":"i", "û":"u"}
 	for k in table.keys():
 		result = result.replace(str(k), str(table[k]))
@@ -32,10 +32,9 @@ static func analyze(text: String) -> Dictionary:
 	for tag in ROOTS.keys():
 		var value: int = 0
 		for i in range(tokens.size()):
-			var token: String = tokens[i]
 			var matched: bool = false
 			for root in ROOTS[tag]:
-				if token.begins_with(str(root)):
+				if _matches(tokens, i, str(root)):
 					matched = true
 					break
 			if not matched:
@@ -43,7 +42,7 @@ static func analyze(text: String) -> Dictionary:
 			var negated: bool = false
 			for j in range(maxi(0, i - 3), mini(tokens.size(), i + 3)):
 				for negative_root in NEGATION:
-					if tokens[j].begins_with(str(negative_root)):
+					if _negative(tokens[j],str(negative_root)):
 						negated = true
 						break
 				if negated:
@@ -56,6 +55,28 @@ static func analyze(text: String) -> Dictionary:
 	if words < 5:
 		power = 0.0
 	return {"tags":tags, "words":words, "power":power}
+
+static func _negative(token: String, root: String) -> bool:
+	if root in ["etme", "verme", "yapma"]:
+		if not token.begins_with(root):
+			return false
+		return token.substr(root.length()) in ["", "yin", "yiniz", "sin", "sinlar", "yalim", "m", "z", "zsin", "den"]
+	return token.begins_with(root)
+
+static func _matches(tokens: Array[String], index: int, root: String) -> bool:
+	var parts: PackedStringArray = root.split(" ")
+	if index + parts.size() > tokens.size():
+		return false
+	for offset in range(parts.size()):
+		var token: String = tokens[index + offset]
+		var stem: String = parts[offset]
+		if stem in ["ac", "ata", "kul"]:
+			var endings: Array = ["", "lar", "lari", "lara", "lik", "ligi", "ligin", "iz", "im"]
+			if not token.begins_with(stem) or not endings.has(token.substr(stem.length())):
+				return false
+		elif not token.begins_with(stem):
+			return false
+	return true
 
 static func reaction(analysis: Dictionary, profile: Dictionary, seed_value: int) -> Dictionary:
 	var tags: Dictionary = analysis.get("tags", {})
