@@ -35,6 +35,8 @@ var player
 var town_objects: Array = []
 var lights: Array = []
 var altar_node: Node2D
+var harvest_trees: Array[Node2D] = []
+var chop_count: int = 0
 
 func _ready() -> void:
 	var grass := Sprite2D.new()
@@ -82,6 +84,11 @@ func _ready() -> void:
 				break
 		if beside_house: continue
 		add_object("res://assets/objects/tree_%d.png" % rng.randi_range(0,4), Vector2(x,y), -1.0)
+	# Three visible trees on the lumberjack's job site.
+	for i in range(3):
+		add_object("res://assets/objects/tree_%d.png" % (i % 5),
+			JOB_SITES["Oduncu"] + Vector2(54 + i*23, -13 + (i%2)*36), -1.0)
+		harvest_trees.append(town_objects[town_objects.size()-1])
 	add_object("res://assets/objects/stage.png", Vector2(1250, 780), -1.0)
 	add_object("res://assets/objects/well.png", Vector2(1475, 830), -1.0)
 	for p in [Vector2(1000, 800), Vector2(1530, 850), Vector2(1200, 1080), Vector2(1610, 615), Vector2(890, 640)]:
@@ -191,6 +198,14 @@ func market_spot(npc_id: int) -> Vector2:
 	return MARKET + Vector2((npc_id % 5 - 2) * 30, int(npc_id / 5) * 34)
 
 func announce_work(job: String, position_on_map: Vector2) -> void:
+	if job == "Oduncu" and not harvest_trees.is_empty():
+		chop_count += 1
+		if chop_count % 5 == 0:
+			var current_tree: Node2D = harvest_trees[int(chop_count / 5 - 1) % harvest_trees.size()]
+			var cutting: Tween = create_tween()
+			cutting.tween_property(current_tree,"modulate:a",0.08,0.65)
+			cutting.tween_interval(23.0)
+			cutting.tween_property(current_tree,"modulate:a",1.0,1.2)
 	var message: String = "ÇAT!" if job == "Oduncu" else ("TAK!" if job in ["Demirci","Marangoz"] else "ÇALIŞIYOR")
 	var label: Label = Label.new()
 	label.text = message
