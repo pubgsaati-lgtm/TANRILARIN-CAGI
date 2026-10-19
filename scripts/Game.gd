@@ -681,6 +681,7 @@ func _save_game() -> void:
 		"wood":wood,"stone":stone,"coins":coins,"shrine":shrine_built,
 		"player_x":player.position.x,"player_y":player.position.y,
 		"belief":belief_name,"villagers":records,"journal":event_log,
+		"archived_v03_residents":archived_v03_residents,
 		"active_world_event":active_world_event,"event_dialog_active":dialog_mode == "world_event",
 		"influence":influence,"suspicion":suspicion,"last_event_day":last_event_day,"voice_enabled":voice_enabled}
 	var file: FileAccess = FileAccess.open(SAVE_PATH,FileAccess.WRITE)
@@ -693,10 +694,11 @@ func _save_game() -> void:
 	_event("Oyun kaydedildi.")
 
 func _load_game() -> void:
-	if not FileAccess.file_exists(SAVE_PATH):
+	var read_path: String = SAVE_PATH if FileAccess.file_exists(SAVE_PATH) else LEGACY_SAVE_PATH
+	if not FileAccess.file_exists(read_path):
 		_toast("Henüz kaydedilmiş Godot oyunu yok.")
 		return
-	var file: FileAccess = FileAccess.open(SAVE_PATH,FileAccess.READ)
+	var file: FileAccess = FileAccess.open(read_path,FileAccess.READ)
 	if file == null: return
 	var obj: Variant = JSON.parse_string(file.get_as_text())
 	file.close()
