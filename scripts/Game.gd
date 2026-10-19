@@ -305,7 +305,7 @@ func _advance_time_segment(add_minutes: float) -> void:
 			_event("Yeni gün: %d · %s · %s" % [day,_season(),weather])
 			_maybe_world_event()
 		else:
-			_hourly_simulation(clock_hour)
+			_hourly_simulation(clock_hour,add_minutes >= 180.0)
 		omens.advance(float(absolute_hour)*60.0)
 	climate.call("advance",maxf(0.0,final_abs-climate_checkpoint),day,_season(),weather)
 	minute = fposmod(final_abs, 1440.0)
@@ -372,18 +372,18 @@ func _daily_economy() -> void:
 		if int(npc.data["money"]) == 0:
 			npc.data["interest"] = mini(100,int(npc.data["interest"]) + 1)
 
-func _hourly_simulation(clock_hour: int) -> void:
-	# Count an hour's shift for wages, even at accelerated game speed.
-	# Actual wood/stone still requires work performed visibly on the map.
+func _hourly_simulation(clock_hour: int, fast_forward: bool = false) -> void:
+	# Regular play requires actual NPC work activity. On long time skips,
+	# simulate the scheduled workday off-screen without pathfinding thousands of steps.
 	_v07_book_hour(clock_hour)
 	if clock_hour < 9 or clock_hour >= 17 or weather in ["Fırtına","Kar fırtınası"]:
 		return
 	for npc in villagers:
-		# Citizens at home, in a fight, unconscious, or in dialogue earn no wages.
-		# Keep off-screen work credit for routine fast-forward simulation.
-		if bool(npc.data.get("dead",false)) or bool(npc.data.get("inside",false)):
+		if bool(npc.data.get("dead",false)) or npc == visitor or audience.has(npc):
 			continue
-		if npc == visitor or audience.has(npc) or npc.move_mode in ["home","inside","attack","flee","defend","down","arriving","waiting","listening","leaving"]:
+		if npc.move_mode in ["attack","flee","defend","down"] or int(npc.data.get("attack_target",-1)) != -1:
+			continue
+		if not fast_forward and (bool(npc.data.get("inside",false)) or npc.move_mode != "work"):
 			continue
 		npc.data["work_units"] = int(npc.data.get("work_units", 0)) + 1
 
