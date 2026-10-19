@@ -81,7 +81,7 @@ func _portrait(x: float,y: float,size_xy: Vector2, atlas: Texture2D) -> void:
 		return
 	var fw: float = float(atlas.get_width())/4.0
 	var fh: float = float(atlas.get_height())/4.0
-	draw_texture_rect_region(atlas,Rect2(x,y,size_xy),Rect2(0,0,fw,fh),Color.WHITE,false)
+	draw_texture_rect_region(atlas,Rect2(Vector2(x,y),size_xy),Rect2(0,0,fw,fh),Color.WHITE,false)
 
 func _sun(x: float,y: float,r: float) -> void:
 	draw_circle(Vector2(x,y),r*0.58,GOLD_BRIGHT)
