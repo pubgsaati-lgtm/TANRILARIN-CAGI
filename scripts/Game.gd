@@ -70,14 +70,14 @@ func _ready() -> void:
 	_update_all_ui()
 
 func _create_villagers() -> void:
-	var rng := RandomNumberGenerator.new()
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 48075
 	for i in range(30):
 		var profession: String = str(PROFS[i % PROFS.size()])
-		var home := Vector2(1250.0 + rng.randf_range(-630.0, 630.0), 810.0 + rng.randf_range(-400.0, 390.0))
-		var work := Vector2(1250.0 + rng.randf_range(-440.0, 440.0), 810.0 + rng.randf_range(-305.0, 305.0))
-		var start := Vector2(1250.0 + rng.randf_range(-320.0, 320.0), 810.0 + rng.randf_range(-240.0, 260.0))
-		var profile := {
+		var home: Vector2 = Vector2(1250.0 + rng.randf_range(-630.0, 630.0), 810.0 + rng.randf_range(-400.0, 390.0))
+		var work: Vector2 = Vector2(1250.0 + rng.randf_range(-440.0, 440.0), 810.0 + rng.randf_range(-305.0, 305.0))
+		var start: Vector2 = Vector2(1250.0 + rng.randf_range(-320.0, 320.0), 810.0 + rng.randf_range(-240.0, 260.0))
+		var profile: Dictionary = {
 			"id":i,"name":NAMES[i],"job":profession,"age":22 + (i * 7) % 44,
 			"income":4 + (i * 11) % 29,"money":3 + (i * 13) % 45,
 			"family":"Ev %d" % (i % 8 + 1),"trait":TRAITS[i % TRAITS.size()],
@@ -122,14 +122,14 @@ func _advance_time(add_minutes: float) -> void:
 		_daily_economy()
 		weather = _weather_for_day()
 		_event("Yeni gün: %d. gün · %s · %s" % [day, _season(), weather])
-	var current_hour := int(_absolute_minutes() / 60.0)
+	var current_hour: int = int(_absolute_minutes() / 60.0)
 	if current_hour != last_hour_slot:
 		# Process every passed game hour, including accelerated time.
-		var pass_count := mini(240, current_hour - last_hour_slot)
+		var pass_count: int = mini(240, current_hour - last_hour_slot)
 		for k in range(pass_count): _hourly_simulation()
 		last_hour_slot = current_hour
 		_update_routines()
-	var hour := int(minute / 60.0)
+	var hour: int = int(minute / 60.0)
 	if light_update != hour:
 		light_update = hour
 		world.set_lighting(float(hour), _season() == "Kış")
@@ -138,7 +138,7 @@ func _season() -> String:
 	return SEASONS[int((day - 1) % 360 / 90)]
 
 func _weather_for_day() -> String:
-	var roll := (day * 29 + day * day * 7) % 11
+	var roll: int = (day * 29 + day * day * 7) % 11
 	if _season() == "Kış":
 		return "Kar fırtınası" if roll < 5 else ("Kar" if roll < 9 else "Soğuk")
 	if roll < 2: return "Yağmurlu"
@@ -148,9 +148,9 @@ func _weather_for_day() -> String:
 func _daily_economy() -> void:
 	# Every NPC has income AND living costs. Money changes without player input.
 	for npc in villagers:
-		var wage := int(npc.data["income"])
-		var upkeep := 6 + (int(npc.data["id"]) % 7)
-		var old_cash := int(npc.data["money"])
+		var wage: int = int(npc.data["income"])
+		var upkeep: int = 6 + (int(npc.data["id"]) % 7)
+		var old_cash: int = int(npc.data["money"])
 		npc.data["money"] = maxi(0, old_cash + wage - upkeep)
 		if int(npc.data["money"]) == 0 and wage < upkeep:
 			npc.data["interest"] = mini(100, int(npc.data["interest"]) + 1)
@@ -168,10 +168,10 @@ func _hourly_simulation() -> void:
 			pass
 
 func _update_routines() -> void:
-	var h := int(minute / 60.0)
+	var h: int = int(minute / 60.0)
 	for npc in villagers:
 		if npc == visitor or audience.has(npc) or npc.move_mode == "arriving": continue
-		var duty := str(npc.data["task"])
+		var duty: String = str(npc.data["task"])
 		if bool(npc.data["follower"]) and duty == "Odun topla":
 			npc.go_to(Vector2(1910, 910 + (int(npc.data["id"]) % 7) * 12), "work")
 		elif bool(npc.data["follower"]) and duty == "Taş topla":
@@ -185,7 +185,7 @@ func _update_routines() -> void:
 
 func _try_sermon() -> void:
 	if _dialog_active() or sermon_step != -1: return
-	var remaining := 360.0 - (_absolute_minutes() - last_sermon_at)
+	var remaining: float = 360.0 - (_absolute_minutes() - last_sermon_at)
 	if remaining > 0.0:
 		_toast("Yeni vaaz için %d saat %d dakika bekle." % [int(remaining / 60), int(remaining) % 60])
 		return
@@ -196,24 +196,24 @@ func _try_sermon() -> void:
 	activity = "Vaaz başlıyor. İnsanlar sesini duyuyor..."
 	player.sermon_locked = true
 	audience.clear()
-	var bad_outdoor := _season() == "Kış" or weather == "Kar fırtınası"
-	var hr := int(minute / 60.0)
+	var bad_outdoor: bool = _season() == "Kış" or weather == "Kar fırtınası"
+	var hr: int = int(minute / 60.0)
 	for npc in villagers:
 		if bool(npc.data["follower"]):
 			# Followers can attend but still have daily jobs.
 			pass
 		if bad_outdoor: continue
-		var dist := npc.position.distance_to(player.position)
-		var reach := 650.0 if weather == "Açık" else 450.0
+		var dist: float = npc.position.distance_to(player.position)
+		var reach: float = 650.0 if weather == "Açık" else 450.0
 		if dist > reach: continue
-		var willingness := 31 + int(npc.data["interest"]) + int(npc.data["trust"]) / 2 - int(npc.data["doubt"])
+		var willingness: int = 31 + int(npc.data["interest"]) + int(npc.data["trust"]) / 2 - int(npc.data["doubt"])
 		if hr < 6 or hr >= 22: willingness -= 35
 		if weather == "Yağmurlu": willingness -= 25
-		var roll := (int(npc.data["id"]) * 31 + sermon_count * 17 + day * 3) % 100
+		var roll: int = (int(npc.data["id"]) * 31 + sermon_count * 17 + day * 3) % 100
 		if roll > willingness: continue
-		var angle := float(audience.size()) * 2.39996
-		var radius := 62.0 + floorf(float(audience.size()) / 9.0) * 30.0
-		var dest := player.position + Vector2(cos(angle) * radius, sin(angle) * radius * 0.72 + 37.0)
+		var angle: float = float(audience.size()) * 2.39996
+		var radius: float = 62.0 + floorf(float(audience.size()) / 9.0) * 30.0
+		var dest: Vector2 = player.position + Vector2(cos(angle) * radius, sin(angle) * radius * 0.72 + 37.0)
 		npc.go_to(dest, "listening")
 		audience.append(npc)
 	_event("%d. vaaz başladı. %d köylü gelmeye karar verdi." % [sermon_count, audience.size()])
@@ -223,7 +223,7 @@ func _try_sermon() -> void:
 	_toast("Konuşmaya başladın! Kalabalığın gelişini izle.")
 
 func _show_sermon_choices() -> void:
-	var phases := [
+	var phases: Array = [
 		["'Aç kalan komşunu doyur!'", "'Karanlığa boyun eğmeyin!'", "'Eski tanrılar bizi terk etti!'"],
 		["'Sorularınızı birlikte cevaplayalım.'", "'Hastaları ve yoksulları koruyacağız.'", "'Bu dünyaya yeni bir güç doğuyor!'"],
 		["'İsteyen bizimle bir yolculuğa çıksın.'", "'Kimse sorgulamaktan korkmasın.'", "'Küllerin gücüne tanık olacaksınız!'"],
@@ -231,17 +231,17 @@ func _show_sermon_choices() -> void:
 	_show_choices("VAAZ · SÖZ %d/3" % (sermon_step + 1), "Dinleyiciler sözlerine tepki veriyor. Her söz farklı kişileri etkiler.", phases[sermon_step])
 
 func _choose_sermon(index: int) -> void:
-	var strong := 0
-	var left_count := 0
+	var strong: int = 0
+	var left_count: int = 0
 	var next_audience: Array[CagiVillager] = []
 	for npc in audience:
 		var trait: String = str(npc.data["trait"])
-		var bonus := 0
+		var bonus: int = 0
 		if index == 0 and trait in ["yardımsever", "cömert", "pragmatik"]: bonus = 6
 		if index == 1 and trait in ["meraklı", "şüpheci", "cesur"]: bonus = 5
 		if index == 2 and trait in ["gelenekçi", "şüpheci"]: bonus = -7
-		var variability := (int(npc.data["id"]) * 7 + sermon_count * 11 + sermon_step * 9) % 7
-		var gain := 1 + variability + bonus
+		var variability: int = (int(npc.data["id"]) * 7 + sermon_count * 11 + sermon_step * 9) % 7
+		var gain: int = 1 + variability + bonus
 		npc.data["interest"] = clampi(int(npc.data["interest"]) + maxi(0, gain), 0, 100)
 		npc.data["trust"] = clampi(int(npc.data["trust"]) + int(gain / 2), 0, 100)
 		if gain < 0:
@@ -283,11 +283,11 @@ func _finish_sermon() -> void:
 	_toast("Vaaz bitti. Sonuçları ve yakınlaşan köylüleri izle.")
 
 func _collect_donations() -> void:
-	var collectors := 0
+	var collectors: int = 0
 	for npc in villagers:
 		if bool(npc.data["follower"]) and npc.data["task"] == "Bağış topla": collectors += 1
 	if collectors == 0: return
-	var raised := 0
+	var raised: int = 0
 	for npc in villagers:
 		if not bool(npc.data["follower"]) and int(npc.data["interest"]) > 33:
 			if (int(npc.data["id"]) + sermon_count) % 4 == 0 and int(npc.data["money"]) > 2:
@@ -315,7 +315,7 @@ func _start_visitor_dialog() -> void:
 	visitor.data["visits"] = int(visitor.data["visits"]) + 1
 	dialog_mode = "visitor"
 	var name_text: String = str(visitor.data["name"])
-	var preface := "%s (%s) seni sorguluyor: 'Sözlerini duydum. Neden sana güvenmeliyim?'" % [name_text, visitor.data["job"]]
+	var preface: String = "%s (%s) seni sorguluyor: 'Sözlerini duydum. Neden sana güvenmeliyim?'" % [name_text, visitor.data["job"]]
 	if int(visitor.data["interest"]) > 60:
 		preface = "%s: 'Vaazlarını dinledim. Belki topluluğunuza katılmalıyım. Bana yer var mı?'" % name_text
 	_show_choices("KÖYLÜ SENİNLE KONUŞUYOR", preface, ["Dürüstçe anlat; soru sormasını sağla", "Sorununu dinle; birlikte çözüm ara", "İnanç için hemen bağlılık talep et"])
@@ -327,7 +327,7 @@ func _choose_visitor(index: int) -> void:
 	n.data["trust"] = clampi(int(n.data["trust"]) + gain, 0, 100)
 	n.data["interest"] = clampi(int(n.data["interest"]) + (6 if index != 2 else -4), 0, 100)
 	if index == 2: n.data["doubt"] = clampi(int(n.data["doubt"]) + 11, 0, 100)
-	var joined := int(n.data["interest"]) >= 50 and int(n.data["trust"]) >= 36 and int(n.data["doubt"]) < 54
+	var joined: bool = int(n.data["interest"]) >= 50 and int(n.data["trust"]) >= 36 and int(n.data["doubt"]) < 54
 	if joined:
 		n.data["follower"] = true
 		n.data["task"] = "Serbest"
@@ -365,7 +365,7 @@ func _choice_pressed(index: int) -> void:
 func _talk() -> void:
 	if _dialog_active() or sermon_step != -1: return
 	var closest: CagiVillager
-	var best := 62.0
+	var best: float = 62.0
 	for npc in villagers:
 		var d: float = npc.position.distance_to(player.position)
 		if d < best:
@@ -430,11 +430,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				break
 
 func _make_panel(p: Control, pos: Vector2, size: Vector2) -> PanelContainer:
-	var card := PanelContainer.new()
+	var card: PanelContainer = PanelContainer.new()
 	card.position = pos
 	card.size = size
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
-	var box := StyleBoxFlat.new()
+	var box: StyleBoxFlat = StyleBoxFlat.new()
 	box.bg_color = Color(0.075,0.102,0.105,0.92)
 	box.border_color = Color("735c41")
 	box.set_border_width_all(1)
@@ -446,7 +446,7 @@ func _make_panel(p: Control, pos: Vector2, size: Vector2) -> PanelContainer:
 	return card
 
 func _label(parent: Node, txt: String, p: Vector2, dims: Vector2, fsize: int = 15, color: Color = CREAM) -> Label:
-	var l := Label.new()
+	var l: Label = Label.new()
 	l.text = txt
 	l.position = p
 	l.size = dims
@@ -458,7 +458,7 @@ func _label(parent: Node, txt: String, p: Vector2, dims: Vector2, fsize: int = 1
 	return l
 
 func _button(parent: Node, txt: String, p: Vector2, dims: Vector2, callback: Callable) -> Button:
-	var b := Button.new()
+	var b: Button = Button.new()
 	b.text = txt
 	b.position = p
 	b.size = dims
@@ -472,7 +472,7 @@ func _build_ui() -> void:
 	ui = CanvasLayer.new()
 	ui.layer = 10
 	add_child(ui)
-	var root := Control.new()
+	var root: Control = Control.new()
 	root.name = "Hud"
 	root.size = Vector2(1280, 720)
 	root.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -515,7 +515,7 @@ func _build_ui() -> void:
 	choice_heading = _label(root,"VAAZ",Vector2(317,498),Vector2(627,22),17,GOLD)
 	choice_subtext = _label(root,"",Vector2(318,524),Vector2(623,38),13,CREAM)
 	for i in range(3):
-		var b := _button(root,"",Vector2(319,562 + i * 43),Vector2(618,38),_choice_pressed.bind(i))
+		var b: Button = _button(root,"",Vector2(319,562 + i * 43),Vector2(618,38),_choice_pressed.bind(i))
 		choice_buttons.append(b)
 	choice_panel.visible = false
 	for b in choice_buttons: b.visible = false
@@ -534,15 +534,15 @@ func _change_speed() -> void:
 	buttons["speed"].text = "OYUN HIZI %d×" % int(speed_multiplier)
 
 func _update_all_ui() -> void:
-	var hour := int(minute / 60.0)
-	var mins := int(minute) % 60
+	var hour: int = int(minute / 60.0)
+	var mins: int = int(minute) % 60
 	top_time.text = "%d. GÜN  ·  %02d:%02d  ·  %s" % [day, hour, mins, _season()]
 	top_status.text = "%s  |  %s  |  VAAZ %d  |  %s" % [weather, belief_name, sermon_count, "SUNAK VAR" if shrine_built else "İLK SUNAK YOK"]
-	var follower_count := 0
+	var follower_count: int = 0
 	for npc in villagers:
 		if bool(npc.data["follower"]): follower_count += 1
 	left_stats.text = "İnanç: %s\nMürit: %d / %d köylü\nAltın: %d\nOdun: %d   Taş: %d\nAçık hava vaazı: 6 saatte bir" % [belief_name, follower_count, villagers.size(), coins, wood, stone]
-	var cooldown := 360.0 - (_absolute_minutes() - last_sermon_at)
+	var cooldown: float = 360.0 - (_absolute_minutes() - last_sermon_at)
 	buttons["sermon"].disabled = cooldown > 0.0 or sermon_step != -1
 	buttons["sermon"].text = "VAAZ: %dh %02dd BEKLE" % [int(cooldown / 60.0), int(cooldown) % 60] if cooldown > 0.0 else ("VAAZ DEVAM EDİYOR" if sermon_step != -1 else "V · CANLI VAAZ BAŞLAT")
 	event_feed.text = "\n".join(event_log.slice(maxi(0,event_log.size() - 5),event_log.size()))
@@ -551,7 +551,7 @@ func _update_all_ui() -> void:
 		follow_status.text = "Seçili: %s · %s" % [follower_choice.data["name"],follower_choice.data["task"]]
 	else: follow_status.text = "Henüz müridin yok; önce vaaz ver."
 	# Keep the overlay visible only while a sermon/dialog is active.
-	var showing := choice_panel.visible
+	var showing: bool = choice_panel.visible
 	choice_heading.visible = showing
 	choice_subtext.visible = showing
 	for b in choice_buttons:
@@ -598,12 +598,12 @@ func _save_game() -> void:
 		d["x"] = npc.position.x
 		d["y"] = npc.position.y
 		records.append(d)
-	var save := {"version":1,"day":day,"minute":minute,"speed":speed_multiplier,
+	var save: Dictionary = {"version":1,"day":day,"minute":minute,"speed":speed_multiplier,
 		"last_sermon_at":last_sermon_at,"sermon_count":sermon_count,
 		"wood":wood,"stone":stone,"coins":coins,"shrine":shrine_built,
 		"player_x":player.position.x,"player_y":player.position.y,
 		"belief":belief_name,"villagers":records,"journal":event_log}
-	var file := FileAccess.open(SAVE_PATH,FileAccess.WRITE)
+	var file: FileAccess = FileAccess.open(SAVE_PATH,FileAccess.WRITE)
 	if file == null:
 		_toast("Kayıt başarısız: dosya açılamadı.")
 		return
@@ -616,9 +616,9 @@ func _load_game() -> void:
 	if not FileAccess.file_exists(SAVE_PATH):
 		_toast("Henüz kaydedilmiş Godot oyunu yok.")
 		return
-	var file := FileAccess.open(SAVE_PATH,FileAccess.READ)
+	var file: FileAccess = FileAccess.open(SAVE_PATH,FileAccess.READ)
 	if file == null: return
-	var obj = JSON.parse_string(file.get_as_text())
+	var obj: Variant = JSON.parse_string(file.get_as_text())
 	file.close()
 	if not (obj is Dictionary) or int(obj.get("version",0)) != 1:
 		_toast("Kayıt okunamadı / sürüm uyuşmuyor.")
@@ -645,7 +645,7 @@ func _load_game() -> void:
 	var records: Array = obj.get("villagers",[])
 	for d in records:
 		if not (d is Dictionary): continue
-		var i := int(d.get("id",-1))
+		var i: int = int(d.get("id",-1))
 		if i >= 0 and i < villagers.size():
 			villagers[i].data = d.duplicate(true)
 			villagers[i].position = Vector2(float(d.get("x",1250)),float(d.get("y",800)))
