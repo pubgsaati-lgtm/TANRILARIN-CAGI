@@ -1,6 +1,8 @@
 extends Node2D
 class_name CagiWorld
 const DECOR := preload("res://scripts/VillageDecor.gd")
+const DAY_NIGHT := preload("res://scripts/DayNightController.gd")
+const FOLIAGE := preload("res://scripts/FoliageManager.gd")
 ## Visible landscape and non-destructive collision footprints.
 const HOUSES = [
 	["Ev", 610, 514, 0], ["Demirci", 920, 428, 1],
@@ -30,6 +32,7 @@ const JOB_SITES: Dictionary = {
 
 var nav_grid: AStarGrid2D
 var decoration: Node2D
+var foliage: Node2D
 var depth_root: Node2D
 var player
 var town_objects: Array = []
@@ -47,6 +50,8 @@ func _ready() -> void:
 	add_child(grass)
 	decoration = DECOR.new()
 	add_child(decoration)
+	foliage = FOLIAGE.new()
+	add_child(foliage)
 	var modulator := CanvasModulate.new()
 	modulator.name = "WorldColor"
 	modulator.color = Color(1, 1, 1)
@@ -114,6 +119,8 @@ func add_object(path: String, at: Vector2, zoffset: float) -> void:
 	node.add_child(s)
 	depth_root.add_child(node)
 	town_objects.append(node)
+	if path.contains("/tree_") and foliage != null:
+		foliage.call("register_tree",node)
 
 func add_collision(at: Vector2, size: Vector2) -> void:
 	var body := StaticBody2D.new()
@@ -127,18 +134,24 @@ func add_collision(at: Vector2, size: Vector2) -> void:
 	body.add_child(shape)
 	add_child(body)
 
-func set_lighting(hour: float, winter: bool) -> void:
-	var tone: Color
-	if hour >= 20.0 or hour < 5.0:
-		tone = Color(0.36,0.43,0.61)
-	elif hour < 7.0 or hour > 18.0:
-		tone = Color(0.69,0.69,0.77)
-	else:
-		tone = Color(0.94,0.94,0.90) if winter else Color(1.0,0.96,0.91)
-	get_node("WorldColor").color = tone
-	decoration.call("set_winter",winter)
+func apply_environment(hour: float, day: int, season: String, state: Dictionary) -> void:
+	var clouds: float = float(state.get("clouds",0.0))
+	var sun: Dictionary = DAY_NIGHT.sample(hour,season,clouds)
+	var tint: Color = sun["tint"]
+	get_node("WorldColor").color = tint
+	var darkness: float = float(sun["lamps"])
 	for lamp in lights:
-		lamp.enabled = hour >= 18.0 or hour < 7.0
+		lamp.enabled = darkness > 0.02
+		lamp.energy = 0.15 + darkness * (1.25 + clouds * 0.16)
+	decoration.call("set_surface_state",float(state.get("wetness",0.0)),
+		float(state.get("snow_cover",0.0)),season)
+	foliage.call("set_environment",day,season,
+		float(state.get("wind",0.0)),float(state.get("wind_direction",0.0)),
+		float(state.get("snow_cover",0.0)))
+
+func set_lighting(hour: float, winter: bool) -> void:
+	# Legacy API retained for Godot V0.4 scenes/tests.
+	apply_environment(hour,1,"Kış" if winter else "Yaz",{})
 
 func show_meeting_circle() -> void:
 	if meeting_node != null:
