@@ -44,6 +44,15 @@ func setup(profile: Dictionary, skin: int) -> void:
 	if bool(data.get("inside", false)):
 		_set_inside_home()
 
+func sync_after_load() -> void:
+	if bool(data.get("inside",false)):
+		position = Vector2(float(data["home_x"]),float(data["home_y"]))
+		_set_inside_home()
+	else:
+		visible = true
+		destination = position
+		move_mode = "routine"
+
 func _set_inside_home() -> void:
 	data["inside"] = true
 	visible = false
