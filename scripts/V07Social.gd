@@ -1,4 +1,5 @@
 extends RefCounted
+const SACRED := preload("res://scripts/SacredLanguage.gd")
 ## V0.7 social model: independent citizen decisions, not guaranteed conversions.
 static func loyalty_stage(npc: Dictionary) -> String:
 	if not bool(npc.get("follower",false)):
@@ -48,8 +49,8 @@ static func brainwash(npc: Dictionary, day: int) -> Dictionary:
 	npc["anger"] = clampi(int(npc.get("anger",0))+(4 if opposition else 0),0,100)
 	return {"resisted":opposition,"stage":loyalty_stage(npc),"change":change}
 
-static func read_book(npc: Dictionary, text: String, sacred_script: Script, book_id: int) -> Dictionary:
-	var mentions: Array[Dictionary] = sacred_script.call("scan",text.substr(0,16000))
+static func read_book(npc: Dictionary, text: String, book_id: int) -> Dictionary:
+	var mentions: Array[Dictionary] = SACRED.scan(text.substr(0,16000))
 	var total: int = 0
 	var curiosity_gain: int = 0
 	var seen: Dictionary = {}
@@ -60,7 +61,7 @@ static func read_book(npc: Dictionary, text: String, sacred_script: Script, book
 		if counted >= 3:
 			continue
 		var single: Array[Dictionary] = [mention]
-		var reaction: Dictionary = sacred_script.call("evaluate",single,npc)
+		var reaction: Dictionary = SACRED.evaluate(single,npc)
 		var scale: float = (1.0+0.30*float(clampi(int(mention.get("count",1))-1,0,4))) / float(counted+1)
 		total += roundi(float(reaction.get("interest",0))*scale)
 		curiosity_gain += roundi(float(reaction.get("curiosity",0))*scale)
