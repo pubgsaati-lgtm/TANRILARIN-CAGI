@@ -816,14 +816,7 @@ func _make_panel(p: Control, pos: Vector2, size: Vector2) -> PanelContainer:
 	card.position = pos
 	card.size = size
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
-	var box: StyleBoxFlat = StyleBoxFlat.new()
-	box.bg_color = Color(0.075,0.102,0.105,0.92)
-	box.border_color = Color("735c41")
-	box.set_border_width_all(1)
-	box.set_corner_radius_all(8)
-	box.shadow_color = Color(0,0,0,0.5)
-	box.shadow_size = 6
-	card.add_theme_stylebox_override("panel", box)
+	card.add_theme_stylebox_override("panel",V08_SKIN.panel(Color("111317"),V08_SKIN.GOLD,4,2))
 	p.add_child(card)
 	return card
 
@@ -845,7 +838,7 @@ func _button(parent: Node, txt: String, p: Vector2, dims: Vector2, callback: Cal
 	b.position = p
 	b.size = dims
 	b.add_theme_font_size_override("font_size", 13)
-	b.add_theme_color_override("font_color", GOLD)
+	V08_SKIN.style_button(b)
 	b.pressed.connect(callback)
 	parent.add_child(b)
 	return b
@@ -860,6 +853,12 @@ func _hud_hotkey(parent: Control, box: Rect2, callback: Callable, hint: String) 
 	var highlight_box: StyleBoxFlat = V08_SKIN.panel(Color(0.42,0.27,0.16,0.20),V08_SKIN.HIGHLIGHT,2,1)
 	button.add_theme_stylebox_override("hover",highlight_box)
 	return button
+
+func _hud_interact() -> void:
+	if home_owned and player.position.distance_to(home_pos+Vector2(0,42)) < 83.0:
+		_v07_enter_home()
+	else:
+		_talk()
 
 func _toggle_hud_settings() -> void:
 	utility_popup.visible = not utility_popup.visible
@@ -938,7 +937,7 @@ func _build_ui() -> void:
 	_hud_hotkey(root,Rect2(590,646,86,55),func(): _open_v07(3),"H · Ev ve yaşam")
 	buttons["sermon"] = _hud_hotkey(root,Rect2(683,646,86,55),_try_sermon,"V · Serbest vaaz başlat")
 	_hud_hotkey(root,Rect2(776,646,86,55),_v07_player_attack,"Q · Saldır / kendini savun")
-	_hud_hotkey(root,Rect2(869,646,86,55),_talk,"E · NPC ile konuş")
+	_hud_hotkey(root,Rect2(869,646,86,55),_hud_interact,"E · Etkileşim / eve gir")
 	_hud_hotkey(root,Rect2(1215,597,34,29),func(): hud_chrome.call("change_map_zoom",0.35),"Haritayı yakınlaştır")
 	_hud_hotkey(root,Rect2(1215,633,34,29),func(): hud_chrome.call("change_map_zoom",-0.35),"Haritayı uzaklaştır")
 	_label(root,"+",Vector2(1223,616),Vector2(18,18),16,GOLD)
@@ -1006,7 +1005,8 @@ func _update_all_ui() -> void:
 	respect_bar.value = respect
 	var cooldown: float = 360.0 - (_absolute_minutes() - last_sermon_at)
 	buttons["sermon"].disabled = cooldown > 0.0 or sermon_step != -1
-	buttons["sermon"].text = "VAAZ: %dh %02dd BEKLE" % [int(cooldown / 60.0), int(cooldown) % 60] if cooldown > 0.0 else ("VAAZ DEVAM EDİYOR" if sermon_step != -1 else "V · CANLI VAAZ BAŞLAT")
+	buttons["sermon"].text = ""
+	buttons["sermon"].tooltip_text = "VAAZ: %d saat %d dakika bekle" % [int(cooldown / 60.0),int(cooldown)%60] if cooldown > 0.0 else ("Vaaz devam ediyor" if sermon_step != -1 else "V · SERBEST VAAZ")
 	event_feed.text = "\n".join(event_log.slice(maxi(0,event_log.size() - 5),event_log.size()))
 	_update_selected_detail()
 	if follower_choice != null:
@@ -1018,6 +1018,24 @@ func _update_all_ui() -> void:
 	choice_subtext.visible = showing
 	for b in choice_buttons:
 		if not showing: b.visible = false
+	if hud_chrome != null:
+		var locations: Array = []
+		for villager in villagers:
+			if villager.visible and not bool(villager.data.get("dead",false)):
+				locations.append(villager.position)
+		var npc_view: Dictionary = selected.data if selected != null else {}
+		var short_event: String = event_log[event_log.size()-1] if not event_log.is_empty() else "Karakuyu seni bekliyor."
+		var stats: Dictionary = {
+			"belief":belief_name,"day":day,"hour":hour,"minute":mins,"season":_season(),
+			"weather":weather,"rain":rain,"wind":wind,"wet":wet,
+			"age":player_age,"hp":player_hp,"mana":mana,"stamina":stamina,
+			"coins":coins,"wood":wood,"stone":stone,"respect":respect,
+			"influence":influence,"fame":fame,"fear":fear,"followers":follower_count,
+			"quest":story_label.text,"quest_desc":story_info.text,
+			"last_event":short_event,
+			"follower_name":str(follower_choice.data["name"]) if follower_choice != null else "Yok"
+		}
+		hud_chrome.call("update_view",stats,npc_view,player.position,locations)
 
 func _event(message: String) -> void:
 	event_log.append(message)
