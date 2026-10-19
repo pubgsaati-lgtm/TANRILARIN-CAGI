@@ -5,7 +5,8 @@ const PLAYER := preload("res://scripts/Player.gd")
 const VILLAGER := preload("res://scripts/Villager.gd")
 const SERMON_ANALYZER := preload("res://scripts/SermonAnalyzer.gd")
 const FANTASY_EVENTS := preload("res://scripts/FantasyEvents.gd")
-const SAVE_PATH := "user://tanrilarin_cagi_godot_v01.json"
+const SAVE_PATH := "user://tanrilarin_cagi_godot_v04.json"
+const LEGACY_SAVE_PATH := "user://tanrilarin_cagi_godot_v01.json"
 const SEASONS := ["İlkbahar", "Yaz", "Sonbahar", "Kış"]
 const PROFS := ["Oduncu", "Çiftçi", "Demirci", "Dokumacı", "Tüccar", "Şifacı", "Marangoz", "Avcı", "Fırıncı", "Balıkçı"]
 const TRAITS := ["meraklı", "gelenekçi", "yardımsever", "şüpheci", "cesur", "utangaç", "cömert", "pragmatik"]
@@ -64,6 +65,8 @@ var influence: int = 0
 var suspicion: int = 0
 var last_event_day: int = 0
 var active_world_event: Dictionary = {}
+var archived_v03_residents: Array = []
+var settlement_line: Label
 
 func _ready() -> void:
 	world = WORLD.new()
@@ -81,27 +84,48 @@ func _ready() -> void:
 	_update_all_ui()
 
 func _create_villagers() -> void:
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 48075
-	for i in range(30):
-		var profession: String = str(PROFS[i % PROFS.size()])
-		var home: Vector2 = Vector2(1250.0 + rng.randf_range(-630.0, 630.0), 810.0 + rng.randf_range(-400.0, 390.0))
-		var work: Vector2 = Vector2(1250.0 + rng.randf_range(-440.0, 440.0), 810.0 + rng.randf_range(-305.0, 305.0))
-		var start: Vector2 = Vector2(1250.0 + rng.randf_range(-320.0, 320.0), 810.0 + rng.randf_range(-240.0, 260.0))
+	# Ten handcrafted villagers with unique addresses and workplaces.
+	for i in range(10):
+		var profession: String = str(PROFS[i])
+		var door: Vector2 = world.home_door(i)
+		var workplace: Vector2 = world.work_site(profession)
+		var start: Vector2 = door + Vector2((i % 3 - 1) * 9, 10)
 		var profile: Dictionary = {
 			"id":i,"name":NAMES[i],"job":profession,"age":22 + (i * 7) % 44,
 			"income":4 + (i * 11) % 29,"money":3 + (i * 13) % 45,
-			"family":"Ev %d" % (i % 8 + 1),"trait":TRAITS[i % TRAITS.size()],
+			"family":"Kendi evi %02d" % (i + 1),"home_id":i,
+			"trait":TRAITS[i % TRAITS.size()],
 			"interest":9 + (i * 17) % 27,"trust":6 + (i * 7) % 26,
 			"doubt":8 + (i * 13) % 25,"sermons":0,"follower":false,
-			"task":"Serbest","anger":0,"home_x":home.x,"home_y":home.y,
-			"work_x":work.x,"work_y":work.y,"x":start.x,"y":start.y,
-			"walk_speed":50.0 + float((i * 9) % 22),"visits":0
+			"task":"Serbest","anger":0,"inside":false,"work_units":0,
+			"home_x":door.x,"home_y":door.y,
+			"work_x":workplace.x,"work_y":workplace.y,
+			"x":start.x,"y":start.y,
+			"walk_speed":60.0 + float((i * 9) % 22),"visits":0
 		}
-		var n: CagiVillager = VILLAGER.new()
-		n.setup(profile, i)
-		world.depth_root.add_child(n)
-		villagers.append(n)
+		var npc: CagiVillager = VILLAGER.new()
+		npc.setup(profile, i)
+		npc.worked.connect(_on_villager_worked)
+		world.depth_root.add_child(npc)
+		villagers.append(npc)
+
+func _on_villager_worked(npc: Node2D) -> void:
+	if npc == null or not npc.visible:
+		return
+	if npc.move_mode != "work" or npc.position.distance_to(npc.destination) > 25.0:
+		return
+	var h: int = int(minute / 60.0)
+	if h < 8 or h >= 19:
+		return
+	npc.data["work_units"] = int(npc.data.get("work_units", 0)) + 1
+	var job: String = str(npc.data.get("job",""))
+	var duty: String = str(npc.data.get("task",""))
+	if bool(npc.data.get("follower",false)):
+		if duty == "Odun topla":
+			wood += 2 if job == "Oduncu" else 1
+		elif duty == "Taş topla":
+			stone += 2 if job == "Marangoz" else 1
+	world.announce_work(job,npc.position)
 
 func _process(delta: float) -> void:
 	_advance_time(delta * 3.0 * speed_multiplier)
