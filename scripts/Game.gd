@@ -283,7 +283,8 @@ func _update_routines() -> void:
 		var workplace: Vector2 = Vector2(float(npc.data["work_x"]),float(npc.data["work_y"]))
 		var i: int = int(npc.data["id"])
 		var duty: String = str(npc.data["task"])
-		if h >= 20 or h < 7 or weather in ["Fırtına","Kar fırtınası"]:
+		var storm_force: float = float(climate.get("wind")) * maxf(float(climate.get("rain")),float(climate.get("snowfall")))
+	if h >= 20 or h < 7 or storm_force >= 0.62:
 			npc.go_to(home, "home")
 		elif h < 8 + i % 3:
 			npc.go_to(home + Vector2(8 + i % 4 * 8, 58), "morning")
@@ -339,7 +340,8 @@ func _try_sermon() -> void:
 	activity = "Vaaz başlıyor. İnsanlar sesini duyuyor..."
 	player.sermon_locked = true
 	audience.clear()
-	var bad_outdoor: bool = weather == "Kar fırtınası" or weather == "Fırtına"
+	var storm_force: float = float(climate.get("wind")) * maxf(float(climate.get("rain")),float(climate.get("snowfall")))
+	var bad_outdoor: bool = storm_force >= 0.64
 	var hr: int = int(minute / 60.0)
 	for npc in villagers:
 		if bool(npc.data["follower"]):
@@ -351,8 +353,8 @@ func _try_sermon() -> void:
 		if dist > reach: continue
 		var willingness: int = 31 + int(npc.data["interest"]) + int(npc.data["trust"]) / 2 - int(npc.data["doubt"])
 		if hr < 6 or hr >= 22: willingness -= 35
-		if weather == "Yağmurlu": willingness -= 25
-		if weather in ["Sis","Kar"]: willingness -= 18
+		if float(climate.get("rain")) >= 0.5: willingness -= 25
+		if float(climate.get("fog")) >= 0.50 or float(climate.get("snowfall")) >= 0.45: willingness -= 18
 		if _season() == "Kış": willingness -= 22
 		if npc.move_mode == "work": willingness -= 14
 		var roll: int = (int(npc.data["id"]) * 31 + sermon_count * 17 + day * 3) % 100
@@ -624,12 +626,26 @@ func _build_shrine() -> void:
 	_event("İLK SUNAK İNŞA EDİLDİ.")
 	_toast("İlk sunak tamamlandı!",5.0)
 
+func _cycle_weather_preview() -> void:
+	# Developer-only preview. Automatic seasonal weather returns the next game day.
+	var choices: Array[String] = ["Açık","Bulutlu","Yağmurlu","Fırtına","Sis"]
+	if _season() == "Kış":
+		choices.append("Kar")
+		choices.append("Kar fırtınası")
+	var index: int = (choices.find(weather)+1) % choices.size()
+	weather = choices[index]
+	_toast("HAVA ÖNİZLEME: " + weather + " (geçiş zamanla olur)",4.0)
+	_event("Hava testi: " + weather)
+	_update_routines()
+
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not (event is InputEventKey): return
 	var key_event: InputEventKey = event as InputEventKey
 	if not key_event.pressed or key_event.echo: return
 	if key_event.keycode == KEY_V: _try_sermon()
 	elif key_event.keycode == KEY_E: _talk()
+	elif key_event.keycode == KEY_F3: _cycle_weather_preview()
+	elif key_event.keycode == KEY_F4: _advance_time(90.0*1440.0)
 	elif key_event.keycode == KEY_ESCAPE:
 		if dialog_mode != "":
 			dialog_mode = ""
@@ -771,9 +787,11 @@ func _update_all_ui() -> void:
 	var hour: int = int(minute / 60.0)
 	var mins: int = int(minute) % 60
 	top_time.text = "%d. GÜN  ·  %02d:%02d  ·  %s" % [day, hour, mins, _season()]
-	top_status.text = "%s  |  %s  |  VAAZ %d  |  %s" % [weather, belief_name, sermon_count, "SUNAK VAR" if shrine_built else "İLK SUNAK YOK"]
-	if weather_overlay != null:
-		weather_overlay.call("set_conditions",weather,hour)
+	var wet: int = roundi(float(climate.get("wetness"))*100.0)
+	var snow: int = roundi(float(climate.get("snow_cover"))*100.0)
+	var rain: int = roundi(float(climate.get("rain"))*100.0)
+	var wind: int = roundi(float(climate.get("wind"))*100.0)
+	top_status.text = "%s · Yağmur %d%% · Rüzgâr %d%% · Islak %d%% · Kar %d%%" % [weather,rain,wind,wet,snow]
 	_update_story_ui()
 	var follower_count: int = 0
 	var inside_count: int = 0
@@ -850,7 +868,8 @@ func _save_game() -> void:
 		"active_world_event":active_world_event,"event_dialog_active":dialog_mode == "world_event",
 		"influence":influence,"suspicion":suspicion,"last_event_day":last_event_day,"voice_enabled":voice_enabled,
 		"story_step":story_step,"met_residents":met_residents,"helped_residents":helped_residents,
-		"sermon_history":sermon_history,"meeting_built":meeting_built}
+		"sermon_history":sermon_history,"meeting_built":meeting_built,
+		"climate_v06":climate.call("snapshot")}
 	var file: FileAccess = FileAccess.open(SAVE_PATH,FileAccess.WRITE)
 	if file == null:
 		_toast("Kayıt başarısız: dosya açılamadı.")
@@ -953,9 +972,11 @@ func _load_game() -> void:
 	event_log.clear()
 	for l in obj.get("journal",[]): event_log.append(str(l))
 	weather = _weather_for_day()
+	climate.call("restore",obj.get("climate_v06",{}),day,_season(),weather)
 	last_hour_slot = int(_absolute_minutes() / 60.0)
 	light_update = -1
 	_update_routines()
+	_refresh_environment()
 	_update_follower_list()
 	active_world_event = obj.get("active_world_event", {})
 	if bool(obj.get("event_dialog_active",false)) and not active_world_event.is_empty():
