@@ -40,6 +40,7 @@ var lights: Array = []
 var altar_node: Node2D
 var meeting_node: Node2D
 var harvest_trees: Array[Node2D] = []
+var roof_objects: Array[Node2D] = []
 var chop_count: int = 0
 
 func _ready() -> void:
@@ -119,6 +120,8 @@ func add_object(path: String, at: Vector2, zoffset: float) -> void:
 	node.add_child(s)
 	depth_root.add_child(node)
 	town_objects.append(node)
+	if path.contains("/house_"):
+		roof_objects.append(node)
 	if path.contains("/tree_") and foliage != null:
 		foliage.call("register_tree",node)
 
@@ -143,8 +146,14 @@ func apply_environment(hour: float, day: int, season: String, state: Dictionary)
 	for lamp in lights:
 		lamp.enabled = darkness > 0.02
 		lamp.energy = 0.15 + darkness * (1.25 + clouds * 0.16)
-	decoration.call("set_surface_state",float(state.get("wetness",0.0)),
-		float(state.get("snow_cover",0.0)),season)
+	var snow_depth: float = float(state.get("snow_cover",0.0))
+	var wet_roof: float = float(state.get("wetness",0.0))
+	for building in roof_objects:
+		if not is_instance_valid(building):
+			continue
+		var roof_tint: Color = Color.WHITE.lerp(Color(0.55,0.59,0.62),wet_roof*0.40)
+		building.modulate = roof_tint.lerp(Color(0.90,0.95,1.0),snow_depth*0.76)
+	decoration.call("set_surface_state",wet_roof,snow_depth,season)
 	foliage.call("set_environment",day,season,
 		float(state.get("wind",0.0)),float(state.get("wind_direction",0.0)),
 		float(state.get("snow_cover",0.0)))
