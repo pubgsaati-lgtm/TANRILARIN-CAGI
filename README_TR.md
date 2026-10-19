@@ -1,10 +1,12 @@
 # TANRILARIN ÇAĞI — ASTRA TABANLI V0.9 / GOTİK HUD
 
+**Yeni:** J → Kehanet / Ritüel. Gerçek hava ile sınanan kehanetler ve mekân/saat/adak/katılımcı seçilen ritüeller. [Kullanım ve kurallar](docs/KEHANET_RITUEL.md).
+
 **Ana oyun temeli:** Astra'nın TANRILARIN-CAGI-V08.zip paketi. Üzerine gotik HUD, iki sayfalı kitap editörü ve yeni Godot smoke testi eklendi. GitHub `main` bu birleşimdir; önceki oyun `backup-pre-astra-v08` dalında korunmaktadır.
 
 **Kontroller:** B kitap; T tarikat; R büyü; H ev; V vaaz; Q saldır; G blok; X yatıştır; J topluluk/konsey; sağ üst AYAR. Oyuncu testleri için `V09_TEST.bat`, oyun için `OYNA.bat`.
 
-**Doğrulama:** GitHub dosya içerikleri ve statik kod kontrolü yapıldı, ancak gerçek Godot 4.7.1 Windows PASS hâlâ bekleniyor. Hata durumunda `.test-runs` içindeki logları paylaş.
+**Doğrulama:** Godot 4.7.1 Windows üzerinde import, V03–V09 testleri, kehanet/ritüel testi ve ana sahne açılışı doğrulandı. Hata durumunda `.test-runs` içindeki logları paylaş.
 
 ---
 

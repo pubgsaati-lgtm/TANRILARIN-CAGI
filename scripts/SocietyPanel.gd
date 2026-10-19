@@ -2,6 +2,7 @@ extends Control
 
 const SOCIETY = preload("res://scripts/Society.gd")
 const SKIN = preload("res://scripts/V08Skin.gd")
+const OMENS_PANEL = preload("res://scripts/OmensPanel.gd")
 signal action_requested(action_name: String, payload: Dictionary)
 var status: Label
 var journal: Label
@@ -15,6 +16,7 @@ var npc_data: Array = []
 var quest_buttons: Array[Button] = []
 var tabs: TabContainer
 var notice: Label
+var omen_view
 
 func label(parent: Node, message: String) -> Label:
 	var result: Label = Label.new()
@@ -115,6 +117,10 @@ func _ready() -> void:
 	var history: VBoxContainer = page("GÜNLÜK / VAAZ")
 	report = label(history,"")
 	journal = label(history,"")
+	var omens_page: VBoxContainer = page("KEHANET / RİTÜEL")
+	omen_view = OMENS_PANEL.new()
+	omens_page.add_child(omen_view)
+	omen_view.action_requested.connect(func(action_name, payload): action_requested.emit("omen_"+action_name,payload))
 	label(layout,"Q: yumruk · G: blok · X: kavgayı yatıştır · J: bu panel · ESC: kapat")
 	button(layout,"KAPAT","close")
 	SKIN.decorate_tree(self)
@@ -124,6 +130,7 @@ func _person_action(action_name: String) -> void:
 	action_requested.emit(action_name,{"npc":npc_choice.get_selected_id()})
 
 func sync(society, villagers: Array) -> void:
+	omen_view.sync(society.game.omens)
 	status.text = "Konsey güveni: %d/100 · Rakip nüfuzu: %d/100 · İzin: %s · Vaaz yasağı: %s" % [society.council,society.rival,"var" if society.permit else "yok","%d. güne kadar" % society.ban_until if society.ban_until > society.game.day else "yok"]
 	var previous: int = npc_choice.get_selected_id()
 	npc_choice.clear()

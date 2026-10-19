@@ -129,6 +129,8 @@ var stand_model: Node2D
 var combat_clock: float = 0.0
 var last_brainwash_at: float = -999999.0
 var society
+var omens
+var ritual_marker: Node2D
 var conflict
 var v08_panel: Control
 var hud_chrome: Control
@@ -148,6 +150,9 @@ func _ready() -> void:
 	society = SOCIETY.new()
 	add_child(society)
 	society.setup(self)
+	omens = preload("res://scripts/Omens.gd").new()
+	add_child(omens)
+	omens.setup(self)
 	conflict = CONFLICT.new()
 	add_child(conflict)
 	conflict.setup(self)
@@ -263,6 +268,20 @@ func _advance_time(add_minutes: float) -> void:
 	if conflict != null and conflict.active() and add_minutes >= 60.0:
 		_toast("Kavga sürerken zamanı atlayamazsın.")
 		return
+	var end: float = _absolute_minutes()+add_minutes
+	while _absolute_minutes() < end-0.0001:
+		var now: float = _absolute_minutes()
+		var checkpoint: float = omens.next_checkpoint(now,end)
+		_advance_time_segment(checkpoint-now)
+		if _absolute_minutes() <= now:
+			break
+
+func _advance_time_segment(add_minutes: float) -> void:
+	if add_minutes <= 0.0 or game_over:
+		return
+	if conflict != null and conflict.active() and add_minutes >= 60.0:
+		_toast("Kavga sürerken zamanı atlayamazsın.")
+		return
 	# Process every simulated hour in order, including hour boundaries
 	# skipped by +1 hour / +1 day. Day wages are paid AFTER the workday.
 	var previous_abs: float = _absolute_minutes()
@@ -286,9 +305,11 @@ func _advance_time(add_minutes: float) -> void:
 			_maybe_world_event()
 		else:
 			_hourly_simulation(clock_hour)
+		omens.advance(float(absolute_hour)*60.0)
 	climate.call("advance",maxf(0.0,final_abs-climate_checkpoint),day,_season(),weather)
 	minute = fposmod(final_abs, 1440.0)
 	day = int(floorf(final_abs / 1440.0)) + 1
+	omens.advance(final_abs)
 	last_hour_slot = final_hour
 	if prev_hour != final_hour:
 		_update_routines()
@@ -297,7 +318,7 @@ func _advance_time(add_minutes: float) -> void:
 		if add_minutes >= 180.0 or speed_multiplier >= 8.0:
 			if current_hour >= 23 or current_hour < 6:
 				for npc in villagers:
-					if npc == visitor or audience.has(npc):
+					if npc == visitor or audience.has(npc) or omens.reserved(npc):
 						continue
 					if npc.position.distance_to(player.position) > 360.0:
 						var door: Vector2 = Vector2(float(npc.data["home_x"]),float(npc.data["home_y"]))
@@ -365,6 +386,8 @@ func _update_routines() -> void:
 	var h: int = int(minute / 60.0)
 	for npc in villagers:
 		if bool(npc.data.get("dead",false)) or npc.move_mode in ["attack","flee","defend","down"]:
+			continue
+		if omens.reserved(npc):
 			continue
 		if npc == visitor or audience.has(npc) or npc.move_mode == "arriving":
 			continue
@@ -1139,7 +1162,7 @@ func _save_game() -> void:
 		"story_step":story_step,"met_residents":met_residents,"helped_residents":helped_residents,
 		"sermon_history":sermon_history,"meeting_built":meeting_built,
 		"climate_v06":climate.call("snapshot"),"v07":_v07_snapshot(),
-		"v08":society.snapshot(),"conflict_v08":conflict.snapshot()}
+		"v08":society.snapshot(),"conflict_v08":conflict.snapshot(),"omens":omens.snapshot()}
 	var file: FileAccess = FileAccess.open(SAVE_PATH,FileAccess.WRITE)
 	if file == null:
 		_toast("Kayıt başarısız: dosya açılamadı.")
@@ -1247,6 +1270,8 @@ func _load_game() -> void:
 	_v07_restore(obj.get("v07",{}))
 	society.restore(obj.get("v08",{}))
 	conflict.restore(obj.get("conflict_v08",{}))
+	omens.restore(obj.get("omens",{}))
+	_update_ritual_marker()
 	v08_panel.visible = false
 	combat_cooldowns.clear()
 	combat_clock = 0.0
@@ -2182,8 +2207,43 @@ func _v08_action(action_name: String, payload: Dictionary) -> void:
 		return
 	if action_name == "noop" or game_over:
 		return
+	if action_name.begins_with("omen_"):
+		_omen_action(action_name.trim_prefix("omen_"),payload)
+		return
 	society.action(action_name,payload)
 	_update_follower_list()
 	_v07_apply_outfit()
 	if v08_panel.visible:
 		v08_panel.call("sync",society,villagers)
+
+func _omen_action(action_name: String, payload: Dictionary) -> void:
+	if game_over:
+		return
+	match action_name:
+		"proclaim": omens.proclaim(str(payload.get("kind","")),int(payload.get("days",3)))
+		"explain": omens.explain(str(payload.get("choice","")))
+		"ritual": omens.schedule(str(payload.get("place","")),int(payload.get("hour",20)),str(payload.get("offering","")),payload.get("participants",[]))
+	_update_ritual_marker()
+	if v08_panel.visible:
+		v08_panel.call("sync",society,villagers)
+
+func _update_ritual_marker() -> void:
+	if ritual_marker != null:
+		ritual_marker.queue_free()
+		ritual_marker = null
+	if omens.ritual.get("status","") not in ["scheduled","gathering","performing"]:
+		return
+	ritual_marker = Node2D.new()
+	ritual_marker.position = omens.site(omens.ritual["place"])
+	world.add_child(ritual_marker)
+	var circle: Line2D = Line2D.new()
+	circle.width = 3.0
+	circle.default_color = Color("d5b478")
+	for index in range(33):
+		var angle: float = float(index)*TAU/32.0
+		circle.add_point(Vector2(cos(angle)*65,sin(angle)*35))
+	ritual_marker.add_child(circle)
+	var caption: Label = Label.new()
+	caption.text = "RİTÜEL ALANI"
+	caption.position = Vector2(-50,-60)
+	ritual_marker.add_child(caption)
