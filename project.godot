@@ -23,3 +23,6 @@ environment/defaults/default_clear_color=Color(0.04, 0.06, 0.06, 1)
 
 [physics]
 2d/default_gravity=0.0
+
+[audio]
+general/text_to_speech=true
