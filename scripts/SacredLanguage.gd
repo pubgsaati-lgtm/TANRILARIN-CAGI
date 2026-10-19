@@ -57,14 +57,17 @@ static func scan(text: String) -> Array[Dictionary]:
 	for term in TERMS:
 		var matched: bool = false
 		var negative: bool = false
+		var occurrences: int = 0
 		for variant in term["forms"]:
 			var pattern: String = "(?<![\\p{L}\\p{N}])" + _escape_regex(normalize(str(variant))) + "(?![\\p{L}\\p{N}])"
 			var regex: RegEx = RegEx.new()
 			if regex.compile(pattern) != OK:
 				continue
-			var occurrence: RegExMatch = regex.search(src)
-			if occurrence == null:
+			var matches: Array[RegExMatch] = regex.search_all(src)
+			if matches.is_empty():
 				continue
+			var occurrence: RegExMatch = matches[0]
+			occurrences = maxi(occurrences,matches.size())
 			matched = true
 			var left: String = src.substr(maxi(0,occurrence.get_start()-32),mini(32,occurrence.get_start()))
 			var right: String = src.substr(occurrence.get_end(),mini(28,src.length()-occurrence.get_end()))
@@ -74,7 +77,7 @@ static func scan(text: String) -> Array[Dictionary]:
 					break
 			break
 		if matched:
-			found.append({"key":str(term["key"]),"topic":str(term["topic"]),"intensity":int(term["intensity"]),"negated":negative})
+			found.append({"key":str(term["key"]),"topic":str(term["topic"]),"intensity":int(term["intensity"]),"count":mini(8,occurrences),"negated":negative})
 	return found
 
 static func _escape_regex(value: String) -> String:
@@ -91,7 +94,7 @@ static func evaluate(mentions: Array[Dictionary], npc: Dictionary) -> Dictionary
 	for hit in mentions:
 		var key_name: String = str(hit["key"])
 		var topic: String = str(hit["topic"])
-		var intensity: int = int(hit["intensity"])
+		var intensity: int = int(hit["intensity"])+clampi(int(hit.get("count",1))-1,0,3)
 		var seen: int = int(learned.get(key_name,0))
 		# Repetition has diminishing effect; a phrase cannot infinitely farm trust.
 		var factor: int = 1 if seen < 2 else 0
