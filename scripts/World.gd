@@ -7,6 +7,26 @@ const HOUSES = [
 	["Samanlik", 552, 1105, 4], ["Ev", 930, 1210, 1],
 	["Tapinak", 1710, 1182, 0], ["Ev", 2050, 1096, 2]
 ]
+const HOMES: Array = [
+	Vector2(550, 722), Vector2(752, 711), Vector2(958, 711),
+	Vector2(1665, 742), Vector2(1880, 832),
+	Vector2(518, 1392), Vector2(757, 1422), Vector2(1004, 1430),
+	Vector2(1760, 1425), Vector2(2015, 1432)
+]
+const MARKET := Vector2(1355, 1004)
+const JOB_SITES: Dictionary = {
+	"Oduncu": Vector2(2154, 388),
+	"Çiftçi": Vector2(1500, 1450),
+	"Demirci": Vector2(922, 460),
+	"Dokumacı": Vector2(1950, 591),
+	"Tüccar": MARKET,
+	"Şifacı": Vector2(1536, 940),
+	"Marangoz": Vector2(630, 1160),
+	"Avcı": Vector2(330, 430),
+	"Fırıncı": Vector2(1598, 530),
+	"Balıkçı": Vector2(2260, 1330)
+}
+
 var depth_root: Node2D
 var player
 var town_objects: Array = []
@@ -30,6 +50,11 @@ func _ready() -> void:
 	for h in HOUSES:
 		add_object("res://assets/objects/house_%d.png" % int(h[3]), Vector2(float(h[1]), float(h[2])), 0.0)
 		add_collision(Vector2(float(h[1]), float(h[2]) - 17), Vector2(102, 34))
+	# Ten independent residential buildings. Each citizen owns a unique doorway.
+	for i in range(HOMES.size()):
+		var home_pos: Vector2 = HOMES[i]
+		add_object("res://assets/objects/house_%d.png" % (i % 5), home_pos, 0.0)
+		add_collision(home_pos + Vector2(0, -17), Vector2(98, 34))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 516771
 	# Woods are placed outside the central square and major footpaths.
@@ -41,6 +66,14 @@ func _ready() -> void:
 		for h in HOUSES:
 			if Vector2(float(h[1]),float(h[2])).distance_to(Vector2(x,y)) < 105.0:
 				beside_house = true
+		for home_pos in HOMES:
+			if home_pos.distance_to(Vector2(x, y)) < 125.0:
+				beside_house = true
+				break
+		for site in JOB_SITES.values():
+			if (site as Vector2).distance_to(Vector2(x,y)) < 92.0:
+				beside_house = true
+				break
 		if beside_house: continue
 		add_object("res://assets/objects/tree_%d.png" % rng.randi_range(0,4), Vector2(x,y), -1.0)
 	add_object("res://assets/objects/stage.png", Vector2(1250, 780), -1.0)
@@ -101,3 +134,27 @@ func hide_altar() -> void:
 		town_objects.erase(altar_node)
 		altar_node.queue_free()
 		altar_node = null
+
+
+func home_door(home_id: int) -> Vector2:
+	return HOMES[posmod(home_id, HOMES.size())] + Vector2(0, 30)
+
+func work_site(job: String) -> Vector2:
+	return JOB_SITES.get(job, MARKET)
+
+func market_spot(npc_id: int) -> Vector2:
+	return MARKET + Vector2((npc_id % 5 - 2) * 30, int(npc_id / 5) * 34)
+
+func announce_work(job: String, position_on_map: Vector2) -> void:
+	var message: String = "ÇAT!" if job == "Oduncu" else ("TAK!" if job in ["Demirci","Marangoz"] else "ÇALIŞIYOR")
+	var label: Label = Label.new()
+	label.text = message
+	label.add_theme_font_size_override("font_size", 11)
+	label.add_theme_color_override("font_color", Color("e1c48e"))
+	label.add_theme_color_override("font_shadow_color", Color("1c1714"))
+	label.position = position_on_map + Vector2(-32, -74)
+	depth_root.add_child(label)
+	var tw: Tween = create_tween()
+	tw.tween_property(label, "position:y", label.position.y - 25.0, 1.4)
+	tw.parallel().tween_property(label, "modulate:a", 0.0, 1.4)
+	tw.tween_callback(label.queue_free)
