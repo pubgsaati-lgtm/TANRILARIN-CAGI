@@ -829,6 +829,7 @@ func _label(parent: Node, txt: String, p: Vector2, dims: Vector2, fsize: int = 1
 	l.add_theme_font_size_override("font_size", fsize)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.clip_text = true
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(l)
 	return l
 
