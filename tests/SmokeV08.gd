@@ -17,7 +17,8 @@ func _run() -> void:
 		return
 	game._update_all_ui()
 	var chrome: Control = game.hud_chrome
-	if not chrome.state.has("hp") or not chrome.state.has("day") or not chrome.state.has("respect"):
+	var view_state: Dictionary = chrome.get("state")
+	if not view_state.has("hp") or not view_state.has("day") or not view_state.has("respect"):
 		_fail("Main HUD is not connected to actual gameplay state")
 		return
 	if game.utility_popup.visible:
@@ -40,9 +41,9 @@ func _run() -> void:
 		_fail("Book editor failed to open")
 		return
 	var book_window: Control = game.v07_hub
-	var book_title: LineEdit = book_window.book_title
-	var page_left: TextEdit = book_window.page_left
-	var page_right: TextEdit = book_window.page_right
+	var book_title: LineEdit = book_window.get("book_title") as LineEdit
+	var page_left: TextEdit = book_window.get("page_left") as TextEdit
+	var page_right: TextEdit = book_window.get("page_right") as TextEdit
 	if book_title.size.x < 300.0:
 		_fail("Book title field was squeezed horizontally")
 		return
@@ -55,7 +56,8 @@ func _run() -> void:
 	if page_right.position.x+page_right.size.x > 1150.0:
 		_fail("Book editor spills outside the management panel")
 		return
-	if book_window.report.size.x < 600.0:
+	var footer: Label = book_window.get("report") as Label
+	if footer.size.x < 600.0:
 		_fail("Book footer text is not given horizontal space")
 		return
 	game._close_v07()
@@ -64,17 +66,19 @@ func _run() -> void:
 		return
 	game.selected = game.villagers[0]
 	game._update_all_ui()
-	if int(chrome.citizen.get("id",-1)) != 0:
+	var chosen: Dictionary = chrome.get("citizen")
+	if int(chosen.get("id",-1)) != 0:
 		_fail("Selected citizen does not update character inspector")
 		return
 	game.player.position = Vector2(1150,950)
 	game._update_all_ui()
-	if chrome.map_player.distance_to(game.player.position) > 0.1:
+	var point: Vector2 = chrome.get("map_player")
+	if point.distance_to(game.player.position) > 0.1:
 		_fail("Minimap does not follow actual player coordinates")
 		return
-	var previous: float = chrome.zoom
-	chrome.change_map_zoom(0.35)
-	if chrome.zoom <= previous:
+	var previous: float = float(chrome.get("zoom"))
+	chrome.call("change_map_zoom",0.35)
+	if float(chrome.get("zoom")) <= previous:
 		_fail("Minimap zoom buttons are not functional")
 		return
 	print("V0.8 HUD SMOKE PASS: premium live HUD, click-through, functional toolbar, settings drawer, two wide parchment pages, NPC inspector, live minimap")
