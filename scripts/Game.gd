@@ -491,8 +491,20 @@ func _assign_task(task_name: String) -> void:
 	_update_routines()
 
 func _build_shrine() -> void:
+	if not meeting_built:
+		if wood < 6 or stone < 2:
+			_toast("İlk toplantı yeri: 6 odun, 2 taş gerek.")
+			return
+		wood -= 6
+		stone -= 2
+		meeting_built = true
+		world.show_meeting_circle()
+		_event("Köyde ilk açık toplantı yeri inşa edildi!")
+		_toast("Toplantı alanı kuruldu. Şimdi gönüllüler kazan.",5.0)
+		_advance_story("toplanti")
+		return
 	if shrine_built:
-		_toast("İlk sunak zaten inşa edildi.")
+		_toast("Sunak zaten inşa edilmiş.")
 		return
 	if wood < 18 or stone < 12:
 		_toast("Sunak için 18 odun ve 12 taş gerekiyor.")
@@ -501,8 +513,8 @@ func _build_shrine() -> void:
 	stone -= 12
 	shrine_built = true
 	world.show_altar()
-	_event("İLK SUNAK İNŞA EDİLDİ! İnancının ilk kalıcı yapısı hazır.")
-	_toast("İlk sunak tamamlandı!", 5.0)
+	_event("İLK SUNAK İNŞA EDİLDİ.")
+	_toast("İlk sunak tamamlandı!",5.0)
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not (event is InputEventKey): return
@@ -578,6 +590,9 @@ func _build_ui() -> void:
 	ui.add_child(root)
 	weather_overlay = WEATHER_FX.new()
 	root.add_child(weather_overlay)
+	_make_panel(root,Vector2(295,85),Vector2(674,80))
+	story_label = _label(root,"GÖREV",Vector2(309,94),Vector2(645,23),15,GOLD)
+	story_info = _label(root,"",Vector2(309,121),Vector2(645,38),13,CREAM)
 	_make_panel(root, Vector2(14, 10), Vector2(1252, 63))
 	_label(root, "TANRILARIN ÇAĞI", Vector2(29, 18), Vector2(360, 28), 25, GOLD)
 	_label(root, "KARAKUYU · İLK İNANÇ / GODOT V0.5", Vector2(31, 48), Vector2(360, 17), 11, Color("b0ad9c"))
@@ -592,7 +607,7 @@ func _build_ui() -> void:
 	buttons["speed"] = _button(root,"OYUN HIZI 1×",Vector2(29,376),Vector2(232,34),_change_speed)
 	_button(root,"KAYDET",Vector2(29,421),Vector2(111,35),_save_game)
 	_button(root,"YÜKLE",Vector2(148,421),Vector2(113,35),_load_game)
-	_button(root,"SUNAK (18 ODUN, 12 TAŞ)",Vector2(29,466),Vector2(232,37),_build_shrine)
+	buttons["construction"] = _button(root,"TOPLANTI YERİ (6 ODUN, 2 TAŞ)",Vector2(29,466),Vector2(232,37),_build_shrine)
 	_make_panel(root,Vector2(14,531),Vector2(262,172))
 	_label(root,"KÖY GÜNLÜĞÜ",Vector2(29,543),Vector2(220,23),16,GOLD)
 	event_feed = _label(root,"",Vector2(29,572),Vector2(230,119),12,Color("c5c1b0"))
@@ -965,3 +980,24 @@ func _apply_sacred_language(npc: CagiVillager, mentions: Array[Dictionary]) -> D
 	for axis in ["trust","doubt","anger","curiosity","hostility"]:
 		npc.data[axis] = clampi(int(npc.data.get(axis,0)) + int(reaction[axis]),0,100)
 	return reaction
+
+
+func _advance_story(expected: String) -> void:
+	var mission: Dictionary = STORY.current(story_step)
+	if str(mission["id"]) != expected:
+		return
+	story_step += 1
+	var following: Dictionary = STORY.current(story_step)
+	_event("GÖREV TAMAMLANDI: " + str(mission["title"]))
+	_toast("YENİ GÖREV: " + str(following["title"]),5.0)
+
+func _update_story_ui() -> void:
+	if story_label == null:
+		return
+	var mission: Dictionary = STORY.current(story_step)
+	story_label.text = "ANA GÖREV • " + str(mission["title"])
+	story_info.text = str(mission["desc"])
+	if story_step == 0:
+		story_info.text += " (%d/2)" % met_residents.size()
+	if buttons.has("construction"):
+		buttons["construction"].text = "SUNAK (18 ODUN, 12 TAŞ)" if meeting_built else "TOPLANTI YERİ (6 ODUN, 2 TAŞ)"
