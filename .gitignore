@@ -1,0 +1,17 @@
+# Godot 4 generated cache, imports and editor workspace
+.godot/
+
+# Local / diagnostic outputs
+GODOT_IMPORT_HATA.log
+GODOT_ACILIS_HATA.log
+*.log
+
+# Windows and editor temporary files
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.tmp
+*.bak
+
+# Preserve project.godot, source .gd files, .tscn scenes, art, and committed saves/examples
