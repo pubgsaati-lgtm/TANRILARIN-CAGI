@@ -109,7 +109,7 @@ func _create_villagers() -> void:
 		world.label_home(i,str(profile["name"]))
 		villagers.append(npc)
 
-func _on_villager_worked(npc: Node2D) -> void:
+func _on_villager_worked(npc: CagiVillager) -> void:
 	if npc == null or not npc.visible:
 		return
 	if npc.move_mode != "work" or npc.position.distance_to(npc.destination) > 25.0:
