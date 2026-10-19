@@ -93,6 +93,18 @@ func _run() -> void:
 	check(game.v07_hub != null and game.v08_panel != null and game.utility_popup != null,
 		"A main UI module vanished after the regression steps.")
 
+	# Early objectives must not force a duplicate building or require another
+	# follower after the player already accomplished those tasks.
+	game.story_step = 2
+	game.meeting_built = true
+	game._advance_story("vaaz")
+	check(game.story_step == 4,
+		"Prebuilt meeting place caused a permanent quest softlock.")
+	game.villagers[2].data["follower"] = true
+	game._sync_story_progress()
+	check(game.story_step == 5,
+		"Already-recruited first follower did not complete the quest.")
+
 	print("V09 CHECKUP: %d failed assertions" % problems.size())
 	game.queue_free()
 	await process_frame
