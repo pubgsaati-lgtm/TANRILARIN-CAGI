@@ -305,6 +305,8 @@ func _weather_for_day() -> String:
 func _daily_economy() -> void:
 	# Work pays wages, idle residents do not earn free money.
 	for npc in villagers:
+		if bool(npc.data.get("dead",false)):
+			continue
 		var amount: int = int(npc.data.get("work_units",0))
 		var wage: int = int(npc.data["income"]) if amount > 0 else 0
 		var upkeep: int = 6 + int(npc.data["id"]) % 7
@@ -320,7 +322,7 @@ func _hourly_simulation(clock_hour: int) -> void:
 	if clock_hour < 9 or clock_hour >= 17 or weather in ["Fırtına","Kar fırtınası"]:
 		return
 	for npc in villagers:
-		if npc == visitor or audience.has(npc):
+		if bool(npc.data.get("dead",false)) or npc == visitor or audience.has(npc):
 			continue
 		npc.data["work_units"] = int(npc.data.get("work_units", 0)) + 1
 
@@ -725,21 +727,49 @@ func _cycle_weather_preview() -> void:
 	_update_routines()
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not (event is InputEventKey): return
+	if not (event is InputEventKey):
+		return
 	var key_event: InputEventKey = event as InputEventKey
-	if not key_event.pressed or key_event.echo: return
-	if key_event.keycode == KEY_V: _try_sermon()
-	elif key_event.keycode == KEY_E: _talk()
-	elif key_event.keycode == KEY_F3: _cycle_weather_preview()
-	elif key_event.keycode == KEY_F4: _advance_time(90.0*1440.0)
-	elif key_event.keycode == KEY_ESCAPE:
-		if dialog_mode != "":
-			dialog_mode = ""
-			visitor = null
-			choice_panel.visible = false
-	elif key_event.keycode >= KEY_1 and key_event.keycode <= KEY_3:
-		if choice_panel.visible and (sermon_step >= 0 or _dialog_active()):
-			_choice_pressed(key_event.keycode - KEY_1)
+	if not key_event.pressed or key_event.echo:
+		return
+	if v07_hub.visible:
+		if key_event.keycode == KEY_ESCAPE:
+			_close_v07()
+		return
+	if inside_home or game_over:
+		return
+	match key_event.keycode:
+		KEY_B:
+			_open_v07(0)
+		KEY_T:
+			_open_v07(1)
+		KEY_R:
+			_open_v07(2)
+		KEY_H:
+			_open_v07(3)
+		KEY_Q:
+			_v07_player_attack()
+		KEY_V:
+			_try_sermon()
+		KEY_E:
+			if home_owned and player.position.distance_to(home_pos+Vector2(0,42)) < 83.0:
+				_v07_enter_home()
+			else:
+				_talk()
+		KEY_F3:
+			_cycle_weather_preview()
+		KEY_F4:
+			_advance_time(90.0*1440.0)
+		KEY_ESCAPE:
+			if dialog_mode != "":
+				dialog_mode = ""
+				visitor = null
+				choice_panel.visible = false
+		_:
+			if key_event.keycode >= KEY_1 and key_event.keycode <= KEY_3:
+				if choice_panel.visible and _dialog_active():
+					_choice_pressed(key_event.keycode - KEY_1)
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
@@ -957,6 +987,9 @@ func _select_follower(index: int) -> void:
 		selected = follower_choice
 
 func _save_game() -> void:
+	if game_over:
+		_toast("Öldün. Son kaydı yüklemen gerek.")
+		return
 	var records: Array = []
 	for npc in villagers:
 		var d: Dictionary = npc.data.duplicate(true)
@@ -1077,6 +1110,7 @@ func _load_game() -> void:
 	for l in obj.get("journal",[]): event_log.append(str(l))
 	weather = _weather_for_day()
 	climate.call("restore",obj.get("climate_v06",{}),day,_season(),weather)
+	_v07_restore(obj.get("v07",{}))
 	last_hour_slot = int(_absolute_minutes() / 60.0)
 	light_update = -1
 	_update_routines()
