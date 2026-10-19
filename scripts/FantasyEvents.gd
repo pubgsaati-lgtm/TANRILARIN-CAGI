@@ -40,7 +40,33 @@ const EVENTS := [
 		{"label":"Dinlerini ögren","effects":{"trust":2,"suspicion":1},"outcome":"Farkli geleneklere dair hikayeler dinledin."},
 		{"label":"Köylülere haber ver","effects":{"doubt":1},"outcome":"Köylüler nöbet tutmaya basladi."},
 		{"label":"Törene karisma","effects":{},"outcome":"Tören gece yarisi sona erdi."}
+	]},
+	{"title":"Gece Mezarligi","body":"Eski mezarligin üzerinde yesil isiklar dolasiyor. Ruhlarin sesini duydugunu söyleyenler var.","choices":[
+		{"label":"Mezarligi incele","effects":{"trust":2,"suspicion":4},"outcome":"Taslara kazinmis eski bir simge buldun."},
+		{"label":"Köylüleri sakinlestir","effects":{"trust":3},"outcome":"Yas tutan aileler daha az korkuyor."},
+		{"label":"Kapilari kilitleyin de","effects":{"doubt":2},"outcome":"Köy geceyi huzursuz geçirdi."}
+	]},
+	{"title":"Göçmen Aile","body":"Uzak savaslardan kaçan bir aile köyün girisinde kamp kurdu.","choices":[
+		{"label":"7 altinlik erzak paylas","cost":7,"effects":{"coins":-7,"trust":5},"outcome":"Aile minnettar; köylülerin bir bölümü de yardim ediyor."},
+		{"label":"Barinak insasi için 4 odun ver","wood_cost":4,"effects":{"wood":-4,"trust":4},"outcome":"Aile küçük bir barinak kurdu."},
+		{"label":"Köy konseyine havale et","effects":{"trust":1},"outcome":"Konsey aileyle görüsme ayarladi."}
+	]},
+	{"title":"Kül Firtinasi","body":"Gök griye döndü. Kül yagmuru tarlalari kaplamaya basladi.","choices":[
+		{"label":"Tarlalara 5 odunla koruma kur","wood_cost":5,"effects":{"wood":-5,"trust":5},"outcome":"Ekinlerin bir kismi kurtuldu."},
+		{"label":"Köylülere el birligi öner","effects":{"trust":3},"outcome":"Birlikte ekinleri örttüler."},
+		{"label":"Külü ilahi isaret ilan et","effects":{"suspicion":5,"doubt":4},"outcome":"Bazi köylüler korktu, bazilari inanmak istedi."}
+	]},
+	{"title":"Kadim Yazit","body":"Bir tas ustasi kazisinda eski bir tapinak tabletine rastladi.","choices":[
+		{"label":"Yaziti incele","effects":{"trust":2,"stone":1},"outcome":"Kitabedeki isaretler unutulmus bir çağı anlatiyor."},
+		{"label":"Köy bilgelerine göster","effects":{"trust":3},"outcome":"Bilgeler halkla bir inceleme toplantisi yapti."},
+		{"label":"Gizlice sakla","effects":{"suspicion":3},"outcome":"Tablet ortadan kayboldu; söylentiler yayiliyor."}
+	]},
+	{"title":"Hasat Senligi","body":"Karakuyu halki hasat için meydanda toplanmis. Herkes bir seyler kutluyor.","choices":[
+		{"label":"Ortak sofraya 5 altin kat","cost":5,"effects":{"coins":-5,"trust":5},"outcome":"Birlikte yemek yediniz, yeni sohbetler basladi."},
+		{"label":"Kisa bir bereket konusmasi yap","effects":{"trust":2,"doubt":1},"outcome":"Bir kismi dinledi, digerleri senlige döndü."},
+		{"label":"Senligi izle","effects":{},"outcome":"Köylülerin günlük hayatini daha iyi gözledin."}
 	]}
+
 ]
 
 static func event_for(day: int, is_winter: bool) -> Dictionary:
