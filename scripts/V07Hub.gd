@@ -14,6 +14,7 @@ var title_input: LineEdit
 var name_input: LineEdit
 var robe: OptionButton
 var target: OptionButton
+var magic_target: OptionButton
 var follower: OptionButton
 var spell: OptionButton
 var report: Label
@@ -223,12 +224,15 @@ func _build_ritual() -> void:
 	var page: VBoxContainer = _column(tabs)
 	page.name = "BÜYÜ / RİTÜEL"
 	_label(page,"Fantastik büyüler, gerçek NPC kişiliklerini ve sana duydukları duyguları etkiler.")
-	_label(page,"Hedef: Tarikat sekmesinde seçtiğin NPC. Mana ve sonuçlar değişken.")
+	_label(page,"Hedef NPC'yi seç. Mana bedeli büyü türüne bağlı.")
+	magic_target = OptionButton.new()
+	magic_target.custom_minimum_size = Vector2(330,38)
+	page.add_child(magic_target)
 	spell = OptionButton.new()
 	for item in ["Rüyasına Gir · 15 Mana","Cin Musallatı · 30 Mana","Kehanet Göster · 22 Mana","Karanlık Ritüel · 40 Mana"]:
 		spell.add_item(item)
 	page.add_child(spell)
-	_button(page,"BÜYÜYÜ UYGULA",func(): action_requested.emit("spell",{"spell":spell.selected,"target":_id(target)}))
+	_button(page,"BÜYÜYÜ UYGULA",func(): action_requested.emit("spell",{"spell":spell.selected,"target":_id(magic_target)}))
 	_label(page,"Korku, merak ve inanç tepkileri herkeste aynı değil. Büyü kullanımı şüphe ve düşmanlığı da büyütebilir.")
 
 func _build_home() -> void:
@@ -248,11 +252,13 @@ func sync_state(state: Dictionary) -> void:
 	robe.select(outfit_index)
 	follower.clear()
 	target.clear()
+	magic_target.clear()
 	for item in state.get("npcs",[]):
 		if bool(item.get("dead",false)):
 			continue
 		var id_value: int = int(item.get("id",-1))
 		target.add_item(str(item.get("name","Köylü"))+" · "+str(item.get("stage","")),id_value)
+		magic_target.add_item(str(item.get("name","Köylü"))+" · "+str(item.get("stage","")),id_value)
 		if bool(item.get("follower",false)):
 			follower.add_item(str(item.get("name","Mürit"))+" · "+str(item.get("stage","")),id_value)
 	books = state.get("books",[]).duplicate(true)
