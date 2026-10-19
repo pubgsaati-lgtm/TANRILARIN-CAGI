@@ -106,6 +106,7 @@ func _create_villagers() -> void:
 		npc.setup(profile, i)
 		npc.worked.connect(_on_villager_worked)
 		world.depth_root.add_child(npc)
+		world.label_home(i,str(profile["name"]))
 		villagers.append(npc)
 
 func _on_villager_worked(npc: Node2D) -> void:
