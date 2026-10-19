@@ -3,6 +3,8 @@ extends Node2D
 const WORLD := preload("res://scripts/World.gd")
 const PLAYER := preload("res://scripts/Player.gd")
 const VILLAGER := preload("res://scripts/Villager.gd")
+const SERMON_ANALYZER := preload("res://scripts/SermonAnalyzer.gd")
+const FANTASY_EVENTS := preload("res://scripts/FantasyEvents.gd")
 const SAVE_PATH := "user://tanrilarin_cagi_godot_v01.json"
 const SEASONS := ["İlkbahar", "Yaz", "Sonbahar", "Kış"]
 const PROFS := ["Oduncu", "Çiftçi", "Demirci", "Dokumacı", "Tüccar", "Şifacı", "Marangoz", "Avcı", "Fırıncı", "Balıkçı"]
@@ -53,6 +55,15 @@ var info_toast: Label
 var toast_time := 0.0
 var redraw_wait := 0.0
 var light_update := -1
+var free_sermon_input: TextEdit
+var free_sermon_caption: Label
+var free_sermon_button: Button
+var voice_button: Button
+var voice_enabled: bool = true
+var influence: int = 0
+var suspicion: int = 0
+var last_event_day: int = 0
+var active_world_event: Dictionary = {}
 
 func _ready() -> void:
 	world = WORLD.new()
@@ -122,6 +133,7 @@ func _advance_time(add_minutes: float) -> void:
 		_daily_economy()
 		weather = _weather_for_day()
 		_event("Yeni gün: %d. gün · %s · %s" % [day, _season(), weather])
+		_maybe_world_event()
 	var current_hour: int = int(_absolute_minutes() / 60.0)
 	if current_hour != last_hour_slot:
 		# Process every passed game hour, including accelerated time.
@@ -228,9 +240,12 @@ func _show_sermon_choices() -> void:
 		["'Sorularınızı birlikte cevaplayalım.'", "'Hastaları ve yoksulları koruyacağız.'", "'Bu dünyaya yeni bir güç doğuyor!'"],
 		["'İsteyen bizimle bir yolculuğa çıksın.'", "'Kimse sorgulamaktan korkmasın.'", "'Küllerin gücüne tanık olacaksınız!'"],
 	]
-	_show_choices("VAAZ · SÖZ %d/3" % (sermon_step + 1), "Dinleyiciler sözlerine tepki veriyor. Her söz farklı kişileri etkiler.", phases[sermon_step])
+	_show_choices("VAAZ · SÖZ %d/3" % (sermon_step + 1), "Hazır söz seçebilir veya aşağıya kendi vaazını yazabilirsin.", phases[sermon_step])
+	_set_free_sermon_visible(true)
 
 func _choose_sermon(index: int) -> void:
+	_speak_sermon(str(choice_buttons[index].text).substr(3))
+	_set_free_sermon_visible(false)
 	var strong: int = 0
 	var left_count: int = 0
 	var next_audience: Array[CagiVillager] = []
@@ -273,6 +288,7 @@ func _finish_sermon() -> void:
 	sermon_step = -1
 	player.sermon_locked = false
 	choice_panel.visible = false
+	_set_free_sermon_visible(false)
 	_event("Vaaz tamamlandı. Kalan dinleyici: %d. Köylüler seni daha iyi tanıyor." % audience.size())
 	_collect_donations()
 	for npc in audience:
@@ -349,6 +365,7 @@ func _dialog_active() -> bool:
 	return dialog_mode != ""
 
 func _show_choices(heading: String, body: String, choices: Array) -> void:
+	_set_free_sermon_visible(false)
 	choice_panel.visible = true
 	choice_heading.text = heading
 	choice_subtext.text = body
@@ -357,7 +374,9 @@ func _show_choices(heading: String, body: String, choices: Array) -> void:
 		if i < choices.size(): choice_buttons[i].text = "%d. %s" % [i + 1, choices[i]]
 
 func _choice_pressed(index: int) -> void:
-	if dialog_mode == "visitor":
+	if dialog_mode == "world_event":
+		_choose_world_event(index)
+	elif dialog_mode == "visitor":
 		_choose_visitor(index)
 	elif sermon_step >= 0:
 		_choose_sermon(index)
@@ -511,6 +530,16 @@ func _build_ui() -> void:
 	_button(root,"BAĞIŞ TOPLA",Vector2(1001,579),Vector2(115,34),func(): _assign_task("Bağış topla"))
 	_button(root,"DİNLEN",Vector2(1131,579),Vector2(115,34),func(): _assign_task("Serbest"))
 	_label(root,"E: konuş  •  NPC'ye tıkla: incele",Vector2(999,649),Vector2(253,38),12,Color("aaa89c"))
+	free_sermon_caption = _label(root,"KENDİ VAAZINI YAZ (en az 5 kelime)",Vector2(318,359),Vector2(390,24),13,GOLD)
+	free_sermon_input = TextEdit.new()
+	free_sermon_input.position = Vector2(318,385)
+	free_sermon_input.size = Vector2(620,64)
+	free_sermon_input.placeholder_text = "Köyümüzün açlarını doyurup karanlıkta birbirimize umut olacağız..."
+	free_sermon_input.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	root.add_child(free_sermon_input)
+	free_sermon_button = _button(root,"KENDİ SÖZLERİMİ SÖYLE",Vector2(318,453),Vector2(392,30),_choose_free_sermon)
+	voice_button = _button(root,"SES: AÇIK",Vector2(723,453),Vector2(215,30),_toggle_voice)
+	_set_free_sermon_visible(false)
 	choice_panel = _make_panel(root,Vector2(300,485),Vector2(660,216))
 	choice_heading = _label(root,"VAAZ",Vector2(317,498),Vector2(627,22),17,GOLD)
 	choice_subtext = _label(root,"",Vector2(318,524),Vector2(623,38),13,CREAM)
@@ -541,7 +570,7 @@ func _update_all_ui() -> void:
 	var follower_count: int = 0
 	for npc in villagers:
 		if bool(npc.data["follower"]): follower_count += 1
-	left_stats.text = "İnanç: %s\nMürit: %d / %d köylü\nAltın: %d\nOdun: %d   Taş: %d\nAçık hava vaazı: 6 saatte bir" % [belief_name, follower_count, villagers.size(), coins, wood, stone]
+	left_stats.text = "İnanç: %s\nMürit: %d / %d köylü\nAltın: %d\nOdun: %d   Taş: %d\nEtki: %d   Şüphe: %d\nVaaz molası: 6 saat" % [belief_name, follower_count, villagers.size(), coins, wood, stone, influence, suspicion]
 	var cooldown: float = 360.0 - (_absolute_minutes() - last_sermon_at)
 	buttons["sermon"].disabled = cooldown > 0.0 or sermon_step != -1
 	buttons["sermon"].text = "VAAZ: %dh %02dd BEKLE" % [int(cooldown / 60.0), int(cooldown) % 60] if cooldown > 0.0 else ("VAAZ DEVAM EDİYOR" if sermon_step != -1 else "V · CANLI VAAZ BAŞLAT")
@@ -602,7 +631,8 @@ func _save_game() -> void:
 		"last_sermon_at":last_sermon_at,"sermon_count":sermon_count,
 		"wood":wood,"stone":stone,"coins":coins,"shrine":shrine_built,
 		"player_x":player.position.x,"player_y":player.position.y,
-		"belief":belief_name,"villagers":records,"journal":event_log}
+		"belief":belief_name,"villagers":records,"journal":event_log,
+		"influence":influence,"suspicion":suspicion,"last_event_day":last_event_day,"voice_enabled":voice_enabled}
 	var file: FileAccess = FileAccess.open(SAVE_PATH,FileAccess.WRITE)
 	if file == null:
 		_toast("Kayıt başarısız: dosya açılamadı.")
@@ -635,11 +665,19 @@ func _load_game() -> void:
 	if shrine_built: world.show_altar()
 	else: world.hide_altar()
 	belief_name = str(obj.get("belief","Küllerin Yolu"))
+	influence = int(obj.get("influence", 0))
+	suspicion = int(obj.get("suspicion", 0))
+	last_event_day = int(obj.get("last_event_day", 0))
+	voice_enabled = bool(obj.get("voice_enabled", true))
+	if voice_button != null:
+		voice_button.text = "SES: AÇIK" if voice_enabled else "SES: KAPALI"
 	player.position = Vector2(float(obj.get("player_x",1250)),float(obj.get("player_y",887)))
 	sermon_step = -1
 	player.sermon_locked = false
 	choice_panel.visible = false
+	_set_free_sermon_visible(false)
 	dialog_mode = ""
+	active_world_event.clear()
 	visitor = null
 	audience.clear()
 	var records: Array = obj.get("villagers",[])
