@@ -9,6 +9,7 @@ var destination: Vector2 = Vector2.ZERO
 var move_mode: String = "routine"
 var walk_speed: float = 65.0
 var walking: bool = false
+var travel_scale: float = 1.0
 var facing: int = 0
 var frame_timer: float = 0.0
 var frame_idx: int = 0
@@ -88,7 +89,7 @@ func _process(delta: float) -> void:
 	var dv: Vector2 = destination - position
 	walking = dv.length() > 5.0
 	if walking:
-		var step: Vector2 = dv.normalized() * walk_speed * delta
+		var step: Vector2 = dv.normalized() * walk_speed * travel_scale * delta
 		position += step if step.length() < dv.length() else dv
 		if absf(dv.x) > absf(dv.y):
 			facing = 2 if dv.x > 0.0 else 1
