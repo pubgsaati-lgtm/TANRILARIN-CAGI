@@ -4,6 +4,20 @@ extends RefCounted
 ## No copyrighted translated verses are embedded. Rule-based semantics, not a remote LLM.
 const TERMS: Array[Dictionary] = [
 	{"key":"allah","forms":["allah"],"topic":"divine_name","intensity":3},
+	{"key":"bakara 2:256","forms":["bakara 2:256","bakara suresi 256"],"topic":"freedom","intensity":2},
+	{"key":"maide 5:8","forms":["maide 5:8"],"topic":"justice","intensity":2},
+	{"key":"hucurat 49:13","forms":["hucurat 49:13"],"topic":"hope","intensity":2},
+	{"key":"fatiha 1:6","forms":["fatiha 1:6"],"topic":"guidance","intensity":2},
+	{"key":"matta 5:9","forms":["matta 5:9"],"topic":"hope","intensity":2},
+	{"key":"lukas 10:27","forms":["lukas 10:27"],"topic":"compassion","intensity":2},
+	{"key":"matta 7:7","forms":["matta 7:7"],"topic":"invitation","intensity":2},
+	{"key":"levililer 19:18","forms":["levililer 19:18"],"topic":"compassion","intensity":2},
+	{"key":"tesniye 6:5","forms":["tesniye 6:5","yasanin tekrari 6:5"],"topic":"divine_name","intensity":2},
+	{"key":"cikis 20","forms":["çıkış 20","cikis 20"],"topic":"justice","intensity":2},
+	{"key":"mezmur 23","forms":["mezmur 23","zebur 23"],"topic":"guidance","intensity":2},
+	{"key":"mezmur 51","forms":["mezmur 51","zebur 51"],"topic":"repentance","intensity":2},
+	{"key":"mezmur 82:3","forms":["mezmur 82:3","zebur 82:3"],"topic":"justice","intensity":2},
+
 	{"key":"tanri","forms":["tanrı","tanri"],"topic":"divine_name","intensity":2},
 	{"key":"rab","forms":["rab","rabbim","rabbimiz"],"topic":"divine_name","intensity":2},
 	{"key":"yahve","forms":["yahve","yahweh","yehova"],"topic":"divine_name","intensity":2},
@@ -83,7 +97,7 @@ static func evaluate(mentions: Array[Dictionary], npc: Dictionary) -> Dictionary
 		var factor: int = 1 if seen < 2 else 0
 		learned[key_name] = seen + 1
 		var curious: int = 1 + (2 if disposition in ["meraklı","şüpheci"] else 0)
-		reactions["curiosity"] += curious
+		reactions["curiosity"] += curious * factor
 		reactions["interest"] += factor * intensity
 		if topic in ["compassion","hope","justice"]:
 			reactions["trust"] += factor * (2 if disposition in ["yardımsever","cömert"] else 1)
