@@ -59,8 +59,9 @@ static func read_book(npc: Dictionary, text: String, sacred_script: Script, book
 		seen[key] = counted+1
 		if counted >= 3:
 			continue
-		var reaction: Dictionary = sacred_script.call("evaluate",[mention],npc)
-		var scale: float = 1.0 / float(counted+1)
+		var single: Array[Dictionary] = [mention]
+		var reaction: Dictionary = sacred_script.call("evaluate",single,npc)
+		var scale: float = (1.0+0.30*float(clampi(int(mention.get("count",1))-1,0,4))) / float(counted+1)
 		total += roundi(float(reaction.get("interest",0))*scale)
 		curiosity_gain += roundi(float(reaction.get("curiosity",0))*scale)
 		npc["trust"] = clampi(int(npc.get("trust",0))+roundi(float(reaction.get("trust",0))*scale),0,100)
