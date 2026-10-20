@@ -42,16 +42,13 @@ func broadcast(message: String, mode: String, volume: int) -> Dictionary:
 	var data: Dictionary = life.community.data()
 	if not data.broadcast.is_empty() and float(data.broadcast.until) > state.now(): return result(false,"Mevcut yayını bitir veya kapat.")
 	data.settings = {"mode":mode,"volume":volume}
-	var radius := (80.0 if mode == "normal" else (350.0 if mode == "megaphone" else 750.0))*volume/100.0
 	var property: Dictionary = state.data.properties[life.home_id]
 	var heard: Array = []
 	var serial := int(state.data.receipts.get("broadcast_serial",0))+1
 	state.data.receipts.broadcast_serial = serial
 	for person in game.villagers:
 		if person.data.get("dead",false): continue
-		var distance: float = person.position.distance_to(point(property))
-		var reach: float = radius*(0.55 if person.data.get("inside",false) else 1.0)
-		if distance > reach: continue
+		if not life.broadcast_network.hears(person,property,mode,volume): continue
 		heard.append(int(person.data.id))
 		var quiet_hours: bool = int(game.minute/60) >= 21 or int(game.minute/60) < 7
 		if mode != "normal" and volume >= 60 and (quiet_hours or int(person.data.get("trust",50)) < 30):
@@ -63,6 +60,7 @@ func broadcast(message: String, mode: String, volume: int) -> Dictionary:
 	var meeting: Dictionary = state.data.meetings[outcome.id]
 	meeting.merge({"custom":true,"venue":life.home_id,"kind":"vaaz","repeat":false,"decisions":{},"positions":{},"leader_present":true,"rewarded":false})
 	meeting.notified_ids = heard
+	life.calls.proclaim(message,heard)
 	data.broadcast = {"until":state.now()+60,"meeting":outcome.id,"text":message,"venue":life.home_id}
 	game.v07_home.seated = true
 	game.v07_home.actor_position = Vector2(640,220)
@@ -101,7 +99,10 @@ func attendance_reason(record: Dictionary, meeting: Dictionary) -> String:
 	if record.get("dead",false): return "Yaşamıyor."
 	if int(record.get("attack_target",-1)) != -1: return "Çatışmadayım."
 	if life.operations.reserved(str(record.get("uid",""))): return "Başka görevim var."
-	if life.requests.has_status(record,"illness"): return "Hastayım."
+	var invited_for_health := false
+	for entry in life.calls.queue:
+		if int(entry.id)==int(record.id) and entry.need=="health": invited_for_health = true
+	if life.requests.has_status(record,"illness") and not invited_for_health: return "Hastayım."
 	var hour := int(float(meeting.starts_at)/60)%24
 	if record.get("employment","employed") == "employed" and hour >= 8 and hour < 17 and not record.get("follower",false): return "Çalışıyorum."
 	var threshold := 35 if life.community.has_role("host",meeting.region) else 40
@@ -163,11 +164,16 @@ func advance(now: float) -> void:
 	for previous in additions:
 		var next_at: float = float(previous.starts_at)+1440
 		if next_at <= now: next_at += (floorf((now-next_at)/1440)+1)*1440
+		var weekdays: Array = previous.get("weekdays",[0,1,2,3,4,5,6])
+		for attempt in range(7):
+			if int(floorf(next_at/1440))%7 in weekdays: break
+			next_at += 1440
 		var created: Dictionary = life.messages.schedule(previous.region,next_at)
 		if not created.ok: continue
 		var meeting: Dictionary = state.data.meetings[created.id]
 		meeting.merge({"custom":true,"venue":previous.venue,"kind":previous.kind,"repeat":true,"decisions":{},"positions":{},"leader_present":false,"rewarded":false})
 		meeting.notified_ids = previous.notified_ids.duplicate()
+		meeting.weekdays = weekdays.duplicate()
 
 func release(meeting: Dictionary) -> void:
 	if meeting.region != state.data.region_id: return
@@ -188,5 +194,9 @@ func guests() -> Array:
 			if seat.is_empty(): continue
 			seat.id = int(person_id)
 			seat.uniform = profile.get("uniform",{})
+			if not life.calls.queue.is_empty() and int(life.calls.queue[0].id) == int(person_id):
+				seat.x = 640.0
+				seat.y = 280.0
+				seat.seated = false
 			found.append(seat)
 	return found

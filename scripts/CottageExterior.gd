@@ -31,6 +31,18 @@ func block(area: Rect2, color: Color) -> void:
 	draw_rect(area,color)
 
 func _draw() -> void:
+	if building_kind == "village_house":
+		block(Rect2(-114,-98,228,32),Color("b9a782"))
+		for window_x in [-92,-48,38,82]:
+			block(Rect2(window_x,-93,18,20),Color("6b9ca1"))
+			block(Rect2(window_x+7,-93,3,20),WOOD)
+	if building_kind == "dergah":
+		block(Rect2(-115,-106,230,40),Color("81755c"))
+		draw_colored_polygon(PackedVector2Array([Vector2(-126,-106),Vector2(0,-168),Vector2(126,-106)]),Color("4d5b4c"))
+	if building_kind == "tekke":
+		for side in [-1,1]:
+			block(Rect2(side*100-22,-98,44,90),Color("b7a47d"))
+			draw_colored_polygon(PackedVector2Array([Vector2(side*100-30,-98),Vector2(side*100,-135),Vector2(side*100+30,-98)]),Color("4b5c61"))
 	block(Rect2(-97,-9,196,22),Color("24271f66"))
 	block(Rect2(-87,-76,174,78),INK)
 	block(Rect2(-81,-72,162,68),Color("b6a27b"))
@@ -96,6 +108,9 @@ func _draw() -> void:
 		block(Rect2(86+leaf_index*3,-23-(leaf_index%2)*5,5,8),Color("6b7852"))
 		block(Rect2(88+leaf_index*3,-24-(leaf_index%2)*5,2,2),Color("b7a173"))
 	if building_kind in ["mescit","tekke"]:
+		draw_circle(Vector2(0,-145),45,Color("698276"))
+		block(Rect2(-47,-145,94,47),Color("698276"))
+		draw_arc(Vector2(0,-196),8,0.3,5.0,18,Color("dec27c"),2)
 		block(Rect2(70,-188,20,117),Color("b9ab8a"))
 		draw_colored_polygon(PackedVector2Array([Vector2(66,-188),Vector2(80,-222),Vector2(94,-188)]),Color("46665d"))
 		block(Rect2(65,-150,30,6),Color("d8cba4"))

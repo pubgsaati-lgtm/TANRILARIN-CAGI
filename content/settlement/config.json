@@ -11,5 +11,10 @@
 "woodcutter":{"name":"Oduncu","capital":20,"resource":"forest","goods":{"goods.plank":{"buy":3,"sell":1,"stock":10}}},
 "miner":{"name":"Madenci","capital":30,"resource":"stone","goods":{"goods.ore":{"buy":4,"sell":2,"stock":10}}},
 "tailor":{"name":"Terzi","capital":30,"resource":"","goods":{"goods.cloth":{"buy":3,"sell":1,"stock":20},"goods.dye":{"buy":2,"sell":1,"stock":20}}},
-"smith":{"name":"Demirci","capital":40,"resource":"stone","goods":{"goods.tool":{"buy":8,"sell":3,"stock":6}}}
+"smith":{"name":"Demirci","capital":40,"resource":"stone","goods":{"goods.tool":{"buy":8,"sell":3,"stock":6}}},
+"butcher":{"name":"Kasap","capital":30,"resource":"field","goods":{"food.raw_meat":{"buy":3,"sell":1,"stock":12}}},
+"farmer":{"name":"Çiftlik","capital":20,"resource":"field","goods":{"food.tomato":{"buy":2,"sell":1,"stock":18},"food.apple":{"buy":3,"sell":1,"stock":12}}},
+"rancher":{"name":"Hayvancı","capital":30,"resource":"field","goods":{"food.milk":{"buy":3,"sell":1,"stock":15},"food.egg":{"buy":2,"sell":1,"stock":15}}},
+"carpenter":{"name":"Marangoz","capital":30,"resource":"forest","goods":{"goods.furniture":{"buy":9,"sell":3,"stock":8},"goods.plank":{"buy":3,"sell":1,"stock":15}}},
+"herbalist":{"name":"Şifacı / Aktar","capital":20,"resource":"forest","goods":{"core.herb":{"buy":3,"sell":1,"stock":15},"core.wax":{"buy":2,"sell":1,"stock":10}}}
 }}

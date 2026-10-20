@@ -10,7 +10,7 @@ func _draw() -> void:
 	if not property.built:
 		draw_rect(Rect2(-75,-50,150,55),Color("76634b"))
 		for offset in [-70,70]: draw_rect(Rect2(offset,-65,5,70),Color("c5a46a"))
-		if property.has("due"):
+		if property.has("due") or property.has("construction"):
 			var stage := int(property.get("build_stage",0))
 			if stage >= 1:
 				for offset in range(-60,61,20): draw_rect(Rect2(offset,-75,6,75),Color("997a54"))

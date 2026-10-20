@@ -1,0 +1,57 @@
+extends RefCounted
+
+static func walls(kind: String) -> Array[Rect2]:
+	var result: Array[Rect2] = []
+	if kind in ["village_house","dergah","tekke"]:
+		result.append(Rect2(430,190,14,170))
+		result.append(Rect2(430,460,14,65))
+	if kind in ["dergah","tekke"]:
+		result.append(Rect2(850,190,14,170))
+		result.append(Rect2(850,460,14,65))
+	if kind in ["mescit","tekke"]:
+		for column in [340,940]:
+			for row in [265,465]: result.append(Rect2(column,row,18,18))
+	return result
+
+static func paint(canvas: CanvasItem, kind: String) -> void:
+	if kind == "house": return
+	var tone: Color = {"village_house":Color("78634c"),"mescit":Color("486858"),"dergah":Color("714442"),"tekke":Color("46566a")}.get(kind,Color("78634c"))
+	canvas.draw_rect(Rect2(470,260,340,270),tone)
+	canvas.draw_rect(Rect2(480,270,320,250),Color("c5aa72"),false,3)
+	for row in range(5):
+		for column in range(4):
+			var center := Vector2(510+column*85,300+row*45)
+			canvas.draw_polyline(PackedVector2Array([center+Vector2(-15,0),center+Vector2(0,-10),center+Vector2(15,0),center+Vector2(0,10),center+Vector2(-15,0)]),Color("baa06a"),1)
+	for wall in walls(kind):
+		canvas.draw_rect(wall.grow(3),Color("302b28"))
+		canvas.draw_rect(wall,Color("a69778"))
+		canvas.draw_line(wall.position,wall.position+Vector2(wall.size.x,0),Color("e0c79a"),2)
+	if kind in ["dergah","tekke"]:
+		canvas.draw_rect(Rect2(880,220,180,75),Color("51483b"))
+		canvas.draw_rect(Rect2(890,230,160,55),Color("94846a"))
+		for index in range(4):
+			canvas.draw_circle(Vector2(910+index*38,250),12,Color("c3ac78"))
+		canvas.draw_rect(Rect2(225,240,165,100),Color("513f3e"))
+		canvas.draw_rect(Rect2(235,250,145,80),Color("9b8565"),false,2)
+	if kind in ["mescit","tekke"]:
+		canvas.draw_arc(Vector2(640,240),44,PI,TAU,24,Color("d7bd80"),5)
+		canvas.draw_rect(Rect2(594,240,92,12),Color("d7bd80"))
+	for at in [Vector2(215,210),Vector2(1060,210)]:
+		for radius in range(4): canvas.draw_circle(at,35+radius*10,Color(1,0.75,0.35,0.025))
+		canvas.draw_circle(at,5,Color("ffd487"))
+
+static func route(room, origin: Vector2, destination: Vector2) -> PackedVector2Array:
+	var grid := AStarGrid2D.new()
+	grid.region = Rect2i(0,0,47,21)
+	grid.cell_size = Vector2(20,20)
+	grid.offset = Vector2(180,190)
+	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
+	grid.update()
+	for row in range(21):
+		for column in range(47):
+			var cell := Vector2i(column,row)
+			if not room.walkable(grid.get_point_position(cell)): grid.set_point_solid(cell,true)
+	var start := Vector2i(clampi(roundi((origin.x-180)/20),0,46),clampi(roundi((origin.y-190)/20),0,20))
+	var end := Vector2i(clampi(roundi((destination.x-180)/20),0,46),clampi(roundi((destination.y-190)/20),0,20))
+	if grid.is_point_solid(start) or grid.is_point_solid(end): return PackedVector2Array()
+	return grid.get_point_path(start,end)

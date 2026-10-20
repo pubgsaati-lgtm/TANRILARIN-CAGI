@@ -29,6 +29,9 @@ try {
     foreach ($test in @('LifeStateTest','LifeCatalogTest','LivingWorldTest','WorldConsequencesTest','LifeEdgesTest','LifeUiTest','RemoteOperationsTest','RemoteEdgesTest','CommunityTest','TailoringTest','GatheringsTest','SettlementTest','SettlementTimeTest','VoiceBroadcastTest','HousingPopulationTest','CommunityPersistenceTest','CommunityUiTest')) {
         $tasks += @{Name=$test; Args="--headless --script res://tests/$test.gd"}
     }
+    foreach ($test in @('ExpansionSystemsTest','HouseholdMigrationTest','InteriorVariantsTest','BroadcastNetworkTest','ConstructionPersistenceTest','PopulationAutonomyTest','SupplyEconomyTest','SocialGroupsTest','ExpansionTimeTest','NpcHousingTest','ConstructionClockTest')) {
+        $tasks += @{Name=$test; Args="--headless --script res://tests/$test.gd"}
+    }
     $tasks += @{Name='MainScene'; Args='--headless --quit-after 120'}
     foreach ($task in $tasks) {
         $outPath = Join-Path $testRoot ($task.Name + '.log')

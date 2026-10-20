@@ -284,6 +284,7 @@ func _advance_time(add_minutes: float) -> void:
 	while _absolute_minutes() < end-0.0001:
 		var now: float = _absolute_minutes()
 		var checkpoint: float = omens.next_checkpoint(now,end)
+		if life != null: checkpoint = minf(checkpoint,life.next_checkpoint(now,end))
 		checkpoint = minf(checkpoint,(floorf(now/60.0)+1)*60.0)
 		_advance_time_segment(checkpoint-now,add_minutes >= 180.0)
 		if _absolute_minutes() <= now:
@@ -379,6 +380,7 @@ func _daily_economy() -> void:
 			continue
 		var amount: int = int(npc.data.get("work_units",0))
 		var wage: int = int(npc.data["income"]) if amount > 0 else 0
+		if life != null and life.community.data().enabled and npc.data.get("employment","employed") != "employed": wage = 0
 		var upkeep: int = 6 + int(npc.data["id"]) % 7
 		npc.data["money"] = maxi(0,int(npc.data["money"]) + wage - upkeep)
 		npc.data["work_units"] = 0
@@ -394,9 +396,11 @@ func _hourly_simulation(clock_hour: int, fast_forward: bool = false) -> void:
 	for npc in villagers:
 		if bool(npc.data.get("dead",false)) or npc == visitor or audience.has(npc):
 			continue
+		var scheduled_work: bool = life != null and life.community.data().enabled
+		if scheduled_work and (npc.data.get("employment","employed") != "employed" or life.operations.reserved(str(npc.data.get("uid",""))) or life.gatherings.reserved(int(npc.data.id))): continue
 		if npc.move_mode in ["attack","flee","defend","down"] or int(npc.data.get("attack_target",-1)) != -1:
 			continue
-		if not fast_forward and (bool(npc.data.get("inside",false)) or npc.move_mode != "work"):
+		if not scheduled_work and not fast_forward and (bool(npc.data.get("inside",false)) or npc.move_mode != "work"):
 			continue
 		npc.data["work_units"] = int(npc.data.get("work_units", 0)) + 1
 
@@ -412,7 +416,7 @@ func _update_routines() -> void:
 			if int(property.get("damage",0)) > 0:
 				npc.go_to(Vector2(float(npc.data.home_x),float(npc.data.home_y)+140),"life_escape" if property.has("burn_until") else "life_shelter")
 				continue
-		if npc.move_mode in ["life_call","life_meeting","life_escape"]: continue
+		if npc.move_mode in ["life_call","life_meeting","life_escape","construction"]: continue
 		if omens.reserved(npc):
 			continue
 		if npc == visitor or audience.has(npc) or npc.move_mode == "arriving":
@@ -434,7 +438,8 @@ func _update_routines() -> void:
 			if life != null and life.community.data().enabled and npc.data.get("employment","") == "unemployed": npc.go_to(world.market_spot(i),"market")
 			else: npc.go_to(workplace, "work")
 		elif h < 20:
-			npc.go_to(world.market_spot(i), "market")
+			var gathering: Vector2 = life.social_groups.destination(npc.data) if life != null and life.community.data().enabled else Vector2.ZERO
+			npc.go_to(gathering if gathering != Vector2.ZERO else world.market_spot(i), "market")
 
 
 func _simulate_social_life() -> void:

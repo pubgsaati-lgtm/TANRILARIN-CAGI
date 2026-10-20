@@ -1,5 +1,9 @@
 TOPLULUK / YERLEŞİM — İLK OYNANABİLİR PAKET
 
+TARİHSEL NOT: Aşağıdaki ilk paket açıklamasıdır.
+Sonraki tamamlamalar ve güncel kullanım: docs/YERLESIM_TAMAMLAMA.txt.
+Buradaki “henüz yok” ifadeleri yeni sürümün durumunu göstermez.
+
 Bu sürüm eklenecekler listesinin tamamı değildir. Çalışan mekanikler ve
 henüz tamamlanmayan başlıklar aşağıda ayrı belirtilmiştir.
 

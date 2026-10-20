@@ -3,7 +3,7 @@ extends RefCounted
 const CATALOG = preload("res://scripts/life/LifeCatalog.gd")
 
 static func uniform(value: Variant) -> bool:
-	return value is Dictionary and value.get("style") in ["robe","robe_trousers"] and value.get("primary") in ["bordeaux","green","blue","black","cream","gold"] and value.get("secondary") in ["bordeaux","green","blue","black","cream","gold"] and value.get("emblem") in ["star","circle","sun"]
+	return value is Dictionary and value.get("style") in ["robe","robe_trousers"] and value.get("primary") in ["bordeaux","green","blue","black","cream","gold"] and value.get("secondary") in ["bordeaux","green","blue","black","cream","gold"] and value.get("emblem") in ["star","circle","sun"] and value.get("headwear","none") in ["none","cap","hood"]
 
 static func time(value: Variant) -> bool:
 	return (value is int or value is float) and is_finite(float(value)) and value >= 0

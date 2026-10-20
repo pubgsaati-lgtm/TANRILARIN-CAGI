@@ -15,5 +15,8 @@
 {"id":"goods.ore","kind":"item","name":"Demir cevheri"},
 {"id":"goods.tool","kind":"item","name":"El aleti"},
 {"id":"goods.plank","kind":"item","name":"Kereste"},
+{"id":"goods.furniture","kind":"item","name":"Temel mobilya takımı"},
+{"id":"food.cooked_egg","kind":"item","name":"Pişmiş yumurta","nutrition":{"hunger":12}},
+{"id":"recipe.egg","kind":"recipe","name":"Yumurta pişir","inputs":{"food.egg":1},"output":"food.cooked_egg","minutes":10},
 {"id":"recipe.fish","kind":"recipe","name":"Balık pişir","inputs":{"food.fish":1},"output":"food.cooked_fish","minutes":20}
 ]}

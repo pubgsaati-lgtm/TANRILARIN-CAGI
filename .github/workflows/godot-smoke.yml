@@ -34,6 +34,16 @@ jobs:
             /tmp/godot-bin/Godot_v4.7.1-stable_linux.x86_64 --headless --path . --script "res://tests/$test.gd" 2>&1 | tee "$RUNNER_TEMP/$test.log"
             if grep -E 'SCRIPT ERROR|ERROR:|Parse Error' "$RUNNER_TEMP/$test.log"; then exit 1; fi
           done
+      - name: Expansion, migration and economy regressions
+        shell: bash
+        run: |
+          set -o pipefail
+          export XDG_DATA_HOME="$RUNNER_TEMP/tanrilar-expansion-test-data"
+          mkdir -p "$XDG_DATA_HOME"
+          for test in ExpansionSystemsTest HouseholdMigrationTest InteriorVariantsTest BroadcastNetworkTest ConstructionPersistenceTest PopulationAutonomyTest SupplyEconomyTest SocialGroupsTest ExpansionTimeTest NpcHousingTest ConstructionClockTest; do
+            /tmp/godot-bin/Godot_v4.7.1-stable_linux.x86_64 --headless --path . --script "res://tests/$test.gd" 2>&1 | tee "$RUNNER_TEMP/$test.log"
+            if grep -E 'SCRIPT ERROR|ERROR:|Parse Error' "$RUNNER_TEMP/$test.log"; then exit 1; fi
+          done
       - name: Main scene launch for 120 frames
         shell: bash
         run: |

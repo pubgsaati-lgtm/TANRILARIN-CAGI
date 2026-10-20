@@ -59,7 +59,8 @@ func propose(region: String, owner_id: int, kind: String) -> Dictionary:
 		if business.type == kind: count += 1
 	if count >= limit: return result(false,"Bu dükkân türü için nüfus/talep sınırı dolu.")
 	var plot_index := -1
-	for index in range(config.plots.size()):
+	var plots: Array = life.districts.commercial(region)
+	for index in range(plots.size()):
 		if index not in occupied:
 			plot_index = index
 			break
@@ -68,7 +69,7 @@ func propose(region: String, owner_id: int, kind: String) -> Dictionary:
 	owner.money -= maxi(1,int(definition.capital)-10)
 	var identifier := region+".business_"+str(owner_id)
 	owner.business_id = identifier
-	var coordinates: Array = config.plots[plot_index]
+	var coordinates: Array = plots[plot_index]
 	var shop := {"id":identifier,"kind":"shop","name":owner.name+" · "+definition.name,"region":region,"x":coordinates[0],"y":coordinates[1],"goods":definition.goods.duplicate(true),"managed":true}
 	state.data.businesses[identifier] = {"region":region,"owner":owner_id,"type":kind,"plot":plot_index,"status":"construction","due":state.now()+1440,"started":state.now(),"definition":shop,"last_day":int(floorf(state.now()/1440))}
 	return result(true,"Dükkân hazırlığı başladı; bir gün sürecek.")
@@ -102,9 +103,15 @@ func advance(now: float) -> void:
 				var goods: Dictionary = business.definition.goods[item]
 				var cost := maxi(1,int(goods.sell))
 				var produced := mini(4,mini(int(goods.stock)-int(shop.stock.get(item,0)),int(owner.money)/cost))
+				var resource: String = life.supply.resource_for(business.type)
+				if life.community.data().enabled and not life.supply.data().is_empty(): produced = mini(produced,life.supply.available(business.region,resource))
 				produced = maxi(0,produced)
 				owner.money -= produced*cost
+				if life.community.data().enabled and not life.supply.data().is_empty():
+					life.supply.take(business.region,resource,produced)
+					life.supply.pay_producer(business.region,resource,produced*cost)
 				shop.stock[item] = int(shop.stock.get(item,0))+produced
+			life.supply.demand(identifier,business,shop,day)
 			business.last_day = day
 		shop.day = target_day
 		state.data.shops[identifier] = shop

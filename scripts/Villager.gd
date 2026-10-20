@@ -188,7 +188,7 @@ func _process(delta: float) -> void:
 		if move_mode == "arriving":
 			move_mode = "waiting"
 			arrived.emit(self)
-		if move_mode == "work":
+		if move_mode in ["work","construction"]:
 			# Actually perform a profession; Game.gd handles income and resources.
 			working_timer += delta
 			frame_timer += delta
@@ -197,11 +197,11 @@ func _process(delta: float) -> void:
 				frame_idx = (frame_idx + 1) % 3
 			if working_timer >= 5.0:
 				working_timer -= 5.0
-				worked.emit(self)
+				if move_mode == "work": worked.emit(self)
 		else:
 			frame_idx = 0
 	var fighting: bool = move_mode == "attack" and not walking
-	var using_tool: bool = fighting or (move_mode == "work" and not walking and str(data.get("job","")) in ["Oduncu","Marangoz","Demirci","Avcı"])
+	var using_tool: bool = fighting or (move_mode == "construction" and not walking) or (move_mode == "work" and not walking and str(data.get("job","")) in ["Oduncu","Marangoz","Demirci","Avcı","Madenci","Balıkçı","Çiftçi"])
 	tool_handle.visible = using_tool
 	tool_head.visible = using_tool
 	tool_head.default_color = Color("d5d5d4") if fighting else Color("abb7ac")

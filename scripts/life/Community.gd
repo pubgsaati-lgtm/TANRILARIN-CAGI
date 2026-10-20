@@ -18,6 +18,8 @@ func enable() -> Dictionary:
 	initialize()
 	data().enabled = true
 	if not state.data.receipts.has("business_day"): state.data.receipts.business_day = int(floorf(state.now()/1440))
+	for key in ["household_day","groups_day"]:
+		if not state.data.receipts.has(key): state.data.receipts[key] = int(floorf(state.now()/1440))
 	life.settlement.initialize()
 	return result(true,"Yerleşim ekonomisi açıldı; günlük simülasyon etkin.")
 
@@ -75,14 +77,22 @@ func advance(now: float) -> void:
 	data()
 	life.tailoring.advance(now)
 	life.gatherings.advance(now)
+	life.broadcast_network.advance(now)
 	if data().enabled:
+		life.supply.advance(now)
+		life.construction.advance(now)
 		life.settlement.advance(now)
+		life.households.advance(now)
 		life.population.advance(now)
+		life.social_groups.advance(now)
 	for rumor in data().rumors:
 		if rumor.get("delivered",false) or now < float(rumor.due): continue
 		rumor.delivered = true
 		for profile in life.regions.people(rumor.region):
-			if not profile.get("dead",false): remember(profile,rumor.id,"Söylenti: "+rumor.text,0)
+			if not profile.get("dead",false):
+				var hearsay: String = rumor.text
+				if int(profile.id)%3 == 0: hearsay = "Abartılı anlatılıyor olabilir: "+hearsay
+				remember(profile,rumor.id,"Doğrulanmamış söylenti: "+hearsay,0)
 
 func respond(index: int, response: String) -> Dictionary:
 	var complaints: Array = data().complaints
@@ -103,9 +113,11 @@ func respond(index: int, response: String) -> Dictionary:
 			profile.hostility = mini(100,int(profile.get("hostility",0))+15)
 			game.suspicion = mini(100,game.suspicion+2)
 			spread("Liderin gece yayınları komşuları rahatsız ediyormuş.")
+			if int(profile.hostility)>=60: remember(profile,"noise_authority","Gürültüyü köy yönetimine bildirdim.",-2)
 			if complaint.region == state.data.region_id and int(profile.hostility) >= 80:
 				var person = npc(int(profile.id))
 				if person != null and not game.inside_home and not game.conflict.active():
 					profile.attack_target = -2
 					profile.lethal = false
+		else: life.social_groups.mediate(profile)
 	return result(true,"Uyarıya cevap verildi.")

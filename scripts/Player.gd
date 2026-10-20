@@ -6,6 +6,7 @@ var pose_timer := 0.0
 var frame_idx := 0
 var facing := 0
 var move_speed := 145.0
+var world_size := Vector2(2496,1664)
 
 func _ready() -> void:
 	sprite = Sprite2D.new()
@@ -44,8 +45,8 @@ func _physics_process(delta: float) -> void:
 		if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN): dir.y += 1.0
 	velocity = dir.normalized() * move_speed
 	move_and_slide()
-	position.x = clampf(position.x, 15.0, 2480.0)
-	position.y = clampf(position.y, 15.0, 1640.0)
+	position.x = clampf(position.x, 15.0, world_size.x-16)
+	position.y = clampf(position.y, 15.0, world_size.y-24)
 	if dir.length() > 0.1:
 		if absf(dir.x) > absf(dir.y): facing = 2 if dir.x > 0.0 else 1
 		else: facing = 0 if dir.y > 0.0 else 3

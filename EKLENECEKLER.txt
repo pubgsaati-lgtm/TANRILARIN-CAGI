@@ -1,5 +1,8 @@
 TANRILARIN ÇAĞI — EKLENECEKLER
 
+İkinci uygulama: docs/YERLESIM_TAMAMLAMA.txt güncel mekanik ve sınırları anlatır.
+Bu dosya tarihsel istek kaydıdır; alttaki durum satırları eski tarihlidir.
+
 UYGULAMA DURUMU — 20 Ekim 2026
 Bu dosya isteklerin tarihsel listesidir; aşağıdaki “henüz uygulanmadı”
 notları kayıt anına aittir. İlk oynanabilir topluluk/yerleşim paketiyle

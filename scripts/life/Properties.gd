@@ -75,6 +75,7 @@ func accept_donation(identifier: String, offer_id: String) -> Dictionary:
 
 func build(identifier: String) -> Dictionary:
 	if not at_property(identifier): return result(false,"Parsele yaklaş.")
+	if life.community.data().enabled: return life.construction.start(identifier,-1)
 	var property: Dictionary = state.data.properties[identifier]
 	if property.built or property.has("due") or -1 not in property.owners or game.wood < 10 or game.stone < 5: return result(false,"Parsel uygun değil veya 10 odun / 5 taş eksik.")
 	game.wood -= 10

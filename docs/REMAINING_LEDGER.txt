@@ -1,0 +1,32 @@
+Kalan topluluk güncellemesi — başlangıç 1c20639
+Kapsam: EKLENECEKLER.txt ve kullanıcının tamamını bitirme talebi.
+Tek ajan; yeni plan onayı istenmeden mevcut tasarımı uygulama.
+Modüller: Districts, Construction, Households, SocialGroups, Supply,
+BroadcastNetwork, BuildingInteriors. Eski kayıt varsayılanları korunacak.
+Öncelikli sözleşme: aynı oyun zamanı aynı ekonomik sonuç; kimlikler sabit,
+tekrarlanan yükleme/ilerletme maliyet veya ödül çoğaltmaz.
+Başlangıç testi: ExpansionSystemsTest yeni modüller olmadan başarısız olmalı.
+Göçte yerel sayısal kimlikler yeniden numaralanmayacak; eski yerinde taşındı
+kaydı bırakılacak, kalıcı uid korunacak. Mülk/tanık referansları kaybolmayacak.
+
+Uygulama: modüller bağlandı; 11 yeni otomatik test, iki görsel kontrol aracı.
+RED: ExpansionSystemsTest altı eksik modülü bildirdi.
+RED: InteriorVariantsTest eksik iç plan/yol arayüzünü bildirdi.
+RED: ExpansionTimeTest 5 dakika ile toplu atlamada para/stok farkını yakaladı.
+FIX: Etkin ekonomide işsiz/sahip/üretici eski çalışan maaşı almıyor;
+çalışanlar fiziksel kare hızından bağımsız aynı saatlik takvimi kullanıyor.
+FIX: NPC kurucu konutunu otomatik satın alamıyor.
+RED/FIX: NpcHousingTest ailelerin yeni evden eski boş eve geri dönmesini yakaladı;
+yeni konuta ilk aile yerleşimi bir kez işleniyor.
+Kontrol: kayıt doğrulama, kaynak deposunun envanterden ayrılması, yarım inşaat,
+malzeme tekrarı, kira dönemi, taşınmış görevli kimliği ve mobilya geçişleri.
+Tek ajan isteği nedeniyle bağımsız ajan kullanılmadı; son inceleme öz incelemedir.
+Görsel doğrulama: beş iç plan 1280x720 gerçek oyun ekranından üretildi.
+Güncel kapsam ve bilinçli basitleştirmeler YERLESIM_TAMAMLAMA.txt içindedir.
+RED/FIX: ConstructionClockTest 08:07'de başlayan şantiyede büyük/küçük
+zaman adımlarının farklı aşamaya ulaşmasını yakaladı. Yaşam modülü artık
+inşaat/üretim/toplantı/yayın bitişlerini oyun saatine kesin kontrol noktası
+olarak verir. Test düzeltmeden önce başarısız, sonrasında başarılıdır.
+Son doğrulama: V08_TEST.ps1 — import, 49 test betiği ve MainScene PASS.
+Log dizini: .test-runs/63ff386d273b432e947225615075e58b.
+Görsel test: PreviewExpansion beş iç mekânı ve yerleşim ekranını hatasız çizdi.

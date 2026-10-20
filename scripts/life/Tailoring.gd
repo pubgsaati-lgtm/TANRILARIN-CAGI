@@ -2,6 +2,11 @@ extends "res://scripts/life/LifeService.gd"
 
 const COLORS := {"bordeaux":"8f293c","green":"38664b","blue":"3d577f","black":"303038","cream":"d5c4a1","gold":"c8a251"}
 
+func headwear(kind: String) -> Dictionary:
+	if not game.cult_created or kind not in ["none","cap","hood"]: return result(false,"Tarikat ve geçerli başlık seç.")
+	life.community.data().uniform.headwear = kind
+	return result(true,"Başlık sonraki üretimlere eklendi.")
+
 func design(style: String, primary: String, secondary: String, emblem: String) -> Dictionary:
 	if not game.cult_created: return result(false,"Önce tarikatını kur.")
 	if style not in ["robe","robe_trousers"] or not COLORS.has(primary) or not COLORS.has(secondary) or emblem not in ["star","circle","sun"]: return result(false,"Kıyafet tanımı geçersiz.")

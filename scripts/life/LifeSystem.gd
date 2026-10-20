@@ -18,6 +18,12 @@ var gatherings = preload("res://scripts/life/Gatherings.gd").new()
 var settlement = preload("res://scripts/life/Settlement.gd").new()
 var housing = preload("res://scripts/life/Housing.gd").new()
 var population = preload("res://scripts/life/Population.gd").new()
+var districts = preload("res://scripts/life/Districts.gd").new()
+var construction = preload("res://scripts/life/Construction.gd").new()
+var households = preload("res://scripts/life/Households.gd").new()
+var social_groups = preload("res://scripts/life/SocialGroups.gd").new()
+var supply = preload("res://scripts/life/Supply.gd").new()
+var broadcast_network = preload("res://scripts/life/BroadcastNetwork.gd").new()
 var voice
 var panel
 var markers: Node2D
@@ -29,7 +35,7 @@ func setup(owner_game) -> void:
 	game = owner_game
 	state = game.life_state
 	catalog = game.life_catalog
-	for service in [economy,needs,requests,calls,properties,effects,regions,messages,operations,community,tailoring,gatherings,settlement,housing,population]: service.setup(self)
+	for service in [economy,needs,requests,calls,properties,effects,regions,messages,operations,community,tailoring,gatherings,settlement,housing,population,districts,construction,households,social_groups,supply,broadcast_network]: service.setup(self)
 	needs.initialize()
 	requests.initialize_people()
 	properties.initialize_region()
@@ -64,6 +70,7 @@ func setup(owner_game) -> void:
 func _process(_delta: float) -> void:
 	if state == null: return
 	var player_needs: Dictionary = state.data.needs.get("player",{})
+	status.position = Vector2(538,45) if game.inside_home else Vector2(365,77)
 	status.text = "%s · Açlık %d · Susuzluk %d" % [catalog.entries.get(state.data.region_id,{}).get("name",""),int(player_needs.get("hunger",0)),int(player_needs.get("thirst",0))]
 	if not panel.visible and not game.inside_home and not game.game_over: calls.advance(state.now())
 	if is_instance_valid(markers):
@@ -85,6 +92,27 @@ func advance(from: float, to: float) -> void:
 	for region in catalog.entries:
 		if catalog.entries[region].kind != "region": continue
 		for record in regions.people(region): requests.expire(record,to)
+
+func next_checkpoint(now: float, end: float) -> float:
+	var next := end
+	var deadlines: Array = []
+	for property in state.data.properties.values():
+		if property.has("construction") and not property.built: deadlines.append(property.construction.next)
+	for business in state.data.businesses.values():
+		if business.status == "construction": deadlines.append(business.due)
+	var production: Dictionary = community.data().production
+	if not production.is_empty(): deadlines.append(production.due)
+	for meeting in state.data.meetings.values():
+		if meeting.get("custom",false) and meeting.status in ["scheduled","gathering"]:
+			deadlines.append(meeting.starts_at)
+			deadlines.append(float(meeting.starts_at)+120)
+	var broadcast: Dictionary = community.data().broadcast
+	if not broadcast.is_empty() and float(broadcast.until)>now:
+		deadlines.append(broadcast.get("next_warning",float(broadcast.until)-45))
+		deadlines.append(broadcast.until)
+	for deadline in deadlines:
+		if float(deadline)>now+0.0001: next = minf(next,float(deadline))
+	return next
 
 func open(page: String, context: Dictionary = {}) -> void:
 	if game.game_over or game.conflict.active() or game._dialog_active() or (game.sermon_step != -1 and page != "gatherings"): return
@@ -163,15 +191,26 @@ func exit_home() -> void:
 	home_id = str(state.data.region_id)+".founder_home"
 
 func refresh_markers() -> void:
+	districts.apply()
 	if is_instance_valid(markers): markers.queue_free()
 	markers = Node2D.new()
 	game.world.depth_root.add_child(markers)
 	markers.y_sort_enabled = true
+	var visitors = preload("res://scripts/life/VisitorVisual.gd").new()
+	visitors.life = self
+	markers.add_child(visitors)
 	game.world.property_footprints.clear()
 	add_marker(Vector2(1250,1500),"KÖY YOLU · E",Color("b6a06a"))
 	for identifier in catalog.entries:
 		var entry: Dictionary = catalog.entries[identifier]
 		if entry.kind == "shop" and entry.region == state.data.region_id: add_marker(Vector2(entry.x,entry.y),str(entry.name)+" · E",Color("c89b50"))
+	for resource in settlement.config.get("resources",{}).get(state.data.region_id,[]):
+		if supply.NODES.has(resource):
+			var resource_visual = preload("res://scripts/life/ResourceVisual.gd").new()
+			resource_visual.kind = resource
+			resource_visual.position = supply.point(supply.NODES[resource])
+			markers.add_child(resource_visual)
+			add_marker(supply.point(supply.NODES[resource]),str(supply.NODES[resource].job)+" çalışma alanı",Color("c1d6a2"))
 	for identifier in state.data.properties:
 		var property: Dictionary = state.data.properties[identifier]
 		if property.region != state.data.region_id: continue
@@ -185,6 +224,8 @@ func refresh_markers() -> void:
 			markers.add_child(cottage)
 			game.world.property_footprints.append(Rect2(cottage.position+Vector2(-82,-46),Vector2(164,46)))
 		markers.add_child(visual)
+		for speaker in property.get("speakers",[]):
+			add_marker(supply.point(speaker),"◉ Hoparlör",Color("d6b56c"))
 		var label := add_marker(Vector2(property.x,property.y),str(property.name)+" · E",Color("a7bcb0"))
 		label.set_meta("property",identifier)
 		if identifier == "karakuyu.founder_home" and is_instance_valid(game.home_model):

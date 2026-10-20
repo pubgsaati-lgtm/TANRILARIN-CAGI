@@ -3,17 +3,21 @@ extends Control
 signal home_action(action_name: String, payload: Dictionary)
 const SKIN = preload("res://scripts/V08Skin.gd")
 const ART = preload("res://scripts/CottageInteriorArt.gd")
+const BUILDINGS = preload("res://scripts/life/BuildingInteriors.gd")
 const FOUNDER = preload("res://assets/characters/kurucu.png")
 const ROOM := Rect2(165,115,950,500)
 const ENTRY := Vector2(640,565)
 const NAMES := ["Yatak","Koltuk","Sandalye","Masa","Ocak","Sandık","Kitaplık","Halı"]
 const VERBS := ["Uyu · 8 saat","Otur","Otur","Dinlen","Yak / söndür","Sandığı aç","Kitapları incele","Dinlen"]
 var furniture: Array[Dictionary] = []
+var guest_routes: Dictionary = {}
 var selected: int = -1
 var dragging: bool = false
 var drag_delta := Vector2.ZERO
 var drag_original: Dictionary = {}
 var status: Label
+var building_title: Label
+var building_address: Label
 var furniture_option: OptionButton
 var edit_tools: HBoxContainer
 var edit_button: Button
@@ -59,8 +63,8 @@ func _ready() -> void:
 	size = Vector2(1280,720)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
-	label_at("TAŞ VE AHŞAP EV",Rect2(36,22,520,34),24,SKIN.GOLD_LIGHT)
-	label_at("KARAKUYU  /  KURUCUNUN EVİ",Rect2(538,30,410,24),12,SKIN.MUTED)
+	building_title = label_at("TAŞ VE AHŞAP EV",Rect2(36,22,520,34),24,SKIN.GOLD_LIGHT)
+	building_address = label_at("KARAKUYU  /  KURUCUNUN EVİ",Rect2(538,24,410,24),12,SKIN.MUTED)
 	var close := button(self,"EVDEN ÇIK · ESC",func(): home_action.emit("exit",{}))
 	close.position = Vector2(1030,22)
 	close.size = Vector2(214,38)
@@ -100,6 +104,10 @@ func _default_items() -> Array[Dictionary]:
 	]
 
 func configure(items: Array, start_furnished: bool = true) -> void:
+	guest_routes.clear()
+	if life != null and building_title != null:
+		building_title.text = str(life.housing.TYPES.get(building_kind(),{}).get("name","Ev")).to_upper()
+		building_address.text = str(life.state.data.region_id).to_upper()+" / "+str(life.state.data.properties.get(life.home_id,{}).get("name",""))
 	guest_positions.clear()
 	furniture.clear()
 	if items.is_empty() and start_furnished:
@@ -160,9 +168,18 @@ func _item_rect(item: Dictionary) -> Rect2:
 
 func walkable(point: Vector2) -> bool:
 	if not Rect2(ROOM.position+Vector2(15,66),ROOM.size-Vector2(30,78)).has_point(point): return false
+	for wall in BUILDINGS.walls(building_kind()):
+		if wall.grow(10).has_point(point): return false
 	for item in furniture:
 		if int(item.type) != 7 and _item_rect(item).grow(10).has_point(point): return false
 	return true
+
+func building_kind() -> String:
+	if life == null: return "house"
+	return str(life.state.data.properties.get(life.home_id,{}).get("building_kind","house"))
+
+func guest_route(origin: Vector2, destination: Vector2) -> PackedVector2Array:
+	return BUILDINGS.route(self,origin,destination)
 
 func _ensure_free_position() -> void:
 	if walkable(actor_position): return
@@ -216,7 +233,14 @@ func _process(delta: float) -> void:
 		for guest in life.gatherings.guests():
 			var key := str(guest.id)
 			var current: Vector2 = guest_positions.get(key,ENTRY)
-			guest_positions[key] = current.move_toward(Vector2(guest.x,guest.y),100*delta)
+			var target := Vector2(guest.x,guest.y)
+			var path_key := key+":"+str(target)
+			if not guest_routes.has(path_key): guest_routes[path_key] = guest_route(current,target)
+			var route: PackedVector2Array = guest_routes[path_key]
+			while not route.is_empty() and current.distance_to(route[0])<4: route.remove_at(0)
+			guest_routes[path_key] = route
+			var next: Vector2 = route[0] if not route.is_empty() else target
+			guest_positions[key] = current.move_toward(next,100*delta) if walkable(next) else current
 	feedback_seconds = maxf(0,feedback_seconds-delta)
 	var direction := Vector2(float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
 	if direction != Vector2.ZERO: move_actor(direction,delta)
@@ -231,6 +255,12 @@ func _process(delta: float) -> void:
 
 func interact() -> void:
 	if editing: return
+	if life != null:
+		for guest in life.gatherings.guests():
+			var person = life.requests.npc(int(guest.id))
+			if life.requests.nearby(person):
+				life.open("people",{"npc":int(guest.id)})
+				return
 	if seated:
 		seated = false
 		_ensure_free_position()
@@ -287,6 +317,9 @@ func _valid_placement(index: int) -> bool:
 	var bounds := Rect2(ROOM.position+Vector2(8,60),ROOM.size-Vector2(16,68))
 	if not bounds.encloses(area) or area.intersects(Rect2(570,535,140,80)): return false
 	if int(furniture[index].type) == 7: return true
+	for wall in BUILDINGS.walls(building_kind()):
+		if area.grow(12).intersects(wall): return false
+	if building_kind() != "house" and area.intersects(Rect2(600,260,80,355)): return false
 	for other in range(furniture.size()):
 		if other != index and int(furniture[other].type) != 7 and area.grow(3).intersects(_item_rect(furniture[other])): return false
 	return true
@@ -296,7 +329,9 @@ func _finish_drag() -> void:
 		if not _valid_placement(selected):
 			furniture[selected] = drag_original.duplicate(true)
 			_set_status("Buraya yerleşmiyor: duvarı, kapıyı veya başka eşyayı kapatıyor.")
-		else: home_action.emit("layout",{"items":snapshot()})
+		else:
+			guest_routes.clear()
+			home_action.emit("layout",{"items":snapshot()})
 	dragging = false
 
 func _gui_input(event: InputEvent) -> void:
@@ -377,6 +412,7 @@ func _draw() -> void:
 	draw_line(Vector2(18,64),Vector2(1262,64),Color("8a7046"),1)
 	draw_line(Vector2(18,640),Vector2(1262,640),Color("8a7046"),1)
 	ART.room(self,ROOM)
+	BUILDINGS.paint(self,building_kind())
 	for item in furniture:
 		if int(item.type) == 7: ART.furniture(self,7,_item_rect(item),false,false)
 	var ordered: Array[int] = _solid_order()

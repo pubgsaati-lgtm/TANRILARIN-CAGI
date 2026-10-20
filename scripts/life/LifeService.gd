@@ -20,6 +20,9 @@ func npc(identifier: int):
 	return null
 
 func nearby(person) -> bool:
+	if person != null and game.inside_home and not person.data.get("dead",false) and person.data.get("gathering_venue","") == life.home_id:
+		var position: Vector2 = game.v07_home.guest_positions.get(str(int(person.data.id)),Vector2(-1000,-1000))
+		return position.distance_to(game.v07_home.actor_position)<=90
 	return person != null and not person.data.get("dead",false) and not game.inside_home and person.visible and person.position.distance_to(game.player.position) <= 80 and person.move_mode not in ["attack","down","flee"]
 
 func point(entry: Dictionary) -> Vector2:

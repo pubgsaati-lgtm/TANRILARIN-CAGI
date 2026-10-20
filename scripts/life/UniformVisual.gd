@@ -9,6 +9,10 @@ func _draw() -> void:
 	var primary := Color(colors.get(uniform.get("primary",""),"8f293c"))
 	var secondary := Color(colors.get(uniform.get("secondary",""),"c8a251"))
 	var sway := sin(person.frame_idx*PI/2)*2 if person.walking else 0.0
+	if uniform.get("headwear","none") == "cap":
+		draw_rect(Rect2(-8,-49,16,7),secondary)
+	elif uniform.get("headwear","none") == "hood":
+		draw_arc(Vector2(0,-41),11,PI,TAU,16,primary,6)
 	draw_colored_polygon(PackedVector2Array([Vector2(-10,-34),Vector2(10,-34),Vector2(14+sway,-9),Vector2(-14+sway,-9)]),primary)
 	draw_rect(Rect2(-11,-24,22,3),secondary)
 	if uniform.get("style") == "robe_trousers": draw_line(Vector2(0,-17),Vector2(sway,-8),secondary,2)

@@ -48,6 +48,20 @@ var chop_count: int = 0
 var home_positions: Array = HOMES.duplicate()
 var region_id: String = "karakuyu"
 var property_footprints: Array[Rect2] = []
+var world_size := Vector2(2496,1664)
+
+func _draw() -> void:
+	if world_size.x <= 2496: return
+	draw_rect(Rect2(2496,0,world_size.x-2496,1664),Color("505a35"))
+	draw_rect(Rect2(2496,950,world_size.x-2496,75),Color("947b51"))
+	for column in range(3):
+		draw_rect(Rect2(2665+column*230,330,45,1170),Color("947b51"))
+		for row in range(2):
+			draw_rect(Rect2(2620+column*230,560+row*550,160,170),Color("7c8054"),false,3)
+	for index in range(35):
+		var location := Vector2(2530+(index*97)%720,80+(index*41)%200)
+		draw_circle(location,18,Color("34482d"))
+		draw_line(location,location+Vector2(0,24),Color("61472c"),4)
 
 func configure_region(definition: Dictionary) -> void:
 	region_id = definition.get("id","karakuyu")
@@ -248,7 +262,7 @@ func label_home(home_id: int, owner_name: String) -> void:
 func _build_navigation() -> void:
 	# A 32px walk grid blocks the feet of buildings, not their roofs.
 	nav_grid = AStarGrid2D.new()
-	nav_grid.region = Rect2i(0,0,78,52)
+	nav_grid.region = Rect2i(0,0,int(world_size.x/32),int(world_size.y/32))
 	nav_grid.cell_size = Vector2(32,32)
 	nav_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
 	nav_grid.update()
@@ -261,8 +275,8 @@ func _build_navigation() -> void:
 		blocking.append(Rect2(center + Vector2(-55,-44),Vector2(110,48)))
 	for home_pos in home_positions:
 		blocking.append(Rect2(home_pos + Vector2(-54,-44),Vector2(108,48)))
-	for yy in range(52):
-		for xx in range(78):
+	for yy in range(nav_grid.region.size.y):
+		for xx in range(nav_grid.region.size.x):
 			var probe: Vector2 = Vector2(float(xx*32+16),float(yy*32+16))
 			for block in blocking:
 				if block.has_point(probe):
@@ -270,8 +284,8 @@ func _build_navigation() -> void:
 					break
 
 func find_route(from: Vector2, to: Vector2) -> PackedVector2Array:
-	var a: Vector2i = Vector2i(clampi(int(from.x/32),0,77),clampi(int(from.y/32),0,51))
-	var b: Vector2i = Vector2i(clampi(int(to.x/32),0,77),clampi(int(to.y/32),0,51))
+	var a: Vector2i = Vector2i(clampi(int(from.x/32),0,int(world_size.x/32)-1),clampi(int(from.y/32),0,int(world_size.y/32)-1))
+	var b: Vector2i = Vector2i(clampi(int(to.x/32),0,int(world_size.x/32)-1),clampi(int(to.y/32),0,int(world_size.y/32)-1))
 	if nav_grid == null or nav_grid.is_point_solid(a) or nav_grid.is_point_solid(b):
 		return PackedVector2Array()
 	return nav_grid.get_point_path(a,b)

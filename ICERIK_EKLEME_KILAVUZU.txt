@@ -1,4 +1,5 @@
 TANRILARIN ÇAĞI — İÇERİK EKLEME KILAVUZU
+GÜNCEL GENİŞLEME / AİLE / TEDARİK: docs/YERLESIM_TAMAMLAMA.txt
 TOPLULUK / YERLEŞİM EKİ: docs/TOPLULUK_GUNCELLEMESI.txt
 UZAKTAN BÜYÜ / EMİR EKİ: docs/UZAKTAN_BUYU_VE_EMIRLER.txt
 I -> Hedef rehberi / Uzaktan büyü ve Operasyonlar ekranlarını kullanın.

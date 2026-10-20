@@ -1,6 +1,6 @@
 extends RefCounted
 
-const FIELDS := ["regions","households","properties","shops","depots","needs","messages","meetings","receipts","quarantine","operations","evidence","known_people","community","businesses","population"]
+const FIELDS := ["regions","households","properties","shops","depots","needs","messages","meetings","receipts","quarantine","operations","evidence","known_people","community","businesses","population","resource_economy"]
 const SAFE := preload("res://scripts/life/SaveStore.gd")
 var game: Node
 var catalog: RefCounted
@@ -156,5 +156,6 @@ func restore(saved: Dictionary) -> Array[String]:
 	if not candidate.population.is_empty():
 		if not candidate.population.get("visitors") is Dictionary or not preload("res://scripts/life/LifeCatalog.gd").integer(candidate.population.get("serial")) or not preload("res://scripts/life/LifeCatalog.gd").integer(candidate.population.get("last_day")): errors.append("population kaydı geçersiz")
 	errors.append_array(preload("res://scripts/life/CommunitySaveSchema.gd").validate(candidate))
+	if errors.is_empty(): errors.append_array(preload("res://scripts/life/ExpansionSaveSchema.gd").validate(candidate))
 	if errors.is_empty(): data = candidate
 	return errors

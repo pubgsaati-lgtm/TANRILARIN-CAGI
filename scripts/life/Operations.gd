@@ -37,6 +37,9 @@ func ensure_world() -> void:
 		world.free()
 
 func profile(uid: String) -> Dictionary:
+	for region in ["karakuyu","sile"]:
+		for person in life.regions.people(region):
+			if str(person.get("uid","")) == uid and not person.has("moved_to"): return person
 	var parts := uid.split(":")
 	if parts.size() != 2 or not parts[1].is_valid_int(): return {}
 	return life.regions.profile(parts[0],int(parts[1]))
@@ -44,7 +47,10 @@ func profile(uid: String) -> Dictionary:
 func reserved(uid: String) -> bool:
 	if uid.is_empty(): return false
 	for job in state.data.operations.values():
-		if job.actor == uid and job.stage not in TERMINAL: return true
+		if job.stage in TERMINAL: continue
+		if job.actor == uid: return true
+		var actor: Dictionary = profile(str(job.actor))
+		if not actor.is_empty() and str(actor.get("uid","")) == str(profile(uid).get("uid",uid)): return true
 	return false
 
 func directory(search: String = "", filter: String = "all") -> Array[Dictionary]:
@@ -221,6 +227,12 @@ func record_evidence(target: Dictionary, actor: String, at: float) -> void:
 	state.data.receipts.evidence_serial = serial
 	state.data.evidence["evidence_"+str(serial)] = {"kind":"witness" if identified else "event","actor":actor if identified else "","issuer":"player" if identified and actor == "player" else "","witnesses":witnesses,"at":at,"region":region}
 	if identified and actor == "player": game.suspicion = mini(100,game.suspicion+15)
+	if identified and actor != "player":
+		var perpetrator: Dictionary = profile(actor)
+		if perpetrator.has("uniform") and perpetrator.get("uniform_mode","") == "daily":
+			state.data.evidence["evidence_"+str(serial)].recognized_uniform = true
+			game.respect = maxi(0,game.respect-3)
+			life.community.spread("Cübbeli bir üye olaya karışmış; liderin emir verdiği kanıtlanmış değil.")
 	if identified and region == state.data.region_id:
 		var victim_id := int(target.get("npc",-1))
 		if target.has("property"):

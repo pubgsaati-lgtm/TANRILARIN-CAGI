@@ -35,12 +35,17 @@ func equipment() -> void:
 	panel.text(panel.body,"Ekipman kendi evinde kurulur. Kıyafet için önce tarikatını kur.")
 	for kind in life.community.EQUIPMENT:
 		panel.button(panel.body,{"megaphone":"Megafon","microphone":"Mikrofon standı","speaker":"Kapı hoparlörü / amfi","workshop":"Terzi tezgâhı"}[kind]+" · %d altın" % life.community.EQUIPMENT[kind],func(): panel.perform(func(): return life.community.install(kind)))
+	for slot in ["door","courtyard","street"]:
+		panel.button(panel.body,"Ek hoparlör · "+{"door":"Kapı","courtyard":"Avlu","street":"Sokak"}[slot]+" · 20 altın",func(): panel.perform(func(): return life.broadcast_network.install(slot)))
 	var design_row := row()
 	choice(design_row,"style",{"robe":"Cübbe","robe_trousers":"Cübbe / şalvar"})
 	choice(design_row,"primary",{"bordeaux":"Bordo","green":"Yeşil","blue":"Mavi","black":"Siyah","cream":"Krem"})
 	choice(design_row,"secondary",{"gold":"Altın kuşak","cream":"Krem kuşak","black":"Siyah kuşak"})
 	choice(design_row,"emblem",{"star":"Yıldız","circle":"Halka","sun":"Güneş"})
 	panel.button(panel.body,"Kıyafet tasarımını kaydet",func(): panel.perform(func(): return life.community.design(selections.style,selections.primary,selections.secondary,selections.emblem)))
+	var hats := row()
+	choice(hats,"headwear",{"none":"Başlıksız","cap":"Takke","hood":"Kapüşon"})
+	panel.button(hats,"Başlığı kaydet",func(): panel.perform(func(): return life.tailoring.headwear(selections.headwear)))
 	panel.button(panel.body,"Takım üret · üstteki adet · 2 kumaş + 1 boya/takım",func(): panel.perform(func(): return life.community.produce(int(panel.amount.value))))
 	panel.text(panel.body,"Hazır takım: %d · Üretim: %s" % [life.community.data().uniform_stock,str(life.community.data().production)])
 	var roles := row()
@@ -71,9 +76,10 @@ func gatherings() -> void:
 	options.add_child(days)
 	panel.text(options,"gün sonra")
 	var repeat := CheckBox.new()
-	repeat.text = "Her gün"
+	repeat.text = "Tekrarla"
 	options.add_child(repeat)
-	panel.button(panel.body,"Toplantıyı planla",func(): panel.perform(func(): return life.community.schedule(time.text,int(days.value),selections.kind,selections.venue,repeat.button_pressed)))
+	choice(row(),"cadence",{"daily":"Her gün","weekdays":"Hafta içi","weekend":"Hafta sonu","friday":"Cuma"})
+	panel.button(panel.body,"Toplantıyı planla",func(): panel.perform(func(): return schedule(time.text,int(days.value),repeat.button_pressed)))
 	for identifier in life.state.data.meetings:
 		var meeting: Dictionary = life.state.data.meetings[identifier]
 		if not meeting.get("custom",false): continue
@@ -82,6 +88,8 @@ func gatherings() -> void:
 			var actions := row()
 			panel.button(actions,"Dinleyicilere duyur",func(): panel.perform(func(): return life.gatherings.announce_audience(identifier)))
 			panel.button(actions,"Haberci · 2 altın",func(): panel.perform(func(): return life.messages.send(identifier)))
+			panel.button(actions,"Seçili mekâna al / 1 saat ertele",func(): panel.perform(func(): return life.broadcast_network.update_meeting(identifier,selections.venue,maxf(life.state.now()+60,float(meeting.starts_at)+60))))
+			panel.button(actions,"İptal et",func(): meeting.status = "finished"; meeting.cancel_reason = "Oyuncu iptal etti."; panel.render())
 		for person_id in meeting.decisions: panel.text(panel.body,"Kişi "+person_id+": "+meeting.decisions[person_id])
 	panel.text(panel.body,"Evde oturarak yayın: cihaz kur, metni yaz, yayın türünü seç.")
 	var sermon := TextEdit.new()
@@ -133,11 +141,18 @@ func housing() -> void:
 	for identifier in life.state.data.properties:
 		var property: Dictionary = life.state.data.properties[identifier]
 		if property.region != life.state.data.region_id or -1 not in property.owners: continue
-		panel.text(panel.body,property.name+" · inşaat aşaması "+str(property.get("build_stage","tamam")))
+		panel.text(panel.body,property.name+" · inşaat: "+("tamamlandı" if property.built else str(property.get("build_stage","başlamadı"))))
 		var actions := row()
 		panel.button(actions,"Tür değiştir",func(): panel.perform(func(): return life.housing.convert(identifier,selections.building)))
 		panel.button(actions,"Temel eşya · 9 altın",func(): panel.perform(func(): return life.housing.furnish(identifier)))
+		panel.button(actions,"Kiraya aç / kapat",func(): property.for_rent = not property.get("for_rent",false); panel.render())
+		panel.text(panel.body,"Kira ilanı: "+("açık" if property.get("for_rent",false) else "kapalı"))
+		if not property.built:
+			panel.button(actions,"Şantiye başlat · 8 altın işçilik",func(): panel.perform(func(): return life.construction.start(identifier,-1)))
+			panel.button(actions,"Odun / taş teslim et",func(): panel.perform(func(): return life.construction.deliver(identifier)))
+		if property.has("construction"): panel.text(panel.body,str(property.construction.status))
 	panel.button(panel.body,"İş arayan ziyaretçi davet et",func(): panel.perform(func(): return life.population.invite("Terzi")))
+	panel.button(panel.body,"İki kişilik aile davet et",func(): panel.perform(func(): return life.population.invite("Marangoz",2)))
 	for identifier in life.population.data().visitors:
 		var visitor: Dictionary = life.population.data().visitors[identifier]
 		panel.text(panel.body,visitor.name+" · "+visitor.status)
@@ -146,3 +161,21 @@ func housing() -> void:
 			var property: Dictionary = life.state.data.properties[home]
 			if property.region == life.state.data.region_id and property.built and property.residents.is_empty():
 				panel.button(panel.body,"Yerleştir: "+property.name,func(): panel.perform(func(): return life.population.admit(identifier,home)))
+	panel.text(panel.body,"Aile göçü: iş/görev sürüyorsa reddedilir. Hedefte boş ev ve kira gerekir.")
+	var shown: Array = []
+	for person in life.game.villagers:
+		var family: String = person.data.get("household_id","")
+		if family.is_empty() or family in shown or person.data.get("dead",false): continue
+		shown.append(family)
+		var source: String = life.state.data.region_id
+		var destination := "sile" if source == "karakuyu" else "karakuyu"
+		panel.button(panel.body,str(person.data.name)+" ailesi → "+destination,func(): panel.perform(func(): return life.households.migrate(family,source,destination)))
+	for group in life.community.data().get("groups",{}).values():
+		panel.text(panel.body,group.name+" · "+str(group.members.size())+" üye · "+str(group.priority))
+
+func schedule(clock: String, days: int, repeat: bool) -> Dictionary:
+	var outcome: Dictionary = life.community.schedule(clock,days,selections.kind,selections.venue,repeat)
+	if outcome.ok and repeat:
+		var choices := {"daily":[0,1,2,3,4,5,6],"weekdays":[0,1,2,3,4],"weekend":[5,6],"friday":[4]}
+		life.broadcast_network.weekdays(outcome.id,choices.get(selections.get("cadence","daily"),[0,1,2,3,4,5,6]))
+	return outcome
