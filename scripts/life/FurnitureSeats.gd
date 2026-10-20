@@ -1,0 +1,102 @@
+extends RefCounted
+
+var room
+var occupants: Dictionary = {}
+var player_seat := ""
+var signature := ""
+var cached: Dictionary = {}
+
+func reset(owner_room) -> void:
+	room = owner_room
+	occupants.clear()
+	player_seat = ""
+	signature = ""
+	var used: Array = []
+	for item in room.furniture:
+		if item.has("seat_id"): used.append(str(item.seat_id))
+	var assigned: Array = []
+	var serial := 0
+	for item in room.furniture:
+		var identifier: String = str(item.get("seat_id",""))
+		if identifier.is_empty() or identifier in assigned:
+			while "seat_"+str(serial) in used: serial += 1
+			identifier = "seat_"+str(serial)
+			item.seat_id = identifier
+		used.append(identifier)
+		assigned.append(identifier)
+
+func available() -> Dictionary:
+	var current: String = JSON.stringify(room.furniture)+room.building_kind()
+	if current==signature: return cached
+	signature = current
+	room.guest_routes.clear()
+	var found: Dictionary = {}
+	for item in room.furniture:
+		if int(item.type) not in [1,2,9]: continue
+		var area: Rect2 = room._item_rect(item)
+		var center := area.get_center()
+		var offsets := [Vector2(0,area.size.y/2+26),Vector2(area.size.x/2+26,0),Vector2(0,-area.size.y/2-26),Vector2(-area.size.x/2-26,0)]
+		for offset in offsets:
+			var approach: Vector2 = center+offset
+			if not room.walkable(approach) or room.guest_route(room.ENTRY,approach).is_empty(): continue
+			found[str(item.seat_id)] = {"x":approach.x,"y":approach.y,"draw_x":center.x,"draw_y":center.y+8}
+			break
+	cached = found
+	return found
+
+func assign(guests: Array) -> Array:
+	var slots := available()
+	var present: Array = []
+	for guest in guests:
+		if guest.get("can_sit",true): present.append(int(guest.id))
+	for key in occupants.keys():
+		if not slots.has(key) or int(occupants[key]) not in present or room.editing: occupants.erase(key)
+	var result: Array = []
+	var handled: Array = []
+	for raw in guests:
+		if int(raw.id) in handled: continue
+		handled.append(int(raw.id))
+		var guest: Dictionary = raw.duplicate(true)
+		guest.seated = false
+		guest.erase("seat_id")
+		if not room.editing and guest.get("can_sit",true):
+			var selected := ""
+			for key in occupants:
+				if int(occupants[key])==int(guest.id): selected = key; break
+			if selected.is_empty():
+				for key in slots:
+					if not occupants.has(key) and key!=player_seat:
+						selected = key
+						occupants[key] = int(guest.id)
+						break
+			if not selected.is_empty():
+				guest.merge(slots[selected],true)
+				guest.seat_id = selected
+				guest.seated = true
+		result.append(guest)
+	return result
+
+func claim_player(index: int) -> bool:
+	if index<0 or index>=room.furniture.size(): return false
+	var key: String = room.furniture[index].get("seat_id","")
+	if not available().has(key) or occupants.has(key): return false
+	player_seat = key
+	return true
+
+func release_player() -> void:
+	player_seat = ""
+
+func free_origin(origin: Vector2) -> Vector2:
+	if room.walkable(origin): return origin
+	for radius in [20,40,60,80,100]:
+		for direction in [Vector2.DOWN,Vector2.RIGHT,Vector2.LEFT,Vector2.UP]:
+			var candidate: Vector2 = origin+direction*radius
+			if room.walkable(candidate): return candidate
+	return room.ENTRY
+
+func seated(identifier: int) -> bool:
+	for guest in room.life.gatherings.guests():
+		if int(guest.id)==identifier and guest.get("seated",false):
+			var at: Vector2 = room.guest_positions.get(str(identifier),room.ENTRY)
+			return at.distance_to(Vector2(guest.x,guest.y))<5
+	return false

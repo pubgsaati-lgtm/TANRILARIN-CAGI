@@ -7,8 +7,9 @@ const BUILDINGS = preload("res://scripts/life/BuildingInteriors.gd")
 const FOUNDER = preload("res://assets/characters/kurucu.png")
 const ROOM := Rect2(165,115,950,500)
 const ENTRY := Vector2(640,565)
-const NAMES := ["Yatak","Koltuk","Sandalye","Masa","Ocak","Sandık","Kitaplık","Halı","Kiler"]
-const VERBS := ["Uyku saatini seç","Otur","Otur","Dinlen","Yak / söndür","Sandığı aç","Kitapları incele","Dinlen","Kileri aç"]
+const NAMES := ["Yatak","Koltuk","Sandalye","Masa","Ocak","Sandık","Kitaplık","Halı","Kiler","Minder"]
+const VERBS := ["Uyku saatini seç","Otur","Otur","Dinlen","Yak / söndür","Sandığı aç","Kitapları incele","Dinlen","Kileri aç","Otur"]
+var seats = preload("res://scripts/life/FurnitureSeats.gd").new()
 var furniture: Array[Dictionary] = []
 var guest_routes: Dictionary = {}
 var selected: int = -1
@@ -130,6 +131,7 @@ func configure(items: Array, start_furnished: bool = true) -> void:
 	opened_chest = -1
 	actor_position = ENTRY
 	_migrate_pantry()
+	seats.reset(self)
 	_ensure_free_position()
 	_sync_edit_controls()
 	_set_status("Evine hoş geldin. WASD ile yürü; eşyaya yaklaş ve E'ye bas.")
@@ -161,6 +163,7 @@ func add_piece(kind: int) -> bool:
 			item.x = 260.0+column*110.0
 			item.y = 220.0+row*75.0
 			if _valid_placement(index):
+				seats.reset(self)
 				selected = index
 				_set_status(NAMES[int(item.type)]+" eklendi. Düzenleme modunda taşıyabilirsin.")
 				home_action.emit("layout",{"items":snapshot()})
@@ -171,7 +174,7 @@ func add_piece(kind: int) -> bool:
 	return false
 
 func _item_size(kind: int) -> Vector2:
-	return [Vector2(116,76),Vector2(105,64),Vector2(40,38),Vector2(88,64),Vector2(95,62),Vector2(70,50),Vector2(100,38),Vector2(170,105),Vector2(60,74)][clampi(kind,0,8)]
+	return [Vector2(116,76),Vector2(105,64),Vector2(40,38),Vector2(88,64),Vector2(95,62),Vector2(70,50),Vector2(100,38),Vector2(170,105),Vector2(60,74),Vector2(44,36)][clampi(kind,0,9)]
 
 func _item_rect(item: Dictionary) -> Rect2:
 	var dimensions: Vector2 = _item_size(int(item.type))
@@ -212,6 +215,7 @@ func move_actor(direction: Vector2, delta: float) -> void:
 	if editing or direction.length_squared() < 0.01: return
 	if seated:
 		seated = false
+		seats.release_player()
 		_ensure_free_position()
 	var motion: Vector2 = direction.normalized()*180.0*clampf(delta,0,1)
 	var steps: int = maxi(1,int(ceil(motion.length()/5.0)))
@@ -242,9 +246,17 @@ func nearest_item() -> int:
 func _process(delta: float) -> void:
 	if not visible: return
 	if life != null:
-		for guest in life.gatherings.guests():
+		var guests: Array = life.gatherings.guests()
+		var present: Array = []
+		for guest in guests: present.append(str(guest.id))
+		for key in guest_positions.keys():
+			if key not in present:
+				guest_positions.erase(key)
+				guest_routes.clear()
+		for guest in guests:
 			var key := str(guest.id)
 			var current: Vector2 = guest_positions.get(key,ENTRY)
+			current = seats.free_origin(current)
 			var target := Vector2(guest.x,guest.y)
 			var path_key := key+":"+str(target)
 			if not guest_routes.has(path_key): guest_routes[path_key] = guest_route(current,target)
@@ -252,6 +264,7 @@ func _process(delta: float) -> void:
 			while not route.is_empty() and current.distance_to(route[0])<4: route.remove_at(0)
 			guest_routes[path_key] = route
 			var next: Vector2 = route[0] if not route.is_empty() else target
+			if route.is_empty() and current.distance_to(target)>25: continue
 			guest_positions[key] = current.move_toward(next,100*delta) if walkable(next) else current
 	feedback_seconds = maxf(0,feedback_seconds-delta)
 	var direction := Vector2(float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
@@ -263,6 +276,12 @@ func _process(delta: float) -> void:
 		use_button.disabled = not seated and actor_position.distance_to(ENTRY) >= 30 and selected < 0
 		if feedback_seconds <= 0:
 			status.text = NAMES[int(furniture[selected].type)]+" · "+VERBS[int(furniture[selected].type)] if selected >= 0 else "WASD ile yürü · F ile eşya düzenle · Kapıda E ile çık"
+		if life != null:
+			for guest in life.gatherings.guests():
+				if life.seat_conversations.can_talk(int(guest.id)):
+					use_button.text = "E · SOHBET ET"
+					use_button.disabled = false
+					break
 	queue_redraw()
 
 func interact() -> void:
@@ -275,6 +294,7 @@ func interact() -> void:
 				return
 	if seated:
 		seated = false
+		seats.release_player()
 		_ensure_free_position()
 		_set_status("Ayağa kalktın.")
 		return
@@ -288,7 +308,10 @@ func interact() -> void:
 	var kind := int(furniture[selected].type)
 	match kind:
 		0: home_action.emit("sleep",{})
-		1,2:
+		1,2,9:
+			if not seats.claim_player(selected):
+				_set_status("Bu oturma yeri dolu veya erişilemiyor.")
+				return
 			seated = true
 			actor_position = _item_rect(furniture[selected]).get_center()+Vector2(0,15)
 			facing = 0
@@ -315,6 +338,7 @@ func toggle_edit() -> void:
 	if dragging: _finish_drag()
 	editing = not editing
 	seated = false
+	seats.release_player()
 	_ensure_free_position()
 	_sync_edit_controls()
 	_set_status("Eşyayı seçip sürükle. Kapıyı açık bırak; F ile yürümeye dön." if editing else "Yürüme modu · Eşyaya yaklaş ve E'ye bas.")
@@ -447,6 +471,7 @@ func _draw() -> void:
 		for guest in life.gatherings.guests():
 			var at: Vector2 = guest_positions.get(str(guest.id),ENTRY)
 			var seated_guest: bool = guest.seated and at.distance_to(Vector2(guest.x,guest.y)) < 5
+			if seated_guest and guest.has("draw_x"): at = Vector2(guest.draw_x,guest.draw_y)
 			if seated_guest: draw_rect(Rect2(at-Vector2(20,6),Vector2(40,15)),Color("8f493e"))
 			var texture: Texture2D = load("res://assets/characters/koylu_%d.png" % (int(guest.id)%6+1))
 			var dimensions := Vector2(texture.get_width()/4.0,texture.get_height()/4.0)
@@ -455,6 +480,17 @@ func _draw() -> void:
 		if life.community.installed("microphone"):
 			draw_line(Vector2(700,240),Vector2(700,195),Color("90999c"),3)
 			draw_circle(Vector2(700,192),5,Color("343c42"))
+		for item in furniture:
+			if int(item.type) not in [1,2,9]: continue
+			var identifier: String = item.get("seat_id","")
+			var caption := "Boş"
+			if identifier==seats.player_seat: caption = "Sen"
+			elif seats.occupants.has(identifier):
+				var actor: int = int(seats.occupants[identifier])
+				var person = life.requests.npc(actor)
+				caption = ("Dolu: " if seats.seated(actor) else "Ayrıldı: ")+(str(person.data.name) if person!=null else str(actor))
+			var area := _item_rect(item)
+			draw_string(ThemeDB.fallback_font,area.position+Vector2(0,area.size.y+15),caption,HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("dec993"))
 		if life.community.installed("speaker"):
 			draw_rect(Rect2(720,530,35,55),Color("242a30"))
 			draw_circle(Vector2(737,558),12,Color("4e575d"))

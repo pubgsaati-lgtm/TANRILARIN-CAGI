@@ -230,6 +230,7 @@ func guests() -> Array:
 			var seat: Dictionary = meeting.positions.get(str(int(person_id)),{}).duplicate()
 			if seat.is_empty(): continue
 			seat.id = int(person_id)
+			seat.can_sit = not meeting.has("worship")
 			seat.uniform = profile.get("uniform",{})
 			if not life.calls.queue.is_empty() and int(life.calls.queue[0].id) == int(person_id):
 				seat.x = 640.0
@@ -237,4 +238,5 @@ func guests() -> Array:
 				seat.seated = false
 			found.append(seat)
 	found.append_array(life.escort.guests(found))
+	if game.inside_home: return game.v07_home.seats.assign(found)
 	return found

@@ -314,6 +314,10 @@ func people_page() -> void:
 		var needs: Dictionary = life.requests.describe(identifier)
 		text(body,"%s · Güven %d · Para ihtiyacı %d · Açlık %d" % [person.data.name,person.data.trust,needs.money,needs.food])
 		text(body,"Yaş: %d · Vasi: %s" % [int(person.data.get("age",26)),str(person.data.get("guardian_uid","—"))])
+		if life.seat_conversations.can_talk(identifier):
+			text(body,"Oturarak sohbet · Sadakat: %d · “Seni dinliyorum; ne konuşalım?”" % int(person.data.get("loyalty",0)))
+			for choice in life.seat_conversations.CHOICES:
+				button(body,life.seat_conversations.CHOICES[choice],func(): perform(func(): return life.seat_conversations.talk(identifier,choice)))
 		var names: PackedStringArray = []
 		for status_id in needs.statuses: names.append(life.catalog.entries.get(status_id,{}).get("name",status_id))
 		text(body,"Durum: "+(", ".join(names) if not names.is_empty() else "İyi")+" · Hane: "+str(person.data.get("household_id","")))

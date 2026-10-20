@@ -33,7 +33,7 @@ try {
         $tasks += @{Name=$test; Args="--headless --script res://tests/$test.gd"}
     }
     $tasks += @{Name='MainScene'; Args='--headless --quit-after 120'}
-    foreach ($test in @('WorldZonesTest','EventRulesTest','PropertyLinksTest','HaulingTest','CivicLinksTest')) {
+    foreach ($test in @('WorldZonesTest','EventRulesTest','PropertyLinksTest','HaulingTest','CivicLinksTest','FurnitureSeatsTest','SeatConversationTest')) {
         $tasks += @{Name=$test; Args="--headless --script res://tests/$test.gd"}
     }
     foreach ($test in @('HomeStorageTest','SleepScheduleTest','LivingLedgerTest','SpiritualPowerTest','EscortTest','LessonsTest','WorshipCareerTest','CivicClockTest','DemographyTest','BirthTest','RelationshipsTest','FuneralTest','StorageRecoveryTest','OrphanCareTest','ToolkitRuntimeTest','LivingTuningTest','PantryMigrationTest')) {
