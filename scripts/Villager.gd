@@ -149,6 +149,8 @@ func _process(delta: float) -> void:
 		health_bar.value = int(data.get("hp",1))
 		return
 	health_bar.value = int(data.get("hp",100))
+	var statuses: Dictionary = data.get("life_statuses",{})
+	sprite.modulate = Color("b8a7c9") if statuses.has("nightmare") else (Color("b0c4a4") if statuses.has("illness") else Color.WHITE)
 	health_bar.visible = int(data.get("hp",100)) < 100 or move_mode == "attack"
 	if bubble_timer > 0.0:
 		bubble_timer -= delta
@@ -163,7 +165,8 @@ func _process(delta: float) -> void:
 	var dv: Vector2 = waypoint - position
 	walking = dv.length() > 5.0 or route_index < route.size()
 	if walking:
-		var step: Vector2 = dv.normalized() * walk_speed * travel_scale * delta
+		var condition_speed: float = 0.65 if statuses.has("disability") or statuses.has("wound") else 1.0
+		var step: Vector2 = dv.normalized() * walk_speed * condition_speed * travel_scale * delta
 		position += step if step.length() < dv.length() else dv
 		if absf(dv.x) > absf(dv.y):
 			facing = 2 if dv.x > 0.0 else 1

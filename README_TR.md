@@ -1,8 +1,26 @@
 # TANRILARIN ÇAĞI — ASTRA TABANLI V0.9 / GOTİK HUD
 
+## Yaşayan Dünya — ilk mekanik sürüm
+
+Bu sürüm Godot 4.7.1 Windows'ta **27 test betiği + import + ana sahne açılışı** ile doğrulandı. Alttaki örnek ev/HUD notları önceki sürümlerin kapsamını da korur.
+
+**I → Yaşam / Çanta**: envanter, alışveriş, NPC ihtiyaçları, mülk, sonuç üreten büyüler, köyler ve toplantılar. Aynı siyah-altın arayüz kullanılır. Menü açıkken oyun durur; miktar alanından adet/yardım miktarı seçilir. Mekanikler prototip kapsamındadır; toolkit editörü bu sürümde yoktur.
+
+- **Kasap ve pazar:** (1355,1004) ve (1450,1004) yakınında E. Et, ekmek, su ve ayin malzemelerini al/sat. Stok her gün yenilenir; uzaktan alışveriş yapılamaz. Çanta oyuncunun mevcut içerik envanteridir, ikinci bir malzeme bakiyesi değildir.
+- **Ev yaşamı:** Sandık E ile gerçek koy/çıkar ekranını açar. Yanan ocakla çanta ekranından 1 çiğ et → 1 pişmiş et; 30 dakika geçer. Açlık saatte 2, susuzluk 3 artar. Pişmiş et 30, ekmek 15 açlığı; su 30 susuzluğu azaltır. Uzun süre ihtiyaçlarını karşılamamak can kaybettirir. Uyku ve yolculuk da ihtiyaçları ilerletir.
+- **NPC ve vaaz:** Hasta, yaralı, yoksul veya aç NPC'lerle E üzerinden konuş; seçtiğin miktarda para/ekmek ver veya şifa uygula. “Şifa isteyen gelsin”, “Yardım isteyen gelsin”, “Para isteyen gelsin”, “Aç olan gelsin” özel çağrılardır. Gerçek dinleyicilerden uygun olanlar yürüyerek yaklaşır. Bu ifadeler üç kelimeyle de çalışır; diğer serbest vaazlar en az beş kelimedir. Olumsuz ve tırnak içinde aktarılan ifadeler çağrı yapmaz. Eşleştirme kural tabanlıdır.
+- **Mülk:** Kapıda I → Mülk. Satılık ev 24 altın; sakinler tapu devrinden sonra da oturma hakkını korur. Bağış için tüm sahiplerin güveni en az 80 ve başka konutu olmalı; teklif ve kabul ayrıdır. Örnek ikinci konut Ahmet/Selim'e aittir. Ortak sahipli ev de bulunur. (1480,1400) parselinde 10 odun + 5 taşla bir günlük inşaat başlatılır. Yeni evler kendi mobilya ve sandık kayıtlarını kullanır. Eski kurucu evi satın alma/inşa davranışı geriye uyumluluk için korunur.
+- **Büyüler:** I → Büyüler. Şifa gerçek hastalık/yarayı kaldırır; kalıcı sakatlık ve ölüm kalır. Yağmur başarılı olursa üç saat yağış üretir. Kâbus süreli korku/sadakat etkisi taşır. Kara ateş ikinci onayla evi yakar, sakinleri kaçışa geçirir; kaçamayanlar yaralanabilir veya ölebilir, ailede yas oluşur. Hasarlı sahipli ev 5 odun + 2 taşla onarılır. Başarısız büyü de maliyet tüketir.
+- **Köyler:** (1250,1500) güney çıkışında E → Köyler. Karakuyu ve altı NPC'li Şile ayrı yerleşim, nüfus ve kayıt taşır; aynı görsel assetler yeniden kullanılır. Yolculuk 120 dakika. Çatışma veya aktif ayin sırasında yapılamaz. Bu sürüm on harita içermez.
+- **Haberleşme:** I → Toplantı. Miktar alanı kaç saat sonra toplanılacağını belirler. Planlamadan sonra ayrıca 2 altına haberci gönder; ulaşması 120 dakika. Geç ulaşan davet katılım sağlamaz. Mevcut köyde müritler yürür, diğer köyde katılım özetlenir. Gidilmemiş köyde henüz kazanılmış mürit yoktur.
+
+**Kayıt:** Geçici dosya + önceki sağlam `.bak` kullanılır. Yeni dünya alanları eski kayıtlar için varsayılanlarla oluşturulur. Silinen eşya tanımları kayıttan yüklenirken karantinaya alınır. İki köyün kişi kimliği yeni sistemlerde `köy:id` biçimindedir; eski ayin/savaş kodlarının yerel sayısal kimlikleri korunur. Yeni testler: `LivingWorldTest`, `WorldConsequencesTest`, `LifeEdgesTest`, `LifeUiTest`. Tüm testler `V08_TEST.ps1` ile çalışır; görsel kontrol `tests/PreviewLivingWorld.gd` ile yapılır.
+
+**İçerik geliştirme:** `content/life/*.json`, mevcut ayin kataloğunun yanındaki yaşam tanımlarıdır. Eşya, tarif, dükkân, özel vaaz ifadesi, mevcut işlem türleriyle büyü ve ek mülk eklenebilir. Kopyalanabilir örnekler `ICERIK_EKLEME_KILAVUZU.txt` içindedir. Yeni davranış türü veya yeni harita geometrisi kod gerektirir; bu sürüm görsel toolkit değildir.
+
 **Yeni örnek ev — taş ve ahşap:** H → Ev & Yaşam ile mevcut bedellerle satın al (12 altın) veya inşa et (10 odun + 5 taş). Meydanın güneydoğusundaki yeni cephe, fiziksel çarpışma, NPC yol engeli ve sıcak pencere ışıklarıyla görünür. Kapıya önden yaklaşınca E → Eve gir çıkar. İçeride WASD/oklarla yürü, yakındaki yatak/koltuk/masa/ocak/sandık/kitaplığı E ile kullan. Koltuktan E veya yürüyerek kalk; F ile düzenleme moduna geç, eşyayı sürükle, R ile döndür. Kapıyı ve diğer eşyaları kapatan yerleşimler geri alınır. ESC veya kapıda E ile dışarı çık; düzenleme modunda ESC önce yürümeye döner.
 
-Eski eşya düzenleri ve bilerek boşaltılmış evler korunur. Ocak bir odunla yanar; uyku ve dinlenme mevcut zaman/maliyet kurallarını kullanır. Sandık kapağı açılır ve mevcut kaynak toplamları gösterilir; ayrı depo/transfer sistemi henüz yoktur. Alışveriş, açlık/susuzluk, NPC evi bağışı ve tapu devri bu örnek evin kapsamına dahil değildir. Sabit `karakuyu.founder_home` kimliği ve ayrı eşya kaydı ileride mülk bağlantısı için başlangıçtır; tamamlanmış tapu sistemi değildir.
+Eski eşya düzenleri ve bilerek boşaltılmış evler korunur. Ocak bir odunla yanar; uyku ve dinlenme mevcut zaman/maliyet kurallarını kullanır. Yaşayan Dünya güncellemesi sandık transferi, ihtiyaçlar ve mülk mekaniklerini bu ev temeline bağlar. Sabit kurucu ev kimliği `karakuyu.founder_home` korunur.
 
 Ev görselleri `scripts/CottageExterior.gd` ve `scripts/CottageInteriorArt.gd` ile çizilir; harici ücretli asset gerekmez. `tests/CottageTest.gd` ve `tests/CottageInteractionTest.gd` hareket/çarpışma/E etkileşimlerini, eşya düzenlemeyi ve gerçek kayıt-yüklemeyi sınar. `tests/PreviewCottage.gd` görsel kontrol için `.test-runs/cottage-*.png` üretir.
 

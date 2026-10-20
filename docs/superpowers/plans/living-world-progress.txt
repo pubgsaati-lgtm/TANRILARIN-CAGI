@@ -1,13 +1,25 @@
 Plan: 2026-10-20-living-world.md
 Execution: single agent, approved by user.
 Base: 18becff (design); plan is locally present.
-Task 1 in progress: safe persistence first, then catalog and state.
+Historical checkpoint: Task 1 began with safe persistence, then catalog and state.
 Implemented: SaveStore temp/backup/recovery integrated into Game; LifeCatalog basic item/recipe validation; LifeState versioned container; food items registered in the existing ContentRules inventory.
 Verified: LifeStateTest RED missing SaveStore/LifeState -> GREEN; LifeCatalogTest RED missing LifeCatalog -> GREEN. Existing 21 tests plus import/MainScene PASS (796cdb55ff784353adb0d77cae535e0c).
-Task 1 NOT complete: richer per-kind schema validation, missing-content quarantine and full legacy semantic validation remain. No economy or other player-facing mechanics yet.
+Historical checkpoint at 3832963: foundation only; remaining work subsequently implemented below.
 Test ruling: JSON numbers decode as floats, so compare semantic fields rather than strict nested Dictionary equality.
 Latest full verification: 23 tests + import + MainScene PASS, logs .test-runs/2054dcb8f3fb42789af53d0fb26f606f. Food inventory save/load verified in ContentSaveTest. Windows runner and CI include new tests.
-Tasks 2-9 pending. No mechanics completion claim or push until verified.
+Implementation checkpoint 2026-10-20:
+Tasks 1-8: first playable implementations present. Save validation/recovery, food/shared inventory, shops/stock, storage, needs/cooking, NPC requests, sermon matching/walking queue, property ownership/donation/building, status effects/fire/weather, two regions, couriers and meetings integrated.
+Task 9: integration/regression tests and guides complete; push pending.
+Ruling: new services use shared LifeService.setup(system) rather than repeating game/state/catalog parameters. LifeSystem owns orchestration.
+Ruling: preserve legacy local numeric NPC ids because old combat/ritual code indexes arrays; add globally stable uid region:id instead of changing numeric ids to 100-105. Tested cross-region save/load.
+Ruling: existing _advance_time is the shared clock; no duplicate wrapper. Needs advance at its segment boundary, including sleep/cooking/travel.
+Ruling: consolidate task verification into LivingWorldTest, WorldConsequencesTest, LifeEdgesTest and LifeUiTest plus foundation tests. Single-agent review, as explicitly requested.
+Scope notes: two regions share assets and public square, have different residential layouts/populations. Households are basic membership and grief, not marriage/child simulation. JSON extends existing operations; map geometry/new operation types require code. No toolkit editor or ZIP.
+Regression fixes: allow JSON-compatible StringName dictionary keys; normalize NPC/property numeric identity after JSON decode; preserve escape after fire save/load; shelter residents away from damaged houses; accept valid three-word sermon calls; reject malformed root save fields before mutation.
+Verification so far: all 27 tests + import/MainScene PASS (3595b6967eb94bb995d741768d0f3ca6), with later targeted LifeEdgesTest/HudLayoutTest/WorldConsequencesTest also passing. Final run required after latest validation edits.
+FINAL verification: all 27 tests, import and MainScene PASS at .test-runs/c546b61eeaaa4dbc992505ec5adf5d72. git diff --check passed. Fresh rendered people and second-village screenshots reviewed after final UI changes; preview process exit 0, empty stderr.
+Additional RED-to-GREEN tests: malformed root coins must preserve live state; fire save/load must restore evacuation and not create home_1.0 duplicate. Both corrected and included in final full run.
+Visual checks: actual 1280x720 shop/property UI reviewed; preview script produces shops, people, properties and second village images. All temporary screenshots/logs excluded from commit.
 Ruling: retain existing V09 detached worktree; do not create another checkout.
 Preflight: tasks 2-8 share LifeState and catalog; inventory remains ContentRules.inventory.
 Preflight: tasks 3,6,7,8 require one shared clock; preserve Omens checkpoints.

@@ -1,0 +1,29 @@
+extends RefCounted
+
+var life
+var game
+var state
+var catalog
+
+func setup(system) -> void:
+	life = system
+	game = system.game
+	state = system.state
+	catalog = system.catalog
+
+func result(ok: bool, reason: String = "") -> Dictionary:
+	return {"ok":ok,"reason":reason}
+
+func npc(identifier: int):
+	for person in game.villagers:
+		if int(person.data.id) == identifier: return person
+	return null
+
+func nearby(person) -> bool:
+	return person != null and not person.data.get("dead",false) and not game.inside_home and person.visible and person.position.distance_to(game.player.position) <= 80 and person.move_mode not in ["attack","down","flee"]
+
+func point(entry: Dictionary) -> Vector2:
+	return Vector2(float(entry.get("x",0)),float(entry.get("y",0)))
+
+func busy() -> bool:
+	return game.game_over or game.conflict.active() or game.sermon_step != -1 or game.omens.runner.active() or game.omens.ritual.get("status","") in ["scheduled","gathering","performing"]

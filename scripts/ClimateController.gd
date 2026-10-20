@@ -11,6 +11,11 @@ var wetness: float = 0.0
 var snow_cover: float = 0.0
 var temperature: float = 12.0
 var elapsed_minutes: float = 0.0
+var rain_remaining: float = 0.0
+
+func set_rain_override(until: float, now: float = 0.0) -> void:
+	rain_remaining = maxf(0,until-now)
+	if rain_remaining > 0: rain = 0.8
 
 func initialize(day: int, season: String, condition: String) -> void:
 	var target: Dictionary = _targets(day, season, condition)
@@ -24,6 +29,7 @@ func initialize(day: int, season: String, condition: String) -> void:
 	wetness = 0.0
 	snow_cover = 0.0
 	elapsed_minutes = 0.0
+	rain_remaining = 0.0
 
 func advance(minutes: float, day: int, season: String, condition: String) -> void:
 	if minutes <= 0.0:
@@ -39,6 +45,10 @@ func _step(dt: float, day: int, season: String, condition: String) -> void:
 	elapsed_minutes += dt
 	var target: Dictionary = _targets(day, season, condition)
 	var transition: float = 1.0 - exp(-dt / 22.0)
+	if rain_remaining > 0:
+		target.rain = 0.8
+		target.clouds = 0.9
+		rain_remaining = maxf(0,rain_remaining-dt)
 	rain = lerpf(rain, float(target["rain"]), transition)
 	snowfall = lerpf(snowfall, float(target["snowfall"]), transition)
 	fog = lerpf(fog, float(target["fog"]), transition)
@@ -105,7 +115,7 @@ func _targets(day: int, season: String, condition: String) -> Dictionary:
 func snapshot() -> Dictionary:
 	return {"rain":rain,"snowfall":snowfall,"wind":wind,"wind_direction":wind_direction,
 		"fog":fog,"clouds":clouds,"wetness":wetness,"snow_cover":snow_cover,
-		"temperature":temperature,"elapsed_minutes":elapsed_minutes}
+		"temperature":temperature,"elapsed_minutes":elapsed_minutes,"rain_remaining":rain_remaining}
 
 func restore(data: Dictionary, day: int, season: String, condition: String) -> void:
 	if data.is_empty():
@@ -121,3 +131,4 @@ func restore(data: Dictionary, day: int, season: String, condition: String) -> v
 	snow_cover = clampf(float(data.get("snow_cover",0.0)),0.0,1.0)
 	temperature = float(data.get("temperature",12.0))
 	elapsed_minutes = maxf(0.0,float(data.get("elapsed_minutes",0.0)))
+	rain_remaining = maxf(0.0,float(data.get("rain_remaining",0.0)))

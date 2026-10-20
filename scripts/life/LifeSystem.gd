@@ -1,0 +1,180 @@
+extends Node
+
+var game
+var state
+var catalog
+var economy = preload("res://scripts/life/Economy.gd").new()
+var needs = preload("res://scripts/life/Needs.gd").new()
+var requests = preload("res://scripts/life/Requests.gd").new()
+var calls = preload("res://scripts/life/SermonCalls.gd").new()
+var properties = preload("res://scripts/life/Properties.gd").new()
+var effects = preload("res://scripts/life/WorldEffects.gd").new()
+var regions = preload("res://scripts/life/Regions.gd").new()
+var messages = preload("res://scripts/life/Messages.gd").new()
+var panel
+var markers: Node2D
+var home_id := "karakuyu.founder_home"
+var saved_founder: Dictionary = {}
+var status: Label
+
+func setup(owner_game) -> void:
+	game = owner_game
+	state = game.life_state
+	catalog = game.life_catalog
+	for service in [economy,needs,requests,calls,properties,effects,regions,messages]: service.setup(self)
+	needs.initialize()
+	requests.initialize_people()
+	properties.initialize_region()
+	economy.restock(game.day)
+	regions.templates = game.initial_profiles.duplicate(true)
+	panel = preload("res://scripts/life/LifePanel.gd").new()
+	panel.life = self
+	game.ui.add_child(panel)
+	status = Label.new()
+	status.position = Vector2(365,77)
+	status.add_theme_font_size_override("font_size",12)
+	status.add_theme_color_override("font_color",Color("e9ce94"))
+	status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	game.ui.add_child(status)
+	var button := Button.new()
+	button.text = "I · Yaşam / Çanta"
+	button.position = Vector2(1090,76)
+	button.size = Vector2(170,30)
+	preload("res://scripts/V08Skin.gd").button(button)
+	button.pressed.connect(func(): open("inventory"))
+	game.ui.add_child(button)
+	refresh_markers()
+
+func _process(_delta: float) -> void:
+	if state == null: return
+	var player_needs: Dictionary = state.data.needs.get("player",{})
+	status.text = "%s · Açlık %d · Susuzluk %d" % [catalog.entries.get(state.data.region_id,{}).get("name",""),int(player_needs.get("hunger",0)),int(player_needs.get("thirst",0))]
+	if not panel.visible and not game.inside_home and not game.game_over: calls.advance(state.now())
+	if is_instance_valid(markers):
+		for child in markers.get_children():
+			if child.has_meta("property"):
+				var property: Dictionary = state.data.properties.get(child.get_meta("property"),{})
+				child.modulate = Color("ff6b31") if property.has("burn_until") else (Color("907d75") if int(property.get("damage",0)) > 0 else Color.WHITE)
+				if property.has("burn_until"): child.rotation = sin(Time.get_ticks_msec()/120.0)*0.025
+				else: child.rotation = 0
+
+func advance(from: float, to: float) -> void:
+	needs.advance(from,to)
+	economy.restock(game.day)
+	properties.advance(to)
+	effects.advance(to)
+	messages.advance(to)
+	for region in catalog.entries:
+		if catalog.entries[region].kind != "region": continue
+		for record in regions.people(region): requests.expire(record,to)
+
+func open(page: String, context: Dictionary = {}) -> void:
+	if game.game_over or game.conflict.active() or game._dialog_active() or game.sermon_step != -1: return
+	if game.v07_hub.visible or game.v08_panel.visible: return
+	game.player.sermon_locked = true
+	game.v07_home.set_process_input(false)
+	game.v07_home.set_process(false)
+	panel.open_page(page,context)
+
+func close() -> void:
+	if panel.page == "people": calls.dismiss(int(panel.context.get("npc",-1)))
+	panel.hide()
+	game.player.sermon_locked = game.inside_home or game.game_over or game.sermon_step != -1
+	game.v07_home.set_process_input(true)
+	game.v07_home.set_process(true)
+
+func interact() -> bool:
+	if panel.visible: return true
+	for identifier in catalog.entries:
+		var entry: Dictionary = catalog.entries[identifier]
+		if entry.kind == "shop" and entry.region == state.data.region_id and Vector2(entry.x,entry.y).distance_to(game.player.position) <= 65:
+			open("shops",{"shop":identifier})
+			return true
+	if game.player.position.distance_to(Vector2(1250,1500)) <= 65:
+		open("regions")
+		return true
+	for identifier in state.data.properties:
+		var property: Dictionary = state.data.properties[identifier]
+		if identifier == "karakuyu.founder_home": continue
+		if property.region == state.data.region_id and Vector2(property.x,property.y).distance_to(game.player.position) <= 60:
+			open("properties",{"property":identifier})
+			return true
+	for person in game.villagers:
+		if requests.nearby(person):
+			game._talk()
+			open("people",{"npc":int(person.data.id)})
+			return true
+	return false
+
+func enter(identifier: String) -> Dictionary:
+	if not properties.can_enter(identifier) or not properties.at_property(identifier): return {"ok":false,"reason":"Eve erişimin yok veya kapıda değilsin."}
+	close()
+	if identifier == "karakuyu.founder_home":
+		game._v07_enter_home()
+		return {"ok":true,"reason":"Eve girdin."}
+	saved_founder = {"home_items":game.home_items.duplicate(true),"home_layout_started":game.home_layout_started,"fire_lit":game.fire_lit}
+	var property: Dictionary = state.data.properties[identifier]
+	home_id = identifier
+	game.home_items = property.layout.duplicate(true)
+	game.home_layout_started = property.furnished
+	game.fire_lit = property.fire_lit
+	game.inside_home = true
+	game.v07_home.configure(game.home_items,not property.furnished)
+	game.v07_home.set_fire_lit(game.fire_lit)
+	game.home_layout_started = true
+	game.v07_home.show()
+	game.player.sermon_locked = true
+	return {"ok":true,"reason":"Eve girdin."}
+
+func capture_home() -> void:
+	if not game.inside_home or not state.data.properties.has(home_id): return
+	var property: Dictionary = state.data.properties[home_id]
+	property.layout = game.v07_home.snapshot()
+	property.furnished = true
+	property.fire_lit = game.fire_lit
+
+func exit_home() -> void:
+	capture_home()
+	if not saved_founder.is_empty():
+		game.home_items = saved_founder.home_items.duplicate(true)
+		game.home_layout_started = saved_founder.home_layout_started
+		game.fire_lit = saved_founder.fire_lit
+		saved_founder.clear()
+	home_id = str(state.data.region_id)+".founder_home"
+
+func refresh_markers() -> void:
+	if is_instance_valid(markers): markers.queue_free()
+	markers = Node2D.new()
+	game.world.depth_root.add_child(markers)
+	markers.y_sort_enabled = true
+	game.world.property_footprints.clear()
+	add_marker(Vector2(1250,1500),"KÖY YOLU · E",Color("b6a06a"))
+	for identifier in catalog.entries:
+		var entry: Dictionary = catalog.entries[identifier]
+		if entry.kind == "shop" and entry.region == state.data.region_id: add_marker(Vector2(entry.x,entry.y),str(entry.name)+" · E",Color("c89b50"))
+	for identifier in state.data.properties:
+		var property: Dictionary = state.data.properties[identifier]
+		if property.region != state.data.region_id: continue
+		var visual = preload("res://scripts/life/PropertyVisual.gd").new()
+		visual.property = property
+		visual.position = Vector2(property.x,property.y-30)
+		if property.get("extra",false) and property.built:
+			var cottage = preload("res://scripts/CottageExterior.gd").new()
+			cottage.position = visual.position
+			markers.add_child(cottage)
+			game.world.property_footprints.append(Rect2(cottage.position+Vector2(-82,-46),Vector2(164,46)))
+		markers.add_child(visual)
+		var label := add_marker(Vector2(property.x,property.y),str(property.name)+" · E",Color("a7bcb0"))
+		label.set_meta("property",identifier)
+	game.world._build_navigation()
+
+func add_marker(at: Vector2, caption: String, color: Color) -> Label:
+	var label := Label.new()
+	label.position = at+Vector2(-70,-38)
+	label.text = caption
+	label.add_theme_font_size_override("font_size",12)
+	label.add_theme_color_override("font_color",color)
+	label.add_theme_color_override("font_shadow_color",Color.BLACK)
+	label.z_index = 4
+	markers.add_child(label)
+	return label

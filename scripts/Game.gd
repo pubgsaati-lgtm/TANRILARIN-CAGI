@@ -138,6 +138,7 @@ var hud_chrome: Control
 var utility_popup: Control
 var life_catalog = preload("res://scripts/life/LifeCatalog.gd").new()
 var life_state = preload("res://scripts/life/LifeState.gd").new()
+var life
 
 func _ready() -> void:
 	world = WORLD.new()
@@ -170,6 +171,9 @@ func _ready() -> void:
 	climate = CLIMATE.new()
 	climate.call("initialize",day,_season(),weather)
 	last_hour_slot = int(_absolute_minutes() / 60.0)
+	life = preload("res://scripts/life/LifeSystem.gd").new()
+	add_child(life)
+	life.setup(self)
 	_update_routines()
 	_refresh_environment()
 	_event("Karakuyu'ya hoş geldin. V: vaaz · WASD: yürü · E: konuş")
@@ -228,7 +232,7 @@ func _on_villager_worked(npc: CagiVillager) -> void:
 	world.announce_work(job,npc.position)
 
 func _process(delta: float) -> void:
-	var paused: bool = game_over or v08_panel.visible or v07_hub.visible or inside_home or _dialog_active()
+	var paused: bool = game_over or v08_panel.visible or v07_hub.visible or inside_home or _dialog_active() or (life != null and life.panel.visible)
 	for npc in villagers:
 		npc.simulation_paused = paused
 		npc.travel_scale = clampf(speed_multiplier,1.0,12.0)
@@ -269,7 +273,7 @@ func _absolute_minutes() -> float:
 	return float(day - 1) * 1440.0 + minute
 
 func _advance_time(add_minutes: float) -> void:
-	if add_minutes <= 0.0 or game_over:
+	if not is_finite(add_minutes) or add_minutes <= 0.0 or add_minutes > 129600.0 or game_over:
 		return
 	if conflict != null and conflict.active() and add_minutes >= 60.0:
 		_toast("Kavga sürerken zamanı atlayamazsın.")
@@ -316,6 +320,7 @@ func _advance_time_segment(add_minutes: float) -> void:
 	minute = fposmod(final_abs, 1440.0)
 	day = int(floorf(final_abs / 1440.0)) + 1
 	omens.advance(final_abs)
+	if life != null: life.advance(previous_abs,final_abs)
 	last_hour_slot = final_hour
 	if prev_hour != final_hour:
 		_update_routines()
@@ -324,7 +329,7 @@ func _advance_time_segment(add_minutes: float) -> void:
 		if add_minutes >= 180.0 or speed_multiplier >= 8.0:
 			if current_hour >= 23 or current_hour < 6:
 				for npc in villagers:
-					if npc == visitor or audience.has(npc) or omens.reserved(npc):
+					if npc == visitor or audience.has(npc) or omens.reserved(npc) or npc.move_mode.begins_with("life_"):
 						continue
 					if npc.position.distance_to(player.position) > 360.0:
 						var door: Vector2 = Vector2(float(npc.data["home_x"]),float(npc.data["home_y"]))
@@ -397,6 +402,12 @@ func _update_routines() -> void:
 	for npc in villagers:
 		if bool(npc.data.get("dead",false)) or npc.move_mode in ["attack","flee","defend","down"]:
 			continue
+		if life != null:
+			var property: Dictionary = life_state.data.properties.get(str(life_state.data.region_id)+".home_"+str(int(npc.data.id)),{})
+			if int(property.get("damage",0)) > 0:
+				npc.go_to(Vector2(float(npc.data.home_x),float(npc.data.home_y)+140),"life_escape" if property.has("burn_until") else "life_shelter")
+				continue
+		if npc.move_mode in ["life_call","life_meeting","life_escape"]: continue
 		if omens.reserved(npc):
 			continue
 		if npc == visitor or audience.has(npc) or npc.move_mode == "arriving":
@@ -848,6 +859,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var key_event: InputEventKey = event as InputEventKey
 	if not key_event.pressed or key_event.echo:
 		return
+	if life != null and life.panel.visible: return
+	if key_event.keycode == KEY_I and life != null:
+		life.open("inventory")
+		return
 	if v08_panel.visible:
 		if key_event.keycode == KEY_ESCAPE:
 			_v08_action("close",{})
@@ -896,6 +911,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if life != null and life.panel.visible: return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		var at: Vector2 = get_global_mouse_position()
 		for npc in villagers:
@@ -957,6 +973,7 @@ func _near_home_door() -> bool:
 	return home_owned and relative.y >= 5 and relative.y <= 65 and absf(relative.x) <= 36
 
 func _hud_interact() -> void:
+	if life != null and life.interact(): return
 	if _near_home_door():
 		_v07_enter_home()
 	else:
@@ -966,6 +983,7 @@ func _toggle_hud_settings() -> void:
 	utility_popup.visible = not utility_popup.visible
 
 func _hud_action(action: String) -> void:
+	if life != null and life.panel.visible: return
 	match action:
 		"book": _open_v07(0)
 		"cult": _open_v07(1)
@@ -1155,6 +1173,7 @@ func _update_all_ui() -> void:
 		var person: Dictionary=selected.data if selected!=null else {}
 		var note: String=event_log[event_log.size()-1] if not event_log.is_empty() else "Karakuyu seni bekliyor."
 		var stats: Dictionary={"day":day,"hour":hour,"minute":mins,"season":_season(),"weather":weather,
+			"region":life_catalog.entries.get(life_state.data.region_id,{}).get("name","Karakuyu"),
 			"rain":rain,"wind":wind,"wet":wet,"age":player_age,"belief":belief_name,
 			"hp":player_hp,"mana":mana,"stamina":stamina,"wood":wood,"stone":stone,"coins":coins,
 			"respect":respect,"fame":fame,"fear":fear,"influence":influence,"followers":follower_count,
@@ -1209,6 +1228,9 @@ func _save_game() -> void:
 	if game_over:
 		_toast("Öldün. Son kaydı yüklemen gerek.")
 		return
+	if life != null:
+		life.capture_home()
+		life.regions.capture_current()
 	var records: Array = []
 	for npc in villagers:
 		var d: Dictionary = npc.data.duplicate(true)
@@ -1239,7 +1261,7 @@ func _load_game() -> void:
 		_toast("Henüz kaydedilmiş Godot oyunu yok.")
 		return
 	var obj: Variant = SAVE_STORE.read(read_path)
-	if not (obj is Dictionary) or int(obj.get("version",0)) != 1:
+	if not (obj is Dictionary) or not SAVE_STORE.valid_game(obj):
 		_toast("Kayıt okunamadı / sürüm uyuşmuyor.")
 		return
 	var life_data = obj.get("life",{})
@@ -1250,6 +1272,13 @@ func _load_game() -> void:
 	if not candidate_life.restore(life_data).is_empty():
 		_toast("Yaşam kaydı geçersiz; oyun değiştirilmedi.")
 		return
+	if life != null:
+		life.close()
+		life.saved_founder.clear()
+		inside_home = false
+		life_state.restore(life_data)
+		if world.region_id != life_state.data.region_id:
+			life.regions.load_region(life_state.data.region_id)
 	day = int(obj.get("day",12))
 	minute = float(obj.get("minute",480.0))
 	speed_multiplier = float(obj.get("speed",1.0))
@@ -1305,6 +1334,7 @@ func _load_game() -> void:
 			# New settlement owns the house and workplace address.
 			var door: Vector2 = world.home_door(i)
 			var workplace: Vector2 = world.work_site(str(merged["job"]))
+			merged["id"] = i
 			merged["home_id"] = i
 			merged["family"] = "Kendi evi %02d" % (i + 1)
 			merged["home_x"] = door.x
@@ -1339,6 +1369,18 @@ func _load_game() -> void:
 	var omen_data = obj.get("omens",{})
 	omens.restore(omen_data if omen_data is Dictionary else {})
 	life_state.restore(life_data)
+	if life != null:
+		life.home_id = str(life_state.data.region_id)+".founder_home"
+		var inventory_data = omen_data.get("content",{}).get("inventory",{}) if omen_data is Dictionary and omen_data.get("content",{}) is Dictionary else {}
+		if inventory_data is Dictionary:
+			for identifier in inventory_data:
+				if not omens.catalog.resource_exists(str(identifier),omens.catalog.entries) and omens.catalog.integer(inventory_data[identifier]):
+					life_state.data.quarantine[str(identifier)] = inventory_data[identifier]
+		life.needs.initialize()
+		life.requests.initialize_people()
+		life.properties.initialize_region()
+		life.economy.restock(day)
+		life.refresh_markers()
 	_update_ritual_marker()
 	v08_panel.visible = false
 	combat_cooldowns.clear()
@@ -1393,7 +1435,7 @@ func _choose_free_sermon() -> void:
 		return
 	var text: String = free_sermon_input.text.strip_edges().substr(0, 450)
 	var result: Dictionary = SERMON_ANALYZER.analyze(text)
-	if int(result["words"]) < 5:
+	if int(result["words"]) < 5 and (life == null or life.calls.match_calls(text).is_empty()):
 		_toast("En az 5 kelimelik anlamlı bir vaaz yaz.")
 		return
 	var strong: int = 0
@@ -1455,6 +1497,10 @@ func _choose_free_sermon() -> void:
 		_event("VAAZ HAFIZASI: " + ", ".join(words))
 	_set_free_sermon_visible(false)
 	free_sermon_input.text = ""
+	if life != null:
+		var listener_ids: Array = []
+		for person in audience: listener_ids.append(int(person.data.id))
+		life.calls.proclaim(text,listener_ids)
 	_finish_sermon()
 
 func _maybe_world_event() -> void:
@@ -1720,6 +1766,11 @@ func _v07_action(action_name: String, payload: Dictionary) -> void:
 
 func _v07_install_home() -> void:
 	home_owned = true
+	if life != null:
+		var identifier := str(life_state.data.region_id)+".founder_home"
+		if life_state.data.properties.has(identifier):
+			life_state.data.properties[identifier].built = true
+			life_state.data.properties[identifier].owners = [-1]
 	if home_model == null or not is_instance_valid(home_model):
 		home_model = world.show_cottage(home_pos)
 		home_caption = Label.new()
@@ -1736,6 +1787,11 @@ func _v07_enter_home() -> void:
 		return
 	if not home_owned:
 		return
+	if life != null:
+		life.home_id = str(life_state.data.region_id)+".founder_home"
+		if not life.properties.can_enter(life.home_id):
+			_toast("Ev hasarlı; önce onar.")
+			return
 	inside_home = true
 	v07_hub.visible = false
 	v07_home.call("configure",home_items,not home_layout_started)
@@ -1749,6 +1805,7 @@ func _v07_home_action(action_name: String, payload: Dictionary) -> void:
 	match action_name:
 		"exit":
 			home_items = v07_home.call("snapshot")
+			if life != null: life.exit_home()
 			inside_home = false
 			v07_home.visible = false
 			player.sermon_locked = sermon_step != -1 or game_over
@@ -1776,6 +1833,7 @@ func _v07_home_action(action_name: String, payload: Dictionary) -> void:
 			_toast("Şömine "+("yakıldı." if fire_lit else "söndürüldü."))
 		"chest":
 			_toast("Sandık · Odun %d · Taş %d · Altın %d" % [wood,stone,coins])
+			if life != null: life.open("inventory")
 		"bookshelf":
 			_open_v07(0)
 		"add_furniture":
@@ -1899,14 +1957,15 @@ func _v07_snapshot() -> Dictionary:
 	var draft_data: Dictionary = {}
 	if v07_hub != null:
 		draft_data = v07_hub.call("draft_snapshot")
-	return {"home_owned":home_owned,"home_items":home_items.duplicate(true),
-		"home_layout_started":home_layout_started,
+	var founder: Dictionary = life.saved_founder if life != null else {}
+	return {"home_owned":home_owned,"home_items":founder.get("home_items",home_items).duplicate(true),
+		"home_layout_started":founder.get("home_layout_started",home_layout_started),
 		"books":books.duplicate(true),"next_book_id":next_book_id,"stand_active":stand_active,
 		"stand_book":stand_book,"stand_x":stand_pos.x,"stand_y":stand_pos.y,
 		"cult_created":cult_created,"cult_name":cult_name,"robe_style":robe_style,
 		"respect":respect,"fame":fame,"fear":fear,"player_age":player_age,
 		"last_brainwash_at":last_brainwash_at,
-		"hp":player_hp,"mana":mana,"stamina":stamina,"fire_lit":fire_lit,"book_draft":draft_data}
+		"hp":player_hp,"mana":mana,"stamina":stamina,"fire_lit":founder.get("fire_lit",fire_lit),"book_draft":draft_data}
 
 func _v07_restore(data: Dictionary) -> void:
 	home_owned = bool(data.get("home_owned",false))

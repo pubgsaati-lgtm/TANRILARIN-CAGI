@@ -1,0 +1,202 @@
+extends PanelContainer
+
+const SKIN := preload("res://scripts/V08Skin.gd")
+var life
+var page := "inventory"
+var context: Dictionary = {}
+var body: VBoxContainer
+var notice: Label
+var amount: SpinBox
+var confirm_key := ""
+
+func _ready() -> void:
+	position = Vector2(130,100)
+	size = Vector2(1020,550)
+	z_index = 60
+	var style := SKIN.panel()
+	style.content_margin_left = 14
+	style.content_margin_right = 14
+	style.content_margin_top = 12
+	style.content_margin_bottom = 12
+	add_theme_stylebox_override("panel",style)
+	var outer := VBoxContainer.new()
+	add_child(outer)
+	var nav := HBoxContainer.new()
+	outer.add_child(nav)
+	for entry in [["inventory","Çanta"],["shops","Alışveriş"],["people","Konuşma"],["properties","Mülk"],["spells","Büyüler"],["regions","Köyler"],["meetings","Toplantı"]]:
+		button(nav,entry[1],func(): open_page(entry[0],context))
+	button(nav,"Kapat · Esc",life.close)
+	var row := HBoxContainer.new()
+	outer.add_child(row)
+	text(row,"Adet / yardım miktarı:")
+	amount = SpinBox.new()
+	amount.min_value = 1
+	amount.max_value = 10000
+	amount.step = 1
+	amount.value = 1
+	row.add_child(amount)
+	notice = Label.new()
+	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	outer.add_child(notice)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	outer.add_child(scroll)
+	body = VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(body)
+	hide()
+
+func _input(event: InputEvent) -> void:
+	if visible and event is InputEventKey and event.pressed:
+		if event.keycode == KEY_ESCAPE:
+			life.close()
+			get_viewport().set_input_as_handled()
+
+func open_page(next_page: String, payload: Dictionary = {}) -> void:
+	page = next_page
+	context = payload.duplicate()
+	confirm_key = ""
+	show()
+	render()
+
+func text(parent: Node, caption: String) -> Label:
+	var label := Label.new()
+	label.text = caption
+	label.add_theme_color_override("font_color",SKIN.CREAM)
+	parent.add_child(label)
+	return label
+
+func button(parent: Node, caption: String, callback: Callable) -> Button:
+	var control := Button.new()
+	control.text = caption
+	control.focus_mode = Control.FOCUS_NONE
+	control.custom_minimum_size = Vector2(70,30)
+	SKIN.button(control)
+	control.pressed.connect(callback)
+	parent.add_child(control)
+	return control
+
+func perform(callback: Callable) -> void:
+	var outcome: Dictionary = callback.call()
+	notice.text = str(outcome.get("reason",""))
+	call_deferred("render")
+
+func confirmed(key: String, callback: Callable) -> void:
+	if confirm_key != key:
+		confirm_key = key
+		notice.text = "ONAY: "+key+" — aynı düğmeye tekrar basarak onayla."
+		return
+	confirm_key = ""
+	perform(callback)
+
+func render() -> void:
+	for child in body.get_children():
+		body.remove_child(child)
+		child.queue_free()
+	text(body,"Altın: %d · %s" % [life.game.coins,life.catalog.entries[life.state.data.region_id].name])
+	match page:
+		"inventory": inventory_page()
+		"shops": shops_page()
+		"people": people_page()
+		"properties": properties_page()
+		"spells": spells_page()
+		"regions": regions_page()
+		"meetings": meetings_page()
+
+func inventory_page() -> void:
+	for identifier in life.catalog.entries:
+		var entry: Dictionary = life.catalog.entries[identifier]
+		if entry.kind != "item": continue
+		var row := HBoxContainer.new()
+		body.add_child(row)
+		var stored: int = int(life.state.data.depots.get(life.home_id,{}).get(identifier,0))
+		text(row,"%s: %d · Sandık: %d" % [entry.name,life.economy.count(identifier),stored])
+		if entry.has("nutrition"): button(row,"Ye / iç",func(): perform(func(): return life.needs.consume(identifier)))
+		if life.game.inside_home:
+			button(row,"Sandığa koy",func(): perform(func(): return life.economy.transfer(life.home_id,identifier,amount.value,true)))
+			button(row,"Sandıktan al",func(): perform(func(): return life.economy.transfer(life.home_id,identifier,amount.value,false)))
+	if life.game.inside_home:
+		for identifier in life.catalog.entries:
+			if life.catalog.entries[identifier].kind == "recipe": button(body,life.catalog.entries[identifier].name+" · 30 dk / yanan ocak",func(): perform(func(): return life.needs.cook(identifier,life.home_id)))
+
+func shops_page() -> void:
+	text(body,"İşlem için dükkânın yanında olmalısın. Stok her gün yenilenir.")
+	for identifier in life.catalog.entries:
+		var entry: Dictionary = life.catalog.entries[identifier]
+		if entry.kind != "shop" or entry.region != life.state.data.region_id: continue
+		text(body,entry.name+" · konum: %d, %d" % [entry.x,entry.y])
+		for item in entry.goods:
+			var goods: Dictionary = entry.goods[item]
+			var row := HBoxContainer.new()
+			body.add_child(row)
+			text(row,"%s · stok %d · alış %d / satış %d" % [life.catalog.entries[item].name,life.state.data.shops[identifier].stock.get(item,0),goods.buy,goods.sell])
+			button(row,"Al",func(): perform(func(): return life.economy.buy(identifier,item,amount.value)))
+			button(row,"Sat",func(): perform(func(): return life.economy.sell(identifier,item,amount.value)))
+
+func people_page() -> void:
+	text(body,"Yardım için kişiye yaklaş. Miktarı üstten seç; ihtiyaçtan fazlası alınmaz.")
+	for person in life.game.villagers:
+		if person.data.get("dead",false): continue
+		if context.has("npc") and int(context.npc) != int(person.data.id): continue
+		var identifier := int(person.data.id)
+		var needs: Dictionary = life.requests.describe(identifier)
+		text(body,"%s · Güven %d · Para ihtiyacı %d · Açlık %d" % [person.data.name,person.data.trust,needs.money,needs.food])
+		var names: PackedStringArray = []
+		for status_id in needs.statuses: names.append(life.catalog.entries.get(status_id,{}).get("name",status_id))
+		text(body,"Durum: "+(", ".join(names) if not names.is_empty() else "İyi")+" · Hane: "+str(person.data.get("household_id","")))
+		text(body,"'"+("İyileşmek istiyorum." if needs.health else ("Geçinmek için %d altına ihtiyacım var." % needs.money if needs.money > 0 else ("Yiyeceğe ihtiyacım var." if needs.food > 0 else "Şimdilik bir ihtiyacım yok.")))+"'")
+		var row := HBoxContainer.new()
+		body.add_child(row)
+		button(row,"Para ver",func(): perform(func(): return life.requests.aid(identifier,"coins",amount.value)))
+		button(row,"Ekmek ver",func(): perform(func(): return life.requests.aid(identifier,"food.bread",amount.value)))
+		button(row,"Şifa · 10 mana + 1 ot",func(): perform(func(): return life.effects.cast("spell.heal",{"npc":identifier},true)))
+		button(row,"Eski konuşma",func(): life.close(); life.game._talk())
+		button(row,"Şimdi yardım edemem",func(): life.calls.dismiss(identifier); life.close())
+
+func properties_page() -> void:
+	text(body,"Kapıda işlem yap. Tapu devri, sakinleri evden çıkarmaz. Bağış: güven 80+ ve tüm sahiplerin alternatif konutu.")
+	for identifier in life.state.data.properties:
+		var property: Dictionary = life.state.data.properties[identifier]
+		if property.region != life.state.data.region_id: continue
+		text(body,"%s · Sahipler %s · Sakinler %s · Hasar %d · (%d,%d)" % [property.name,str(property.owners),str(property.residents),property.damage,property.x,property.y])
+		var row := HBoxContainer.new()
+		body.add_child(row)
+		button(row,"Gir",func(): perform(func(): return life.enter(identifier)))
+		if int(property.price)>0: button(row,"Satın al · %d altın" % property.price,func(): confirmed("Satın al: "+property.name,func(): return life.properties.purchase(identifier)))
+		if not property.built:
+			text(row,"Yapım: "+str(property.get("due","başlamadı")))
+			button(row,"İnşa · 10 odun / 5 taş / 1 gün",func(): perform(func(): return life.properties.build(identifier)))
+		if int(property.damage)>0: button(row,"Onar · 5 odun / 2 taş",func(): perform(func(): return life.properties.repair(identifier)))
+		if not property.owners.is_empty() and -1 not in property.owners:
+			button(row,"Bağış teklifini sor",func(): perform(func(): return life.properties.offer_donation(identifier,int(property.owners[0]))))
+			if property.has("offer"): button(row,"Bağışı kabul et",func(): perform(func(): return life.properties.accept_donation(identifier,property.offer)))
+
+func spells_page() -> void:
+	text(body,"Hedefe yaklaş. Başarısızlık da malzeme tüketir; kara büyüler ikinci tıklamayla onaylanır.")
+	for identifier in life.catalog.entries:
+		var entry: Dictionary = life.catalog.entries[identifier]
+		if entry.kind != "effect": continue
+		text(body,"%s · %d mana · %s · başarı %%%d" % [entry.name,entry.mana,str(entry.costs),entry.chance])
+		if entry.operation == "rain": button(body,"Yağmur çağır",func(): perform(func(): return life.effects.cast(identifier,{},true)))
+		elif entry.operation == "fire":
+			for property_id in life.state.data.properties:
+				var property: Dictionary = life.state.data.properties[property_id]
+				if property.region == life.state.data.region_id and property.built: button(body,"Yak: "+property.name,func(): confirmed("Yangın: "+property.name,func(): return life.effects.cast(identifier,{"property":property_id},true)))
+		else:
+			for person in life.game.villagers:
+				var person_id := int(person.data.id)
+				button(body,entry.name+": "+person.data.name,func(): confirmed(entry.name+": "+person.data.name,func(): return life.effects.cast(identifier,{"npc":person_id},true)))
+
+func regions_page() -> void:
+	text(body,"Yolculuk: güney çıkışı (1250,1500) · 120 dakika · ihtiyaçların artar.")
+	for region in life.regions.summary():
+		text(body,"%s · %d mürit" % [region.name,region.followers])
+		if region.id != life.state.data.region_id: button(body,"Git: "+region.name,func(): perform(func(): return life.regions.travel(region.id)))
+
+func meetings_page() -> void:
+	text(body,"Üstteki miktar: kaç saat sonra? Haberci 2 altın; ulaşması 120 dk. Toplanma 120 dk sürer.")
+	for region in life.regions.summary(): button(body,region.name+" için toplantı planla",func(): perform(func(): return life.messages.schedule(region.id,life.state.now()+amount.value*60)))
+	for identifier in life.state.data.meetings:
+		var meeting: Dictionary = life.state.data.meetings[identifier]
+		text(body,"%s · %s · %.0f dakika sonra · %s · Katılan %d" % [identifier,meeting.region,meeting.starts_at-life.state.now(),meeting.status,meeting.attendee_ids.size()])
+		button(body,"Haberci gönder · 2 altın",func(): perform(func(): return life.messages.send(identifier)))

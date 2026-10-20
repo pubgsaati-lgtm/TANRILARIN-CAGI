@@ -46,5 +46,65 @@ func restore(saved: Dictionary) -> Array[String]:
 		errors.append("region_id geçersiz")
 	else:
 		candidate.region_id = saved.get("region_id","karakuyu")
+	if candidate.region_id not in ["karakuyu","sile"]: errors.append("region_id bulunamadı")
+	for identifier in candidate.properties:
+		var property = candidate.properties[identifier]
+		if not property is Dictionary:
+			errors.append("property: nesne gerekli")
+			continue
+		for field in ["name","region"]:
+			if not property.get(field) is String: errors.append("property."+field+" gerekli")
+		for field in ["owners","residents","layout","history"]:
+			if not property.get(field) is Array: errors.append("property."+field+" liste gerekli")
+		for field in ["x","y","damage","price"]:
+			if not property.get(field) is float and not property.get(field) is int: errors.append("property."+field+" sayı gerekli")
+		for field in ["built","furnished","fire_lit"]:
+			if not property.get(field) is bool: errors.append("property."+field+" bool gerekli")
+		for field in ["owners","residents"]:
+			if not property.get(field) is Array: continue
+			var normalized: Array = []
+			for person in property[field]:
+				if not (person is int or person is float) or float(person) != floorf(float(person)) or person < -1 or person > 9: errors.append("property kişi kimliği geçersiz")
+				else: normalized.append(int(person))
+			property[field] = normalized
+	for identifier in candidate.regions:
+		var region = candidate.regions[identifier]
+		if identifier not in ["karakuyu","sile"] or not region is Dictionary or not region.get("people") is Array:
+			errors.append("regions kaydı geçersiz")
+			continue
+		var index := 0
+		for person in region.people:
+			if not person is Dictionary or person.get("id") != index or not person.get("name") is String: errors.append("regions.people kimliği geçersiz")
+			index += 1
+	if candidate.needs.has("player"):
+		var needs = candidate.needs.player
+		if not needs is Dictionary: errors.append("needs.player nesne gerekli")
+		else:
+			for field in ["hunger","thirst","damage","last_at"]:
+				var value = needs.get(field)
+				if not (value is int or value is float) or float(value) < 0: errors.append("needs.player."+field+" geçersiz")
+	for identifier in candidate.messages:
+		var message = candidate.messages[identifier]
+		if not message is Dictionary or not candidate.meetings.has(identifier) or not message.get("delivered") is bool or not (message.get("due") is float or message.get("due") is int): errors.append("message kaydı geçersiz")
+	for identifier in candidate.meetings:
+		var meeting = candidate.meetings[identifier]
+		if not meeting is Dictionary: errors.append("meeting kaydı geçersiz")
+		elif meeting.get("region") not in ["karakuyu","sile"] or meeting.get("status") not in ["scheduled","gathering","finished"] or not meeting.get("notified_ids") is Array or not meeting.get("attendee_ids") is Array or not (meeting.get("starts_at") is int or meeting.get("starts_at") is float): errors.append("meeting alanları geçersiz")
+	for identifier in candidate.shops:
+		var shop = candidate.shops[identifier]
+		if not shop is Dictionary or not shop.get("stock") is Dictionary or not (shop.get("day") is int or shop.get("day") is float):
+			errors.append("shop kaydı geçersiz")
+			continue
+		for item in shop.stock:
+			var value = shop.stock[item]
+			if not (value is int or value is float) or value < 0 or value != floorf(float(value)): errors.append("shop stok geçersiz")
+	for identifier in candidate.depots:
+		var depot = candidate.depots[identifier]
+		if not depot is Dictionary:
+			errors.append("depot kaydı geçersiz")
+			continue
+		for item in depot:
+			var value = depot[item]
+			if not (value is int or value is float) or value < 0 or value > 1000000 or value != floorf(float(value)): errors.append("depot miktarı geçersiz")
 	if errors.is_empty(): data = candidate
 	return errors

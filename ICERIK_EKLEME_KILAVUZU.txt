@@ -1,4 +1,10 @@
 TANRILARIN ÇAĞI — İÇERİK EKLEME KILAVUZU
+YAŞAYAN DÜNYA EKİ: docs/YASAYAN_DUNYA_EKLEME.txt dosyasını okuyun.
+Bu ek, content/life/ için yiyecek, tarif, dükkân, vaaz ifadesi, büyü ve
+mülk örneklerini içerir. I tuşu yeni yaşam ekranını açar. Toolkit editörü
+henüz yoktur; mevcut kurallarla JSON içerik eklenebilir. GitHub'dan pull
+ile güncelleyebilirsiniz; ZIP zorunlu değildir.
+
 Katalog ve sıralı ayin güncellemesi • 20 Ekim 2026
 ============================================================
 

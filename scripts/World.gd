@@ -45,6 +45,15 @@ var meeting_node: Node2D
 var harvest_trees: Array[Node2D] = []
 var roof_objects: Array[Node2D] = []
 var chop_count: int = 0
+var home_positions: Array = HOMES.duplicate()
+var region_id: String = "karakuyu"
+var property_footprints: Array[Rect2] = []
+
+func configure_region(definition: Dictionary) -> void:
+	region_id = definition.get("id","karakuyu")
+	home_positions = HOMES.duplicate()
+	if region_id != "karakuyu":
+		home_positions = [Vector2(630,820),Vector2(840,820),Vector2(1060,720),Vector2(1640,920),Vector2(1830,1320),Vector2(970,1320)]
 
 func _ready() -> void:
 	var grass := Sprite2D.new()
@@ -68,8 +77,8 @@ func _ready() -> void:
 		add_object("res://assets/objects/house_%d.png" % int(h[3]), Vector2(float(h[1]), float(h[2])), 0.0)
 		add_collision(Vector2(float(h[1]), float(h[2]) - 17), Vector2(102, 34))
 	# Ten independent residential buildings. Each citizen owns a unique doorway.
-	for i in range(HOMES.size()):
-		var home_pos: Vector2 = HOMES[i]
+	for i in range(home_positions.size()):
+		var home_pos: Vector2 = home_positions[i]
 		add_object("res://assets/objects/house_%d.png" % (i % 5), home_pos, 0.0)
 		add_collision(home_pos + Vector2(0, -17), Vector2(98, 34))
 	_build_navigation()
@@ -84,7 +93,7 @@ func _ready() -> void:
 		for h in HOUSES:
 			if Vector2(float(h[1]),float(h[2])).distance_to(Vector2(x,y)) < 105.0:
 				beside_house = true
-		for home_pos in HOMES:
+		for home_pos in home_positions:
 			if home_pos.distance_to(Vector2(x, y)) < 125.0:
 				beside_house = true
 				break
@@ -229,7 +238,7 @@ func hide_altar() -> void:
 func label_home(home_id: int, owner_name: String) -> void:
 	var caption: Label = Label.new()
 	caption.text = "%s'in Evi" % owner_name
-	caption.position = HOMES[home_id] + Vector2(-50,-135)
+	caption.position = home_positions[home_id] + Vector2(-50,-135)
 	caption.add_theme_font_size_override("font_size", 12)
 	caption.add_theme_color_override("font_color", Color("ead3a5"))
 	caption.add_theme_color_override("font_shadow_color", Color("171a17"))
@@ -244,12 +253,13 @@ func _build_navigation() -> void:
 	nav_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
 	nav_grid.update()
 	var blocking: Array[Rect2] = []
+	blocking.append_array(property_footprints)
 	if is_instance_valid(player_cottage):
 		blocking.append(Rect2(player_cottage.position+COTTAGE.FOOTPRINT.position,COTTAGE.FOOTPRINT.size))
 	for house_data in HOUSES:
 		var center: Vector2 = Vector2(float(house_data[1]),float(house_data[2]))
 		blocking.append(Rect2(center + Vector2(-55,-44),Vector2(110,48)))
-	for home_pos in HOMES:
+	for home_pos in home_positions:
 		blocking.append(Rect2(home_pos + Vector2(-54,-44),Vector2(108,48)))
 	for yy in range(52):
 		for xx in range(78):
@@ -292,7 +302,7 @@ func _install_cc0_pixels() -> void:
 		town_objects.append(sprite)
 
 func home_door(home_id: int) -> Vector2:
-	return HOMES[posmod(home_id, HOMES.size())] + Vector2(0, 30)
+	return home_positions[posmod(home_id, home_positions.size())] + Vector2(0, 30)
 
 func work_site(job: String) -> Vector2:
 	return JOB_SITES.get(job, MARKET)

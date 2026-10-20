@@ -1,17 +1,37 @@
 extends RefCounted
 
+static func valid_game(data: Dictionary) -> bool:
+	if not valid(data) or data.get("version") != 1: return false
+	for field in ["day","minute","speed","sermon_count","wood","stone","coins","player_x","player_y","influence","suspicion","story_step"]:
+		if data.has(field) and (not (data[field] is int or data[field] is float) or float(data[field]) < 0): return false
+	for field in ["v07","v08","omens","conflict_v08","climate_v06","life","active_world_event"]:
+		if data.has(field) and not data[field] is Dictionary: return false
+	for field in ["villagers","journal","archived_v03_residents","met_residents","helped_residents","sermon_history"]:
+		if data.has(field) and not data[field] is Array: return false
+	for person in data.get("villagers",[]):
+		if not person is Dictionary or not (person.get("id") is int or person.get("id") is float): return false
+		for field in ["x","y","hp","money","trust","interest","doubt"]:
+			if person.has(field) and not (person[field] is int or person[field] is float): return false
+	var home: Dictionary = data.get("v07",{})
+	if home.has("home_items") and not home.home_items is Array: return false
+	for item in home.get("home_items",[]):
+		if not item is Dictionary: return false
+		for field in ["type","x","y"]:
+			if not (item.get(field) is int or item.get(field) is float): return false
+	return true
+
 static func valid(value: Variant, depth: int = 0) -> bool:
 	if depth > 64: return false
 	if value is float: return is_finite(value)
 	if value is Dictionary:
 		for key in value:
-			if not key is String or not valid(value[key],depth+1): return false
+			if not (key is String or key is StringName) or not valid(value[key],depth+1): return false
 		return true
 	if value is Array:
 		for item in value:
 			if not valid(item,depth+1): return false
 		return true
-	return value == null or value is String or value is int or value is bool
+	return value == null or value is String or value is StringName or value is int or value is bool
 
 static func read_exact(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path): return {}

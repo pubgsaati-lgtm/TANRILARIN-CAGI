@@ -36,13 +36,15 @@ var objective_title: Label
 var objective_detail: Label
 var objective_button: Button
 var toast_label: Label
+var region_label: Label
+var minimap_title: Label
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size = Vector2(1280,720)
 	var top := card("TopBar",Rect2(12,10,1256,54))
 	text(top,"TANRILARIN ÇAĞI",Rect2(18,7,250,25),19,LIGHT)
-	text(top,"K A R A K U Y U",Rect2(19,33,225,16),10,MUTED)
+	region_label = text(top,"K A R A K U Y U",Rect2(19,33,225,16),10,MUTED)
 	clock_label = text(top,"",Rect2(280,7,310,22),15,LIGHT)
 	weather_label = text(top,"",Rect2(280,31,310,18),11,MUTED)
 	for index in range(4):
@@ -112,7 +114,7 @@ func _ready() -> void:
 	citizen_card.visible = false
 	minimap = card("Minimap",Rect2(16,82,268,184))
 	minimap.draw.connect(_draw_minimap)
-	text(minimap,"KARAKUYU",Rect2(14,12,145,20),12,LIGHT)
+	minimap_title = text(minimap,"KARAKUYU",Rect2(14,12,145,20),12,LIGHT)
 	action(minimap,"zoom_in","+",Rect2(189,9,30,25),"prophecy").tooltip_text = "Haritayı yakınlaştır"
 	action(minimap,"zoom_out","−",Rect2(225,9,30,25),"prophecy").tooltip_text = "Haritayı uzaklaştır"
 	for key in ["zoom_in","zoom_out"]:
@@ -187,6 +189,8 @@ func action(parent: Node, key: String, caption: String, area: Rect2, icon_key: S
 
 func update_view(info: Dictionary, selected: Dictionary, position: Vector2, people: Array) -> void:
 	state = info.duplicate()
+	region_label.text = str(state.get("region","Karakuyu")).to_upper()
+	minimap_title.text = region_label.text
 	citizen = selected.duplicate()
 	player_pos = position
 	npcs = people.duplicate()
