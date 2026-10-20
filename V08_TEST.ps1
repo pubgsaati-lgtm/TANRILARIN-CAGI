@@ -43,21 +43,45 @@ try {
         $outPath = Join-Path $testRoot ($task.Name + '.log')
         $errPath = Join-Path $testRoot ($task.Name + '-errors.log')
         $arguments = $task.Args + ' --path "' + $gameRoot + '"'
-        $process = Start-Process -FilePath $GodotExe -ArgumentList $arguments -WindowStyle Hidden -PassThru -RedirectStandardOutput $outPath -RedirectStandardError $errPath
-        if (-not $process.WaitForExit(90000)) {
-            Stop-Process -Id $process.Id
-            throw "$($task.Name) zaman asimi. Loglar: $testRoot"
+        # Start-Process -PassThru can yield an empty ExitCode under Windows PowerShell.
+        # Own the .NET Process until exit, capturing BOTH output streams asynchronously
+        # (no pipe deadlock) and reading a real integer exit code before disposal.
+        $startInfo = New-Object System.Diagnostics.ProcessStartInfo
+        $startInfo.FileName = $GodotExe
+        $startInfo.Arguments = $arguments
+        $startInfo.WorkingDirectory = $gameRoot
+        $startInfo.UseShellExecute = $false
+        $startInfo.CreateNoWindow = $true
+        $startInfo.RedirectStandardOutput = $true
+        $startInfo.RedirectStandardError = $true
+        $process = New-Object System.Diagnostics.Process
+        $process.StartInfo = $startInfo
+        try {
+            if (-not $process.Start()) { throw "Godot baslatilamadi: $GodotExe" }
+            $outTask = $process.StandardOutput.ReadToEndAsync()
+            $errTask = $process.StandardError.ReadToEndAsync()
+            if (-not $process.WaitForExit(90000)) {
+                $process.Kill()
+                $process.WaitForExit()
+                throw "$($task.Name) zaman asimi. Loglar: $testRoot"
+            }
+            $process.WaitForExit()
+            $exitCode = [int]$process.ExitCode
+            $standardOutput = $outTask.GetAwaiter().GetResult()
+            $standardError = $errTask.GetAwaiter().GetResult()
+        } finally {
+            $process.Dispose()
         }
-        $process.Refresh()
-        $standardOutput = Get-Content -LiteralPath $outPath -Raw -ErrorAction SilentlyContinue
-        $standardError = Get-Content -LiteralPath $errPath -Raw -ErrorAction SilentlyContinue
+        [System.IO.File]::WriteAllText($outPath, [string]$standardOutput)
+        [System.IO.File]::WriteAllText($errPath, [string]$standardError)
+        Set-Content -LiteralPath (Join-Path $testRoot ($task.Name + '-exitcode.txt')) -Value $exitCode -Encoding Ascii
         $diagnostic = [string]$standardError + "`n" + [string]$standardOutput
-        if ($process.ExitCode -ne 0 -or $diagnostic -match '(SCRIPT ERROR|ERROR:|Parse Error)') {
+        if ($exitCode -ne 0 -or $diagnostic -match '(SCRIPT ERROR|ERROR:|Parse Error)') {
             Write-Output "--- $($task.Name) STDOUT (Import.log / test log) ---"
             Write-Output $standardOutput
             Write-Output "--- $($task.Name) STDERR (Import-errors.log / test errors) ---"
             Write-Output $standardError
-            throw "$($task.Name) basarisiz (exit $($process.ExitCode)). Loglar: $testRoot"
+            throw "$($task.Name) basarisiz (exit $exitCode). Loglar: $testRoot"
         }
         Write-Output "$($task.Name) PASS"
     }
