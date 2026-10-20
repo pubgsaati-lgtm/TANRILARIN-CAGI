@@ -152,6 +152,8 @@ func add_object(path: String, at: Vector2, zoffset: float) -> void:
 	s.texture = load(path)
 	s.offset = Vector2(0.0, -float(s.texture.get_height()) * 0.5)
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if path.contains("/house_"):
+		s.material = PAINTERLY_MATERIALS.house_material()
 	node.add_child(s)
 	depth_root.add_child(node)
 	town_objects.append(node)
@@ -209,6 +211,10 @@ func apply_environment(hour: float, day: int, season: String, state: Dictionary)
 			continue
 		var roof_tint: Color = Color.WHITE.lerp(Color(0.55,0.59,0.62),wet_roof*0.40)
 		building.modulate = roof_tint.lerp(Color(0.90,0.95,1.0),snow_depth*0.76)
+		if building.get_child_count() > 0 and building.get_child(0) is Sprite2D:
+			var painted: Sprite2D = building.get_child(0)
+			if painted.material is ShaderMaterial:
+				painted.material.set_shader_parameter("wetness",wet_roof)
 	decoration.call("set_surface_state",wet_roof,snow_depth,season)
 	foliage.call("set_environment",day,season,
 		float(state.get("wind",0.0)),float(state.get("wind_direction",0.0)),
