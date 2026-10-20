@@ -3,6 +3,7 @@ extends RefCounted
 const INK := Color("282726")
 const WOOD := Color("5c4230")
 const EDGE := Color("a87d4c")
+const PBR_WOOD := preload("res://assets/graphics/materials/wood_albedo_ao.png")
 
 static func room(canvas: CanvasItem, area: Rect2) -> void:
 	canvas.draw_rect(area.grow(18),Color("171c20"))
@@ -20,6 +21,8 @@ static func room(canvas: CanvasItem, area: Rect2) -> void:
 			if plank.size.x > 30:
 				canvas.draw_rect(Rect2(plank.position+Vector2(7,12),Vector2(plank.size.x-17,1)),Color("725337"))
 				canvas.draw_rect(Rect2(plank.position+Vector2(4,4),Vector2(2,2)),Color("4a3e31"))
+	# A genuine wood-grain PNG layer keeps existing planks and furniture hitboxes.
+	canvas.draw_texture_rect(PBR_WOOD,Rect2(area.position.x,area.position.y+73,area.size.x,area.size.y-76),true,Color(1.0,0.96,0.91,0.75))
 	canvas.draw_rect(Rect2(area.position.x-10,area.position.y-32,area.size.x+20,82),Color("4b4c44"))
 	for row in range(4):
 		for column in range(24):
