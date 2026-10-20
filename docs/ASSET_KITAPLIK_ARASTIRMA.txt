@@ -1,0 +1,57 @@
+ASSET STÜDYOSU, FİZİKSEL KİTAPLAR VE ARAŞTIRMA
+
+1. Proje kökünde: node tools/asset-studio.cjs
+   Tarayıcı: http://127.0.0.1:8765
+   Node.js gerekir. Sunucu yalnız bu bilgisayara ve salt okunur hizmet verir.
+   Yeni PNG'leri assets altına koy, Yenile'ye bas.
+   Bir görsele tıkla; tuvalde sürükle. Ölçü, açı, aynalama, çizim sırası,
+   çarpışma ölçüsü ve davranışı sağdaki alanlardan değiştir.
+   Görsel ile davranış bağımsızdır; bookshelf gerçek kitap rafı açar.
+   seat oturma, fireplace mevcut ateş etkileşimi, altar araştırma,
+   door kurulmuş gizli odaya geçiş, decor yalnız görseldir.
+   Çarpışmayı solid ile ayrıca etkinleştir. Kapı/koridorları açık bırak.
+
+2. Oda kimliği mülk kimliğidir. Başlangıç evi: karakuyu.founder_home.
+   Gizli oda: karakuyu.founder_home.ritual.
+   Bridge paketini dışa aktar; oyun kapalıyken:
+   node tools/install-bridge.cjs interiors-bridge.json --apply
+   Kurulum mevcut revision kontrolünü ve yedeklemeyi kullanır.
+   Paket değişince odaya yeniden girişte stüdyo nesneleri uygulanır.
+   Eski normal mobilyalar korunur. Dolu kitaplık kaldırılmaz/davranışı
+   değiştirilmez; önce kitaplarını boşalt. PNG dosyalarını da projede tut.
+
+3. Yazılmış ve BASILMIŞ kitabın bir nüshasını Çanta'dan fiziksel kitaba çevir.
+   Bu işlem basılı stoktan bir adet düşer; ücretsiz çoğaltma yapmaz.
+   Kitaplığa yaklaş, E: rafa koy, al veya izin varsa ödünç al.
+   Her rafın ayrı kimliği ve en fazla 50 fiziksel nüshası vardır.
+   Çanta > Oku: gerçek sayfalar ve son sayfa numarası kayıt edilir.
+   Ödünç nüsha yalnız alındığı rafa iade edilir; izinsiz alma tepki doğurur.
+   Başkasının rafından ödünç için mülkte library_lending=true gerekir.
+   Bu sürüm bütün özel evleri ziyarete açmaz; mevcut giriş izinleri sürer.
+
+4. Oturunca Çanta'dan kitap okuyabilir veya 30 dakika dinlenebilirsin.
+   Zaman beş dakikalık adımlarla ilerler; ihtiyaçlar ve köy simülasyonu
+   aynı saat üzerinden çalışır. Yangın, hasar veya çatışma işlemi keser.
+
+5. Kendi kitaplığından gizli oda: 40 altın, 12 odun, 8 taş, 180 dakika.
+   Kitaplık arkasından giriş; çıkış ana eve döner. İçini stüdyoda ayrı
+   oda kimliğiyle döşe. Müride erişim yüz yüze verilir; izni kaldırmak
+   odanın varlığını onun hafızasından silmez.
+
+6. Kitap, ayin masası, mum ve kuramsal bilgi araştırmayı açar.
+   Kitapta ilahi/şifa veya kara/kabus metni bir ipucu verebilir.
+   Öğreticinin güveni ve bilgisi gerekir; deney günde bir kez yapılır.
+   Çalışma en fazla 300 dakika; ilk biçim 360 dakika ister.
+   Dolayısıyla beş saat çalışmak doğrudan ücretsiz büyü kazandırmaz.
+   İlerleme, ipuçları ve öğrenilenler kaydedilir.
+   content/living/research.json: 20 etki ailesi x 5 hedef biçimi = 100
+   tanım. Bunlar 100 ayrı animasyon değil; etki/hedef/maliyet birleşimleridir.
+   Keşfedilmemişlerin isimleri araştırma ekranında gösterilmez.
+   Mevcut eski büyü kataloğu korunur. Yeni araştırma büyüleri yakın hedef
+   ister; uzaktan operasyon sistemiyle aynı erişim kuralını kullanmaz.
+
+TESTLER
+   ./tests/RunContent.ps1 LibraryResearchTest
+   node tests/InteriorStudioTest.cjs
+   node tests/ToolkitBridgeTest.cjs
+   ./V08_TEST.ps1 -GodotExe "Godot çalıştırıcısının tam yolu"

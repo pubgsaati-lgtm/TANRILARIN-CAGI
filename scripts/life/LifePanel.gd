@@ -28,6 +28,7 @@ var heading: Label
 var quantity_row: HBoxContainer
 var selected_item := ""
 var inventory_view = preload("res://scripts/life/InventoryView.gd").new()
+var library_view = preload("res://scripts/life/LibraryPanel.gd").new()
 
 func _ready() -> void:
 	community_ui.setup(self)
@@ -161,6 +162,9 @@ func render() -> void:
 		child.queue_free()
 	if not life.events.error.is_empty(): text(body,life.events.error)
 	match page:
+		"library": library_view.shelf(self)
+		"reader": library_view.reader(self)
+		"research": library_view.research(self)
 		"inventory": inventory_page()
 		"status":
 			text(body,"Sağlık  %d     ·     Enerji  %d" % [life.game.player_hp,life.game.stamina])
@@ -449,6 +453,7 @@ func properties_page() -> void:
 			if property.has("offer"): button(row,"Eşyasız bağış",func(): perform(func(): return life.properties.accept_donation(identifier,property.offer,false)))
 
 func spells_page() -> void:
+	button(body,"Keşif ve büyü araştırması",func(): open_page("research"))
 	button(body,"Uzaktan büyü / Mürit emri: hedef seç",func(): open_page("targets"))
 	text(body,"Hedefe yaklaş. Başarısızlık da malzeme tüketir; kara büyüler ikinci tıklamayla onaylanır.")
 	for identifier in life.catalog.entries:

@@ -68,7 +68,7 @@ func schedule(subject: String, clock: String, days: int, venue: String) -> Dicti
 	return outcome
 
 func present(meeting: Dictionary) -> bool:
-	if studying or life.sleeping.active or game.game_over: return false
+	if studying or life.sleeping.active or life.library.occupied or game.game_over: return false
 	if meeting.has("lesson"):
 		for other in state.data.meetings.values():
 			if other.has("worship") and other.status=="gathering" and other.region==state.data.region_id: return false

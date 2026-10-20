@@ -50,6 +50,7 @@ func person(identifier: int) -> void:
 		return
 	clear(str(actor.data.name))
 	feedback.text = life.personality.greeting(actor.data)
+	button("Araştırma ipucu sor",func(): result(func(): return life.arcane.teacher(identifier)))
 	for choice in ["listen","values","demand"]:
 		var caption: String = {"listen":"Derdini dinle","values":"İnancını konuş","demand":"Bağlılık iste"}[choice]
 		button(caption,func(): result(func(): return life.seat_conversations.talk(identifier,choice) if life.seat_conversations.can_talk(identifier) else life.personality.converse(identifier,choice)))

@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "families": {
+    "mending":{"name":"Can Onarımı","branch":"ilahi","field":"hp","amount":15},
+    "courage":{"name":"Yüreklendirme","branch":"ilahi","field":"fear","amount":-15},
+    "clarity":{"name":"Zihin Açıklığı","branch":"ilahi","field":"doubt","amount":-8},
+    "resolve":{"name":"Sebat","branch":"ilahi","field":"loyalty","amount":8},
+    "calm":{"name":"Sükûnet","branch":"ilahi","field":"anger","amount":-15},
+    "mercy":{"name":"Merhamet","branch":"ilahi","field":"hostility","amount":-15},
+    "purify":{"name":"Hastalık Arındırma","branch":"ilahi","status":"illness","amount":-20},
+    "stitch":{"name":"Yara Kapama","branch":"ilahi","status":"wound","amount":-20},
+    "dreamlight":{"name":"Düş Aydınlığı","branch":"ilahi","status":"nightmare","amount":-30},
+    "sustenance":{"name":"Açlık Dindirme","branch":"ilahi","field":"life_hunger","amount":-20},
+    "withering":{"name":"Can Soldurma","branch":"kara","field":"hp","amount":-12},
+    "terror":{"name":"Dehşet","branch":"kara","field":"fear","amount":20},
+    "doubt":{"name":"Vesvese","branch":"kara","field":"doubt","amount":12},
+    "discord":{"name":"Hiddet","branch":"kara","field":"anger","amount":15},
+    "enmity":{"name":"Düşmanlık","branch":"kara","field":"hostility","amount":15},
+    "nightmare":{"name":"Kabus","branch":"kara","status":"nightmare","amount":30},
+    "fever":{"name":"Ateşli Hastalık","branch":"kara","status":"illness","amount":20},
+    "scar":{"name":"Gizli Yara","branch":"kara","status":"wound","amount":20},
+    "famine":{"name":"Açlık Laneti","branch":"kara","field":"life_hunger","amount":20},
+    "despair":{"name":"Bağ Çözme","branch":"kara","field":"loyalty","amount":-10}
+  },
+  "forms": {
+    "touch":{"name":"Dokunuş","targets":"single","radius":80,"limit":1,"minutes":360,"mana":10,"wax":1,"required":0},
+    "kin":{"name":"Hane Bağı","targets":"family","radius":160,"limit":4,"minutes":600,"mana":20,"wax":2,"required":10},
+    "circle":{"name":"Çember","targets":"circle","radius":120,"limit":6,"minutes":900,"mana":30,"wax":3,"required":20},
+    "covenant":{"name":"Mürit Ahdi","targets":"followers","radius":220,"limit":8,"minutes":1200,"mana":40,"wax":4,"required":30},
+    "opposition":{"name":"Karşı Saf","targets":"hostile","radius":180,"limit":5,"minutes":1500,"mana":35,"wax":3,"required":40}
+  }
+}

@@ -25,6 +25,7 @@ func initialize_region() -> void:
 		state.data.properties["karakuyu.founder_home"] = {"name":"Kurucunun evi","region":region,"x":game.home_pos.x,"y":game.home_pos.y+30,"owners":[-1] if game.home_owned else [],"residents":[],"layout":game.home_items.duplicate(true),"furnished":game.home_layout_started,"damage":0,"history":[],"price":12,"fire_lit":game.fire_lit,"built":game.home_owned}
 
 func can_enter(identifier: String) -> bool:
+	if state.data.properties.get(identifier,{}).has("secret_parent") and (not game.inside_home or life.home_id!=identifier): return false
 	if identifier == "karakuyu.founder_home" and game.home_owned and state.data.region_id == "karakuyu":
 		return int(state.data.properties.get(identifier,{}).get("damage",0)) == 0
 	var property: Dictionary = state.data.properties.get(identifier,{})
@@ -32,6 +33,7 @@ func can_enter(identifier: String) -> bool:
 
 func at_property(identifier: String) -> bool:
 	var property: Dictionary = state.data.properties.get(identifier,{})
+	if property.has("secret_parent"): return false
 	return not property.is_empty() and property.region == state.data.region_id and not game.inside_home and point(property).distance_to(game.player.position) <= 85 and not busy()
 
 func purchase(identifier: String, furnished: bool = true) -> Dictionary:

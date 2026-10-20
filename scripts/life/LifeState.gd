@@ -52,6 +52,16 @@ func restore(saved: Dictionary) -> Array[String]:
 		if not property is Dictionary:
 			errors.append("property: nesne gerekli")
 			continue
+		if property.has("secret_parent"):
+			if not property.secret_parent is String or not candidate.properties.has(property.secret_parent) or property.secret_parent==identifier: errors.append("Gizli oda ana mekânı geçersiz.")
+			for field in ["known_by","secret_access"]:
+				if not property.get(field) is Array: errors.append("Gizli oda izinleri geçersiz.")
+				else:
+					for uid in property[field]:
+						if not uid is String: errors.append("Gizli oda kişi kimliği geçersiz.")
+		if property.get("layout") is Array:
+			for item in property.layout:
+				if item is Dictionary and item.has("studio_id") and not preload("res://scripts/life/InteriorObjects.gd").valid(item): errors.append("Studio nesnesi geçersiz.")
 		if property.has("visual_items"):
 			if not property.visual_items is Array or property.visual_items.size()>100: errors.append("Dekor listesi geçersiz")
 			else:
@@ -182,6 +192,7 @@ func restore(saved: Dictionary) -> Array[String]:
 	errors.append_array(preload("res://scripts/life/CommunitySaveSchema.gd").validate(candidate))
 	if errors.is_empty(): errors.append_array(preload("res://scripts/life/ExpansionSaveSchema.gd").validate(candidate))
 	if errors.is_empty(): errors.append_array(preload("res://scripts/life/LivingSchema.gd").validate(candidate.living))
+	if errors.is_empty(): errors.append_array(preload("res://scripts/life/LearningSave.gd").validate(candidate.living))
 	if errors.is_empty(): errors.append_array(preload("res://scripts/life/CivicSchema.gd").validate(candidate))
 	if errors.is_empty(): data = candidate
 	return errors

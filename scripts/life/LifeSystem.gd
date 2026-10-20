@@ -1,6 +1,10 @@
 extends Node
 
 var game
+var library = preload("res://scripts/life/Library.gd").new()
+var interiors = preload("res://scripts/life/InteriorObjects.gd").new()
+var hidden_rooms = preload("res://scripts/life/HiddenRooms.gd").new()
+var arcane = preload("res://scripts/life/ArcaneStudy.gd").new()
 var activities = preload("res://scripts/life/PhysicalActivities.gd").new()
 var visuals = preload("res://scripts/life/VisualAssets.gd").new()
 var visual_props = preload("res://scripts/life/VisualProps.gd").new()
@@ -71,6 +75,7 @@ func setup(owner_game) -> void:
 	game.player.add_child(player_action)
 	state = game.life_state
 	catalog = game.life_catalog
+	for service in [library,interiors,hidden_rooms,arcane]: service.setup(self)
 	activities.setup(self)
 	visual_props.setup(self)
 	personality.setup(self)
@@ -344,6 +349,7 @@ func interact() -> bool:
 	for identifier in state.data.properties:
 		var property: Dictionary = state.data.properties[identifier]
 		if identifier == "karakuyu.founder_home": continue
+		if property.has("secret_parent"): continue
 		if property.region == state.data.region_id and Vector2(property.x,property.y).distance_to(game.player.position) <= 60:
 			open("properties",{"property":identifier})
 			return true
@@ -429,6 +435,7 @@ func refresh_markers() -> void:
 	for identifier in state.data.properties:
 		var property: Dictionary = state.data.properties[identifier]
 		if property.region != state.data.region_id: continue
+		if property.has("secret_parent"): continue
 		var visual = preload("res://scripts/life/PropertyVisual.gd").new()
 		visual.property = property
 		visual.position = Vector2(property.x,property.y-30)

@@ -15,6 +15,7 @@ func render(panel) -> void:
 	panel.body.add_child(resources)
 	panel.text(resources,"Odun  %d" % life.game.wood)
 	panel.text(resources,"Taş  %d" % life.game.stone)
+	panel.library_view.inventory(panel)
 	if items.is_empty():
 		panel.text(panel.body,"Çantan boş. Dükkândan aldığın eşyalar burada görünür.")
 		return

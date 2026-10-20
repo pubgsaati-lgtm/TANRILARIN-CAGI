@@ -141,6 +141,8 @@ func slots(meeting: Dictionary) -> Array:
 
 func attendance_reason(record: Dictionary, meeting: Dictionary) -> String:
 	if record.get("dead",false): return "Yaşamıyor."
+	var property: Dictionary = state.data.properties.get(meeting.get("venue",""),{})
+	if property.has("secret_parent") and str(record.get("uid","")) not in property.get("secret_access",[]): return "Bu odaya erişim iznim yok."
 	if life.personality.reluctant(record): return "Tutulmayan sözün ardından biraz mesafe istiyorum."
 	if int(record.get("age",26))<15: return "Yaşım bu etkinlik için uygun değil."
 	if life.escort.reserved(record): return "Şu anda refakat görevindeyim."

@@ -136,6 +136,7 @@ func configure(items: Array, start_furnished: bool = true) -> void:
 	chest_open = false
 	opened_chest = -1
 	actor_position = ENTRY
+	if life!=null: life.interiors.apply(self)
 	_migrate_pantry()
 	seats.reset(self)
 	_ensure_free_position()
@@ -183,6 +184,7 @@ func _item_size(kind: int) -> Vector2:
 	return [Vector2(116,76),Vector2(105,64),Vector2(40,38),Vector2(88,64),Vector2(95,62),Vector2(70,50),Vector2(100,38),Vector2(170,105),Vector2(60,74),Vector2(44,36)][clampi(kind,0,9)]
 
 func _item_rect(item: Dictionary) -> Rect2:
+	if item.has("studio_id") and life!=null: return life.interiors.rect(item)
 	var dimensions: Vector2 = _item_size(int(item.type))
 	if int(item.get("rotation",0))%2 != 0: dimensions = Vector2(dimensions.y,dimensions.x)
 	return Rect2(Vector2(float(item.x),float(item.y))-dimensions*0.5,dimensions)
@@ -192,7 +194,9 @@ func walkable(point: Vector2) -> bool:
 	for wall in BUILDINGS.walls(building_kind()):
 		if wall.grow(10).has_point(point): return false
 	for item in furniture:
+		if item.has("studio_id") and not item.get("solid",false): continue
 		if int(item.type) != 7 and _item_rect(item).grow(10).has_point(point): return false
+		if item.has("studio_id") and item.get("solid",false) and _item_rect(item).grow(10).has_point(point): return false
 	return true
 
 func building_kind() -> String:
@@ -321,6 +325,7 @@ func interact() -> void:
 		_set_status("Önce kullanmak istediğin eşyaya yaklaş.")
 		return
 	var kind := int(furniture[selected].type)
+	if life!=null and life.interiors.interact(furniture[selected]): return
 	match kind:
 		0: home_action.emit("sleep",{})
 		1,2,9:
@@ -338,7 +343,9 @@ func interact() -> void:
 			chest_open = not chest_open if opened_chest == selected else true
 			opened_chest = selected
 			home_action.emit("chest",{})
-		6: home_action.emit("bookshelf",{})
+		6:
+			if life!=null: life.library.open_shelf(furniture[selected])
+			else: home_action.emit("bookshelf",{})
 		8:
 			if life != null: life.open("inventory",{"food_only":true})
 		_: home_action.emit("rest",{})
@@ -441,6 +448,9 @@ func _rotate_selected() -> void:
 
 func _remove_selected() -> void:
 	if not editing or selected < 0 or selected >= furniture.size(): return
+	if life!=null and int(furniture[selected].type)==6 and life.library.shelf_count(life.home_id,life.library.shelf_id(furniture[selected]))>0:
+		_set_status("Önce kitaplıktaki nüshaları al.")
+		return
 	furniture.remove_at(selected)
 	selected = -1
 	chest_open = false
@@ -457,8 +467,10 @@ func _draw_actor() -> void:
 func _solid_order() -> Array[int]:
 	var ordered: Array[int] = []
 	for index in range(furniture.size()):
-		if int(furniture[index].type) != 7: ordered.append(index)
-	ordered.sort_custom(func(first,second): return _item_rect(furniture[first]).end.y < _item_rect(furniture[second]).end.y)
+		if (furniture[index].has("studio_id") and float(furniture[index].z)>=0) or (not furniture[index].has("studio_id") and int(furniture[index].type)!=7): ordered.append(index)
+	ordered.sort_custom(func(first,second):
+		if float(furniture[first].get("z",0))!=float(furniture[second].get("z",0)): return float(furniture[first].get("z",0))<float(furniture[second].get("z",0))
+		return _item_rect(furniture[first]).end.y < _item_rect(furniture[second]).end.y)
 	return ordered
 
 func _draw() -> void:
@@ -482,6 +494,9 @@ func _draw() -> void:
 		draw_circle(imam,28,Color(0.8,0.65,0.3,0.3))
 		draw_string(ThemeDB.fallback_font,imam+Vector2(-35,-35),"İMAM YERİ",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("dec993"))
 	for item in furniture:
+		if item.has("studio_id"):
+			if float(item.z)<0: life.interiors.draw(self,item)
+			continue
 		if int(item.type) == 7:
 			if life==null or not life.visuals.draw_furniture(self,7,_item_rect(item)): ART.furniture(self,7,_item_rect(item),false,false)
 	var ordered: Array[int] = _solid_order()
@@ -491,7 +506,9 @@ func _draw() -> void:
 		if not actor_drawn and actor_position.y < area.end.y and not seated:
 			_draw_actor()
 			actor_drawn = true
-		if life==null or (int(furniture[index].type)==4 and not fire_lit) or (int(furniture[index].type)==5 and chest_open and opened_chest==index) or not life.visuals.draw_furniture(self,int(furniture[index].type),area):
+		if furniture[index].has("studio_id") and life!=null:
+			life.interiors.draw(self,furniture[index])
+		elif life==null or (int(furniture[index].type)==4 and not fire_lit) or (int(furniture[index].type)==5 and chest_open and opened_chest==index) or not life.visuals.draw_furniture(self,int(furniture[index].type),area):
 			ART.furniture(self,int(furniture[index].type),area,fire_lit,chest_open and opened_chest == index)
 		if index == selected: draw_rect(area.grow(4),Color("d8ba79"),false,1)
 	if not actor_drawn: _draw_actor()

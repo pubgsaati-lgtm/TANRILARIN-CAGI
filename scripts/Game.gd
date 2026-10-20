@@ -1867,6 +1867,9 @@ func _v07_enter_home() -> void:
 func _v07_home_action(action_name: String, payload: Dictionary) -> void:
 	match action_name:
 		"exit":
+			if life!=null and life_state.data.properties.get(life.home_id,{}).has("secret_parent"):
+				_toast(life.hidden_rooms.traverse().reason)
+				return
 			home_items = v07_home.call("snapshot")
 			if life != null: life.exit_home()
 			inside_home = false
@@ -1877,7 +1880,12 @@ func _v07_home_action(action_name: String, payload: Dictionary) -> void:
 			home_layout_started = true
 		"sleep":
 			if life != null: life.open("sleep")
-		"sit","rest":
+		"sit":
+			if life!=null: life.open("inventory")
+		"rest":
+			if life!=null:
+				_toast(life.library.rest(30).reason)
+				return
 			stamina = mini(100,stamina+12)
 			_advance_time(45.0)
 			_toast("Dinlendin. Güç +12.")

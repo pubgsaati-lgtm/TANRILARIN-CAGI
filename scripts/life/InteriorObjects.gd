@@ -1,0 +1,87 @@
+extends "res://scripts/life/LifeService.gd"
+const BEHAVIORS := ["decor","bookshelf","seat","fireplace","door","altar"]
+var rooms: Dictionary = {}
+var error := ""
+
+func setup(system) -> void:
+	super.setup(system)
+	load_config("res://content/living/interiors.json")
+
+static func valid(item: Variant) -> bool:
+	if not item is Dictionary: return false
+	if not item.get("id") is String or item.id.is_empty() or item.id.length()>80 or item.get("behavior") not in BEHAVIORS: return false
+	if not item.get("asset") is String or not item.asset.begins_with("res://assets/") or not item.asset.to_lower().ends_with(".png") or ".." in item.asset or "\\" in item.asset: return false
+	for spec in [["x",200,1080],["y",220,560],["width",16,400],["height",16,400],["angle",-180,180],["z",-20,20]]:
+		var value = item.get(spec[0])
+		if not (value is int or value is float) or not is_finite(value) or value<spec[1] or value>spec[2]: return false
+	for field in ["flip_x","flip_y","solid"]:
+		if not item.get(field) is bool: return false
+	if not item.get("collision") is Dictionary: return false
+	for field in ["width","height"]:
+		var value = item.collision.get(field)
+		if not (value is int or value is float) or not is_finite(value) or value<1 or value>400: return false
+	return true
+
+func load_config(path: String) -> bool:
+	var parser := JSON.new()
+	if not FileAccess.file_exists(path) or parser.parse(FileAccess.get_file_as_string(path))!=OK or not parser.data is Dictionary: return false
+	var document: Dictionary = parser.data
+	if document.get("schema_version")!=1 or not document.get("rooms") is Dictionary or document.rooms.size()>100: return false
+	for room in document.rooms:
+		if not room is String or room.is_empty() or not document.rooms[room] is Array or document.rooms[room].size()>100: return false
+		var identifiers: Array = []
+		for item in document.rooms[room]:
+			if not valid(item) or item.id in identifiers or not FileAccess.file_exists(item.asset):
+				error = "İç mekân nesnesi geçersiz: "+str(room)
+				return false
+			identifiers.append(item.id)
+	rooms = document.rooms.duplicate(true)
+	error = ""
+	return true
+
+func apply(room) -> void:
+	if not rooms.has(life.home_id): return
+	var property: Dictionary = state.data.properties.get(life.home_id,{})
+	var signature: String = JSON.stringify(rooms[life.home_id])
+	if property.get("studio_signature","")==signature: return
+	var retained: Array[Dictionary] = []
+	for item in room.furniture:
+		if not item.has("studio_id") or life.library.shelf_count(life.home_id,str(item.studio_id))>0: retained.append(item)
+	for spec in rooms[life.home_id]:
+		if spec.behavior!="bookshelf" and life.library.shelf_count(life.home_id,str(spec.id))>0: continue
+		retained = retained.filter(func(item): return item.get("studio_id","")!=spec.id)
+		var item: Dictionary = spec.duplicate(true)
+		item.studio_id = spec.id
+		item.type = {"decor":7,"bookshelf":6,"seat":1,"fireplace":4,"door":3,"altar":3}[spec.behavior]
+		item.rotation = 0
+		retained.append(item)
+	room.furniture = retained
+	property.studio_signature = signature
+
+func rect(item: Dictionary) -> Rect2:
+	var dimensions := Vector2(item.collision.width,item.collision.height)
+	var angle := deg_to_rad(float(item.angle))
+	var bounds := Vector2(absf(cos(angle))*dimensions.x+absf(sin(angle))*dimensions.y,absf(sin(angle))*dimensions.x+absf(cos(angle))*dimensions.y)
+	return Rect2(Vector2(item.x,item.y)-bounds/2,bounds)
+
+func draw(canvas: CanvasItem, item: Dictionary) -> void:
+	var identifier: String = "studio:"+str(item.asset)
+	life.visuals.entries[identifier] = {"world":{"path":item.asset}}
+	var texture: Texture2D = life.visuals.texture_for(identifier)
+	if texture==null: return
+	canvas.draw_set_transform(Vector2(item.x,item.y),deg_to_rad(float(item.angle)),Vector2(-1 if item.flip_x else 1,-1 if item.flip_y else 1))
+	canvas.draw_texture_rect(texture,Rect2(-Vector2(item.width,item.height)/2,Vector2(item.width,item.height)),false)
+	canvas.draw_set_transform(Vector2.ZERO)
+
+func interact(item: Dictionary) -> bool:
+	match item.get("behavior",""):
+		"bookshelf":
+			life.library.open_shelf(item)
+			return true
+		"door":
+			game._toast(life.hidden_rooms.traverse().reason)
+			return true
+		"altar":
+			life.open("research")
+			return true
+	return false

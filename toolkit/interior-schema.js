@@ -1,0 +1,25 @@
+(function(root) {
+  "use strict";
+  const behaviors=["decor","bookshelf","seat","fireplace","door","altar"];
+  const object=value=>value&&typeof value==="object"&&!Array.isArray(value);
+  const number=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max;
+  function validate(data) {
+    if(!object(data)||data.schema_version!==1||!object(data.rooms)||Object.keys(data.rooms).length>100) return ["İç mekân şeması geçersiz."];
+    const errors=[];
+    for(const [room,items] of Object.entries(data.rooms)) {
+      if(["__proto__","constructor","prototype"].includes(room)||!/^[a-zA-Z0-9_.-]{1,120}$/.test(room)||!Array.isArray(items)||items.length>100) {errors.push("Oda kimliği veya nesne sayısı geçersiz.");continue;}
+      const seen=new Set();
+      for(const item of items) {
+        if(!object(item)||typeof item.id!=="string"||!/^[a-zA-Z0-9_.-]{1,80}$/.test(item.id)||seen.has(item.id)) {errors.push("Nesne kimliği benzersiz olmalı.");continue;}
+        seen.add(item.id);
+        if(typeof item.asset!=="string"||!/^res:\/\/assets\/[^\\:\u0000-\u001f]+\.png$/i.test(item.asset)||item.asset.includes("..")) errors.push("Asset proje assets klasöründe PNG olmalı.");
+        for(const [key,min,max] of [["x",200,1080],["y",220,560],["width",16,400],["height",16,400],["angle",-180,180],["z",-20,20]]) if(!number(item[key],min,max)) errors.push(`${item.id}: ${key} geçersiz.`);
+        if(!behaviors.includes(item.behavior)||typeof item.flip_x!=="boolean"||typeof item.flip_y!=="boolean"||typeof item.solid!=="boolean") errors.push("Davranış veya aynalama geçersiz.");
+        if(!object(item.collision)||!number(item.collision.width,1,400)||!number(item.collision.height,1,400)) errors.push("Çarpışma boyutu geçersiz.");
+      }
+    }
+    return errors;
+  }
+  const api={validate,behaviors};
+  if(typeof module!=="undefined") module.exports=api; else root.InteriorSchema=api;
+})(globalThis);
