@@ -16,3 +16,5 @@ Desktop.ini
 *.bak
 
 # Preserve project.godot, source .gd files, .tscn scenes, art, and committed saves/examples
+
+.test-profile/

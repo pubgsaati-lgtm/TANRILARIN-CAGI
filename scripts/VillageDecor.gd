@@ -36,22 +36,9 @@ func _ready() -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	# Wide dark soil edges and warm trampled earth inside.
-	for path in ROADS:
-		var points: PackedVector2Array = PackedVector2Array(path)
-		draw_polyline(points, PATH_EDGE, 98.0, false)
-		draw_polyline(points, PALETTE_DIRT, 84.0, false)
-		draw_polyline(points, PATH_CENTER, 53.0, false)
-	# Town square: layered irregular cobblestone surface.
-	draw_rect(Rect2(Vector2(1115, 750), Vector2(330, 360)), Color(0.14,0.16,0.15,0.62))
-	draw_rect(Rect2(Vector2(1130, 761), Vector2(298, 330)), Color(0.30,0.31,0.27,0.75))
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	# Roads/square are textured by MainGround, at the same coordinates.
+	var rng := RandomNumberGenerator.new()
 	rng.seed = 180219
-	for i in range(235):
-		var x: float = rng.randf_range(1138, 1418)
-		var y: float = rng.randf_range(770, 1081)
-		var col: Color = Color(0.46,0.44,0.36,0.60) if i % 3 == 0 else Color(0.20,0.22,0.20,0.69)
-		draw_rect(Rect2(Vector2(snappedf(x,6),snappedf(y,6)),Vector2(rng.randi_range(8,18),rng.randi_range(3,8))),col)
 	# Working farmland around the southeastern edge of the town.
 	for f in [Rect2(1430,1342,286,191),Rect2(1780,1440,232,135)]:
 		draw_rect(f.grow(6),Color(0.09,0.13,0.08,0.90))
@@ -84,29 +71,4 @@ func _draw() -> void:
 	for center in [Vector2(850,1060), Vector2(2130,1050)]:
 		for i in range(15):
 			draw_circle(center + Vector2(rng.randf_range(-25,25),rng.randf_range(-15,15)),rng.randf_range(3,7),Color(0.42,0.42,0.36,0.84))
-	# Details: scattered leaves, dirt, pebbles and undergrowth.
-	for i in range(1200):
-		var x: float = rng.randf_range(40,2460)
-		var y: float = rng.randf_range(42,1620)
-		var c: Color = Color(0.20,0.34,0.18,0.72) if i % 4 != 0 else Color(0.45,0.39,0.25,0.62)
-		draw_rect(Rect2(snappedf(x,4),snappedf(y,4),rng.randi_range(2,5),rng.randi_range(2,5)),c)
-	# Darkened soil and road sheen remains after rain, fading as the land dries.
-	if wetness > 0.01:
-		draw_rect(Rect2(0,0,2496,1664),Color(0.025,0.045,0.065,wetness*0.23))
-		var puddles: RandomNumberGenerator = RandomNumberGenerator.new()
-		puddles.seed = 781155
-		for i in range(110):
-			var px: float = puddles.randf_range(80.0,2400.0)
-			var py: float = puddles.randf_range(80.0,1560.0)
-			var radius: float = puddles.randf_range(7.0,22.0)*wetness
-			draw_circle(Vector2(px,py),radius,Color(0.11,0.22,0.27,wetness*0.52))
-			draw_line(Vector2(px-radius*0.55,py-1),Vector2(px+radius*0.50,py-1),Color(0.55,0.69,0.74,wetness*0.40),1.6,false)
-	# Snow builds up gradually; no instant full-winter blanket on day changes.
-	if snow_cover > 0.01:
-		draw_rect(Rect2(0,0,2496,1664),Color(0.79,0.86,0.92,snow_cover*0.68))
-		var frost: RandomNumberGenerator = RandomNumberGenerator.new()
-		frost.seed = 199703
-		for i in range(int(100+snow_cover*1000.0)):
-			var p: Vector2 = Vector2(frost.randf_range(0,2490),frost.randf_range(0,1660))
-			var size_px: float = frost.randf_range(3.0,8.0+snow_cover*6.0)
-			draw_rect(Rect2(p,Vector2(size_px,size_px*0.50)),Color(0.94,0.97,1.0,snow_cover*0.90))
+	# Wetness and gradual snow are now handled by the shared surface material.

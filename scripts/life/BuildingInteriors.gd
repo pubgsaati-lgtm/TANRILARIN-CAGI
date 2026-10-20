@@ -1,5 +1,7 @@
 extends RefCounted
 
+const MATERIALS = preload("res://scripts/visual/MainInteriorMaterials.gd")
+
 static func walls(kind: String) -> Array[Rect2]:
 	var result: Array[Rect2] = []
 	if kind in ["village_house","dergah","tekke"]:
@@ -17,6 +19,7 @@ static func paint(canvas: CanvasItem, kind: String) -> void:
 	if kind == "house": return
 	var tone: Color = {"village_house":Color("78634c"),"mescit":Color("486858"),"dergah":Color("714442"),"tekke":Color("46566a")}.get(kind,Color("78634c"))
 	canvas.draw_rect(Rect2(470,260,340,270),tone)
+	MATERIALS.surface(canvas, Rect2(470,260,340,270), "carpet", Vector2(170,135), Color(tone.r*1.5,tone.g*1.5,tone.b*1.5,0.65))
 	canvas.draw_rect(Rect2(480,270,320,250),Color("c5aa72"),false,3)
 	for row in range(5):
 		for column in range(4):
@@ -25,6 +28,7 @@ static func paint(canvas: CanvasItem, kind: String) -> void:
 	for wall in walls(kind):
 		canvas.draw_rect(wall.grow(3),Color("302b28"))
 		canvas.draw_rect(wall,Color("a69778"))
+		MATERIALS.surface(canvas, wall, "wall", Vector2(120,90), Color(0.9,0.85,0.75,1))
 		canvas.draw_line(wall.position,wall.position+Vector2(wall.size.x,0),Color("e0c79a"),2)
 	if kind in ["dergah","tekke"]:
 		canvas.draw_rect(Rect2(880,220,180,75),Color("51483b"))
@@ -37,7 +41,7 @@ static func paint(canvas: CanvasItem, kind: String) -> void:
 		canvas.draw_arc(Vector2(640,240),44,PI,TAU,24,Color("d7bd80"),5)
 		canvas.draw_rect(Rect2(594,240,92,12),Color("d7bd80"))
 	for at in [Vector2(215,210),Vector2(1060,210)]:
-		for radius in range(4): canvas.draw_circle(at,35+radius*10,Color(1,0.75,0.35,0.025))
+		MATERIALS.warmth(canvas,at,95,1.2)
 		canvas.draw_circle(at,5,Color("ffd487"))
 
 static func route(room, origin: Vector2, destination: Vector2) -> PackedVector2Array:

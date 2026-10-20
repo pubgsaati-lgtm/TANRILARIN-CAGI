@@ -5,6 +5,7 @@ const INK := Color("27282a")
 const WOOD := Color("514034")
 var lamp: PointLight2D
 var building_kind := "house"
+var facade: Sprite2D
 
 func _ready() -> void:
 	set_meta("property_id","karakuyu.founder_home")
@@ -26,11 +27,21 @@ func _ready() -> void:
 	lamp.energy = 0.55
 	lamp.position = Vector2(30,-38)
 	add_child(lamp)
+	var visuals = preload("res://scripts/visual/MainVisuals.gd")
+	visuals.configure_lamp(lamp,1.0)
+	visuals.occluder(self,FOOTPRINT,2)
+	lamp.shadow_item_cull_mask = 1
+	facade = Sprite2D.new()
+	visuals.building(facade,"cottage",Vector2(196,190))
+	add_child(facade)
 
 func block(area: Rect2, color: Color) -> void:
 	draw_rect(area,color)
 
 func _draw() -> void:
+	if is_instance_valid(facade):
+		facade.visible = building_kind == "house"
+		if facade.visible: return
 	if building_kind == "village_house":
 		block(Rect2(-114,-98,228,32),Color("b9a782"))
 		for window_x in [-92,-48,38,82]:

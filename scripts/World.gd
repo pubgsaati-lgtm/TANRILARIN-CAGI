@@ -4,6 +4,8 @@ const DECOR := preload("res://scripts/VillageDecor.gd")
 const DAY_NIGHT := preload("res://scripts/DayNightController.gd")
 const FOLIAGE := preload("res://scripts/FoliageManager.gd")
 const COTTAGE := preload("res://scripts/CottageExterior.gd")
+const MAIN_VISUALS := preload("res://scripts/visual/MainVisuals.gd")
+const MAIN_GROUND := preload("res://scripts/visual/MainGround.gd")
 const COTTAGE_SITE := Vector2(1518,1163)
 var player_cottage: Node2D
 ## Visible landscape and non-destructive collision footprints.
@@ -51,6 +53,8 @@ var property_footprints: Array[Rect2] = []
 var world_size := Vector2(2496,1664)
 var blueprint = preload("res://scripts/life/WorldBlueprint.gd").new()
 var saved_home_positions: Variant = null
+var painterly_ground: Node2D
+var surface_sun: DirectionalLight2D
 
 func _draw() -> void:
 	if world_size.x <= 2496: return
@@ -81,12 +85,17 @@ func _ready() -> void:
 			if int(profile.id)<home_positions.size(): home_positions[int(profile.id)] = Vector2(profile.x,profile.y)
 		for home in blueprint.region(region_id).get("homes",[]):
 			if int(home.id)<home_positions.size(): home_positions[int(home.id)] = Vector2(home.x,home.y)
-	var grass := Sprite2D.new()
-	grass.texture = load("res://assets/terrain/karakuyu_ground.png")
-	grass.centered = false
-	grass.modulate = Color(blueprint.region(region_id).get("ground","#ffffff"))
-	grass.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	add_child(grass)
+	painterly_ground = MAIN_GROUND.new()
+	painterly_ground.name = "PainterlyGround"
+	painterly_ground.extent = world_size
+	painterly_ground.modulate = Color(blueprint.region(region_id).get("ground","#ffffff"))
+	add_child(painterly_ground)
+	surface_sun = DirectionalLight2D.new()
+	surface_sun.name = "SurfaceSun"
+	surface_sun.energy = 0.28
+	surface_sun.color = Color("#fff2d9")
+	surface_sun.rotation = -0.6
+	add_child(surface_sun)
 	decoration = DECOR.new()
 	add_child(decoration)
 	foliage = FOLIAGE.new()
@@ -100,7 +109,7 @@ func _ready() -> void:
 	depth_root.y_sort_enabled = true
 	add_child(depth_root)
 	for h in HOUSES:
-		add_object("res://assets/objects/house_%d.png" % int(h[3]), Vector2(float(h[1]), float(h[2])), 0.0)
+		add_object("res://assets/objects/house_%d.png" % int(h[3]), Vector2(float(h[1]), float(h[2])), 0.0, str(h[0]))
 		add_collision(Vector2(float(h[1]), float(h[2]) - 17), Vector2(102, 34))
 	# Ten independent residential buildings. Each citizen owns a unique doorway.
 	for i in range(home_positions.size()):
@@ -144,22 +153,35 @@ func _ready() -> void:
 	for p in [Vector2(1000, 800), Vector2(1530, 850), Vector2(1200, 1080), Vector2(1610, 615), Vector2(890, 640)]:
 		add_object("res://assets/objects/lantern.png", p, 0.0)
 		var light := PointLight2D.new()
-		light.texture = load("res://assets/terrain/light_glow.png")
-		light.texture_scale = 4.0
+		MAIN_VISUALS.configure_lamp(light)
 		light.energy = 0.9
 		light.color = Color(1.0, 0.66, 0.35)
 		light.position = p + Vector2(0, -28)
 		add_child(light)
 		lights.append(light)
 
-func add_object(path: String, at: Vector2, zoffset: float) -> void:
+func add_object(path: String, at: Vector2, zoffset: float, visual_kind: String = "") -> void:
 	var node := Node2D.new()
 	node.position = at
 	var s := Sprite2D.new()
 	s.texture = load(path)
 	s.offset = Vector2(0.0, -float(s.texture.get_height()) * 0.5)
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if path.contains("/house_"):
+		var variants := ["cottage","farm","cottage","merchant","farm"]
+		var kind: String = variants[int(path.get_file().trim_prefix("house_").trim_suffix(".png")) % variants.size()]
+		kind = {"Demirci":"forge","Han":"inn","Dokumaci":"merchant","Samanlik":"farm","Tapinak":"chapel"}.get(visual_kind,kind)
+		MAIN_VISUALS.building(s,kind)
+	elif path.contains("/tree_") or path.ends_with("/lantern.png"):
+		var original_size: Vector2 = s.texture.get_size()
+		s.texture = load("res://assets/visual/props/" + ("tree.png" if path.contains("/tree_") else "lantern.png"))
+		var ratio: float = minf(original_size.x/s.texture.get_width(),original_size.y/s.texture.get_height())
+		s.scale = Vector2.ONE*ratio
+		s.offset = Vector2(0,-float(s.texture.get_height())*0.5)
+		s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	node.add_child(s)
+	if path.contains("/house_"):
+		MAIN_VISUALS.occluder(node,Rect2(-48,-30,96,30))
 	depth_root.add_child(node)
 	town_objects.append(node)
 	if path.contains("/house_"):
@@ -205,11 +227,14 @@ func apply_environment(hour: float, day: int, season: String, state: Dictionary)
 	var tint: Color = sun["tint"]
 	get_node("WorldColor").color = tint
 	var darkness: float = float(sun["lamps"])
+	surface_sun.energy = 0.06 + float(sun["daylight"]) * 0.22
+	surface_sun.rotation = lerpf(-0.9,0.9,clampf((hour-6.0)/14.0,0,1))
 	for lamp in lights:
 		lamp.enabled = darkness > 0.02
 		lamp.energy = 0.15 + darkness * (1.25 + clouds * 0.16)
 	var snow_depth: float = float(state.get("snow_cover",0.0))
 	var wet_roof: float = float(state.get("wetness",0.0))
+	painterly_ground.apply_environment(wet_roof,snow_depth,season)
 	for building in roof_objects:
 		if not is_instance_valid(building):
 			continue
@@ -309,27 +334,23 @@ func find_route(from: Vector2, to: Vector2) -> PackedVector2Array:
 		return PackedVector2Array()
 	return nav_grid.get_point_path(a,b)
 
-## Genuine Kenney Tiny Town 16x16 CC0 sheet; props match current pixel scale.
+## Decorative positions retained; replace unrelated tiny icons with real plant PNGs.
 func _install_cc0_pixels() -> void:
-	var sheet: Texture2D = load("res://assets/packs/kenney_tiny_town_tilemap.png")
+	var sheet: Texture2D = load("res://assets/visual/props/plant.png")
 	if sheet == null:
 		return
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 244995
-	var available: Array[Vector2i] = [Vector2i(2,0),Vector2i(3,0),Vector2i(1,1),Vector2i(3,1),Vector2i(7,1),Vector2i(8,1),Vector2i(5,2),Vector2i(6,2)]
 	for i in range(95):
 		var pos: Vector2 = Vector2(rng.randf_range(90,2390),rng.randf_range(70,1560))
 		if preload("res://scripts/life/WorldSites.gd").CEMETERY.grow(20).has_point(pos): continue
 		if pos.distance_to(Vector2(1260,900)) < 230:
 			continue
-		var which: Vector2i = available[i % available.size()]
-		var tile: AtlasTexture = AtlasTexture.new()
-		tile.atlas = sheet
-		tile.region = Rect2(float(which.x*17),float(which.y*17),16,16)
 		var sprite: Sprite2D = Sprite2D.new()
-		sprite.texture = tile
-		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		sprite.scale = Vector2(2,2)
+		sprite.texture = sheet
+		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		sprite.scale = Vector2.ONE*(28.0/float(sheet.get_height()))
+		sprite.offset = Vector2(0,-float(sheet.get_height())*0.5)
 		sprite.position = pos
 		sprite.modulate = Color(0.74,0.77,0.67,0.95)
 		depth_root.add_child(sprite)

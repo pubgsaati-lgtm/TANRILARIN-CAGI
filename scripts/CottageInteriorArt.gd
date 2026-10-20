@@ -1,5 +1,7 @@
 extends RefCounted
 
+const MATERIALS = preload("res://scripts/visual/MainInteriorMaterials.gd")
+
 const INK := Color("282726")
 const WOOD := Color("5c4230")
 const EDGE := Color("a87d4c")
@@ -7,25 +9,9 @@ const EDGE := Color("a87d4c")
 static func room(canvas: CanvasItem, area: Rect2) -> void:
 	canvas.draw_rect(area.grow(18),Color("171c20"))
 	canvas.draw_rect(area,Color("594735"))
-	for row in range(18):
-		var plank_y: float = area.position.y+row*28
-		if plank_y >= area.end.y: break
-		for column in range(9):
-			var plank_x: float = area.position.x+column*120-(60 if row%2 else 0)
-			var plank := Rect2(plank_x,plank_y,118,26).intersection(area)
-			if not plank.has_area(): continue
-			var shade: float = float(posmod(row*13+column*7,5))*0.022
-			canvas.draw_rect(plank,Color("826342").lightened(shade))
-			canvas.draw_rect(Rect2(plank.position,Vector2(plank.size.x,2)),Color("a37e52"))
-			if plank.size.x > 30:
-				canvas.draw_rect(Rect2(plank.position+Vector2(7,12),Vector2(plank.size.x-17,1)),Color("725337"))
-				canvas.draw_rect(Rect2(plank.position+Vector2(4,4),Vector2(2,2)),Color("4a3e31"))
+	MATERIALS.surface(canvas, area, "wood", Vector2(320,240), Color(1.18,1.13,1.02,1))
 	canvas.draw_rect(Rect2(area.position.x-10,area.position.y-32,area.size.x+20,82),Color("4b4c44"))
-	for row in range(4):
-		for column in range(24):
-			var brick := Rect2(area.position.x+column*40+(18 if row%2 else 0),area.position.y-27+row*18,37,15)
-			if brick.end.x <= area.end.x:
-				canvas.draw_rect(brick,Color("747363") if (row+column)%3 else Color("82806a"))
+	MATERIALS.surface(canvas, Rect2(area.position.x-10,area.position.y-32,area.size.x+20,82), "wall", Vector2(240,180), Color(0.85,0.82,0.72,1))
 	for beam_x in [area.position.x,area.position.x+190,area.position.x+475,area.end.x-190,area.end.x-12]:
 		canvas.draw_rect(Rect2(beam_x,area.position.y-35,12,88),WOOD)
 		canvas.draw_rect(Rect2(beam_x+2,area.position.y-32,3,82),EDGE)
@@ -39,6 +25,8 @@ static func room(canvas: CanvasItem, area: Rect2) -> void:
 		canvas.draw_rect(Rect2(window_x+4,area.position.y+8,64,4),WOOD)
 		canvas.draw_rect(Rect2(window_x-5,area.position.y+33,82,8),EDGE)
 		canvas.draw_colored_polygon(PackedVector2Array([Vector2(window_x+5,area.position.y+56),Vector2(window_x+65,area.position.y+56),Vector2(window_x+160,area.position.y+164),Vector2(window_x+65,area.position.y+164)]),Color("f8df9b0b"))
+	MATERIALS.warmth(canvas, Vector2(466,area.position.y+145), 140, 0.7)
+	MATERIALS.warmth(canvas, Vector2(756,area.position.y+145), 140, 0.7)
 	for wall_x in [area.position.x-12,area.end.x]:
 		canvas.draw_rect(Rect2(wall_x,area.position.y+46,12,area.size.y-35),WOOD)
 		canvas.draw_rect(Rect2(wall_x+3,area.position.y+48,3,area.size.y-40),EDGE)
@@ -62,6 +50,7 @@ static func room(canvas: CanvasItem, area: Rect2) -> void:
 	for edge in range(3): canvas.draw_rect(area.grow(-edge*7),Color("151b2110"),false,7)
 
 static func furniture(canvas: CanvasItem, kind: int, area: Rect2, lit: bool, opened: bool) -> void:
+	if kind == 4 and lit: MATERIALS.warmth(canvas, area.get_center()+Vector2(0,25), 115, 1.5)
 	var origin := area.position
 	var size := area.size
 	if kind != 7: canvas.draw_rect(Rect2(origin+Vector2(5,7),size),Color("181c1c55"))
@@ -132,6 +121,7 @@ static func furniture(canvas: CanvasItem, kind: int, area: Rect2, lit: bool, ope
 			canvas.draw_rect(area.grow(-5),Color("b19360"))
 			canvas.draw_rect(area.grow(-9),Color("6f7660"))
 			canvas.draw_rect(area.grow(-14),Color("404d49"))
+			MATERIALS.surface(canvas, area.grow(-14), "carpet", Vector2(160,160), Color(0.8,0.85,0.75,0.6))
 			var center := area.get_center()
 			canvas.draw_colored_polygon(PackedVector2Array([center+Vector2(0,-32),center+Vector2(48,0),center+Vector2(0,32),center+Vector2(-48,0)]),Color("b29561"))
 			canvas.draw_colored_polygon(PackedVector2Array([center+Vector2(0,-20),center+Vector2(31,0),center+Vector2(0,20),center+Vector2(-31,0)]),Color("795746"))
