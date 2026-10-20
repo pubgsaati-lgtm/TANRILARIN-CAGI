@@ -5,6 +5,8 @@ const DAY_NIGHT := preload("res://scripts/DayNightController.gd")
 const FOLIAGE := preload("res://scripts/FoliageManager.gd")
 const COTTAGE := preload("res://scripts/CottageExterior.gd")
 const MAIN_VISUALS := preload("res://scripts/visual/MainVisuals.gd")
+const STAGE_VISUAL := preload("res://scripts/visual/StageVisual.gd")
+const STAGE_POSITION := Vector2(1250,780)
 const MAIN_GROUND := preload("res://scripts/visual/MainGround.gd")
 const COTTAGE_SITE := Vector2(1518,1163)
 var player_cottage: Node2D
@@ -35,7 +37,9 @@ const JOB_SITES: Dictionary = {
 	"Balıkçı": Vector2(2260, 1330)
 }
 
-var prop_footprints: Array[Rect2] = [Rect2(1456,802,38,28),Rect2(1335,1020,40,16),Rect2(1378,997,40,16),Rect2(1310,977,40,16)]
+# Small produce displays in the merchant yard, away from the road and doorway.
+const MARKET_DISPLAYS: Array[Vector2] = [Vector2(2045,600),Vector2(2103,600),Vector2(2161,600)]
+var prop_footprints: Array[Rect2] = [Rect2(1456,802,38,28)]
 var nav_grid: AStarGrid2D
 var decoration: Node2D
 var foliage: Node2D
@@ -133,6 +137,8 @@ func _ready() -> void:
 			if int(home.id)==i: style = int(home.style)
 		add_object("res://assets/objects/house_%d.png" % style, home_pos, 0.0)
 		add_collision(home_pos + Vector2(0, -17), Vector2(98, 34))
+	for display_position in MARKET_DISPLAYS:
+		prop_footprints.append(Rect2(display_position+Vector2(-20,-16),Vector2(40,16)))
 	for footprint in prop_footprints:
 		add_collision(footprint.get_center(),footprint.size)
 	_build_navigation()
@@ -168,7 +174,7 @@ func _ready() -> void:
 		harvest_trees.append(town_objects[town_objects.size()-1])
 	add_object("res://assets/objects/stage.png", Vector2(1250, 780), -1.0)
 	add_object("res://assets/objects/well.png", Vector2(1475, 830), -1.0)
-	for at in [Vector2(1355,1036),Vector2(1398,1013),Vector2(1330,993)]:
+	for at in MARKET_DISPLAYS:
 		add_object("res://assets/visual/props/market.png",at,0.0)
 
 	for p in [Vector2(1000, 800), Vector2(1530, 850), Vector2(1200, 1080), Vector2(1610, 615), Vector2(890, 640)]:
@@ -181,7 +187,13 @@ func _ready() -> void:
 		add_child(light)
 		lights.append(light)
 
+func stage_speaker_position() -> Vector2:
+	return STAGE_POSITION + STAGE_VISUAL.SPEAKER_OFFSET
+
 func add_object(path: String, at: Vector2, zoffset: float, visual_kind: String = "") -> void:
+	if path.ends_with("/stage.png"):
+		town_objects.append(STAGE_VISUAL.install(self,depth_root,at))
+		return
 	var node := Node2D.new()
 	node.position = at
 	var s := Sprite2D.new()
@@ -193,10 +205,10 @@ func add_object(path: String, at: Vector2, zoffset: float, visual_kind: String =
 		var kind: String = variants[int(path.get_file().trim_prefix("house_").trim_suffix(".png")) % variants.size()]
 		kind = {"Demirci":"forge","Han":"inn","Dokumaci":"merchant","Samanlik":"farm","Tapinak":"chapel"}.get(visual_kind,kind)
 		MAIN_VISUALS.building(s,kind)
-	elif path.ends_with("/stage.png") or path.ends_with("/well.png") or path.ends_with("/market.png"):
+	elif path.ends_with("/well.png") or path.ends_with("/market.png"):
 		var prop: String = path.get_file()
 		s.texture = load("res://assets/visual/props/"+prop)
-		var width: float = {"stage.png":160.0,"well.png":65.0,"market.png":55.0}[prop]
+		var width: float = {"well.png":65.0,"market.png":55.0}[prop]
 		s.scale = Vector2.ONE*(width/s.texture.get_width())
 		s.offset = Vector2(0,-float(s.texture.get_height())*0.5)
 		s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -320,7 +332,7 @@ func hide_altar() -> void:
 
 func label_home(home_id: int, owner_name: String) -> void:
 	var caption: Label = Label.new()
-	caption.text = "%s'in Evi" % owner_name
+	caption.text = owner_name
 	caption.position = home_positions[home_id] + Vector2(-50,-135)
 	caption.add_theme_font_size_override("font_size", 12)
 	caption.add_theme_color_override("font_color", Color("ead3a5"))

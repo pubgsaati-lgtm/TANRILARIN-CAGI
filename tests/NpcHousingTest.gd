@@ -11,11 +11,15 @@ func run() -> void:
 	life.housing.expand()
 	var person: Dictionary = game.villagers[0].data
 	person.money = 150
+	var money_before: int = person.money
+	var unlisted_home_rejected: bool = not life.households.rent("karakuyu.founder_home","karakuyu",0).ok
+	unlisted_home_rejected = unlisted_home_rejected and person.money == money_before and life.state.data.properties["karakuyu.founder_home"].residents.is_empty()
+	if not unlisted_home_rejected: push_error("Unlisted inherited player home must not be rented or charge an NPC")
 	life.state.data.properties["karakuyu.home_0"].damage = 50
 	life.state.data.properties["karakuyu.spare"].residents = [1]
 	life.households.advance(life.state.now()+1440)
 	var plot: Dictionary = life.state.data.properties["karakuyu.district_3"]
-	var success: bool = plot.owners == [0] and plot.has("construction")
+	var success: bool = unlisted_home_rejected and plot.owners == [0] and plot.has("construction")
 	if not success: push_error("Purchase state: "+str(plot))
 	for step in range(1,6):
 		life.supply.advance(life.state.now()+1440+step*360)

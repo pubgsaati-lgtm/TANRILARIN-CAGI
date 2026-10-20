@@ -8,7 +8,7 @@ const CHARACTER = preload("res://scripts/CharacterVisual.gd")
 const ROOM := Rect2(165,115,950,500)
 const ENTRY := Vector2(640,565)
 const NAMES := ["Yatak","Koltuk","Sandalye","Masa","Ocak","Sandık","Kitaplık","Halı","Kiler","Minder"]
-const VERBS := ["Uyku saatini seç","Otur","Otur","Dinlen","Yak / söndür","Sandığı aç","Kitapları incele","Dinlen","Kileri aç","Otur"]
+const VERBS := ["Uyku saatini seç","Otur","Otur","Yaz / oku","Yak / söndür","Sandığı aç","Kitapları incele","Dinlen","Kileri aç","Otur"]
 var seats = preload("res://scripts/life/FurnitureSeats.gd").new()
 var furniture: Array[Dictionary] = []
 var guest_routes: Dictionary = {}
@@ -246,13 +246,19 @@ func move_actor(direction: Vector2, delta: float) -> void:
 	animation_frame = int(animation_time/0.13)%4
 	queue_redraw()
 
+func item_distance(item: Dictionary) -> float:
+	var area := _item_rect(item)
+	var closest := Vector2(clampf(actor_position.x,area.position.x,area.end.x),clampf(actor_position.y,area.position.y,area.end.y))
+	return actor_position.distance_to(closest)
+
+func is_writing_desk(item: Dictionary) -> bool:
+	return int(item.type) == 3 and not item.has("studio_id")
+
 func nearest_item() -> int:
 	var nearest: int = -1
 	var distance: float = 52.0
 	for index in range(furniture.size()):
-		var area := _item_rect(furniture[index])
-		var closest := Vector2(clampf(actor_position.x,area.position.x,area.end.x),clampf(actor_position.y,area.position.y,area.end.y))
-		var current: float = actor_position.distance_to(closest)
+		var current: float = item_distance(furniture[index])
 		if current < distance and int(furniture[index].type) != 7:
 			distance = current
 			nearest = index
@@ -353,6 +359,7 @@ func interact() -> void:
 			actor_position = _item_rect(furniture[selected]).get_center()+Vector2(0,15)
 			facing = int(seats.available()[seats.player_seat].get("facing",0))
 			home_action.emit("sit",{})
+		3: home_action.emit("desk",{})
 		4:
 			if life!=null: life.quick.stove()
 			else: home_action.emit("fire",{})

@@ -34,21 +34,30 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	if action.is_empty(): return
-	if person!=null and person.get("work_cycle_active")==true and action in ["woodcutting","production"]: return
+	if person!=null and action in ["woodcutting","production"]:
+		if person.get("work_cycle_active")==true or person.get("walking")==true or person.get("move_mode")!="work": return
 	var facing: int = int(person.get("facing")) if person!=null else 0
 	z_index = -1 if facing==3 else 1
-	paint(self,Vector2.ZERO,action,elapsed,facing)
+	paint(self,Vector2.ZERO,action,elapsed,facing,str(person.data.get("job","")) if person!=null else "")
 
-static func paint(canvas: CanvasItem, origin: Vector2, kind: String, time: float, facing: int = 0) -> void:
+static func work_tool(job: String, time: float, facing: int) -> Dictionary:
+	var kind: String = {"Oduncu":"axe","Çiftçi":"hoe","Demirci":"hammer","Marangoz":"hammer","Madenci":"pick","Balıkçı":"rod","Avcı":"bow"}.get(job,"")
+	if kind.is_empty(): return {}
+	var side := -1.0 if facing==1 else 1.0
+	var stroke := sin(time*5.0)
+	var angle := (0.35+stroke*0.65)*side
+	if kind=="hoe": angle = (0.9+stroke*0.25)*side
+	elif kind in ["rod","bow"]: angle = (0.25+stroke*0.05)*side
+	return {"kind":kind,"grip":Vector2(9*side,-24),"angle":angle,"side":side}
+
+static func paint(canvas: CanvasItem, origin: Vector2, kind: String, time: float, facing: int = 0, job: String = "") -> void:
+	if kind in ["woodcutting","production"]:
+		var profession := "Oduncu" if kind=="woodcutting" and job.is_empty() else job
+		preload("res://scripts/HeldWorkTool.gd").paint(canvas,origin,work_tool(profession,time,facing))
+		return
 	var hand := pose(kind,time)
 	var side := -1.0 if facing==1 else 1.0
 	hand.x *= side
 	canvas.draw_line(origin+Vector2(0,-22),origin+hand,Color("d3ab83"),3)
 	if kind in ["prayer","worship","grave"]:
 		canvas.draw_line(origin+Vector2(0,-22),origin+Vector2(-hand.x,hand.y),Color("d3ab83"),3)
-	if kind=="woodcutting":
-		canvas.draw_line(origin+hand,origin+hand+Vector2(8*side,-20),Color("976844"),3)
-		canvas.draw_line(origin+hand+Vector2(4*side,-19),origin+hand+Vector2(14*side,-14),Color("b7bfc1"),5)
-	if kind=="production":
-		canvas.draw_rect(Rect2(origin+Vector2(5,-7),Vector2(25,7)),Color("926b42"))
-		canvas.draw_line(origin+hand,origin+hand+Vector2(0,-10),Color("aab2ad"),4)

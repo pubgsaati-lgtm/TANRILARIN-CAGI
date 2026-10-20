@@ -30,6 +30,7 @@ func buy(identifier: String, region: String, buyer: int) -> Dictionary:
 func rent(identifier: String, region: String, tenant: int) -> Dictionary:
 	var property: Dictionary = state.data.properties.get(identifier,{})
 	var person: Dictionary = life.regions.profile(region,tenant)
+	if not property.is_empty() and not property.get("for_rent",-1 not in property.owners): return result(false,"Konut kiraya açık değil.")
 	if int(person.get("age",26))<18: return result(false,"Çocuklar kira sözleşmesini kendi başlarına yapamaz.")
 	if property.is_empty() or person.is_empty() or property.region != region or not property.built or int(property.damage)>0 or not property.residents.is_empty() or not life.property_links.has_owner(property) or int(person.money)<5: return result(false,"Boş konut ve ilk kira gerekli.")
 	person.money -= 5

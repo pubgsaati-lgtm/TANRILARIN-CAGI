@@ -1,0 +1,8 @@
+Built-in image_gen. Generated 2026-10-21. Original RGBA PNGs copied unchanged.
+Source directory: C:/Users/pc/.codex/generated_images/01a15b5b-9286-73d3-a1a4-c20ab50f081e/
+cemetery_perimeter.png: exec-8d1f6a23-6fcd-42e4-a6a5-1e63c0268ff8.png
+Prompt: Empty rectangular medieval cemetery perimeter, stone and wrought iron, bottom entrance, warm painterly 3/4 overhead orthographic RPG view, exterior and entire courtyard fully transparent alpha, no graves, no ground, no text, border only.
+gravestone.png: exec-55735581-5f8e-4296-8a97-945eafcdfb53.png
+Prompt: Single individual weathered arched medieval pale gray gravestone on stone foot, moss, warm painterly 3/4 overhead orthographic RPG sprite, actual transparent alpha, no text, ground or other graves.
+sheep.png: exec-034622c2-3934-422e-974a-f77e55d21b85.png
+Prompt: Single standing sheep facing slightly right, detailed creamy curled fleece, dark face and legs, warm painterly 3/4 overhead orthographic RPG sprite, actual transparent alpha, no ground, text, badge or other animals.

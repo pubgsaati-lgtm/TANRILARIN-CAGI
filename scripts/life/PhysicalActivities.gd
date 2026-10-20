@@ -12,8 +12,9 @@ func active() -> bool:
 
 func at_desk() -> bool:
 	if not game.inside_home: return false
+	if not life.visits.active_id.is_empty(): return false
 	for item in game.v07_home.furniture:
-		if int(item.type)==3 and game.v07_home.actor_position.distance_to(Vector2(item.x,item.y))<100: return true
+		if game.v07_home.is_writing_desk(item) and game.v07_home.item_distance(item)<52.0: return true
 	return false
 
 func representative(kind: String):

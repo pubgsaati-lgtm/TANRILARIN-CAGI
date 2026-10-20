@@ -59,6 +59,15 @@ func button(title: String, callback: Callable) -> Button:
 func result(callback: Callable) -> void:
 	feedback.text = str(callback.call().get("reason",""))
 
+func desk() -> void:
+	clear("Yazı masası")
+	feedback.text = "Kitabını burada yazabilir ve düzenleyebilirsin. Yazım sürerken masanın yanında kal."
+	button("Kitap yaz / kitaplarını aç · B",func(): hide(); life.game._open_v07(0))
+	button("Kapat · Esc",hide)
+	scroller.custom_minimum_size.y = 180
+	custom_minimum_size.y = 200
+	size.y = 200
+
 func person(identifier: int) -> void:
 	var actor = life.requests.npc(identifier)
 	if actor==null: return

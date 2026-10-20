@@ -1,0 +1,8 @@
+{
+  "generator": "Built-in image_gen imagegen",
+  "transparent_background": true,
+  "date": "2026-10-21",
+  "source": "exec-547341e1-8518-435f-9e21-fec0e52df926.png",
+  "processing": "Original PNG preserved. Runtime inspected region crops, alpha cleanup, fixed handle grips and character-scale drawing.",
+  "prompt": "Use case: stylized-concept. Asset: transparent PNG tool sprite atlas for a painted medieval village game. EXACTLY six isolated tools in equal 3 columns by 2 rows grid, generous transparent gutters. Top row left to right: woodcutter axe, farming hoe, blacksmith hammer. Bottom row left to right: mining pickaxe, fishing rod without fishing line, simple short hunting bow without arrow. Every tool upright, head at top, wooden shaft pointing straight down, handle grip centered horizontally in its cell and at 75 percent of tool height. Clearly readable hand-painted wood grain and iron metal bevel, warm brown wood, cool grey forged iron, dark thin outline, painterly game sprite style. Same visual scale within cells. Transparent background, no people, no hands, no arms, no letters, no labels, no frames, no shadows on floor, no scenery. Square image."
+}

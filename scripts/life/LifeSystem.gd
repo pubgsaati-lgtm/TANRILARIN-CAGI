@@ -22,6 +22,7 @@ var visual_props = preload("res://scripts/life/VisualProps.gd").new()
 var personality = preload("res://scripts/life/Personality.gd").new()
 var progression = preload("res://scripts/life/Progression.gd").new()
 var quick
+var village_map
 var journey
 var player_action
 var blueprint = preload("res://scripts/life/WorldBlueprint.gd").new()
@@ -188,9 +189,27 @@ func setup(owner_game) -> void:
 	visits.setup(self)
 	visits.configure_region()
 	refresh_markers()
+	# GUI hit testing uses sibling order, not CanvasItem.z_index.
+	game.ui.move_child(quick,-1)
+	village_map = preload("res://scripts/life/VillageMap.gd").new()
+	game.ui.add_child(village_map)
+	village_map.setup(game)
+	village_map.visibility_changed.connect(sync_modal_input)
+	quick.visibility_changed.connect(sync_modal_input)
+
+func sync_modal_input() -> void:
+	var modal: bool = village_map.visible or panel.visible or quick.visible or game.v07_hub.visible or game.v08_panel.visible
+	game.player.sermon_locked = modal or game.inside_home or game.game_over or game.sermon_step != -1
+	game.v07_home.set_process_input(not modal)
+	game.v07_home.set_process(not modal)
+	visits.room.set_process_input(not modal)
+	visits.room.set_process(not modal)
 
 func _process(_delta: float) -> void:
 	if state == null: return
+	if village_map != null and village_map.visible:
+		sync_presentation()
+		return
 	visits.tick(_delta)
 	home_visitors.tick()
 	sync_presentation()
@@ -228,7 +247,7 @@ func _process(_delta: float) -> void:
 				else: child.rotation = 0
 
 func sync_presentation() -> void:
-	var blocked: bool = panel.visible or quick.visible or game.v07_hub.visible or game.v08_panel.visible or journey.data().active or game.inside_home or game._dialog_active()
+	var blocked: bool = panel.visible or quick.visible or (village_map != null and village_map.visible) or game.v07_hub.visible or game.v08_panel.visible or journey.data().active or game.inside_home or game._dialog_active()
 	status.visible = not blocked
 	scrim.visible = panel.visible or quick.visible
 	interaction_hint.hide()
@@ -237,8 +256,10 @@ func sync_presentation() -> void:
 	game.hud_chrome.visible = not blocked
 	var nearest: Label = null
 	var best := 100.0
-	var labels: Array = markers.get_children()
-	labels.append_array(get_tree().get_nodes_in_group("world_captions"))
+	# Service names live on the map and contextual E hint, not over buildings.
+	for marker in markers.get_children():
+		if marker is Label: marker.hide()
+	var labels: Array = get_tree().get_nodes_in_group("world_captions")
 	for child in labels:
 		if not child is Label: continue
 		child.hide()
@@ -355,7 +376,7 @@ func close() -> void:
 	game.v07_home.set_process(true)
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not event is InputEventKey or not event.pressed or event.echo or panel.visible or game._dialog_active(): return
+	if not event is InputEventKey or not event.pressed or event.echo or panel.visible or quick.visible or village_map.visible or game._dialog_active(): return
 	var mode: String = {KEY_F6:"follow",KEY_F7:"wait",KEY_F8:"dismiss"}.get(event.keycode,"")
 	if not mode.is_empty():
 		game._toast(escort.command(mode).reason)

@@ -229,7 +229,8 @@ func _process(delta: float) -> void:
 		tool_handle.rotation = angle
 		tool_head.rotation = angle
 	sprite.frame = facing * 4 + (frame_idx if walking else 0)
-	sprite.position.y = sin(working_timer*5.0)*1.2 if using_tool and not fighting else 0.0
+	# Painted work poses own body movement; idle fallback hands and feet stay anchored.
+	sprite.position.y = 0.0
 	var was_working := work_cycle_active
 	work_cycle_active = false
 	if move_mode=="work" and not walking:

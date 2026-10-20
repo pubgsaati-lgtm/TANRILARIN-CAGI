@@ -2,6 +2,9 @@ extends Node2D
 var life
 var kind := ""
 
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+
 func _process(_delta: float) -> void:
 	if kind=="hunting": queue_redraw()
 
@@ -16,7 +19,6 @@ func _draw() -> void:
 		for index in range(count):
 			var time := Time.get_ticks_msec()/1800.0+index
 			var at := area.position+Vector2(35+(index%4)*45+sin(time)*12,55+int(index/4)*55+cos(time)*8)
-			draw_circle(at,9,Color("9b8061"))
-			draw_circle(at+Vector2(8,-7),5,Color("bca383"))
-			draw_line(at+Vector2(-5,5),at+Vector2(-5,15),Color("57483b"),2)
-			draw_line(at+Vector2(5,5),at+Vector2(5,15),Color("57483b"),2)
+			var sheep: Texture2D = preload("res://assets/visual/village/sheep.png")
+			var size := sheep.get_size() * (42.0 / sheep.get_width())
+			draw_texture_rect(sheep,Rect2(at-Vector2(size.x*0.5,size.y),size),false)

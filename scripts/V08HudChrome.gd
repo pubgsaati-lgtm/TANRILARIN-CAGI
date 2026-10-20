@@ -250,7 +250,7 @@ func update_view(info: Dictionary, selected: Dictionary, position: Vector2, peop
 	fatigue_text.text = "Yorgunluk  %d" % fatigue.value
 	warning.text = "AĞIR YARALI · Dikkatli ol" if health.value <= 35 else ("YORGUN · Dinlenmen gerek" if fatigue.value >= 75 else "KURUCU · Saygınlık %d · Ün %d" % [state.get("respect",0),state.get("fame",0)])
 	warning.add_theme_color_override("font_color",Color("ef9d88") if health.value <= 35 or fatigue.value >= 75 else MUTED)
-	get_node("FounderCard").visible = health.value<=35 or fatigue.value>=75
+	get_node("FounderCard").visible = true
 	var objective: Dictionary = state.get("objective",{})
 	objective_kind.text = str(objective.get("kind","ANA GÖREV"))
 	objective_title.text = str(objective.get("title",state.get("quest","")))

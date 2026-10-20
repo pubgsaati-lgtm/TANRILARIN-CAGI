@@ -264,7 +264,7 @@ func _on_villager_worked(npc: CagiVillager) -> void:
 func _process(delta: float) -> void:
 	if life!=null: life.leadership.sync_actor()
 	var home_paused: bool = inside_home and (life == null or life.visits.active_id.is_empty()) and (life == null or (not life.home_visitors.active() and not life.activities.active() and not life.operations.has_active() and not life.gatherings.active() and not life.escort.active() and life.property_links.jobs().is_empty()))
-	var paused: bool = game_over or v08_panel.visible or v07_hub.visible or home_paused or _dialog_active() or (life != null and (life.panel.visible or life.quick.visible or life.journey.data().active))
+	var paused: bool = game_over or v08_panel.visible or v07_hub.visible or home_paused or _dialog_active() or (life != null and (life.panel.visible or life.quick.visible or life.village_map.visible or life.journey.data().active))
 	for npc in villagers:
 		npc.simulation_paused = paused
 		npc.travel_scale = clampf(speed_multiplier,1.0,12.0)
@@ -568,6 +568,10 @@ func _try_sermon() -> void:
 	sermon_count += 1
 	sermon_step = -2
 	gathering_time = 7.0
+	var stage_position: Vector2 = world.stage_speaker_position()
+	if player.position.distance_to(stage_position)<=110 and preload("res://scripts/life/InteractionResolver.gd").clear_path(self,stage_position):
+		player.position = stage_position
+		player.facing = 0
 	player.sermon_locked = true
 	audience.clear()
 	pending_audience.clear()
@@ -632,6 +636,8 @@ func _v07_arrivals(delta: float) -> void:
 			var number: int = audience.size()+i
 			var angle: float = float(number)*2.39996
 			var destination_pos: Vector2 = player.position+Vector2(cos(angle)*70.0,sin(angle)*43.0+38.0)
+			if player.position.distance_to(world.stage_speaker_position())<5:
+				destination_pos = world.STAGE_POSITION+Vector2(cos(angle)*95.0,35.0+absf(sin(angle))*65.0)
 			npc.go_to(destination_pos,"listening")
 		if npc.position.distance_to(player.position) < 115.0:
 			audience.append(npc)
@@ -945,6 +951,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var key_event: InputEventKey = event as InputEventKey
 	if not key_event.pressed or key_event.echo:
 		return
+	if game_over: return
+	if life != null and life.village_map.visible: return
 	if life != null and (life.panel.visible or life.quick.visible or life.journey.data().active): return
 	if key_event.keycode == KEY_I and life != null:
 		life.open("inventory")
@@ -957,7 +965,16 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		if key_event.keycode == KEY_ESCAPE:
 			_close_v07()
 		return
-	if inside_home or game_over:
+	if key_event.keycode == KEY_M and life != null:
+		life.village_map.show_map()
+		return
+	if key_event.keycode == KEY_B:
+		_open_v07(0)
+		return
+	if key_event.keycode == KEY_J:
+		_open_v08()
+		return
+	if inside_home:
 		return
 	match key_event.keycode:
 		KEY_J:
@@ -983,7 +1000,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_F3:
 			_cycle_weather_preview()
 		KEY_F4:
-			_advance_time(90.0*1440.0)
+			pass # Time skipping belongs to explicit sleep/travel actions, never a function key.
 		KEY_ESCAPE:
 			utility_popup.visible = false
 			if dialog_mode != "":
@@ -997,14 +1014,25 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if life != null and life.panel.visible: return
+	if game_over or inside_home or v07_hub.visible or v08_panel.visible or _dialog_active(): return
+	if life != null and (life.panel.visible or life.quick.visible or life.village_map.visible or life.journey.data().active): return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		var at: Vector2 = get_global_mouse_position()
+		var at: Vector2 = get_canvas_transform().affine_inverse() * event.position
+		var hit = null
+		var best := INF
 		for npc in villagers:
-			if npc.position.distance_to(at) < 21.0:
-				selected = npc
-				_update_selected_detail()
-				break
+			if not npc.visible or npc.data.get("dead",false): continue
+			if not Rect2(npc.position+Vector2(-20,-52),Vector2(40,58)).has_point(at): continue
+			var distance: float = (npc.position+Vector2(0,-24)).distance_squared_to(at)
+			if distance < best:
+				best = distance
+				hit = npc
+		if hit != null:
+			selected = hit
+			_update_selected_detail()
+			if life != null and life.requests.nearby(hit): life.quick.person(int(hit.data.id))
+			else: _toast("Konuşmak için köylüye yaklaş; aranızda duvar olmamalı.")
+			get_viewport().set_input_as_handled()
 
 func _make_panel(p: Control, pos: Vector2, size: Vector2) -> PanelContainer:
 	var card: PanelContainer = PanelContainer.new()
@@ -1114,7 +1142,7 @@ func _build_ui() -> void:
 	var root: Control = Control.new()
 	root.name = "Hud"
 	root.size = Vector2(1280,720)
-	root.mouse_filter = Control.MOUSE_FILTER_PASS
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(root)
 	weather_overlay = WEATHER_FX.new()
 	root.add_child(weather_overlay)
@@ -1176,7 +1204,7 @@ func _build_ui() -> void:
 	left_stats.add_theme_font_size_override("font_size",11)
 	left_stats.visible = true
 	_button(utility_popup,"KAPAT",Vector2(542,365),Vector2(114,30),_toggle_hud_settings)
-	_button(utility_popup,"HARİTA AÇ / KAPAT",Vector2(336,365),Vector2(194,30),func(): hud_chrome.minimap.visible = not hud_chrome.minimap.visible; utility_popup.visible = false)
+	_button(utility_popup,"HARİTA · M",Vector2(336,365),Vector2(194,30),func(): life.village_map.show_map(); utility_popup.visible = false)
 	utility_popup.visible=false
 	buttons["sermon"] = hud_chrome.actions.sermon
 	choice_panel=_make_panel(root,Vector2(309,251),Vector2(661,357))
@@ -1740,6 +1768,7 @@ func _open_v07(tab: int) -> void:
 	v07_hub.call("switch_tab",tab)
 	if inside_home:
 		v07_home.visible = false
+		if life != null and not life.visits.active_id.is_empty(): life.visits.room.hide()
 	v07_hub.visible = true
 	utility_popup.visible = false
 	player.sermon_locked = true
@@ -1748,6 +1777,8 @@ func _close_v07() -> void:
 	v07_hub.visible = false
 	if inside_home and (life == null or life.visits.active_id.is_empty()):
 		v07_home.visible = true
+	elif inside_home:
+		life.visits.room.show()
 	player.sermon_locked = inside_home or sermon_step != -1 or game_over
 
 func _v07_action(action_name: String, payload: Dictionary) -> void:
@@ -1892,7 +1923,9 @@ func _v07_install_home() -> void:
 	if home_model == null or not is_instance_valid(home_model):
 		home_model = world.show_cottage(home_pos)
 		home_caption = Label.new()
-		home_caption.text = "TAŞ VE AHŞAP EV · E"
+		home_caption.text = "Senin evin"
+		home_caption.add_to_group("world_captions")
+		home_caption.set_meta("anchor",home_pos)
 		home_caption.position = home_pos+Vector2(-73,-184)
 		home_caption.add_theme_font_size_override("font_size",13)
 		home_caption.add_theme_color_override("font_color",Color("e9ce94"))
@@ -1921,6 +1954,8 @@ func _v07_enter_home() -> void:
 
 func _v07_home_action(action_name: String, payload: Dictionary) -> void:
 	match action_name:
+		"desk":
+			if life != null: life.quick.desk()
 		"exit":
 			if life!=null and life_state.data.properties.get(life.home_id,{}).has("secret_parent"):
 				_toast(life.hidden_rooms.traverse().reason)
@@ -2092,6 +2127,10 @@ func _v07_snapshot() -> Dictionary:
 func _v07_restore(data: Dictionary) -> void:
 	home_owned = bool(data.get("home_owned",false))
 	home_items = data.get("home_items",[]).duplicate(true)
+	# JSON reads numeric enums as floats; restore furniture field types without changing layout.
+	for item in home_items:
+		for field in ["type","rotation"]:
+			if item.has(field): item[field] = int(item[field])
 	home_layout_started = bool(data.get("home_layout_started",not home_items.is_empty()))
 	books = data.get("books",[]).duplicate(true)
 	next_book_id = maxi(1,int(data.get("next_book_id",1)))
@@ -2528,17 +2567,23 @@ func _abort_sermon() -> void:
 	_event("Vaaz çatışma nedeniyle kesildi.")
 
 func _open_v08() -> void:
-	if game_over or inside_home or v07_hub.visible or _dialog_active() or sermon_step != -1 or conflict.active():
+	if game_over or v07_hub.visible or _dialog_active() or sermon_step != -1 or conflict.active():
 		_toast("Önce konuşmayı, vaazı veya kavgayı tamamla.")
 		return
 	v08_panel.call("sync",society,villagers)
 	v08_panel.visible = true
+	if inside_home:
+		v07_home.hide()
+		if life != null and not life.visits.active_id.is_empty(): life.visits.room.hide()
 	utility_popup.visible = false
 	player.sermon_locked = true
 
 func _v08_action(action_name: String, payload: Dictionary) -> void:
 	if action_name == "close":
 		v08_panel.visible = false
+		if inside_home:
+			if life != null and not life.visits.active_id.is_empty(): life.visits.room.show()
+			else: v07_home.show()
 		player.sermon_locked = inside_home or sermon_step != -1 or game_over
 		return
 	if action_name == "noop" or game_over:
