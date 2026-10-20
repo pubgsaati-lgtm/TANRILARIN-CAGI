@@ -1,0 +1,46 @@
+Optional generated hero sample: copied from ASTRAWORK/KUL_YEMIN_YOLCUSU_8YON/hero/frames.
+Originally generated using the built-in image_gen tool. Isolated transparent
+384x384 PNGs, pivot (192,320), no neighboring atlas cells. Adult display scale .4.
+
+Default layered character: assembled at runtime using original source PNG regions,
+matching frame metadata and original pivots from leather_hood, leather_boots,
+plate_greaves, plate_gauntlets, leather_chest. It has no baked weapon. The default
+layered body's clothes and independent equipment share the same source rig.
+Set actor style 'hero' to display the optional higher resolution generated sample.
+
+Equipment/body plate_cuirass, leather_chest, longsword, battle_axe, leather_hood,
+leather_boots, plate_greaves, plate_gauntlets: copied from the existing
+ASTRAWORK/RPG-IS-COMING-ui-review/WANDERER_KUL_YEMINI_PROJECT/assets.
+These are Flare art: Copyright 2010-2013 Clint Bellanger and contributors;
+CC-BY-SA 3.0 (later versions permitted). See assets/characters/FLARE-README.txt.
+Metadata retains source rectangles and pivots. AtlasTexture.filter_clip=true.
+Source: https://github.com/flareteam/flare-game
+License: https://creativecommons.org/licenses/by-sa/3.0/
+
+Limitations: only optional 'hero' sample equipment originates in a different art
+system and has approximate registration. Default 'layered' shares exact pivots.
+pilgrim_coat uses an independent leather_chest armor sprite.
+crimson_cloak uses actual garment-only generated cape art (eight directions,
+two authored cloth sway poses), independently layered with no color tint.
+The original atlas is cape_source.png and alpha-connected component crop regions
+are recorded in cape_regions.json. Each cape was individually isolated, preserving
+alpha and avoiding adjacent column bleed. It is not traced from the actor body.
+Shoulder registration is fitted to the Flare rig rather than a shared authored
+rig; cloak renders behind front-facing bodies and over rear-facing bodies.
+During the death fall it is hidden, avoiding a floating upright garment.
+Optional generated hero source itself includes
+a sword, so equipping an axe overlays an additional weapon and does not remove
+the sample's base sword. Default layered actor has no such sword. Interaction uses
+the editable serialized 0.8-second Gesture AnimationPlayer clip in
+CharacterVisual.tscn, with Body rotation/position tracks and RESET, over idle
+source frames. AnimationPlayer applies the gesture; gear shares its foot pivot.
+
+Civilian and child: original generated eight-direction 32-sprite atlas supplied
+by the parent task using built-in image_gen. npc_source.png retains original.
+Actual transparency confirmed in alpha channel (background alpha 0). Two genuine
+walk step poses for each direction, separately isolated into 384x384 transparent
+canvases at pivot (192,320). npc_regions.json records exact source crop boxes.
+No background was painted or reconstructed. Villager adult woman and child boy
+are distinct actual art, not resized player sprites. Idle uses one real pose;
+walk/run use two real poses. NPC attack/hurt/death aliases are one-pose compatibility
+entries rather than unique authored action cycles. NPC interaction uses bow/reach.

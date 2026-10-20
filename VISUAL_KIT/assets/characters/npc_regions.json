@@ -1,0 +1,354 @@
+[
+  {
+    "kind": "villager",
+    "direction": "s",
+    "step": 0,
+    "rect": [
+      47,
+      27,
+      115,
+      246
+    ]
+  },
+  {
+    "kind": "villager",
+    "direction": "sw",
+    "step": 0,
+    "rect": [
+      246,
+      31,
+      122,
+      246
+    ]
+  },
+  {
+    "kind": "villager",
+    "direction": "w",
+    "step": 0,
+    "rect": [
+      427,
+      33,
+      126,
+      241
+    ]
+  },
+  {
+    "kind": "villager",
+    "direction": "nw",
+    "step": 0,
+    "rect": [
+      615,
+      33,
+      129,
+      241
+    ]
+  },
+  {
+    "kind": "villager",
+    "direction": "n",
+    "step": 0,
+    "rect": [
+      807,
+      32,
+      117,
+      245
+    ]
+  },
+  {
+    "kind": "villager",
+    "direction": "ne",
+    "step": 0,
+    "rect": [
+      984,
+      34,
+      130,
+      240
+    ]
+  },
+  {
+    "kind": "villager",
+    "direction": "e",
+    "step": 0,
+    "rect": [
+      1175,
+      33,
+      128,
+      243
+    ]
+  },
+  {
+    "kind": "villager",
+    "direction": "se",
+    "step": 0,
+    "rect": [
+      1370,
+      30,
+      123,
+      247
+    ]
+  },
+  {
+    "kind": "villager",
+    "direction": "s",
+    "step": 1,
+    "rect": [
+      44,
+      287,
+      121,
+      253
+    ]
+  },
+  {
+    "kind": "villager",
+    "direction": "sw",
+    "step": 1,
+    "rect": [
+      242,
+      290,
+      122,
+      251
+    ]
+  },
+  {
+    "kind": "villager",
+    "direction": "w",
+    "step": 1,
+    "rect": [
+      426,
+      295,
+      134,
+      244
+    ]
+  },
+  {
+    "kind": "villager",
+    "direction": "nw",
+    "step": 1,
+    "rect": [
+      620,
+      292,
+      127,
+      249
+    ]
+  },
+  {
+    "kind": "villager",
+    "direction": "n",
+    "step": 1,
+    "rect": [
+      807,
+      293,
+      118,
+      250
+    ]
+  },
+  {
+    "kind": "villager",
+    "direction": "ne",
+    "step": 1,
+    "rect": [
+      984,
+      292,
+      126,
+      249
+    ]
+  },
+  {
+    "kind": "villager",
+    "direction": "e",
+    "step": 1,
+    "rect": [
+      1173,
+      293,
+      134,
+      245
+    ]
+  },
+  {
+    "kind": "villager",
+    "direction": "se",
+    "step": 1,
+    "rect": [
+      1369,
+      294,
+      124,
+      249
+    ]
+  },
+  {
+    "kind": "child",
+    "direction": "s",
+    "step": 0,
+    "rect": [
+      56,
+      565,
+      99,
+      204
+    ]
+  },
+  {
+    "kind": "child",
+    "direction": "sw",
+    "step": 0,
+    "rect": [
+      252,
+      566,
+      99,
+      203
+    ]
+  },
+  {
+    "kind": "child",
+    "direction": "w",
+    "step": 0,
+    "rect": [
+      437,
+      570,
+      111,
+      199
+    ]
+  },
+  {
+    "kind": "child",
+    "direction": "nw",
+    "step": 0,
+    "rect": [
+      629,
+      570,
+      93,
+      199
+    ]
+  },
+  {
+    "kind": "child",
+    "direction": "n",
+    "step": 0,
+    "rect": [
+      818,
+      567,
+      94,
+      203
+    ]
+  },
+  {
+    "kind": "child",
+    "direction": "ne",
+    "step": 0,
+    "rect": [
+      1003,
+      571,
+      99,
+      198
+    ]
+  },
+  {
+    "kind": "child",
+    "direction": "e",
+    "step": 0,
+    "rect": [
+      1177,
+      569,
+      120,
+      200
+    ]
+  },
+  {
+    "kind": "child",
+    "direction": "se",
+    "step": 0,
+    "rect": [
+      1376,
+      565,
+      99,
+      203
+    ]
+  },
+  {
+    "kind": "child",
+    "direction": "s",
+    "step": 1,
+    "rect": [
+      55,
+      788,
+      100,
+      206
+    ]
+  },
+  {
+    "kind": "child",
+    "direction": "sw",
+    "step": 1,
+    "rect": [
+      254,
+      788,
+      103,
+      208
+    ]
+  },
+  {
+    "kind": "child",
+    "direction": "w",
+    "step": 1,
+    "rect": [
+      438,
+      791,
+      117,
+      203
+    ]
+  },
+  {
+    "kind": "child",
+    "direction": "nw",
+    "step": 1,
+    "rect": [
+      631,
+      791,
+      96,
+      204
+    ]
+  },
+  {
+    "kind": "child",
+    "direction": "n",
+    "step": 1,
+    "rect": [
+      816,
+      786,
+      97,
+      209
+    ]
+  },
+  {
+    "kind": "child",
+    "direction": "ne",
+    "step": 1,
+    "rect": [
+      1002,
+      792,
+      103,
+      203
+    ]
+  },
+  {
+    "kind": "child",
+    "direction": "e",
+    "step": 1,
+    "rect": [
+      1179,
+      791,
+      119,
+      204
+    ]
+  },
+  {
+    "kind": "child",
+    "direction": "se",
+    "step": 1,
+    "rect": [
+      1383,
+      787,
+      100,
+      208
+    ]
+  }
+]

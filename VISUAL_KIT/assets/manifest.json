@@ -1,0 +1,312 @@
+{
+  "tool": "built-in image_gen",
+  "processing": "Alpha component isolation, padded PNGs. Normal/AO/roughness are height-derived 2D relief approximations, not physically scanned PBR.",
+  "assets": [
+    {
+      "file": "buildings/inn.png",
+      "source_rect": [
+        11,
+        5,
+        563,
+        515
+      ],
+      "size": [
+        579,
+        531
+      ],
+      "pivot": [
+        289.5,
+        523
+      ]
+    },
+    {
+      "file": "buildings/chapel.png",
+      "source_rect": [
+        580,
+        7,
+        422,
+        523
+      ],
+      "size": [
+        438,
+        539
+      ],
+      "pivot": [
+        219.0,
+        531
+      ]
+    },
+    {
+      "file": "buildings/lodge.png",
+      "source_rect": [
+        1005,
+        3,
+        519,
+        550
+      ],
+      "size": [
+        535,
+        566
+      ],
+      "pivot": [
+        267.5,
+        558
+      ]
+    },
+    {
+      "file": "buildings/cottage.png",
+      "source_rect": [
+        13,
+        530,
+        491,
+        458
+      ],
+      "size": [
+        507,
+        474
+      ],
+      "pivot": [
+        253.5,
+        466
+      ]
+    },
+    {
+      "file": "buildings/merchant.png",
+      "source_rect": [
+        522,
+        531,
+        479,
+        453
+      ],
+      "size": [
+        495,
+        469
+      ],
+      "pivot": [
+        247.5,
+        461
+      ]
+    },
+    {
+      "file": "buildings/forge.png",
+      "source_rect": [
+        1033,
+        533,
+        493,
+        456
+      ],
+      "size": [
+        509,
+        472
+      ],
+      "pivot": [
+        254.5,
+        464
+      ]
+    },
+    {
+      "file": "props/bookcase.png",
+      "source_rect": [
+        89,
+        0,
+        266,
+        325
+      ],
+      "size": [
+        282,
+        341
+      ],
+      "pivot": [
+        141.0,
+        333
+      ]
+    },
+    {
+      "file": "props/cushion.png",
+      "source_rect": [
+        428,
+        101,
+        318,
+        216
+      ],
+      "size": [
+        334,
+        232
+      ],
+      "pivot": [
+        167.0,
+        224
+      ]
+    },
+    {
+      "file": "props/tea_table.png",
+      "source_rect": [
+        839,
+        68,
+        276,
+        243
+      ],
+      "size": [
+        292,
+        259
+      ],
+      "pivot": [
+        146.0,
+        251
+      ]
+    },
+    {
+      "file": "props/candle.png",
+      "source_rect": [
+        1297,
+        4,
+        126,
+        321
+      ],
+      "size": [
+        142,
+        337
+      ],
+      "pivot": [
+        71.0,
+        329
+      ]
+    },
+    {
+      "file": "props/tree.png",
+      "source_rect": [
+        0,
+        313,
+        436,
+        341
+      ],
+      "size": [
+        452,
+        357
+      ],
+      "pivot": [
+        226.0,
+        349
+      ]
+    },
+    {
+      "file": "props/fountain.png",
+      "source_rect": [
+        440,
+        330,
+        355,
+        332
+      ],
+      "size": [
+        371,
+        348
+      ],
+      "pivot": [
+        185.5,
+        340
+      ]
+    },
+    {
+      "file": "props/lantern.png",
+      "source_rect": [
+        885,
+        300,
+        173,
+        362
+      ],
+      "size": [
+        189,
+        378
+      ],
+      "pivot": [
+        94.5,
+        370
+      ]
+    },
+    {
+      "file": "props/crates.png",
+      "source_rect": [
+        1197,
+        370,
+        325,
+        268
+      ],
+      "size": [
+        341,
+        284
+      ],
+      "pivot": [
+        170.5,
+        276
+      ]
+    },
+    {
+      "file": "props/fireplace.png",
+      "source_rect": [
+        37,
+        650,
+        352,
+        347
+      ],
+      "size": [
+        368,
+        363
+      ],
+      "pivot": [
+        184.0,
+        355
+      ]
+    },
+    {
+      "file": "props/bed.png",
+      "source_rect": [
+        436,
+        670,
+        360,
+        329
+      ],
+      "size": [
+        376,
+        345
+      ],
+      "pivot": [
+        188.0,
+        337
+      ]
+    },
+    {
+      "file": "props/plant.png",
+      "source_rect": [
+        841,
+        681,
+        266,
+        316
+      ],
+      "size": [
+        282,
+        332
+      ],
+      "pivot": [
+        141.0,
+        324
+      ]
+    },
+    {
+      "file": "props/banner.png",
+      "source_rect": [
+        1224,
+        651,
+        228,
+        362
+      ],
+      "size": [
+        244,
+        378
+      ],
+      "pivot": [
+        122.0,
+        370
+      ]
+    }
+  ]
+}

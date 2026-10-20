@@ -1,0 +1,11 @@
+.godot/
+test-results/
+*.tmp
+*.log
+.test-profile/
+build/
+screenshots/
+*.exe
+*.pck
+*.zip
+export_credentials.cfg

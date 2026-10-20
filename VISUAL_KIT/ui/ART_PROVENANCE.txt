@@ -1,0 +1,13 @@
+UI icon provenance
+Item icons copied without modification from user-provided KUL_RPG_ITEM_KUTUPHANESI/assets/icons:
+coat: armor/ranger-leather-chest-armor.png
+armor: armor/knight-steel-chest-armor.png
+cape: armor/knight-red-cloak.png
+sword: weapons/silver-sword.png
+axe: weapons/woodcutter-axe.png
+
+portrait.png is an exact RGBA head/shoulders crop of the supplied original hero
+frame VISUAL_KIT/assets/characters/frames/idle_s/0.png.
+Crop rectangle: x=168,y=94,width=100,height=116. No background reconstruction,
+new illustration, or resampling applied. See character/ART_PROVENANCE.txt for
+source character art attribution.
