@@ -20,7 +20,15 @@ void fragment() {
     float stone_mask = 1.0 - smoothstep(0.014, 0.052, base.g - base.r);
     float ao = mix(1.0, mix(1.0, surface.a, ao_strength), stone_mask);
     vec3 stone = mix(base.rgb, surface.rgb * 0.94, texture_strength);
-    vec3 col = mix(base.rgb, stone, stone_mask);
+    // Grass receives its own fine painterly grain, instead of keeping
+    // the old flat green checkerboard untouched.
+    vec2 terrain_pixel = UV * source_size;
+    float turf_a = sin(terrain_pixel.x * 0.37 + sin(terrain_pixel.y * 0.24));
+    float turf_b = sin(terrain_pixel.y * 0.49 + sin(terrain_pixel.x * 0.13));
+    float turf_grain = turf_a * turf_b;
+    vec3 grass = base.rgb * (0.91 + turf_grain * 0.13);
+    grass += vec3(0.0, 0.027, 0.006) * max(turf_grain, 0.0);
+    vec3 col = mix(grass, stone, stone_mask);
     col *= ao;
 
     // Godot CanvasItem has no native metallic-roughness BRDF.
