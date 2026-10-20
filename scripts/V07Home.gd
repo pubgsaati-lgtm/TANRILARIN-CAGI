@@ -62,6 +62,7 @@ func label_at(message: String, area: Rect2, font_size: int, color: Color) -> Lab
 
 func _ready() -> void:
 	name = "HomeInterior"
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	size = Vector2(1280,720)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
