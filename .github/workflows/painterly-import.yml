@@ -1,0 +1,31 @@
+name: Painterly graphics import and safety
+on:
+  push:
+    branches: [graphics-painterly]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  graphics-import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install official Godot 4.7.1
+        run: |
+          curl -fL --retry 3 "https://github.com/godotengine/godot/releases/download/4.7.1-stable/Godot_v4.7.1-stable_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot-bin
+          chmod +x /tmp/godot-bin/Godot_v4.7.1-stable_linux.x86_64
+      - name: Import all graphic PNGs and shaders
+        run: /tmp/godot-bin/Godot_v4.7.1-stable_linux.x86_64 --headless --editor --path . --import --quit
+      - name: Visual linkage and core regression checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          for test in GraphicsMaterialsTest CottageTest CottageInteractionTest LivingWorldTest WorldZonesTest; do
+            echo "Testing $test"
+            /tmp/godot-bin/Godot_v4.7.1-stable_linux.x86_64 --headless --path . --script "res://tests/$test.gd" 2>&1 | tee "/tmp/$test.log"
+            if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "/tmp/$test.log"; then exit 1; fi
+          done
+      - name: Launch main scene for 90 frames
+        run: /tmp/godot-bin/Godot_v4.7.1-stable_linux.x86_64 --headless --path . --quit-after 90

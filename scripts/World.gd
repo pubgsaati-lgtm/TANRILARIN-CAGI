@@ -96,12 +96,12 @@ func _ready() -> void:
 	depth_root.y_sort_enabled = true
 	add_child(depth_root)
 	for h in HOUSES:
-		add_object("res://assets/objects/house_%d.png" % int(h[3]), Vector2(float(h[1]), float(h[2])), 0.0)
+		add_object("res://assets/graphics/painterly/house_%d.png" % int(h[3]), Vector2(float(h[1]), float(h[2])), 0.0)
 		add_collision(Vector2(float(h[1]), float(h[2]) - 17), Vector2(102, 34))
 	# Ten independent residential buildings. Each citizen owns a unique doorway.
 	for i in range(home_positions.size()):
 		var home_pos: Vector2 = home_positions[i]
-		add_object("res://assets/objects/house_%d.png" % (i % 5), home_pos, 0.0)
+		add_object("res://assets/graphics/painterly/house_%d.png" % (i % 5), home_pos, 0.0)
 		add_collision(home_pos + Vector2(0, -17), Vector2(98, 34))
 	_build_navigation()
 	var rng := RandomNumberGenerator.new()
@@ -125,11 +125,11 @@ func _ready() -> void:
 				beside_house = true
 				break
 		if beside_house: continue
-		add_object("res://assets/objects/tree_%d.png" % rng.randi_range(0,4), Vector2(x,y), -1.0)
+		add_object("res://assets/graphics/painterly/tree_%d.png" % rng.randi_range(0,2), Vector2(x,y), -1.0)
 	_install_cc0_pixels()
 	# Three visible trees on the lumberjack's job site.
 	for i in range(3):
-		add_object("res://assets/objects/tree_%d.png" % (i % 5),
+		add_object("res://assets/graphics/painterly/tree_%d.png" % (i % 3),
 			JOB_SITES["Oduncu"] + Vector2(54 + i*23, -13 + (i%2)*36), -1.0)
 		harvest_trees.append(town_objects[town_objects.size()-1])
 	add_object("res://assets/objects/stage.png", Vector2(1250, 780), -1.0)
@@ -154,6 +154,11 @@ func add_object(path: String, at: Vector2, zoffset: float) -> void:
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if path.contains("/house_"):
 		s.material = PAINTERLY_MATERIALS.house_material()
+		s.scale = Vector2(0.70, 0.70)
+		s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	elif path.contains("/tree_") and path.contains("/graphics/painterly/"):
+		s.scale = Vector2(0.55, 0.55)
+		s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	node.add_child(s)
 	depth_root.add_child(node)
 	town_objects.append(node)
@@ -215,6 +220,10 @@ func apply_environment(hour: float, day: int, season: String, state: Dictionary)
 			var painted: Sprite2D = building.get_child(0)
 			if painted.material is ShaderMaterial:
 				painted.material.set_shader_parameter("wetness",wet_roof)
+				painted.material.set_shader_parameter("snow_cover",snow_depth)
+		if building is CanvasItem and building.material is ShaderMaterial:
+			building.material.set_shader_parameter("wetness",wet_roof)
+			building.material.set_shader_parameter("snow_cover",snow_depth)
 	decoration.call("set_surface_state",wet_roof,snow_depth,season)
 	foliage.call("set_environment",day,season,
 		float(state.get("wind",0.0)),float(state.get("wind_direction",0.0)),

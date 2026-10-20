@@ -5,10 +5,14 @@ const PAINTERLY := preload("res://scripts/graphics/PainterlyExteriorPass.gd")
 const INK := Color("27282a")
 const WOOD := Color("514034")
 const PBR_STONE := preload("res://assets/graphics/materials/stone_albedo_ao.png")
+const HD_COTTAGE := preload("res://assets/graphics/painterly/house_2.png")
+const HD_SHRINE := preload("res://assets/graphics/painterly/founder_shrine.png")
+const HD_MATERIALS := preload("res://scripts/graphics/PainterlyMaterials.gd")
 var lamp: PointLight2D
 var building_kind := "house"
 
 func _ready() -> void:
+	material = HD_MATERIALS.house_material()
 	set_meta("property_id","karakuyu.founder_home")
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	var body := StaticBody2D.new()
@@ -35,6 +39,11 @@ func block(area: Rect2, color: Color) -> void:
 
 func _draw() -> void:
 	PAINTERLY.underlay(self)
+	# PNG artist pass; the legacy hand-painted fallback below is deliberately kept.
+	if HD_COTTAGE != null and HD_SHRINE != null:
+		var art: Texture2D = HD_SHRINE if building_kind in ["mescit","tekke","dergah"] else HD_COTTAGE
+		draw_texture_rect(art,Rect2(-116,-207,232,203),false)
+		return
 	if building_kind == "village_house":
 		block(Rect2(-114,-98,228,32),Color("b9a782"))
 		for window_x in [-92,-48,38,82]:

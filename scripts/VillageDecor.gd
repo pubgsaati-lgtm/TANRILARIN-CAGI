@@ -1,6 +1,7 @@
 extends Node2D
 ## V0.4 environmental pass: pixel-edged footpaths, farm, pond, market, stumps and props.
 ## Drawn under residents and buildings; no external art or Godot editor dependency.
+const HD_ROAD := preload("res://assets/graphics/materials/stone_albedo_ao.png")
 const ROADS: Array = [
 	[Vector2(420, 885), Vector2(1050, 870), Vector2(1260, 870), Vector2(1550, 930), Vector2(2110, 920)],
 	[Vector2(1250, 340), Vector2(1250, 800), Vector2(1280, 1130), Vector2(1280, 1550)],
@@ -32,6 +33,7 @@ const PATH_EDGE := Color(0.13,0.15,0.11,0.53)
 const PATH_CENTER := Color(0.47,0.39,0.27,0.65)
 
 func _ready() -> void:
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	# Order is controlled by World.gd: grass first, details second.
 	queue_redraw()
 
@@ -42,9 +44,18 @@ func _draw() -> void:
 		draw_polyline(points, PATH_EDGE, 98.0, false)
 		draw_polyline(points, PALETTE_DIRT, 84.0, false)
 		draw_polyline(points, PATH_CENTER, 53.0, false)
+		# Textured cobble strips stay purely visual; paths/AI collision unchanged.
+		for edge in range(points.size()-1):
+			var a: Vector2 = points[edge]
+			var b: Vector2 = points[edge+1]
+			var side: Vector2 = (b-a).normalized().orthogonal()*35.0
+			var vertices := PackedVector2Array([a+side,b+side,b-side,a-side])
+			var uv := PackedVector2Array([(a+side)/256.0,(b+side)/256.0,(b-side)/256.0,(a-side)/256.0])
+			draw_polygon(vertices,PackedColorArray([Color(0.78,0.73,0.66,0.79)]),uv,HD_ROAD)
 	# Town square: layered irregular cobblestone surface.
 	draw_rect(Rect2(Vector2(1115, 750), Vector2(330, 360)), Color(0.14,0.16,0.15,0.62))
 	draw_rect(Rect2(Vector2(1130, 761), Vector2(298, 330)), Color(0.30,0.31,0.27,0.75))
+	draw_texture_rect(HD_ROAD,Rect2(1130,761,298,330),true,Color(0.82,0.76,0.65,0.89))
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 180219
 	for i in range(235):

@@ -7,6 +7,7 @@ uniform sampler2D wood_albedo_ao : source_color, repeat_enable, filter_linear_mi
 uniform sampler2D wood_normal_rough : repeat_enable, filter_linear_mipmap;
 uniform float art_amount : hint_range(0.0, 1.0) = 0.28;
 uniform float wetness : hint_range(0.0, 1.0) = 0.0;
+uniform float snow_cover : hint_range(0.0, 1.0) = 0.0;
 
 void fragment() {
     vec4 base = texture(TEXTURE, UV);
@@ -25,6 +26,7 @@ void fragment() {
 
     float damp = wetness * (1.0 - rough * 0.65);
     ambient *= 1.0 - damp * 0.21;
+    ambient = mix(ambient, vec3(0.82, 0.85, 0.88), snow_cover * 0.18);
     COLOR = vec4(ambient, base.a);
 
     NORMAL_MAP = mix(stone_nr.rgb, wood_nr.rgb, wood_weight);

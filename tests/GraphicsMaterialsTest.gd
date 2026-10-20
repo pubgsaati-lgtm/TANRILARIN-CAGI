@@ -19,6 +19,11 @@ func run() -> void:
     ]
     for location in paths:
         verify(ResourceLoader.exists(location), "Missing visual material: "+location)
+    for path in ["house_0.png","house_1.png","house_2.png","house_3.png","house_4.png","founder_shrine.png","tree_0.png","tree_1.png","tree_2.png"]:
+        var texture_path := "res://assets/graphics/painterly/" + path
+        verify(ResourceLoader.exists(texture_path), "Missing new painterly PNG: "+texture_path)
+        var tex: Texture2D = load(texture_path)
+        verify(tex != null and tex.get_width() >= 192, "Painterly texture invalid/undersized: "+texture_path)
     var ground := load("res://scripts/World.gd").new()
     root.add_child(ground)
     await process_frame
@@ -37,6 +42,17 @@ func run() -> void:
             found_architecture = true
             break
     verify(found_architecture, "House sprites did not receive architecture materials")
+    for item in ground.town_objects:
+        if item is Node2D and item.get_child_count() > 0 and item.get_child(0) is Sprite2D:
+            var sample: Sprite2D = item.get_child(0)
+            if sample.texture != null and sample.texture.resource_path.contains("/graphics/painterly/"):
+                verify(sample.scale.x < 1.0, "HD sprite unexpectedly changed building footprint")
+                break
+    var shrine := load("res://scripts/CottageExterior.gd").new()
+    root.add_child(shrine)
+    await process_frame
+    verify(shrine.material is ShaderMaterial, "Founder shrine did not receive painterly material")
+    shrine.queue_free()
     ground.queue_free()
     await process_frame
     for problem in failures: push_error(problem)

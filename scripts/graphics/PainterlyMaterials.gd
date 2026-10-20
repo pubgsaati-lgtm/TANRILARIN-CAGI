@@ -39,5 +39,5 @@ static func house_material() -> ShaderMaterial:
     mat.set_shader_parameter("stone_normal_rough", STONE_NORMAL)
     mat.set_shader_parameter("wood_albedo_ao", WOOD_COLOR)
     mat.set_shader_parameter("wood_normal_rough", WOOD_NORMAL)
-    mat.set_shader_parameter("art_amount", 0.36)
+    mat.set_shader_parameter("art_amount", 0.10)
     return mat
