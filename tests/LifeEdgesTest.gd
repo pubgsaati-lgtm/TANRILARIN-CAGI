@@ -17,7 +17,17 @@ func run() -> void:
 	check(is_equal_approx(needs.hunger,2) and is_equal_approx(needs.thirst,3),"needs exact rates")
 	life.needs.advance(start,start+60)
 	check(is_equal_approx(needs.hunger,2),"needs idempotent")
-	game.player.position = Vector2(1355,1004)
+	var visits = life.visits
+	var door: Dictionary = visits.shop_door("karakuyu.butcher")
+	var owner = visits.resident(door)
+	game.minute = 600
+	owner.data.inside = false
+	owner.visible = true
+	owner.move_mode = "work"
+	owner.position = visits.door_point(door)
+	game.player.position = owner.position
+	check(visits.enter("karakuyu.butcher").ok,"enter staffed shop")
+	visits.room.actor_position = Vector2(640,375)
 	game.coins = 0
 	var stock: int = life.state.data.shops["karakuyu.butcher"].stock["food.raw_meat"]
 	check(not life.economy.buy("karakuyu.butcher","food.raw_meat",2).ok,"insufficient coins")
@@ -27,6 +37,7 @@ func run() -> void:
 	life.economy.buy("karakuyu.butcher","food.raw_meat",1)
 	life.economy.restock(game.day)
 	check(life.state.data.shops["karakuyu.butcher"].stock["food.raw_meat"] == stock-1,"restock once per day")
+	visits.close()
 	game._save_game()
 	var saved: Dictionary = game.SAVE_STORE.read(game.SAVE_PATH)
 	saved.omens.content.inventory["removed.food"] = 4

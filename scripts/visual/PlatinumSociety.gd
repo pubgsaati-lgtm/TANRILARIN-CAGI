@@ -129,6 +129,7 @@ func setup(owner_panel, old_layout: Control, _heading: Label) -> void:
 	panel.notice.add_theme_font_override("font",BODY)
 	panel.notice.add_theme_font_size_override("font_size",18)
 	panel.notice.clip_text = true
+	panel.tabs.tab_changed.connect(select_page)
 	resized.connect(fit_canvas)
 	fit_canvas()
 	select_page(0)

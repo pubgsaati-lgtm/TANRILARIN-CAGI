@@ -34,6 +34,7 @@ func food_shop(region: String) -> String:
 func purchase(person, identifier: String) -> bool:
 	var entry: Dictionary = catalog.entries.get(identifier,{})
 	if entry.get("kind")!="shop" or entry.get("region")!=state.data.region_id or not person.visible or person.position.distance_to(point(entry))>65: return false
+	if life.visits!=null and not life.visits.shop_access(identifier).ok: return false
 	var profile: Dictionary = person.data
 	var day := int(state.now()/1440)
 	if int(profile.get("daily_purchase",-1))>=day: return false
@@ -58,6 +59,15 @@ func purchase(person, identifier: String) -> bool:
 	return false
 
 func route(person) -> bool:
+	# Shopkeepers remain at their real counter through the evening shopping period.
+	if life.visits != null:
+		for door in life.visits.doors.values():
+			if door.get("kind")=="shop" and int(door.get("owner_id",-1))==int(person.data.id):
+				var hour := int(game.minute/60)%24
+				if hour>=int(door.get("opens",8)) and hour<int(door.get("closes",19)):
+					person.data.daily_action = "work"
+					person.go_to(life.visits.door_point(door),"work")
+					return true
 	if float(game.climate.get("wind"))*maxf(float(game.climate.get("rain")),float(game.climate.get("snowfall")))>=0.62: return false
 	var profile: Dictionary = person.data
 	var activity := phase(profile,game.minute)

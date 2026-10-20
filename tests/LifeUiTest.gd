@@ -16,8 +16,19 @@ func run() -> void:
 	root.add_child(game)
 	await process_frame
 	game.set_process(false)
-	game.player.position = Vector2(1355,1004)
+	var visits = game.life.visits
+	var door: Dictionary = visits.shop_door("karakuyu.butcher")
+	var owner = visits.resident(door)
+	game.minute = 600
+	owner.data.inside = false
+	owner.visible = true
+	owner.move_mode = "work"
+	owner.position = visits.door_point(door)
+	game.player.position = owner.position
 	game._hud_interact()
+	check(visits.active_id=="karakuyu.butcher","E enters staffed shop")
+	visits.room.actor_position = Vector2(640,445)
+	visits.use_keeper()
 	check(game.life.quick.visible,"E opens quick shop")
 	var details := buttons(game.life.quick,"Toplu alışveriş / satış")
 	check(details.size()==1,"quick shop links to detailed shop")
@@ -34,6 +45,7 @@ func run() -> void:
 	game._hud_action("attack")
 	check(game.player.position == position and game.life.panel.visible,"modal remains")
 	game.life.close()
+	visits.close()
 	var event := InputEventKey.new()
 	event.keycode = KEY_I
 	event.pressed = true

@@ -331,18 +331,27 @@ func worship_page() -> void:
 			text(body,"%d. gün · %02d:%02d · %s · %s" % [int(meeting.starts_at/1440)+1,int(clock/60),clock%60,meeting.worship,meeting.venue])
 
 func shops_page() -> void:
-	text(body,"İşlem için dükkânın yanında olmalısın. Stok her gün yenilenir.")
+	text(body,"İçeri girip satıcıya yaklaş. Dükkânlar 08.00–19.00 arasında, sahibi iş yerindeyken hizmet verir.")
 	for identifier in life.catalog.entries:
 		var entry: Dictionary = life.catalog.entries[identifier]
 		if entry.kind != "shop" or entry.region != life.state.data.region_id: continue
-		text(body,entry.name+" · konum: %d, %d" % [entry.x,entry.y])
+		if context.has("shop") and context.shop!=identifier: continue
+		var access: Dictionary = life.visits.shop_access(identifier)
+		var here: bool = life.visits.trade_access(identifier)
+		text(body,entry.name+" · "+("Satıcıyla alışveriş" if here else str(access.reason) if not access.ok else "Alışveriş için içeri girip satıcıya yaklaş."))
 		for item in entry.goods:
 			var goods: Dictionary = entry.goods[item]
 			var row := HBoxContainer.new()
 			body.add_child(row)
 			text(row,"%s · stok %d · alış %d / satış %d" % [life.catalog.entries[item].name,life.state.data.shops[identifier].stock.get(item,0),goods.buy,goods.sell])
-			button(row,"Al",func(): perform(func(): return life.economy.buy(identifier,item,amount.value)))
-			button(row,"Sat",func(): perform(func(): return life.economy.sell(identifier,item,amount.value)))
+			var buy_control = button(row,"Al",func(): perform(func(): return life.economy.buy(identifier,item,amount.value)))
+			var sell_control = button(row,"Sat",func(): perform(func(): return life.economy.sell(identifier,item,amount.value)))
+			buy_control.disabled = not here
+			sell_control.disabled = not here
+			if not here:
+				var reason: String = str(access.reason) if not access.ok else "İçeri girip satıcıya yaklaş."
+				buy_control.tooltip_text = reason
+				sell_control.tooltip_text = reason
 
 func stories_page() -> void:
 	text(body,"TOPLULUĞUN YOLU")

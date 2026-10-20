@@ -33,11 +33,11 @@ func setup(profile: Dictionary, skin: int) -> void:
 	destination = position
 	walk_speed = float(data.get("walk_speed", 59))
 	sprite = Sprite2D.new()
-	sprite.texture = load("res://assets/characters/koylu_%d.png" % (skin % 6 + 1))
+	preload("res://scripts/CharacterVisual.gd").setup(sprite,data,skin)
 	sprite.hframes = 4
 	sprite.vframes = 4
 	sprite.frame = 0
-	sprite.offset = Vector2(0, -24)
+	sprite.offset = Vector2(0, -28)
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(sprite)
 	action_visual = preload("res://scripts/life/ActionVisual.gd").new()
@@ -210,11 +210,12 @@ func _process(delta: float) -> void:
 			frame_idx = 0
 	var fighting: bool = move_mode == "attack" and not walking
 	var using_tool: bool = fighting or (move_mode == "construction" and not walking) or (move_mode == "work" and not walking and str(data.get("job","")) in ["Oduncu","Marangoz","Demirci","Avcı","Madenci","Balıkçı","Çiftçi"])
-	tool_handle.visible = using_tool
-	tool_head.visible = using_tool
+	tool_handle.visible = fighting or (using_tool and move_mode == "construction")
+	tool_head.visible = tool_handle.visible
 	tool_head.default_color = Color("d5d5d4") if fighting else Color("abb7ac")
 	if using_tool:
 		var angle: float = sin(Time.get_ticks_msec()/120.0) * 0.65 if fighting else sin(working_timer * 5.0) * 0.30
 		tool_handle.rotation = angle
 		tool_head.rotation = angle
-	sprite.frame = facing * 4 + frame_idx
+	sprite.frame = facing * 4 + (frame_idx if walking else 0)
+	sprite.position.y = sin(working_timer*5.0)*1.2 if using_tool and not fighting else 0.0

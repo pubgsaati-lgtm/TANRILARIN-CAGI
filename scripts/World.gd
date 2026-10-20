@@ -35,6 +35,7 @@ const JOB_SITES: Dictionary = {
 	"Balıkçı": Vector2(2260, 1330)
 }
 
+var prop_footprints: Array[Rect2] = [Rect2(1456,802,38,28),Rect2(1335,1020,40,16),Rect2(1378,997,40,16),Rect2(1310,977,40,16)]
 var nav_grid: AStarGrid2D
 var decoration: Node2D
 var foliage: Node2D
@@ -119,6 +120,8 @@ func _ready() -> void:
 			if int(home.id)==i: style = int(home.style)
 		add_object("res://assets/objects/house_%d.png" % style, home_pos, 0.0)
 		add_collision(home_pos + Vector2(0, -17), Vector2(98, 34))
+	for footprint in prop_footprints:
+		add_collision(footprint.get_center(),footprint.size)
 	_build_navigation()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 516771
@@ -323,6 +326,7 @@ func _build_navigation() -> void:
 	nav_grid.update()
 	var blocking: Array[Rect2] = []
 	blocking.append_array(property_footprints)
+	blocking.append_array(prop_footprints)
 	if is_instance_valid(player_cottage):
 		blocking.append(Rect2(player_cottage.position+COTTAGE.FOOTPRINT.position,COTTAGE.FOOTPRINT.size))
 	for house_data in HOUSES:

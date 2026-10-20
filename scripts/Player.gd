@@ -10,10 +10,10 @@ var world_size := Vector2(2496,1664)
 
 func _ready() -> void:
 	sprite = Sprite2D.new()
-	sprite.texture = load("res://assets/characters/kurucu.png")
+	preload("res://scripts/CharacterVisual.gd").setup(sprite)
 	sprite.hframes = 4
 	sprite.vframes = 4
-	sprite.offset = Vector2(0, -24)
+	sprite.offset = Vector2(0, -28)
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(sprite)
 	var body := CollisionShape2D.new()

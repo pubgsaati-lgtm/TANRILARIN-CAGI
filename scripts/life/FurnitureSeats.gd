@@ -39,7 +39,7 @@ func available() -> Dictionary:
 		for offset in offsets:
 			var approach: Vector2 = center+offset
 			if not room.walkable(approach) or room.guest_route(room.ENTRY,approach).is_empty(): continue
-			found[str(item.seat_id)] = {"x":approach.x,"y":approach.y,"draw_x":center.x,"draw_y":center.y+8}
+			found[str(item.seat_id)] = {"x":approach.x,"y":approach.y,"draw_x":center.x,"draw_y":center.y+8,"facing":preload("res://scripts/CharacterVisual.gd").direction(offset)}
 			break
 	cached = found
 	return found

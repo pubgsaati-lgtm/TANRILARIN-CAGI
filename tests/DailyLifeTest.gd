@@ -18,7 +18,15 @@ func run() -> void:
 		game.life.daily.consume_meal(person.data,1)
 		check(person.data.personal_stock["food.bread"]==1,"same meal cannot run twice")
 		person.data.money = 20
-		person.position = Vector2(1450,1004)
+		var visits = game.life.visits
+		var door: Dictionary = visits.shop_door("karakuyu.market")
+		var owner = visits.resident(door)
+		game.minute = 18*60
+		owner.data.inside = false
+		owner.visible = true
+		owner.position = visits.door_point(door)
+		owner.move_mode = "work"
+		person.position = visits.door_point(door)
 		person.visible = true
 		person.data.inside = false
 		person.data.personal_stock.clear()

@@ -31,7 +31,7 @@ func authorize(identifier: String, actor: int, allowed: bool) -> Dictionary:
 func transfer(identifier: String, item: String, amount: Variant, deposit: bool) -> Dictionary:
 	if item == "mana": return result(false,"Mana fiziksel eşya değildir.")
 	if not catalog.integer(amount,1,MAX_QUANTITY) or not game.omens.catalog.resource_exists(item,game.omens.catalog.entries): return result(false,"Eşya veya miktar geçersiz.")
-	if not game.inside_home or life.home_id != identifier or not accessible(identifier) or busy(): return result(false,"Yetkili olduğun evin deposunu kullan.")
+	if not game.inside_home or not life.visits.active_id.is_empty() or life.home_id != identifier or not accessible(identifier) or busy(): return result(false,"Yetkili olduğun evin deposunu kullan.")
 	initialize()
 	var depot: Dictionary = state.data.depots[identifier]
 	var stored := int(depot.get(item,0))
@@ -45,7 +45,7 @@ func transfer(identifier: String, item: String, amount: Variant, deposit: bool) 
 	return result(true,"Eşya aktarıldı.")
 
 func consume(costs: Dictionary, identifier: String) -> Dictionary:
-	if not game.inside_home or life.home_id != identifier or not accessible(identifier) or busy(): return result(false,"Üretim için erişilebilir ev deposu gerekiyor.")
+	if not game.inside_home or not life.visits.active_id.is_empty() or life.home_id != identifier or not accessible(identifier) or busy(): return result(false,"Üretim için erişilebilir ev deposu gerekiyor.")
 	initialize()
 	var depot: Dictionary = state.data.depots[identifier]
 	for item in costs:

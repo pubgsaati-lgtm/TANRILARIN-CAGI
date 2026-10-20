@@ -240,7 +240,7 @@ func _on_villager_worked(npc: CagiVillager) -> void:
 	world.announce_work(job,npc.position)
 
 func _process(delta: float) -> void:
-	var home_paused: bool = inside_home and (life == null or (not life.activities.active() and not life.operations.has_active() and not life.gatherings.active() and not life.escort.active() and life.property_links.jobs().is_empty()))
+	var home_paused: bool = inside_home and (life == null or life.visits.active_id.is_empty()) and (life == null or (not life.activities.active() and not life.operations.has_active() and not life.gatherings.active() and not life.escort.active() and life.property_links.jobs().is_empty()))
 	var paused: bool = game_over or v08_panel.visible or v07_hub.visible or home_paused or _dialog_active() or (life != null and (life.panel.visible or life.quick.visible or life.journey.data().active))
 	for npc in villagers:
 		npc.simulation_paused = paused
@@ -787,12 +787,15 @@ func _talk(target: CagiVillager = null) -> void:
 	for npc in villagers:
 		if not conflict.available(npc) or int(npc.data.get("attack_target",-1)) != -1:
 			continue
+		if life != null and not life.requests.nearby(npc):
+			continue
 		var distance: float = npc.position.distance_to(player.position)
 		if distance < best:
 			best = distance
 			closest = npc
 	if target != null:
 		if not conflict.available(target) or target.position.distance_to(player.position)>=65: return
+		if life != null and not life.requests.nearby(target): return
 		closest = target
 	if closest == null:
 		_toast("Yakınında konuşacak kimse yok.")
@@ -1304,6 +1307,7 @@ func _save_game() -> void:
 	_event("Oyun kaydedildi.")
 
 func _load_game() -> void:
+	if life != null and life.visits != null: life.visits.close()
 	var read_path: String = SAVE_PATH if FileAccess.file_exists(SAVE_PATH) or FileAccess.file_exists(SAVE_PATH+".bak") else LEGACY_SAVE_PATH
 	if not FileAccess.file_exists(read_path) and not FileAccess.file_exists(read_path+".bak"):
 		_toast("Henüz kaydedilmiş Godot oyunu yok.")
@@ -1436,6 +1440,7 @@ func _load_game() -> void:
 		life.community.initialize()
 		life.settlement.initialize()
 		life.economy.restock(day)
+		life.visits.configure_region()
 		life.refresh_markers()
 	_update_ritual_marker()
 	v08_panel.visible = false
@@ -1691,7 +1696,7 @@ func _open_v07(tab: int) -> void:
 
 func _close_v07() -> void:
 	v07_hub.visible = false
-	if inside_home:
+	if inside_home and (life == null or life.visits.active_id.is_empty()):
 		v07_home.visible = true
 	player.sermon_locked = inside_home or sermon_step != -1 or game_over
 
@@ -2019,7 +2024,7 @@ func _v07_new_day() -> void:
 		respect = mini(100,respect+1)
 
 func _v07_snapshot() -> Dictionary:
-	if inside_home and v07_home != null:
+	if inside_home and v07_home != null and (life == null or life.visits.active_id.is_empty()):
 		home_items = v07_home.call("snapshot")
 	var draft_data: Dictionary = {}
 	if v07_hub != null:

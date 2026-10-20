@@ -24,7 +24,7 @@ func until_clock(clock: String, alarm: bool = true) -> Dictionary:
 
 func sleep_minutes(duration: float, alarm: bool) -> Dictionary:
 	if not is_finite(duration) or duration<=0 or duration>1440: return result(false,"Uyku süresi geçersiz.")
-	if not game.inside_home or not life.properties.can_enter(life.home_id) or busy(): return result(false,"Güvenli evinde, işin bitince uyuyabilirsin.")
+	if not game.inside_home or not life.visits.active_id.is_empty() or not life.properties.can_enter(life.home_id) or busy(): return result(false,"Güvenli evinde, işin bitince uyuyabilirsin.")
 	var start: float = state.now()
 	var end: float = start+duration
 	if alarm: end = minf(end,next_alarm())

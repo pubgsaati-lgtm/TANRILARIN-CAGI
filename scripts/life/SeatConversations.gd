@@ -11,7 +11,7 @@ func talk(identifier: int, choice: String) -> Dictionary:
 	var key: String = "seated_chat:"+str(person.data.get("uid",""))
 	var cooldowns: Dictionary = life.powers.data().cooldowns
 	if float(cooldowns.get(key,0))>state.now(): return result(false,"Biraz düşünmek istiyorum; bu sohbeti daha sonra sürdürelim.")
-	if not life.personality.fresh(person.data,choice): return result(false,"Aynı konuyu tekrar ediyoruz; önce verdiğin sözleri ve yeni gelişmeleri konuşalım.")
+	if not life.personality.fresh(person.data,choice): return result(false,life.personality.repeat_response(person.data))
 	var trust := 4
 	var loyalty := 2
 	var response: String = life.personality.greeting(person.data)
@@ -21,7 +21,7 @@ func talk(identifier: int, choice: String) -> Dictionary:
 		trust = -1 if skeptical else 2
 		trust += life.progression.affinity(person.data)
 		loyalty = 0 if skeptical else 3
-		response = "Hâlâ sorularım var; hemen ikna olmadım." if skeptical else "Anlattıkların bana yakın geldi; daha fazlasını dinlemek isterim."
+		response += " Hâlâ sorularım var; hemen ikna olmadım." if skeptical else " Anlattıkların bana yakın geldi; daha fazlasını dinlemek isterim."
 	elif choice=="demand":
 		trust = -4
 		loyalty = -3

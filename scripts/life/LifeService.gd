@@ -20,10 +20,13 @@ func npc(identifier: int):
 	return null
 
 func nearby(person) -> bool:
+	if person != null and game.inside_home and life.get("visits") != null and not life.visits.active_id.is_empty():
+		var door: Dictionary = life.visits.doors.get(life.visits.active_id,{})
+		return life.visits.resident(door)==person and not person.data.get("dead",false) and life.visits.room.actor_position.distance_to(life.visits.room.keeper_position)<=155
 	if person != null and game.inside_home and not person.data.get("dead",false) and person.data.get("gathering_venue","") == life.home_id:
 		var position: Vector2 = game.v07_home.guest_positions.get(str(int(person.data.id)),Vector2(-1000,-1000))
 		return position.distance_to(game.v07_home.actor_position)<=90
-	return person != null and not person.data.get("dead",false) and not game.inside_home and person.visible and person.position.distance_to(game.player.position) <= 80 and person.move_mode not in ["attack","down","flee"]
+	return person != null and not person.data.get("dead",false) and not game.inside_home and person.visible and person.position.distance_to(game.player.position) <= 80 and person.move_mode not in ["attack","down","flee"] and preload("res://scripts/life/InteractionResolver.gd").clear_path(game,person.position)
 
 func known(person) -> bool:
 	return person != null and bool(state.data.known_people.get(str(person.data.get("uid",str(state.data.region_id)+":"+str(person.data.id))),false))

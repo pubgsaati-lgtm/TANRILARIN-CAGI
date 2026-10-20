@@ -38,6 +38,7 @@ func travel(region: String) -> Dictionary:
 	return result(true,"Köye ulaştın.")
 
 func load_region(region: String) -> void:
+	if life.visits != null: life.visits.close()
 	if templates.is_empty(): templates = game.initial_profiles.duplicate(true)
 	life.calls.cancel()
 	game.visitor = null
@@ -120,6 +121,7 @@ func load_region(region: String) -> void:
 	life.requests.initialize_people()
 	life.community.initialize()
 	life.properties.initialize_region()
+	life.visits.configure_region()
 	life.refresh_markers()
 	game._v07_show_stand()
 	game._update_routines()

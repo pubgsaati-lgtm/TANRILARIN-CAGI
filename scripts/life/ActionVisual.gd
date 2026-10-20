@@ -34,16 +34,20 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	if action.is_empty(): return
-	paint(self,Vector2.ZERO,action,elapsed)
+	var facing: int = int(person.get("facing")) if person!=null else 0
+	z_index = -1 if facing==3 else 1
+	paint(self,Vector2.ZERO,action,elapsed,facing)
 
-static func paint(canvas: CanvasItem, origin: Vector2, kind: String, time: float) -> void:
+static func paint(canvas: CanvasItem, origin: Vector2, kind: String, time: float, facing: int = 0) -> void:
 	var hand := pose(kind,time)
+	var side := -1.0 if facing==1 else 1.0
+	hand.x *= side
 	canvas.draw_line(origin+Vector2(0,-22),origin+hand,Color("d3ab83"),3)
 	if kind in ["prayer","worship","grave"]:
 		canvas.draw_line(origin+Vector2(0,-22),origin+Vector2(-hand.x,hand.y),Color("d3ab83"),3)
 	if kind=="woodcutting":
-		canvas.draw_line(origin+hand,origin+hand+Vector2(8,-20),Color("976844"),3)
-		canvas.draw_line(origin+hand+Vector2(4,-19),origin+hand+Vector2(14,-14),Color("b7bfc1"),5)
+		canvas.draw_line(origin+hand,origin+hand+Vector2(8*side,-20),Color("976844"),3)
+		canvas.draw_line(origin+hand+Vector2(4*side,-19),origin+hand+Vector2(14*side,-14),Color("b7bfc1"),5)
 	if kind=="production":
 		canvas.draw_rect(Rect2(origin+Vector2(5,-7),Vector2(25,7)),Color("926b42"))
 		canvas.draw_line(origin+hand,origin+hand+Vector2(0,-10),Color("aab2ad"),4)

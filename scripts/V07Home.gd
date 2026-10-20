@@ -4,7 +4,7 @@ signal home_action(action_name: String, payload: Dictionary)
 const SKIN = preload("res://scripts/V08Skin.gd")
 const ART = preload("res://scripts/CottageInteriorArt.gd")
 const BUILDINGS = preload("res://scripts/life/BuildingInteriors.gd")
-const FOUNDER = preload("res://assets/characters/kurucu.png")
+const CHARACTER = preload("res://scripts/CharacterVisual.gd")
 const ROOM := Rect2(165,115,950,500)
 const ENTRY := Vector2(640,565)
 const NAMES := ["Yatak","Koltuk","Sandalye","Masa","Ocak","Sandık","Kitaplık","Halı","Kiler","Minder"]
@@ -41,6 +41,8 @@ var opened_chest: int = -1
 var feedback_seconds: float = 0.0
 var life
 var guest_positions: Dictionary = {}
+var guest_facing: Dictionary = {}
+var guest_frames: Dictionary = {}
 
 func button(parent: Node, caption: String, callback: Callable) -> Button:
 	var result := Button.new()
@@ -283,6 +285,9 @@ func _process(delta: float) -> void:
 			var next: Vector2 = route[0] if not route.is_empty() else target
 			if route.is_empty() and current.distance_to(target)>25: continue
 			guest_positions[key] = current.move_toward(next,100*delta) if walkable(next) else current
+			var movement: Vector2 = guest_positions[key]-current
+			guest_facing[key] = CHARACTER.direction(movement,int(guest_facing.get(key,0)))
+			guest_frames[key] = int(effect_time/0.13)%4 if movement.length()>0.1 else 0
 			var arrived: bool = guest.get("seated",false) and guest_positions[key].distance_to(target)<5
 			if arrived and guest.has("draw_x"): guest_seat_visuals[key] = Vector2(guest.draw_x,guest.draw_y)
 			guest_sitting[key] = move_toward(float(guest_sitting.get(key,0)),1.0 if arrived else 0.0,delta*3)
@@ -346,7 +351,7 @@ func interact() -> void:
 				return
 			seated = true
 			actor_position = _item_rect(furniture[selected]).get_center()+Vector2(0,15)
-			facing = 0
+			facing = int(seats.available()[seats.player_seat].get("facing",0))
 			home_action.emit("sit",{})
 		4:
 			if life!=null: life.quick.stove()
@@ -472,9 +477,7 @@ func _remove_selected() -> void:
 
 func _draw_actor() -> void:
 	draw_rect(Rect2(actor_position-Vector2(15,3),Vector2(30,8)),Color("161c2155"))
-	var frame_size := Vector2(FOUNDER.get_width()/4.0,FOUNDER.get_height()/4.0)
-	var source := Rect2(Vector2(animation_frame,facing)*frame_size,frame_size)
-	draw_texture_rect_region(FOUNDER,Rect2(actor_visual-Vector2(28,52 if not seated else 43),Vector2(56,56)),source)
+	CHARACTER.paint(self,actor_visual,{},0,facing,animation_frame,1.0 if seated else 0.0)
 
 func _solid_order() -> Array[int]:
 	var ordered: Array[int] = []
@@ -532,12 +535,14 @@ func _draw() -> void:
 			var sitting_blend: float = guest_sitting.get(str(guest.id),0.0)
 			at = at.lerp(guest_seat_visuals.get(str(guest.id),at),sitting_blend)
 			if seated_guest: draw_rect(Rect2(at-Vector2(20,6),Vector2(40,15)),Color("8f493e"))
-			var texture: Texture2D = load("res://assets/characters/koylu_%d.png" % (int(guest.id)%6+1))
-			var dimensions := Vector2(texture.get_width()/4.0,texture.get_height()/4.0)
-			draw_texture_rect_region(texture,Rect2(at-Vector2(23,lerpf(49,36,sitting_blend)),Vector2(46,lerpf(52,40,sitting_blend))),Rect2(Vector2(0,dimensions.y*3),dimensions))
+			var person = life.requests.npc(int(guest.id))
+			var profile: Dictionary = person.data if person!=null else {}
+			var look: int = int(guest.get("facing",0)) if seated_guest else int(guest_facing.get(str(guest.id),0))
+			CHARACTER.paint(self,at,profile,int(guest.id),look,int(guest_frames.get(str(guest.id),0)),sitting_blend)
+			if profile.has("uniform") and (profile.get("uniform_mode","daily")=="daily" or profile.has("gathering_venue")):
+				preload("res://scripts/life/UniformVisual.gd").paint(self,at+Vector2(0,7*sitting_blend),profile.uniform,look,0,int(profile.get("age",30))<16)
 			if guest.get("action","")!="" and guest_positions.get(str(guest.id),ENTRY).distance_to(Vector2(guest.x,guest.y))<5:
-				preload("res://scripts/life/ActionVisual.gd").paint(self,at,guest.action,Time.get_ticks_msec()/1000.0)
-			if not guest.uniform.is_empty(): draw_rect(Rect2(at-Vector2(10,24),Vector2(20,15)),Color(preload("res://scripts/life/Tailoring.gd").COLORS.get(guest.uniform.get("primary",""),"8f293c")))
+				preload("res://scripts/life/ActionVisual.gd").paint(self,at,guest.action,Time.get_ticks_msec()/1000.0,look)
 		if life.community.installed("microphone"):
 			draw_line(Vector2(700,240),Vector2(700,195),Color("90999c"),3)
 			draw_circle(Vector2(700,192),5,Color("343c42"))

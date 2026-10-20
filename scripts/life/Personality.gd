@@ -19,33 +19,66 @@ func reluctant(profile: Dictionary) -> bool:
 	return false
 
 func topic(profile: Dictionary) -> String:
-	var memory := latest(profile)
-	if not memory.is_empty(): return str(memory.key)
 	var statuses: Dictionary = profile.get("life_statuses",{})
 	for status in ["grief","illness","wound","nightmare"]:
 		if statuses.has(status): return status+":"+str(statuses[status].get("started_at",0))
 	if int(profile.get("life_hunger",0))>=50: return "hunger"
 	if int(profile.get("money",0))<10: return "poverty"
+	var memory := latest(profile)
+	if not memory.is_empty(): return str(memory.key)
+	var event := personal_event(profile)
+	if not event.is_empty(): return str(event.key)
 	return "introduction"
 
+# Variation is presentation-only: it must never change the reward topic.
+func line(profile: Dictionary, lines: Array) -> String:
+	return str(lines[posmod((str(profile.get("uid",""))+str(int(state.now()/1440))).hash(),lines.size())])
+
+func personal_event(profile: Dictionary) -> Dictionary:
+	var memories: Array = profile.get("community_memories",[])
+	for index in range(memories.size()-1,-1,-1):
+		var memory: Dictionary = memories[index]
+		var key: String = memory.get("key","")
+		for prefix in ["funeral:","death:","witness_heal:","lesson:","meeting_","noise_","complaint_","mediate_"]:
+			if key.begins_with(prefix) and not str(memory.get("text","")).is_empty(): return memory
+	return {}
+
 func greeting(profile: Dictionary) -> String:
-	if reluctant(profile): return "Geçen sefer de yardım edecektin. Bu kez söz değil, davranış görmek istiyorum."
+	var response := ""
+	var statuses: Dictionary = profile.get("life_statuses",{})
+	if statuses.has("grief"):
+		response = line(profile,["Kaybımızdan sonra ev çok sessiz. Biraz yanımda kalır mısın?","Yas tutuyorum; bugün konuşmaktan çok birinin yanımda olmasına ihtiyacım var."])
+	elif statuses.has("illness") or statuses.has("wound"):
+		response = line(profile,["İş yapacak hâlim yok; önce şu ağrıdan kurtulmalıyım.","Şu ağrı dinmeden başka bir şeye odaklanamıyorum."])
+	elif statuses.has("nightmare"):
+		response = "Gece yine kötü bir düş gördüm; uykusuzluk beni yoruyor."
+	elif int(profile.get("life_hunger",0))>=50:
+		response = line(profile,["Bugün doğru dürüst yemek yiyemedim.","Önce bir sıcak yemek bulsam; açken konuşmaya odaklanamıyorum."])
+	elif int(profile.get("money",0))<10:
+		response = "Geçim derdindeyim. Önce işimi ve soframı düşünmem gerekiyor."
+	if reluctant(profile):
+		return (response+" " if not response.is_empty() else "")+"Geçen sefer de yardım edecektin. Bu kez söz değil, davranış görmek istiyorum."
+	if not response.is_empty(): return response
 	var memory := latest(profile)
 	if not memory.is_empty():
 		var key: String = memory.key
 		if key.begins_with("business_open"): return "Dükkânı açabildim. Desteğini unutmadım; bir ara uğra."
-		if key.begins_with("quest:"): return "Sözünü tuttun. Artık anlattıklarını daha dikkatli dinliyorum."
-		if key.begins_with("aid_"): return "Zor günümde yardım ettin; bunu unutmadım."
-	var statuses: Dictionary = profile.get("life_statuses",{})
-	if statuses.has("grief"): return "Kaybımızdan sonra ev çok sessiz. Biraz yanımda kalır mısın?"
-	if statuses.has("illness") or statuses.has("wound"): return "İş yapacak hâlim yok; önce şu ağrıdan kurtulmalıyım."
-	if int(profile.get("life_hunger",0))>=50: return "Bugün doğru dürüst yemek yiyemedim."
-	if int(profile.get("money",0))<10: return "Geçim derdindeyim. Önce işimi ve soframı düşünmem gerekiyor."
+		if key.begins_with("quest:"): return line(profile,["Sözünü tuttun. Artık anlattıklarını daha dikkatli dinliyorum.","Verdiğin sözü yerine getirdiğini unutmadım. Bugün seni dinleyebilirim."])
+		if key.begins_with("aid_"): return line(profile,["Zor günümde yardım ettin; bunu unutmadım.","Geçen yardımın beni rahatlattı. Hâlimi sorman da iyi geliyor."])
+	if not bool(state.data.known_people.get(str(profile.get("uid","")),false)):
+		return "Ben %s. Mesleğim %s; yolun buralara yeni mi düştü?" % [profile.get("name",""),profile.get("job","köy işleri")]
+	var event := personal_event(profile)
+	if not event.is_empty(): return "Aklımda kalan bir şey var: "+str(event.text)
+	if int(profile.get("trust",0))>=75:
+		return line(profile,["Sana güveniyorum; gelecek kaygımı herkesle paylaşamıyorum. Biraz dinler misin?","Bazen yarına dair kaygılarımı içime atıyorum. Seninle konuşmak iyi geliyor."])
 	match str(profile.get("belief_stance","")):
 		"kuşkucu": return "Söylediklerini dinlerim ama sorularım da olacak."
 		"araştırmacı": return "Bugün yeni bir şey öğrendin mi? Sebeplerini konuşalım."
 		"bağımsız": return "Sohbet edebiliriz; kararlarımı kendim veririm."
-	return "Hoş geldin. Bugün köyde neler olduğunu konuşalım."
+	return line(profile,["Hoş geldin. Bugün senin günün nasıl geçti?","Biraz soluklanıp konuşmak iyi gelir. Neler anlatacaksın?"])
+
+func repeat_response(profile: Dictionary) -> String:
+	return line(profile,["Bunu daha önce konuşmuştuk. Söylediklerim hâlâ geçerli; biraz zaman ver.","Aynı soruyu yeniden sordun. Yeni bir gelişme olursa sana anlatırım."])
 
 func reward_key(profile: Dictionary, choice: String) -> String:
 	return "conversation_topic:"+str(profile.uid)+":"+choice+":"+str(topic(profile).hash())
@@ -60,10 +93,11 @@ func converse(identifier: int, choice: String) -> Dictionary:
 	var person = npc(identifier)
 	if not nearby(person) or busy() or choice not in ["listen","values","demand"]: return result(false,"Şu an konuşmak için uygun değil.")
 	var key := "conversation_wait:"+str(person.data.uid)
-	if float(life.powers.data().cooldowns.get(key,0))>state.now() or not fresh(person.data,choice): return result(false,"Bunu zaten konuştuk. Yeni bir şey olursa yeniden konuşalım.")
+	if float(life.powers.data().cooldowns.get(key,0))>state.now() or not fresh(person.data,choice): return result(false,repeat_response(person.data))
 	var trust := 1 if reluctant(person.data) else 2
 	var loyalty := 0
 	var response := greeting(person.data)
+	if person.move_mode == "work": response = "Şu an iş başındayım, kısa konuşabilirim. "+response
 	if choice=="values":
 		trust = -1 if person.data.get("belief_stance","")=="kuşkucu" else 1
 		trust += life.progression.affinity(person.data)

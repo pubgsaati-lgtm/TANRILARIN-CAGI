@@ -19,12 +19,23 @@ func run() -> void:
 		quit(1)
 		return
 	var life = game.life
-	game.player.position = Vector2(1355,1004)
+	var visits = game.life.visits
+	var door: Dictionary = visits.shop_door("karakuyu.butcher")
+	var owner = visits.resident(door)
+	game.minute = 600
+	owner.data.inside = false
+	owner.visible = true
+	owner.move_mode = "work"
+	owner.position = visits.door_point(door)
+	game.player.position = owner.position
+	check(visits.enter("karakuyu.butcher").ok,"enter staffed shop")
+	visits.room.actor_position = Vector2(640,445)
 	game.coins = 16
 	check(life.economy.buy("karakuyu.butcher","food.raw_meat",2).ok,"buy")
 	check(game.coins == 12 and life.economy.count("food.raw_meat") == 2,"balances")
 	check(not life.economy.buy("karakuyu.butcher","food.raw_meat",-2).ok,"negative")
 	check(not life.economy.buy("karakuyu.butcher","food.raw_meat",1.5).ok,"fraction")
+	visits.close()
 	game.player.position = Vector2.ZERO
 	check(not life.economy.buy("karakuyu.butcher","food.raw_meat",1).ok,"distance")
 	game._v07_install_home()

@@ -19,7 +19,13 @@ func trade(shop_id: String, item_id: String, amount: Variant, selling: bool) -> 
 	if not catalog.integer(amount,1,10000): return result(false,"Geçerli bir tam adet seç.")
 	var entry: Dictionary = catalog.entries.get(shop_id,{})
 	if entry.get("kind") != "shop" or not entry.get("goods",{}).has(item_id): return result(false,"Ürün bulunamadı.")
-	if game.inside_home or entry.region != state.data.region_id or point(entry).distance_to(game.player.position) > 85 or busy(): return result(false,"Dükkâna yaklaş; önce mevcut işini bitir.")
+	var visits = life.get("visits")
+	if visits!=null:
+		var access: Dictionary = visits.shop_access(shop_id)
+		if not access.ok: return access
+	var interior_trade: bool = visits!=null and visits.trade_access(shop_id)
+	if visits!=null and not visits.shop_door(shop_id).is_empty() and not interior_trade: return result(false,"İçeri girip dükkân sahibine yaklaşmalısın.")
+	if (game.inside_home and not interior_trade) or entry.region != state.data.region_id or (not interior_trade and point(entry).distance_to(game.player.position) > 85) or busy(): return result(false,"Dükkâna yaklaş; önce mevcut işini bitir.")
 	var shop: Dictionary = state.data.shops[shop_id]
 	var quantity := int(amount)
 	var price := int(entry.goods[item_id].sell if selling else entry.goods[item_id].buy)

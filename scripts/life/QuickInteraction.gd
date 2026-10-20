@@ -7,6 +7,10 @@ func _ready() -> void:
 	position = Vector2(335,180)
 	custom_minimum_size = Vector2(610,320)
 	add_theme_stylebox_override("panel",preload("res://scripts/V08Skin.gd").panel())
+	var menu_theme := Theme.new()
+	menu_theme.default_font = preload("res://assets/fonts/SourceSans3.tres")
+	menu_theme.default_font_size = 19
+	theme = menu_theme
 	content = VBoxContainer.new()
 	add_child(content)
 	z_index = 90
@@ -18,6 +22,8 @@ func clear(title: String) -> void:
 		child.queue_free()
 	var heading := Label.new()
 	heading.text = title
+	heading.add_theme_font_override("font",preload("res://assets/fonts/Cinzel.tres"))
+	heading.add_theme_font_size_override("font_size",24)
 	content.add_child(heading)
 	feedback = Label.new()
 	feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -25,12 +31,13 @@ func clear(title: String) -> void:
 	content.add_child(feedback)
 	show()
 
-func button(title: String, callback: Callable) -> void:
+func button(title: String, callback: Callable) -> Button:
 	var control := Button.new()
 	control.text = title
 	preload("res://scripts/V08Skin.gd").button(control)
 	control.pressed.connect(callback)
 	content.add_child(control)
+	return control
 
 func result(callback: Callable) -> void:
 	feedback.text = str(callback.call().get("reason",""))
@@ -39,12 +46,19 @@ func person(identifier: int) -> void:
 	var actor = life.requests.npc(identifier)
 	if actor==null: return
 	if not life.requests.nearby(actor): return
+	if not life.game.inside_home:
+		var direction: Vector2 = life.game.player.position-actor.position
+		actor.facing = (2 if direction.x>0 else 1) if absf(direction.x)>absf(direction.y) else (0 if direction.y>0 else 3)
+		actor.sprite.frame = actor.facing*4
+
 	if not life.requests.known(actor):
 		clear("Tanımadığın köylü")
-		feedback.text = "Henüz tanışmadınız."
+		feedback.text = life.personality.greeting(actor.data)
 		button("Selam ver ve tanış",func():
 			var outcome: Dictionary = life.requests.introduce(identifier)
-			if outcome.ok: person(identifier)
+			if outcome.ok:
+				person(identifier)
+				feedback.text = "Ben %s. Mesleğim: %s.\n%s" % [actor.data.name,actor.data.get("job","Köylü"),life.personality.greeting(actor.data)]
 			else: feedback.text = outcome.reason)
 		button("Şimdi değil · Esc",func(): life.calls.dismiss(identifier); hide())
 		return
@@ -68,11 +82,27 @@ func shop(identifier: String) -> void:
 	var entry: Dictionary = life.catalog.entries.get(identifier,{})
 	if entry.is_empty(): return
 	clear(str(entry.name))
+	var access: Dictionary = life.visits.shop_access(identifier)
+	feedback.text = "Altın: %d · Ürün seçerek 1 adet satın alabilirsin." % life.game.coins if access.ok else str(access.reason)
 	for item in entry.get("goods",{}):
 		var stock: int = int(life.state.data.shops.get(identifier,{}).get("stock",{}).get(item,0))
-		button("%s · %d altın · stok %d · 1 adet al" % [life.catalog.entries.get(item,{}).get("name",item),int(entry.goods[item].buy),stock],func(): result(func(): return life.economy.buy(identifier,item,1)))
+		var price: int = int(entry.goods[item].buy)
+		var reason := ""
+		if not access.ok: reason = str(access.reason)
+		elif not life.visits.shop_door(identifier).is_empty() and not life.visits.trade_access(identifier): reason = "Önce içeri girip satıcıya yaklaş."
+		elif stock<=0: reason = "Stok tükendi."
+		elif life.game.coins<price: reason = "Altın yetersiz: %d altın gerekiyor." % price
+		var caption: String = "%s · %d altın · stok %d" % [life.catalog.entries.get(item,{}).get("name",item),price,stock]
+		var control := button(caption+(" · "+reason if not reason.is_empty() else " · Satın al"),buy_item.bind(identifier,str(item)))
+		control.disabled = not reason.is_empty()
+		control.tooltip_text = reason
 	button("Toplu alışveriş / satış",func(): hide(); life.open("shops",{"shop":identifier}))
 	button("Kapat · Esc",hide)
+
+func buy_item(identifier: String, item: String) -> void:
+	var outcome: Dictionary = life.economy.buy(identifier,item,1)
+	shop(identifier)
+	feedback.text = str(outcome.reason)+" · Altın: %d" % life.game.coins
 
 func stove() -> void:
 	clear("Ocak · Tarifler ve malzemeler")

@@ -1,6 +1,8 @@
 extends Node
 
 var game
+var visits = preload("res://scripts/life/VisitsAndShops.gd").new()
+const INTERACTIONS = preload("res://scripts/life/InteractionResolver.gd")
 var library = preload("res://scripts/life/Library.gd").new()
 var interiors = preload("res://scripts/life/InteriorObjects.gd").new()
 var hidden_rooms = preload("res://scripts/life/HiddenRooms.gd").new()
@@ -171,10 +173,13 @@ func setup(owner_game) -> void:
 		bar.add_child(caption)
 		game.ui.add_child(bar)
 		power_bars[kind] = {"bar":bar,"caption":caption}
+	visits.setup(self)
+	visits.configure_region()
 	refresh_markers()
 
 func _process(_delta: float) -> void:
 	if state == null: return
+	visits.tick(_delta)
 	sync_presentation()
 	if journey!=null and journey.data().active: return
 	player_action.visible = not game.inside_home
@@ -227,14 +232,12 @@ func sync_presentation() -> void:
 			nearest = child
 	if nearest!=null and not blocked: nearest.show()
 	if not blocked:
-		for person in game.villagers:
-			if requests.nearby(person):
-				interaction_hint.text = "E · "+(str(person.data.name)+" ile konuş" if requests.known(person) else "Köylüyle tanış")
-				interaction_hint.show()
-				break
-		if game._near_home_door():
-			interaction_hint.text = "E · Eve gir"
+		var selected_target := INTERACTIONS.target(self)
+		if not selected_target.is_empty():
+			if nearest!=null: nearest.hide()
+			interaction_hint.text = "E · "+str(selected_target.label)
 			interaction_hint.show()
+
 	var speaker = null
 	best = 180.0
 	for person in game.villagers:
@@ -315,6 +318,7 @@ func open(page: String, context: Dictionary = {}) -> void:
 	game.player.sermon_locked = true
 	game.v07_home.set_process_input(false)
 	game.v07_home.set_process(false)
+	panel.z_index = 85 if not visits.active_id.is_empty() else 60
 	panel.open_page(page,context)
 
 func close() -> void:
@@ -334,30 +338,19 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func interact() -> bool:
 	if quick.visible or journey.data().active: return true
 	if panel.visible: return true
-	var grave: String = burials.nearby_grave()
-	if not grave.is_empty():
-		open("grave",{"uid":grave})
-		return true
-	for identifier in catalog.entries:
-		var entry: Dictionary = catalog.entries[identifier]
-		if entry.kind == "shop" and entry.region == state.data.region_id and Vector2(entry.x,entry.y).distance_to(game.player.position) <= 65:
-			quick.shop(identifier)
-			return true
-	if game.player.position.distance_to(Vector2(1250,1500)) <= 65:
-		open("regions")
-		return true
-	for identifier in state.data.properties:
-		var property: Dictionary = state.data.properties[identifier]
-		if identifier == "karakuyu.founder_home": continue
-		if property.has("secret_parent"): continue
-		if property.region == state.data.region_id and Vector2(property.x,property.y).distance_to(game.player.position) <= 60:
-			open("properties",{"property":identifier})
-			return true
-	for person in game.villagers:
-		if requests.nearby(person):
-			quick.person(int(person.data.id))
-			return true
-	return false
+	if game.inside_home:
+		if not visits.active_id.is_empty(): visits.use_keeper(); return true
+		return false
+	var selected_target := INTERACTIONS.target(self)
+	if selected_target.is_empty(): return false
+	match selected_target.kind:
+		"person": quick.person(int(selected_target.id))
+		"door": game._toast(visits.interact(str(selected_target.id)).reason)
+		"own_home": game._v07_enter_home()
+		"grave": open("grave",{"uid":selected_target.id})
+		"property": open("properties",{"property":selected_target.id})
+		"regions": open("regions")
+	return true
 
 func enter(identifier: String) -> Dictionary:
 	if not properties.can_enter(identifier) or not properties.at_property(identifier): return {"ok":false,"reason":"Eve erişimin yok veya kapıda değilsin."}
@@ -380,6 +373,7 @@ func enter(identifier: String) -> Dictionary:
 	return {"ok":true,"reason":"Eve girdin."}
 
 func capture_home() -> void:
+	if visits != null and not visits.active_id.is_empty(): return
 	if not game.inside_home or not state.data.properties.has(home_id): return
 	var property: Dictionary = state.data.properties[home_id]
 	property.layout = game.v07_home.snapshot()

@@ -26,11 +26,20 @@ func run() -> void:
 	life.settlement.advance(float(job.due)+2880)
 	life.economy.restock(game.day+20)
 	check(owner.data.money == money and life.state.data.shops["karakuyu.business_0"] == stock,"no duplicate production or free restock")
-	game.player.position = Vector2(job.definition.x,job.definition.y)
+	game.minute = 600
+	owner.data.inside = false
+	owner.visible = true
+	owner.move_mode = "work"
+	owner.position = Vector2(job.definition.x,job.definition.y)
+	game.life.visits.register_managed_shops()
+	game.player.position = owner.position
+	check(game.life.visits.enter("karakuyu.business_0").ok,"enter actual bakery")
+	game.life.visits.room.actor_position = Vector2(640,445)
 	game.coins = 20
 	check(life.economy.buy("karakuyu.business_0","food.bread",1).ok,"real bakery purchase")
 	check(owner.data.money == money+2,"revenue credited to owner")
 	check(not life.economy.buy("karakuyu.business_0","food.raw_meat",1).ok,"bakery cannot sell meat")
+	game.life.visits.close()
 	game._save_game()
 	game._load_game()
 	check(life.catalog.entries.has("karakuyu.business_0"),"shop restored from save")
