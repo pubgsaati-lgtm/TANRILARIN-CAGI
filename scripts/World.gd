@@ -2,6 +2,7 @@ extends Node2D
 class_name CagiWorld
 const DECOR := preload("res://scripts/VillageDecor.gd")
 const PAINTERLY_LANDSCAPE := preload("res://scripts/graphics/PainterlyLandscape.gd")
+const PAINTERLY_MATERIALS := preload("res://scripts/graphics/PainterlyMaterials.gd")
 const DAY_NIGHT := preload("res://scripts/DayNightController.gd")
 const FOLIAGE := preload("res://scripts/FoliageManager.gd")
 const COTTAGE := preload("res://scripts/CottageExterior.gd")
@@ -50,6 +51,7 @@ var home_positions: Array = HOMES.duplicate()
 var region_id: String = "karakuyu"
 var property_footprints: Array[Rect2] = []
 var world_size := Vector2(2496,1664)
+var painterly_ground: Sprite2D
 
 func _draw() -> void:
 	if world_size.x <= 2496: return
@@ -75,6 +77,8 @@ func _ready() -> void:
 	grass.texture = load("res://assets/terrain/karakuyu_ground.png")
 	grass.centered = false
 	grass.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	PAINTERLY_MATERIALS.connect_ground(grass)
+	painterly_ground = grass
 	add_child(grass)
 	var ground_dressing := PAINTERLY_LANDSCAPE.new()
 	ground_dressing.name = "PainterlyLandscape"
@@ -199,6 +203,7 @@ func apply_environment(hour: float, day: int, season: String, state: Dictionary)
 		lamp.energy = 0.15 + darkness * (1.25 + clouds * 0.16)
 	var snow_depth: float = float(state.get("snow_cover",0.0))
 	var wet_roof: float = float(state.get("wetness",0.0))
+	PAINTERLY_MATERIALS.set_weather(painterly_ground,wet_roof,float(state.get("snow_cover",0.0)))
 	for building in roof_objects:
 		if not is_instance_valid(building):
 			continue
