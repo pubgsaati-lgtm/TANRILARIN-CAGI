@@ -20,6 +20,7 @@ var omen_view
 var content_view
 var current_society
 var person_buttons: Dictionary = {}
+var platinum_view: Control
 
 func label(parent: Node, message: String) -> Label:
 	var result: Label = Label.new()
@@ -138,6 +139,9 @@ func _ready() -> void:
 	heading.add_theme_color_override("font_color",SKIN.GOLD_LIGHT)
 	status.add_theme_color_override("font_color",SKIN.MUTED)
 	notice.add_theme_color_override("font_color",SKIN.GOLD_LIGHT)
+	platinum_view = preload("res://scripts/visual/PlatinumSociety.gd").new()
+	add_child(platinum_view)
+	platinum_view.setup(self,layout,heading)
 	visible = false
 
 func _person_action(action_name: String) -> void:
@@ -182,6 +186,8 @@ func sync(society, villagers: Array) -> void:
 	report.text = "SON VAAZ VE KATILIM\n" + "\n".join(society.feedback)
 	journal.text = "KÖY GÜNLÜĞÜ\n" + "\n".join(society.civic_log)
 	journal.text += "\n\nSON OLAYLAR\n" + "\n".join(society.game.event_log)
+
+	if platinum_view != null: platinum_view.refresh()
 
 func show_npc() -> void:
 	for control in person_buttons.values(): control.disabled = true
