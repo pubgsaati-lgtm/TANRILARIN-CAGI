@@ -18,6 +18,10 @@ func run() -> void:
 	game.set_process(false)
 	game.player.position = Vector2(1355,1004)
 	game._hud_interact()
+	check(game.life.quick.visible,"E opens quick shop")
+	var details := buttons(game.life.quick,"Toplu alışveriş / satış")
+	check(details.size()==1,"quick shop links to detailed shop")
+	if not details.is_empty(): details[0].pressed.emit()
 	check(game.life.panel.visible and game.life.panel.page == "shops","E opens shop")
 	game.life.panel.amount.value = 2
 	var actions := buttons(game.life.panel,"Al")

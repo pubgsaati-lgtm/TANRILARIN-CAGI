@@ -240,7 +240,7 @@ func _on_villager_worked(npc: CagiVillager) -> void:
 
 func _process(delta: float) -> void:
 	var home_paused: bool = inside_home and (life == null or (not life.operations.has_active() and not life.gatherings.active() and not life.escort.active() and life.property_links.jobs().is_empty()))
-	var paused: bool = game_over or v08_panel.visible or v07_hub.visible or home_paused or _dialog_active() or (life != null and life.panel.visible)
+	var paused: bool = game_over or v08_panel.visible or v07_hub.visible or home_paused or _dialog_active() or (life != null and (life.panel.visible or life.quick.visible or life.journey.data().active))
 	for npc in villagers:
 		npc.simulation_paused = paused
 		npc.travel_scale = clampf(speed_multiplier,1.0,12.0)
@@ -778,7 +778,7 @@ func _choice_pressed(index: int) -> void:
 	elif sermon_step >= 0:
 		_choose_sermon(index)
 
-func _talk() -> void:
+func _talk(target: CagiVillager = null) -> void:
 	if _dialog_active() or sermon_step != -1:
 		return
 	var closest: CagiVillager
@@ -790,6 +790,9 @@ func _talk() -> void:
 		if distance < best:
 			best = distance
 			closest = npc
+	if target != null:
+		if not conflict.available(target) or target.position.distance_to(player.position)>=65: return
+		closest = target
 	if closest == null:
 		_toast("Yakınında konuşacak kimse yok.")
 		return
@@ -892,7 +895,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var key_event: InputEventKey = event as InputEventKey
 	if not key_event.pressed or key_event.echo:
 		return
-	if life != null and life.panel.visible: return
+	if life != null and (life.panel.visible or life.quick.visible or life.journey.data().active): return
 	if key_event.keycode == KEY_I and life != null:
 		life.open("inventory")
 		return
@@ -1016,7 +1019,7 @@ func _toggle_hud_settings() -> void:
 	utility_popup.visible = not utility_popup.visible
 
 func _hud_action(action: String) -> void:
-	if life != null and life.panel.visible: return
+	if life != null and (life.panel.visible or life.quick.visible or life.journey.data().active): return
 	match action:
 		"book": _open_v07(0)
 		"cult": _open_v07(1)

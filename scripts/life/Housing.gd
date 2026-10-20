@@ -30,10 +30,19 @@ func furnish(identifier: String) -> Dictionary:
 		property.layout = property.packed_furniture.duplicate(true)
 		property.erase("packed_furniture")
 		property.furnished = true
+		if game.inside_home and life.home_id==identifier:
+			game.home_items = property.layout.duplicate(true)
+			game.home_layout_started = true
+			game.v07_home.configure(game.home_items,false)
 		return result(true,"Paketli eski mobilyalar yeniden yerleştirildi.")
 	if property.is_empty() or -1 not in property.owners or not property.built or property.furnished or (game.coins<9 and life.economy.count("goods.furniture")<1): return result(false,"Boş kendi evin ve mobilya takımı veya 9 altın gerekiyor.")
 	if life.economy.count("goods.furniture")>0: game.omens.rules.set_amount("goods.furniture",life.economy.count("goods.furniture")-1)
 	else: game.coins -= 9
 	property.layout = basic_layout()
 	property.furnished = true
+	property.pantry_migrated = true
+	if game.inside_home and life.home_id==identifier:
+		game.home_items = property.layout.duplicate(true)
+		game.home_layout_started = true
+		game.v07_home.configure(game.home_items,false)
 	return result(true,"Yatak, ocak ve sandık yerleştirildi.")

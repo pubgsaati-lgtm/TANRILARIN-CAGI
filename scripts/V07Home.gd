@@ -30,6 +30,9 @@ var animation_time: float = 0.0
 var animation_frame: int = 0
 var editing: bool = false
 var seated: bool = false
+var guest_sitting: Dictionary = {}
+var guest_seat_visuals: Dictionary = {}
+var actor_visual := ENTRY
 var fire_lit: bool = false
 var chest_open: bool = false
 var opened_chest: int = -1
@@ -111,6 +114,9 @@ func configure(items: Array, start_furnished: bool = true) -> void:
 		building_title.text = str(life.housing.TYPES.get(building_kind(),{}).get("name","Ev")).to_upper()
 		building_address.text = str(life.state.data.region_id).to_upper()+" / "+str(life.state.data.properties.get(life.home_id,{}).get("name",""))
 	guest_positions.clear()
+	guest_sitting.clear()
+	guest_seat_visuals.clear()
+	actor_visual = ENTRY
 	furniture.clear()
 	if items.is_empty() and start_furnished:
 		furniture = _default_items()
@@ -252,6 +258,8 @@ func _process(delta: float) -> void:
 		for key in guest_positions.keys():
 			if key not in present:
 				guest_positions.erase(key)
+				guest_sitting.erase(key)
+				guest_seat_visuals.erase(key)
 				guest_routes.clear()
 		for guest in guests:
 			var key := str(guest.id)
@@ -259,16 +267,22 @@ func _process(delta: float) -> void:
 			current = seats.free_origin(current)
 			var target := Vector2(guest.x,guest.y)
 			var path_key := key+":"+str(target)
-			if not guest_routes.has(path_key): guest_routes[path_key] = guest_route(current,target)
+			if current.distance_to(target)<4: guest_routes[path_key] = PackedVector2Array()
+			elif not guest_routes.has(path_key): guest_routes[path_key] = guest_route(current,target)
 			var route: PackedVector2Array = guest_routes[path_key]
 			while not route.is_empty() and current.distance_to(route[0])<4: route.remove_at(0)
 			guest_routes[path_key] = route
 			var next: Vector2 = route[0] if not route.is_empty() else target
 			if route.is_empty() and current.distance_to(target)>25: continue
 			guest_positions[key] = current.move_toward(next,100*delta) if walkable(next) else current
+			var arrived: bool = guest.get("seated",false) and guest_positions[key].distance_to(target)<5
+			if arrived and guest.has("draw_x"): guest_seat_visuals[key] = Vector2(guest.draw_x,guest.draw_y)
+			guest_sitting[key] = move_toward(float(guest_sitting.get(key,0)),1.0 if arrived else 0.0,delta*3)
+	actor_visual = actor_visual.move_toward(actor_position,maxf(180,actor_visual.distance_to(actor_position)*8)*delta)
 	feedback_seconds = maxf(0,feedback_seconds-delta)
 	var direction := Vector2(float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
-	if direction != Vector2.ZERO: move_actor(direction,delta)
+	var modal_open: bool = life != null and (life.quick.visible or life.panel.visible)
+	if direction != Vector2.ZERO and not modal_open: move_actor(direction,delta)
 	else: animation_frame = 0
 	if not editing:
 		selected = nearest_item()
@@ -290,7 +304,7 @@ func interact() -> void:
 		for guest in life.gatherings.guests():
 			var person = life.requests.npc(int(guest.id))
 			if life.requests.nearby(person):
-				life.open("people",{"npc":int(guest.id)})
+				life.quick.person(int(guest.id))
 				return
 	if seated:
 		seated = false
@@ -316,7 +330,9 @@ func interact() -> void:
 			actor_position = _item_rect(furniture[selected]).get_center()+Vector2(0,15)
 			facing = 0
 			home_action.emit("sit",{})
-		4: home_action.emit("fire",{})
+		4:
+			if life!=null: life.quick.stove()
+			else: home_action.emit("fire",{})
 		5:
 			chest_open = not chest_open if opened_chest == selected else true
 			opened_chest = selected
@@ -400,6 +416,7 @@ func _gui_input(event: InputEvent) -> void:
 
 func _input(event: InputEvent) -> void:
 	if not visible or not event is InputEventKey or not event.pressed or event.echo: return
+	if life != null and (life.quick.visible or life.panel.visible): return
 	match event.keycode:
 		KEY_ESCAPE:
 			if editing: toggle_edit()
@@ -434,7 +451,7 @@ func _draw_actor() -> void:
 	draw_rect(Rect2(actor_position-Vector2(15,3),Vector2(30,8)),Color("161c2155"))
 	var frame_size := Vector2(FOUNDER.get_width()/4.0,FOUNDER.get_height()/4.0)
 	var source := Rect2(Vector2(animation_frame,facing)*frame_size,frame_size)
-	draw_texture_rect_region(FOUNDER,Rect2(actor_position-Vector2(28,52 if not seated else 43),Vector2(56,56)),source)
+	draw_texture_rect_region(FOUNDER,Rect2(actor_visual-Vector2(28,52 if not seated else 43),Vector2(56,56)),source)
 
 func _solid_order() -> Array[int]:
 	var ordered: Array[int] = []
@@ -471,11 +488,12 @@ func _draw() -> void:
 		for guest in life.gatherings.guests():
 			var at: Vector2 = guest_positions.get(str(guest.id),ENTRY)
 			var seated_guest: bool = guest.seated and at.distance_to(Vector2(guest.x,guest.y)) < 5
-			if seated_guest and guest.has("draw_x"): at = Vector2(guest.draw_x,guest.draw_y)
+			var sitting_blend: float = guest_sitting.get(str(guest.id),0.0)
+			at = at.lerp(guest_seat_visuals.get(str(guest.id),at),sitting_blend)
 			if seated_guest: draw_rect(Rect2(at-Vector2(20,6),Vector2(40,15)),Color("8f493e"))
 			var texture: Texture2D = load("res://assets/characters/koylu_%d.png" % (int(guest.id)%6+1))
 			var dimensions := Vector2(texture.get_width()/4.0,texture.get_height()/4.0)
-			draw_texture_rect_region(texture,Rect2(at-Vector2(23,36 if seated_guest else 49),Vector2(46,40 if seated_guest else 52)),Rect2(Vector2(0,dimensions.y*3),dimensions))
+			draw_texture_rect_region(texture,Rect2(at-Vector2(23,lerpf(49,36,sitting_blend)),Vector2(46,lerpf(52,40,sitting_blend))),Rect2(Vector2(0,dimensions.y*3),dimensions))
 			if guest.get("action","")!="" and guest_positions.get(str(guest.id),ENTRY).distance_to(Vector2(guest.x,guest.y))<5:
 				preload("res://scripts/life/ActionVisual.gd").paint(self,at,guest.action,Time.get_ticks_msec()/1000.0)
 			if not guest.uniform.is_empty(): draw_rect(Rect2(at-Vector2(10,24),Vector2(20,15)),Color(preload("res://scripts/life/Tailoring.gd").COLORS.get(guest.uniform.get("primary",""),"8f293c")))

@@ -36,7 +36,7 @@ try {
     foreach ($test in @('WorldZonesTest','EventRulesTest','PropertyLinksTest','HaulingTest','CivicLinksTest','FurnitureSeatsTest','SeatConversationTest')) {
         $tasks += @{Name=$test; Args="--headless --script res://tests/$test.gd"}
     }
-    foreach ($test in @('HomeStorageTest','SleepScheduleTest','LivingLedgerTest','SpiritualPowerTest','EscortTest','LessonsTest','WorshipCareerTest','CivicClockTest','DemographyTest','BirthTest','RelationshipsTest','FuneralTest','StorageRecoveryTest','OrphanCareTest','ToolkitRuntimeTest','LivingTuningTest','PantryMigrationTest','DailyLifeTest','WorldStoriesTest','SocialLifeTest','ActionVisualTest','WorldBlueprintTest','LivingWorld2Test')) {
+    foreach ($test in @('HomeStorageTest','SleepScheduleTest','LivingLedgerTest','SpiritualPowerTest','EscortTest','LessonsTest','WorshipCareerTest','CivicClockTest','DemographyTest','BirthTest','RelationshipsTest','FuneralTest','StorageRecoveryTest','OrphanCareTest','ToolkitRuntimeTest','LivingTuningTest','PantryMigrationTest','DailyLifeTest','WorldStoriesTest','SocialLifeTest','ActionVisualTest','WorldBlueprintTest','LivingWorld2Test','PersonalityTest','JourneyTest','HomeChoiceTest','ProgressionTest','SeatTransitionTest')) {
         $tasks += @{Name=$test; Args="--headless --script res://tests/$test.gd"}
     }
     foreach ($task in $tasks) {

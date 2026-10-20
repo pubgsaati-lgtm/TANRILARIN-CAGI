@@ -301,6 +301,17 @@ func shops_page() -> void:
 			button(row,"Sat",func(): perform(func(): return life.economy.sell(identifier,item,amount.value)))
 
 func stories_page() -> void:
+	text(body,"TOPLULUĞUN YOLU")
+	for milestone in life.progression.milestones():
+		text(body,("✓ " if milestone.done else "○ ")+milestone.name+" — "+milestone.hint)
+	text(body,"Kurmaca gelenekler: "+", ".join(life.progression.TRADITIONS))
+	var title := LineEdit.new()
+	title.placeholder_text = "Kendi öğretinin adı"
+	title.max_length = 60
+	title.text = str(life.progression.faith().name)
+	body.add_child(title)
+	for doctrine in life.progression.DOCTRINES:
+		button(body,"Öğretiyi kaydet: "+life.progression.DOCTRINES[doctrine],func(): perform(func(): return life.progression.define_faith(title.text,doctrine)))
 	text(body,"Verdiğin sözler · Tamamlanan işler için görev veren kişiye geri dön.")
 	if life.stories.data().is_empty(): text(body,"Henüz söz vermedin. Konuşma ekranında ihtiyaç sahipleri ve muhtarla görüş.")
 	for quest in life.stories.data().values():
@@ -326,6 +337,7 @@ func people_page() -> void:
 		var needs: Dictionary = life.requests.describe(identifier)
 		text(body,"%s · Güven %d · Para ihtiyacı %d · Açlık %d" % [person.data.name,person.data.trust,needs.money,needs.food])
 		text(body,"Yaş: %d · Vasi: %s" % [int(person.data.get("age",26)),str(person.data.get("guardian_uid","—"))])
+		text(body,"“"+life.personality.greeting(person.data)+"” · Gelenek: "+life.progression.tradition(person.data))
 		text(body,"Günlük yaşam: "+str(life.daily.LABELS.get(person.data.get("daily_action","routine"),"Günlük düzen"))+" · Son alışveriş: "+str(person.data.get("last_purchase","—")))
 		for uid in person.data.get("bonds",{}):
 			var bond: Dictionary = person.data.bonds[uid]
@@ -377,7 +389,7 @@ func properties_page() -> void:
 		var row := HBoxContainer.new()
 		body.add_child(row)
 		button(row,"Gir",func(): perform(func(): return life.enter(identifier)))
-		if int(property.price)>0: button(row,"Satın al · %d altın" % property.price,func(): confirmed("Satın al: "+property.name,func(): return life.properties.purchase(identifier)))
+		if int(property.price)>0: button(row,"Döşeli al · %d altın" % (int(property.price)+(9 if property.layout.is_empty() else 0)),func(): confirmed("Döşeli al: "+property.name,func(): return life.properties.purchase(identifier)))
 		if int(property.price)>0: button(row,"Eşyasız satın al",func(): confirmed("Eşyasız al: "+property.name,func(): return life.properties.purchase(identifier,false)))
 		if not property.built:
 			text(row,"Yapım: "+str(property.get("due","başlamadı")))
@@ -410,6 +422,7 @@ func spells_page() -> void:
 				button(body,entry.name+": "+person.data.name,func(): confirmed(entry.name+": "+person.data.name,func(): return life.effects.cast(identifier,{"npc":person_id},true)))
 
 func regions_page() -> void:
+	button(body,"Diyar yoluna çık · WASD ile yolculuk",func(): perform(func(): return life.journey.begin()))
 	text(body,"Yolculuk: güney çıkışı (1250,1500) · 120 dakika · ihtiyaçların artar.")
 	for region in life.regions.summary():
 		text(body,"%s · %d mürit" % [region.name,region.followers])

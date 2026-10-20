@@ -46,6 +46,21 @@ static func validate(data: Dictionary) -> Array[String]:
 	for field in ["deaths","powers","cooldowns"]:
 		if not data.get(field) is Dictionary: errors.append("living."+field+" nesne gerekli")
 	if not errors.is_empty(): return errors
+	if data.has("faith"):
+		var faith = data.faith
+		if not faith is Dictionary or not faith.get("name") is String or faith.name.length()>60 or faith.get("doctrine") not in ["aid","knowledge","tradition"]: errors.append("Öğreti kaydı geçersiz")
+	if data.has("journey"):
+		var journey = data.journey
+		if not journey is Dictionary: errors.append("Yolculuk kaydı geçersiz")
+		else:
+			if not journey.get("active") is bool or journey.get("origin") not in ["karakuyu","sile"] or not journey.get("visited") is Array: errors.append("Yolculuk alanları geçersiz")
+			else:
+				for place in journey.visited:
+					if place not in ["forest","camp","ridge"]: errors.append("Keşif noktası geçersiz")
+			for coordinate in ["x","y","walked"]:
+				var value = journey.get(coordinate,0)
+				if not (value is int or value is float): errors.append("Yolculuk konumu geçersiz")
+				elif not is_finite(float(value)) or value<0 or value>(3600 if coordinate=="x" else (1800 if coordinate=="y" else 100)): errors.append("Yolculuk sınırı geçersiz")
 	if data.has("stories"):
 		if not data.stories is Dictionary or data.stories.size()>256: errors.append("Görev günlüğü geçersiz")
 		else:

@@ -1,0 +1,42 @@
+KİŞİLİK VE DİYAR YOLU GÜNCELLEMESİ
+
+NPC: Yakında E ile kısa sohbet ekranı açılır. Dert, inanç ve bağlılık
+seçenekleri güven/sadakati etkiler. Aynı konu tekrar puan üretmez.
+Sohbetler arasında 12 oyun saati beklenir. Yardım, tamamlanan görev,
+bozulan söz, hastalık, yas, açlık ve parasızlık cevapları değiştirir.
+Bozulan söz 7 gün toplantıya katılma isteğini engeller; sonraki yerine
+getirilmiş söz bu kırgınlığı onarır. İhtiyaç sahibi, güvenen NPC yaklaşabilir.
+
+EV: Boş alınan ev boş kalır. Sonradan 9 altın veya bir mobilya takımıyla
+döşenebilir. Mobilyalı satın alma, boş yerleşime temel takım eklemek için
+9 altın daha ister. Paketlenmiş eski eşyalar yeniden yerleştirilebilir.
+Ocakta E tarifleri açar. Ateş yakmak 1 odun, her yemek ayrıca 1 odun ister.
+Tarif malzemeleri envanter/ev deposundan tüketilir; gerçek ocak gereklidir.
+Oturma görseli kısa bir geçişle değişir; yeni iskelet animasyonu değildir.
+
+ALIŞVERİŞ: Dükkânda E ile tek adet satın alma; toplu işlem ve satış için
+ayrıntı ekranı. Fiyatlar ve stok mevcut ekonomi kurallarına bağlıdır.
+
+TOPLULUK: Görevler ekranında ev, ilk üç mürit, üç tamamlanmış toplantı,
+ibadethane ve diğer köyde iki mürit hedefleri görünür. Bunlar anlık durum
+göstergeleridir; ücretsiz para veya tekrar alınabilir ödül vermez.
+Tarikat kurulduktan sonra aynı ekrandan öğreti adı ve yardım/bilgi/gelenek
+yönelimi seçilebilir. NPC eğilimi inanç konuşmasının tepkisini etkiler.
+Ocak Yolu, Taşın Hafızası ve Ufuk Öğretisi kurgusal kültürel kimliklerdir;
+ayrı, eksiksiz din simülatörü veya otomatik din değiştirme sistemi değildir.
+
+YOLCULUK: Köyün güney çıkışında E, ardından Diyar yoluna çık.
+WASD yürü, E köy/keşif/kamp etkileşimi, 1 ekmek ye, F5 kaydet.
+Her 100 piksel yürüyüş 5 oyun dakikası ilerletir; ihtiyaçlar ve ekonomi
+aynı zaman motoruyla işler. Kamp çeşmesinde su içmek 15 dakika sürer.
+Kayıt yol üzerindeki konumu korur. Köy girişine ulaşınca E ile girilir.
+Mevcut hızlı yolculuk seçeneği korunur.
+İlk oynanabilir bağlantı 3600x1800 alanda Karakuyu–Şile, çamlık, kamp
+ve taşlı sırttır. Bu sürüm devasa, el yapımı çok-diyarlı dünya değildir;
+görseller mevcut karakter/ağaç/ev assetleri ve basit zemin çizimleri kullanır.
+Yeni köyler ayrıca içerik ve entegrasyon ister.
+
+KAYIT: Yeni alanlar isteğe bağlıdır; eski kayıtlar varsayılanlarla açılır.
+Testler ayrı APPDATA dizinlerinde çalışır, gerçek oyuncu kaydını kullanmaz.
+TEST: PowerShell: ./V08_TEST.ps1 -GodotExe "GODOT_EXE_TAM_YOLU"
+Tek test: ./tests/RunContent.ps1 PersonalityTest

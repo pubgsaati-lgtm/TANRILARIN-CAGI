@@ -133,6 +133,7 @@ func slots(meeting: Dictionary) -> Array:
 
 func attendance_reason(record: Dictionary, meeting: Dictionary) -> String:
 	if record.get("dead",false): return "Yaşamıyor."
+	if life.personality.reluctant(record): return "Tutulmayan sözün ardından biraz mesafe istiyorum."
 	if int(record.get("age",26))<15: return "Yaşım bu etkinlik için uygun değil."
 	if life.escort.reserved(record): return "Şu anda refakat görevindeyim."
 	if life.property_links.reserved(record): return "Depolar arasında malzeme taşıyorum."

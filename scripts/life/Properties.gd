@@ -39,14 +39,19 @@ func purchase(identifier: String, furnished: bool = true) -> Dictionary:
 	var property: Dictionary = state.data.properties[identifier]
 	if property.has("estate_uid"): return result(false,"Sahipsiz tereke muhtarlıkta korunuyor; satılık değil.")
 	var price := int(property.get("price",0))
-	if price <= 0 or -1 in property.owners or game.coins < price: return result(false,"Satılık değil veya altın yetersiz.")
+	var furnishing_cost := 9 if furnished and property.layout.is_empty() else 0
+	if price <= 0 or -1 in property.owners or game.coins < price+furnishing_cost: return result(false,"Satılık değil veya altın yetersiz; temel döşeme ayrıca 9 altın.")
 	if not furnished:
 		var packed: Dictionary = life.property_links.pack(identifier)
 		if not packed.ok: return packed
-	game.coins -= price
+	game.coins -= price+furnishing_cost
 	life.property_links.pay(property,price)
 	transfer_title(property,"satış")
 	property.built = true
+	property.pantry_migrated = true
+	if furnishing_cost>0:
+		property.layout = life.housing.basic_layout()
+		property.furnished = true
 	if identifier == "karakuyu.founder_home": game._v07_install_home()
 	return result(true,"Tapu devredildi; sakinlerin oturma hakkı sürüyor.")
 
@@ -85,6 +90,7 @@ func accept_donation(identifier: String, offer_id: String, furnished: bool = tru
 		var packed: Dictionary = life.property_links.pack(identifier)
 		if not packed.ok: return packed
 	transfer_title(property,"bağış")
+	if not furnished: property.pantry_migrated = true
 	return result(true,"Bağış kabul edildi; tapu kayda geçti.")
 
 func build(identifier: String) -> Dictionary:

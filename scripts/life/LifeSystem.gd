@@ -1,6 +1,10 @@
 extends Node
 
 var game
+var personality = preload("res://scripts/life/Personality.gd").new()
+var progression = preload("res://scripts/life/Progression.gd").new()
+var quick
+var journey
 var player_action
 var blueprint = preload("res://scripts/life/WorldBlueprint.gd").new()
 var daily = preload("res://scripts/life/DailyLife.gd").new()
@@ -61,6 +65,14 @@ func setup(owner_game) -> void:
 	game.player.add_child(player_action)
 	state = game.life_state
 	catalog = game.life_catalog
+	personality.setup(self)
+	progression.setup(self)
+	quick = preload("res://scripts/life/QuickInteraction.gd").new()
+	quick.life = self
+	game.ui.add_child(quick)
+	journey = preload("res://scripts/life/Journey.gd").new()
+	journey.life = self
+	game.ui.add_child(journey)
 	blueprint.load_config("res://content/living/world.json")
 	daily.setup(self)
 	social_life.setup(self)
@@ -134,6 +146,7 @@ func setup(owner_game) -> void:
 
 func _process(_delta: float) -> void:
 	if state == null: return
+	if journey!=null and journey.data().active: return
 	player_action.visible = not game.inside_home
 	for meeting in state.data.meetings.values():
 		if meeting.get("status")=="gathering" and meeting.has("worship") and worship.present(meeting):
@@ -147,13 +160,14 @@ func _process(_delta: float) -> void:
 		funerals.tick()
 		property_links.tick()
 		social_life.tick()
+		personality.tick()
 	var player_needs: Dictionary = state.data.needs.get("player",{})
 	status.position = Vector2(538,45) if game.inside_home else Vector2(365,77)
 	status.text = "%s · Açlık %d · Susuzluk %d" % [catalog.entries.get(state.data.region_id,{}).get("name",""),int(player_needs.get("hunger",0)),int(player_needs.get("thirst",0))]
 	for kind in power_bars:
 		power_bars[kind].bar.value = powers.value(kind)
 		power_bars[kind].caption.text = "%s %d / 100" % ["Cinni" if kind=="cinni" else "İlahi",powers.value(kind)]
-	if not panel.visible and not game.inside_home and not game.game_over: calls.advance(state.now())
+	if not panel.visible and not quick.visible and not game.inside_home and not game.game_over: calls.advance(state.now())
 	if is_instance_valid(markers):
 		for child in markers.get_children():
 			if child.has_meta("property"):
@@ -214,8 +228,10 @@ func next_checkpoint(now: float, end: float) -> float:
 	return next
 
 func open(page: String, context: Dictionary = {}) -> void:
+	if journey.data().active: return
 	if game.game_over or game.conflict.active() or game._dialog_active() or (game.sermon_step != -1 and page != "gatherings"): return
 	if game.v07_hub.visible or game.v08_panel.visible: return
+	quick.hide()
 	if page == "people" and context.has("npc"):
 		state.data.known_people[str(state.data.region_id)+":"+str(int(context.npc))] = true
 	game.player.sermon_locked = true
@@ -238,6 +254,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func interact() -> bool:
+	if quick.visible or journey.data().active: return true
 	if panel.visible: return true
 	var grave: String = burials.nearby_grave()
 	if not grave.is_empty():
@@ -246,7 +263,7 @@ func interact() -> bool:
 	for identifier in catalog.entries:
 		var entry: Dictionary = catalog.entries[identifier]
 		if entry.kind == "shop" and entry.region == state.data.region_id and Vector2(entry.x,entry.y).distance_to(game.player.position) <= 65:
-			open("shops",{"shop":identifier})
+			quick.shop(identifier)
 			return true
 	if game.player.position.distance_to(Vector2(1250,1500)) <= 65:
 		open("regions")
@@ -259,8 +276,7 @@ func interact() -> bool:
 			return true
 	for person in game.villagers:
 		if requests.nearby(person):
-			game._talk()
-			open("people",{"npc":int(person.data.id)})
+			quick.person(int(person.data.id))
 			return true
 	return false
 
@@ -277,7 +293,7 @@ func enter(identifier: String) -> Dictionary:
 	game.home_layout_started = property.furnished
 	game.fire_lit = property.fire_lit
 	game.inside_home = true
-	game.v07_home.configure(game.home_items,not property.furnished)
+	game.v07_home.configure(game.home_items,false)
 	game.v07_home.set_fire_lit(game.fire_lit)
 	game.home_layout_started = true
 	game.v07_home.show()
@@ -288,7 +304,7 @@ func capture_home() -> void:
 	if not game.inside_home or not state.data.properties.has(home_id): return
 	var property: Dictionary = state.data.properties[home_id]
 	property.layout = game.v07_home.snapshot()
-	property.furnished = true
+	property.furnished = not property.layout.is_empty()
 	property.fire_lit = game.fire_lit
 
 func exit_home() -> void:
