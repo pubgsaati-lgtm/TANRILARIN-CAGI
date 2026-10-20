@@ -127,6 +127,7 @@ func _ready() -> void:
 		var x := rng.randf_range(85.0, 2430.0)
 		var y := rng.randf_range(115.0, 1550.0)
 		if preload("res://scripts/life/WorldSites.gd").CEMETERY.grow(45).has_point(Vector2(x,y)): continue
+		if Rect2(2110,1190,300,260).has_point(Vector2(x,y)): continue
 		if pow((x - 1260.0) / 445.0, 2.0) + pow((y - 810.0) / 350.0, 2.0) < 1.0: continue
 		var beside_house := Vector2(x,y).distance_to(COTTAGE_SITE) < 145.0
 		for h in HOUSES:
@@ -150,6 +151,9 @@ func _ready() -> void:
 		harvest_trees.append(town_objects[town_objects.size()-1])
 	add_object("res://assets/objects/stage.png", Vector2(1250, 780), -1.0)
 	add_object("res://assets/objects/well.png", Vector2(1475, 830), -1.0)
+	for at in [Vector2(1355,1036),Vector2(1398,1013),Vector2(1330,993)]:
+		add_object("res://assets/visual/props/market.png",at,0.0)
+
 	for p in [Vector2(1000, 800), Vector2(1530, 850), Vector2(1200, 1080), Vector2(1610, 615), Vector2(890, 640)]:
 		add_object("res://assets/objects/lantern.png", p, 0.0)
 		var light := PointLight2D.new()
@@ -172,6 +176,13 @@ func add_object(path: String, at: Vector2, zoffset: float, visual_kind: String =
 		var kind: String = variants[int(path.get_file().trim_prefix("house_").trim_suffix(".png")) % variants.size()]
 		kind = {"Demirci":"forge","Han":"inn","Dokumaci":"merchant","Samanlik":"farm","Tapinak":"chapel"}.get(visual_kind,kind)
 		MAIN_VISUALS.building(s,kind)
+	elif path.ends_with("/stage.png") or path.ends_with("/well.png") or path.ends_with("/market.png"):
+		var prop: String = path.get_file()
+		s.texture = load("res://assets/visual/props/"+prop)
+		var width: float = {"stage.png":160.0,"well.png":65.0,"market.png":55.0}[prop]
+		s.scale = Vector2.ONE*(width/s.texture.get_width())
+		s.offset = Vector2(0,-float(s.texture.get_height())*0.5)
+		s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	elif path.contains("/tree_") or path.ends_with("/lantern.png"):
 		var original_size: Vector2 = s.texture.get_size()
 		s.texture = load("res://assets/visual/props/" + ("tree.png" if path.contains("/tree_") else "lantern.png"))
@@ -344,6 +355,8 @@ func _install_cc0_pixels() -> void:
 	for i in range(95):
 		var pos: Vector2 = Vector2(rng.randf_range(90,2390),rng.randf_range(70,1560))
 		if preload("res://scripts/life/WorldSites.gd").CEMETERY.grow(20).has_point(pos): continue
+		if Rect2(2110,1190,300,260).has_point(pos): continue
+		if Rect2(1420,1330,310,215).has_point(pos) or Rect2(1770,1430,252,155).has_point(pos): continue
 		if pos.distance_to(Vector2(1260,900)) < 230:
 			continue
 		var sprite: Sprite2D = Sprite2D.new()

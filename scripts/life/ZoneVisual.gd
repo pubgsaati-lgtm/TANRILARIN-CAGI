@@ -8,10 +8,9 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	var area: Rect2 = life.zones.bounds(life.state.data.region_id,kind)
 	if kind=="water":
-		draw_rect(area,Color(0.13,0.35,0.42,0.65))
-		for index in range(5):
-			var origin := area.position+Vector2(20,25+index*25)
-			draw_line(origin,origin+Vector2(area.size.x-40,0),Color(0.5,0.72,0.78,0.5),2)
+		# Dock walking surface aligns with the existing fishing job/resource center.
+		draw_texture_rect(preload("res://assets/visual/props/pond.png"),area,false)
+
 	if kind=="hunting":
 		var count: int = mini(8,life.zones.remaining(life.state.data.region_id,kind))
 		for index in range(count):
