@@ -1,6 +1,6 @@
 extends RefCounted
 
-const FIELDS := ["regions","households","properties","shops","depots","needs","messages","meetings","receipts","quarantine"]
+const FIELDS := ["regions","households","properties","shops","depots","needs","messages","meetings","receipts","quarantine","operations","evidence","known_people"]
 const SAFE := preload("res://scripts/life/SaveStore.gd")
 var game: Node
 var catalog: RefCounted
@@ -106,5 +106,33 @@ func restore(saved: Dictionary) -> Array[String]:
 		for item in depot:
 			var value = depot[item]
 			if not (value is int or value is float) or value < 0 or value > 1000000 or value != floorf(float(value)): errors.append("depot miktarı geçersiz")
+	for identifier in candidate.operations:
+		var job = candidate.operations[identifier]
+		if not job is Dictionary:
+			errors.append("operation nesne gerekli")
+			continue
+		for field in ["definition","target"]:
+			if not job.get(field) is Dictionary: errors.append("operation."+field+" geçersiz")
+		if job.get("definition") is Dictionary:
+			var definition: Dictionary = job.definition
+			if not definition.get("id") is String or not definition.get("name") is String or definition.get("operation") not in ["heal","rain","nightmare","fire","assault"]: errors.append("operation.definition geçersiz")
+			for field in ["chance","mana","duration"]:
+				if not preload("res://scripts/life/LifeCatalog.gd").integer(definition.get(field),0,14400): errors.append("operation.definition."+field+" geçersiz")
+			for field in ["preparation","delay"]:
+				if definition.has(field) and not preload("res://scripts/life/LifeCatalog.gd").integer(definition[field],1,14400): errors.append("operation.definition."+field+" geçersiz")
+		if job.get("target") is Dictionary:
+			if job.target.get("region") != job.get("region"): errors.append("operation.target.region geçersiz")
+			if job.target.has("npc") and not preload("res://scripts/life/LifeCatalog.gd").integer(job.target.npc,0,9): errors.append("operation.target.npc geçersiz")
+			if job.target.has("property") and not job.target.property is String: errors.append("operation.target.property geçersiz")
+		for field in ["id","actor","region","method","stage","reason"]:
+			if not job.get(field) is String: errors.append("operation."+field+" geçersiz")
+		for field in ["due","created","roll","accept_roll","report_roll"]:
+			if not (job.get(field) is int or job.get(field) is float): errors.append("operation."+field+" geçersiz")
+		for field in ["applied","accepted"]:
+			if not job.get(field) is bool: errors.append("operation."+field+" geçersiz")
+		if job.get("stage") not in ["delivery","preparation","travel","effect","return","finished","cancelled","quarantine"]: errors.append("operation.stage geçersiz")
+		if job.get("region") not in ["karakuyu","sile"] or job.get("method") not in ["ritual","delayed","follower"]: errors.append("operation hedef/yöntem geçersiz")
+	for identifier in candidate.known_people:
+		if not candidate.known_people[identifier] is bool: errors.append("known_people geçersiz")
 	if errors.is_empty(): data = candidate
 	return errors

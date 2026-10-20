@@ -141,6 +141,7 @@ func chance(place: String, hour: int, offering: String, count: int, season: Stri
 	return clampi(score,10,90)
 
 func eligible(npc) -> bool:
+	if game.life != null and game.life.operations.reserved(str(game.life_state.data.region_id)+":"+str(int(npc.data.id))): return false
 	return not bool(npc.data.get("dead",false)) and bool(npc.data.get("follower",false)) and int(npc.data.get("loyalty",0)) >= 30 and int(npc.data.get("attack_target",-1)) == -1 and npc.move_mode != "down"
 
 func reserved(npc) -> bool:

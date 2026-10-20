@@ -1,4 +1,6 @@
 TANRILARIN ÇAĞI — İÇERİK EKLEME KILAVUZU
+UZAKTAN BÜYÜ / EMİR EKİ: docs/UZAKTAN_BUYU_VE_EMIRLER.txt
+I -> Hedef rehberi / Uzaktan büyü ve Operasyonlar ekranlarını kullanın.
 YAŞAYAN DÜNYA EKİ: docs/YASAYAN_DUNYA_EKLEME.txt dosyasını okuyun.
 Bu ek, content/life/ için yiyecek, tarif, dükkân, vaaz ifadesi, büyü ve
 mülk örneklerini içerir. I tuşu yeni yaşam ekranını açar. Toolkit editörü

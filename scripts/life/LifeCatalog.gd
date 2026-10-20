@@ -2,7 +2,7 @@ extends RefCounted
 
 const SAFE := preload("res://scripts/life/SaveStore.gd")
 const KINDS := ["item","shop","recipe","status","call","request","property","region","effect"]
-const OPERATIONS := ["heal","rain","nightmare","fire"]
+const OPERATIONS := ["heal","rain","nightmare","fire","assault"]
 var entries: Dictionary = {}
 var errors: Array[String] = []
 
@@ -77,6 +77,12 @@ func validate(definitions: Array) -> Array[String]:
 					for phrase in definition.phrases:
 						if not phrase is String or phrase.is_empty(): problems.append(prefix+"phrase metin olmalı")
 			"effect":
+				if not definition.get("methods",["direct"]) is Array: problems.append(prefix+"methods liste olmalı")
+				else:
+					for method in definition.get("methods",["direct"]):
+						if method not in ["direct","ritual","delayed","follower"]: problems.append(prefix+"method desteklenmiyor")
+				for field in ["preparation","delay"]:
+					if definition.has(field) and not integer(definition[field],1,14400): problems.append(prefix+field+" geçersiz")
 				if not integer(definition.get("mana"),0,100) or not integer(definition.get("chance"),0,100) or not integer(definition.get("duration"),0,14400): problems.append(prefix+"mana/chance/duration geçersiz")
 				if not definition.get("costs") is Dictionary: problems.append(prefix+"costs gerekli")
 				else:

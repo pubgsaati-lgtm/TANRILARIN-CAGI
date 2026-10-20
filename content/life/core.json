@@ -23,9 +23,11 @@
     {"id":"call.heal","kind":"call","name":"Şifa çağrısı","phrases":["şifa isteyen gelsin"],"need":"health"},
     {"id":"call.money","kind":"call","name":"Yardım çağrısı","phrases":["yardım isteyen gelsin","para isteyen gelsin"],"need":"money"},
     {"id":"call.food","kind":"call","name":"Açlık çağrısı","phrases":["aç olan gelsin"],"need":"food"},
-    {"id":"spell.heal","kind":"effect","name":"Şifa","operation":"heal","mana":10,"costs":{"core.herb":1},"chance":100,"duration":0},
-    {"id":"spell.rain","kind":"effect","name":"Yağmur Çağrısı","operation":"rain","mana":20,"costs":{"core.herb":2},"chance":80,"duration":180},
-    {"id":"spell.nightmare","kind":"effect","name":"Kâbus","operation":"nightmare","mana":10,"costs":{"core.wax":1},"chance":85,"duration":480},
-    {"id":"spell.fire","kind":"effect","name":"Kara Ateş","operation":"fire","mana":20,"costs":{"core.wax":2},"chance":90,"duration":30}
+    {"id":"spell.heal","kind":"effect","name":"Şifa","operation":"heal","mana":10,"costs":{"core.herb":1},"chance":100,"duration":0,"methods":["direct","ritual"],"preparation":20},
+    {"id":"spell.rain","kind":"effect","name":"Yağmur Çağrısı","operation":"rain","mana":20,"costs":{"core.herb":2},"chance":80,"duration":180,"methods":["direct","ritual","delayed"],"preparation":30,"delay":180},
+    {"id":"spell.nightmare","kind":"effect","name":"Kâbus","operation":"nightmare","mana":10,"costs":{"core.wax":1},"chance":85,"duration":480,"methods":["direct","ritual","delayed"],"preparation":20,"delay":180},
+    {"id":"spell.fire","kind":"effect","name":"Kara Ateş","operation":"fire","mana":20,"costs":{"core.wax":2},"chance":90,"duration":30,"methods":["direct","ritual","delayed"],"preparation":30,"delay":180},
+    {"id":"order.arson","kind":"effect","name":"Müride kundaklama emri","operation":"fire","mana":0,"costs":{"core.wax":2},"chance":80,"duration":30,"methods":["follower"],"preparation":30},
+    {"id":"order.assault","kind":"effect","name":"Müride saldırı emri","operation":"assault","mana":0,"costs":{},"chance":85,"duration":0,"methods":["follower"],"preparation":20}
   ]
 }

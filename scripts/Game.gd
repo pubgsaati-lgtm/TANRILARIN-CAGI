@@ -232,7 +232,8 @@ func _on_villager_worked(npc: CagiVillager) -> void:
 	world.announce_work(job,npc.position)
 
 func _process(delta: float) -> void:
-	var paused: bool = game_over or v08_panel.visible or v07_hub.visible or inside_home or _dialog_active() or (life != null and life.panel.visible)
+	var home_paused: bool = inside_home and (life == null or not life.operations.has_active())
+	var paused: bool = game_over or v08_panel.visible or v07_hub.visible or home_paused or _dialog_active() or (life != null and life.panel.visible)
 	for npc in villagers:
 		npc.simulation_paused = paused
 		npc.travel_scale = clampf(speed_multiplier,1.0,12.0)
@@ -258,7 +259,7 @@ func _process(delta: float) -> void:
 		if gathering_time <= 0:
 			sermon_step = 0
 			_show_sermon_choices()
-	if not paused and visitor != null and visitor.move_mode == "waiting" and not _dialog_active() and sermon_step == -1:
+	if not paused and not inside_home and visitor != null and visitor.move_mode == "waiting" and not _dialog_active() and sermon_step == -1:
 		if visitor.position.distance_to(player.position) < 72.0:
 			_start_visitor_dialog()
 	if toast_time > 0.0:
@@ -403,6 +404,7 @@ func _update_routines() -> void:
 		if bool(npc.data.get("dead",false)) or npc.move_mode in ["attack","flee","defend","down"]:
 			continue
 		if life != null:
+			if life.operations.reserved(str(life_state.data.region_id)+":"+str(int(npc.data.id))): continue
 			var property: Dictionary = life_state.data.properties.get(str(life_state.data.region_id)+".home_"+str(int(npc.data.id)),{})
 			if int(property.get("damage",0)) > 0:
 				npc.go_to(Vector2(float(npc.data.home_x),float(npc.data.home_y)+140),"life_escape" if property.has("burn_until") else "life_shelter")
@@ -764,6 +766,7 @@ func _talk() -> void:
 	selected = closest
 	var npc_id: int = int(closest.data["id"])
 	var npc_name: String = str(closest.data["name"])
+	if life != null: life_state.data.known_people[str(life_state.data.region_id)+":"+str(npc_id)] = true
 	closest.data["social_bond"] = mini(100,int(closest.data.get("social_bond",0)) + 2)
 	if story_step == 0:
 		if not met_residents.has(npc_id):

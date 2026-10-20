@@ -25,6 +25,8 @@ func run() -> void:
 	await capture("life-people")
 	game.life.panel.open_page("properties")
 	await capture("life-properties")
+	game.life.panel.open_page("targets")
+	await capture("life-targets")
 	game.life.close()
 	game.life.regions.capture_current()
 	game.life.regions.load_region("sile")

@@ -11,6 +11,7 @@ var properties = preload("res://scripts/life/Properties.gd").new()
 var effects = preload("res://scripts/life/WorldEffects.gd").new()
 var regions = preload("res://scripts/life/Regions.gd").new()
 var messages = preload("res://scripts/life/Messages.gd").new()
+var operations = preload("res://scripts/life/Operations.gd").new()
 var panel
 var markers: Node2D
 var home_id := "karakuyu.founder_home"
@@ -21,12 +22,15 @@ func setup(owner_game) -> void:
 	game = owner_game
 	state = game.life_state
 	catalog = game.life_catalog
-	for service in [economy,needs,requests,calls,properties,effects,regions,messages]: service.setup(self)
+	for service in [economy,needs,requests,calls,properties,effects,regions,messages,operations]: service.setup(self)
 	needs.initialize()
 	requests.initialize_people()
 	properties.initialize_region()
 	economy.restock(game.day)
 	regions.templates = game.initial_profiles.duplicate(true)
+	var ritual_visual = preload("res://scripts/life/RitualVisual.gd").new()
+	ritual_visual.life = self
+	game.add_child(ritual_visual)
 	panel = preload("res://scripts/life/LifePanel.gd").new()
 	panel.life = self
 	game.ui.add_child(panel)
@@ -62,6 +66,7 @@ func advance(from: float, to: float) -> void:
 	needs.advance(from,to)
 	economy.restock(game.day)
 	properties.advance(to)
+	operations.advance(to)
 	effects.advance(to)
 	messages.advance(to)
 	for region in catalog.entries:
@@ -71,6 +76,8 @@ func advance(from: float, to: float) -> void:
 func open(page: String, context: Dictionary = {}) -> void:
 	if game.game_over or game.conflict.active() or game._dialog_active() or game.sermon_step != -1: return
 	if game.v07_hub.visible or game.v08_panel.visible: return
+	if page == "people" and context.has("npc"):
+		state.data.known_people[str(state.data.region_id)+":"+str(int(context.npc))] = true
 	game.player.sermon_locked = true
 	game.v07_home.set_process_input(false)
 	game.v07_home.set_process(false)

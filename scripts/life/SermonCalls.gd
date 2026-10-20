@@ -29,6 +29,7 @@ func proclaim(text: String, audience_ids: Array) -> void:
 		var need: String = catalog.entries[identifier].need
 		for person_id in audience_ids:
 			var person = npc(int(person_id))
+			if life.operations.reserved(str(state.data.region_id)+":"+str(int(person_id))): continue
 			if person == null or person.data.get("dead",false) or person.move_mode in ["attack","down","flee"] or game.omens.reserved(person): continue
 			var description: Dictionary = life.requests.describe(int(person_id))
 			if not description.get(need,false): continue
@@ -40,6 +41,7 @@ func advance(now: float) -> void:
 	if game.sermon_step != -1: return
 	for entry in queue.duplicate():
 		var person = npc(int(entry.id))
+		if life.operations.reserved(str(state.data.region_id)+":"+str(int(entry.id))): continue
 		if person == null or person.data.get("dead",false) or now >= float(entry.expires) or not life.requests.describe(int(entry.id)).get(entry.need,false):
 			queue.erase(entry)
 			if person != null and person.move_mode == "life_call": person.go_to(person.position,"routine")

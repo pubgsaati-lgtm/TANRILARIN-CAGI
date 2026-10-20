@@ -1,5 +1,13 @@
 # TANRILARIN ÇAĞI — ASTRA TABANLI V0.9 / GOTİK HUD
 
+## Uzaktan büyü ve mürit operasyonları
+
+**I → Hedef rehberi / Uzaktan büyü:** İki köyün NPC listesinden hedef ve gerekirse ayrı mülk seç. Tanışılan kişiler için dost/düşman/mürit filtresi; büyüler için arama ve onarlı sayfalama bulunur. Evden uzaktan ayin veya gecikmeli büyü başlatılabilir. Maliyetler başlangıçta tüketilir; sonuç kaydet/yükle ile tekrarlanmaz.
+
+**Mürit emirleri:** Hedef köydeki boşta bir müridi seçerek saldırı veya kundaklama emri ver. Kabul/ret, ihbar, hazırlık, gerçek yürüyüş (aktif köy), süreli yolculuk (pasif köy) ve dönüş/rapor aşamaları vardır. İlk saldırı emri ölümcül değildir. Tanık olayı görmekle emri vereni bilmek arasında ayrım yapar; her yangın oyuncuya otomatik şüphe eklemez.
+
+**Operasyonlar** sekmesinden takip/iptal yapılır. Menüler zamanı durdurur; açık operasyon varken evde de saat ve ihtiyaçlar ilerler. Basit ayin çemberi/parçacık efektleri kullanılır. Tam toolkit, köyler arasında görevli göçü ve duvar görüşü raycast'i bu kapsamda yoktur. Ayrıntılar ve JSON örneği: `docs/UZAKTAN_BUYU_VE_EMIRLER.txt`. Yeni testler: `RemoteOperationsTest`, `RemoteEdgesTest`.
+
 ## Yaşayan Dünya — ilk mekanik sürüm
 
 Bu sürüm Godot 4.7.1 Windows'ta **27 test betiği + import + ana sahne açılışı** ile doğrulandı. Alttaki örnek ev/HUD notları önceki sürümlerin kapsamını da korur.
@@ -10,7 +18,7 @@ Bu sürüm Godot 4.7.1 Windows'ta **27 test betiği + import + ana sahne açıl�
 - **Ev yaşamı:** Sandık E ile gerçek koy/çıkar ekranını açar. Yanan ocakla çanta ekranından 1 çiğ et → 1 pişmiş et; 30 dakika geçer. Açlık saatte 2, susuzluk 3 artar. Pişmiş et 30, ekmek 15 açlığı; su 30 susuzluğu azaltır. Uzun süre ihtiyaçlarını karşılamamak can kaybettirir. Uyku ve yolculuk da ihtiyaçları ilerletir.
 - **NPC ve vaaz:** Hasta, yaralı, yoksul veya aç NPC'lerle E üzerinden konuş; seçtiğin miktarda para/ekmek ver veya şifa uygula. “Şifa isteyen gelsin”, “Yardım isteyen gelsin”, “Para isteyen gelsin”, “Aç olan gelsin” özel çağrılardır. Gerçek dinleyicilerden uygun olanlar yürüyerek yaklaşır. Bu ifadeler üç kelimeyle de çalışır; diğer serbest vaazlar en az beş kelimedir. Olumsuz ve tırnak içinde aktarılan ifadeler çağrı yapmaz. Eşleştirme kural tabanlıdır.
 - **Mülk:** Kapıda I → Mülk. Satılık ev 24 altın; sakinler tapu devrinden sonra da oturma hakkını korur. Bağış için tüm sahiplerin güveni en az 80 ve başka konutu olmalı; teklif ve kabul ayrıdır. Örnek ikinci konut Ahmet/Selim'e aittir. Ortak sahipli ev de bulunur. (1480,1400) parselinde 10 odun + 5 taşla bir günlük inşaat başlatılır. Yeni evler kendi mobilya ve sandık kayıtlarını kullanır. Eski kurucu evi satın alma/inşa davranışı geriye uyumluluk için korunur.
-- **Büyüler:** I → Büyüler. Şifa gerçek hastalık/yarayı kaldırır; kalıcı sakatlık ve ölüm kalır. Yağmur başarılı olursa üç saat yağış üretir. Kâbus süreli korku/sadakat etkisi taşır. Kara ateş ikinci onayla evi yakar, sakinleri kaçışa geçirir; kaçamayanlar yaralanabilir veya ölebilir, ailede yas oluşur. Hasarlı sahipli ev 5 odun + 2 taşla onarılır. Başarısız büyü de maliyet tüketir.
+- **Büyüler:** I → Büyüler. Şifa gerçek hastalık/yarayı kaldırır; kalıcı sakatlık ve ölüm kalır. Yağmur başarılı olursa üç saat yağış üretir. Kâbus süreli durum ve korku etkisi taşır; fail bilinmeden oyuncuya bağlılık düşürülmez. Kara ateş ikinci onayla evi yakar, sakinleri kaçışa geçirir; kaçamayanlar yaralanabilir veya ölebilir, ailede yas oluşur. Hasarlı sahipli ev 5 odun + 2 taşla onarılır. Başarısız büyü de maliyet tüketir.
 - **Köyler:** (1250,1500) güney çıkışında E → Köyler. Karakuyu ve altı NPC'li Şile ayrı yerleşim, nüfus ve kayıt taşır; aynı görsel assetler yeniden kullanılır. Yolculuk 120 dakika. Çatışma veya aktif ayin sırasında yapılamaz. Bu sürüm on harita içermez.
 - **Haberleşme:** I → Toplantı. Miktar alanı kaç saat sonra toplanılacağını belirler. Planlamadan sonra ayrıca 2 altına haberci gönder; ulaşması 120 dakika. Geç ulaşan davet katılım sağlamaz. Mevcut köyde müritler yürür, diğer köyde katılım özetlenir. Gidilmemiş köyde henüz kazanılmış mürit yoktur.
 
