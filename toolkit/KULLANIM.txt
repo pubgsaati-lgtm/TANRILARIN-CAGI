@@ -1,5 +1,10 @@
 KARAKUYU STUDIO — YAŞAYAN DÜNYA KURAL EDİTÖRLERİ
 
+YENİ: bridge.html ile mevcut NPC/konut taslağını ve köy kimliğini
+düzenleyebilir, birden çok kural belgesini sürümlü Bridge V2 paketi
+olarak aktarabilirsin. Güvenli kurulum komutu ve kayıt koruma sınırları:
+docs/YASAYAN_DUNYA_2.txt, bölüm 8–10.
+
 index.html dosyasını tarayıcıda aç. Sunucu veya paket kurulumu gerekmez.
 Güç/olay sonuçları, ibadet takvimi ve ders kataloğuna ek olarak depo/hediye,
 defin, rütbe, iş teklifi, aile ve refakat ayarları düzenlenebilir.

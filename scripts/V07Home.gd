@@ -476,10 +476,14 @@ func _draw() -> void:
 			var texture: Texture2D = load("res://assets/characters/koylu_%d.png" % (int(guest.id)%6+1))
 			var dimensions := Vector2(texture.get_width()/4.0,texture.get_height()/4.0)
 			draw_texture_rect_region(texture,Rect2(at-Vector2(23,36 if seated_guest else 49),Vector2(46,40 if seated_guest else 52)),Rect2(Vector2(0,dimensions.y*3),dimensions))
+			if guest.get("action","")!="" and guest_positions.get(str(guest.id),ENTRY).distance_to(Vector2(guest.x,guest.y))<5:
+				preload("res://scripts/life/ActionVisual.gd").paint(self,at,guest.action,Time.get_ticks_msec()/1000.0)
 			if not guest.uniform.is_empty(): draw_rect(Rect2(at-Vector2(10,24),Vector2(20,15)),Color(preload("res://scripts/life/Tailoring.gd").COLORS.get(guest.uniform.get("primary",""),"8f293c")))
 		if life.community.installed("microphone"):
 			draw_line(Vector2(700,240),Vector2(700,195),Color("90999c"),3)
 			draw_circle(Vector2(700,192),5,Color("343c42"))
+		if life.player_action!=null and not life.player_action.action.is_empty():
+			preload("res://scripts/life/ActionVisual.gd").paint(self,actor_position,life.player_action.action,life.player_action.elapsed)
 		for item in furniture:
 			if int(item.type) not in [1,2,9]: continue
 			var identifier: String = item.get("seat_id","")

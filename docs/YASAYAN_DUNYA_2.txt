@@ -1,0 +1,124 @@
+YAŞAYAN DÜNYA — BAĞLANTILAR VE TOOLKIT BRIDGE V2
+
+1. GÜNLÜK YAŞAM
+Mevcut ev/iş/uyku yürüyüşüne DailyLife eklendi.
+07–08 kahvaltı, 08–17 iş veya iş arama, 17–19 alışveriş,
+19–20 mevcut sosyal rutin, 20–07 eve dönüş/uyku.
+Kahvaltı gerçek kişisel stoktan bir yiyecek tüketir. Stok yoksa yiyecek
+yok durumu oluşur; bedava yiyecek üretilmez. Günlük açlık 15 artar.
+Alışveriş dükkân yakınında, para ve stok uygunsa gerçekleşir.
+Kişi başına günlük alışveriş makbuzu pasif ekonomiyle de paylaşılır.
+Çatışma, yangın, görev, refakat ve toplantı öncelikleri korunur.
+Çocukların mevcut eğitim/vasi beslenme sistemi ayrıca devam eder.
+Hızlı zaman atlamada kahvaltı sayısal çözülür; her yürüyüş oynatılmaz.
+
+2. GÖRSEL EYLEMLER
+ActionVisual; dua, ibadet, vaaz, mezar ziyareti, odunculuk ve üretim
+için ayrı basit kol/alet hareketleri çizer. NPC çalışma ve cenaze
+durumlarıyla, oyuncunun dua/mezar duası/yayınıyla bağlantılıdır.
+İçeride cemaatin ibadet hareketleri hedef noktaya varınca görünür.
+Bu yeni yüksek çözünürlüklü sprite paketi değildir; mevcut pixel
+karakterlerin üzerine kodla çizilen basit hareket katmanıdır.
+
+3. SOSYAL BAĞLAR
+Yakın mesafede gerçekten karşılaşan NPC çiftleri günde bir kez
+birbirine karşı yakınlık kazanır veya gerilim yaşar.
+Komşu/dost/düşman/aile/eş bilgisi ve -100..100 yakınlık kaydedilir.
+Yeni bağlar mevcut social_links ve topluluk etkisine bağlanır.
+Romantik kabul mevcut karşılıklı rıza ve ilişki sistemindedir;
+puan dolunca otomatik evlilik veya müritlik yapılmaz.
+I > Konuşma ekranında günlük eylem, alışveriş ve ilişkiler görünür.
+
+4. İNANÇ VE TANIKLIK
+Mevcut Cinni/İlahi, suç delili ve söylenti sistemi korunur.
+Oyuncunun yakından gerçekleştirdiği başarılı şifayı dışarıda
+gören yakın, görünür NPC güven kazanır. Uzaktaki NPC tanık sayılmaz.
+Aynı kişinin aynı günlük şifa olayı için güveni tekrarlanmaz.
+Söylentiler açıkça doğrulanmamış olarak kaydedilir; doğrudan delil
+sayılmaz. Uzaktan yapılan kara büyü otomatik suç itirafı değildir.
+
+5. SÖZLER / GÖREVLER
+I > Konuşma: ihtiyaç sahibine yardım veya şifa sözü ver.
+Muhtar taşıma ve ibadet işi verebilir. Gerilimli NPC ile arabuluculuk
+sözü alınabilir; korku ve güven konuşmayı reddettirebilir.
+Gerçek yardım/şifa/taşıma/ibadet eylemi ilerlemeyi kaydeder.
+Üç gün içinde görev verenle tekrar konuşup teslim et.
+Başarı güven +3, saygınlık +1; süresi dolan söz güven -2.
+Arabuluculuk ayrıca düşmanlığı 10 azaltır. Aynı görev ve teslim
+ödülü kayıt yükleyerek çoğaltılamaz.
+I > Sözler / Görevler bütün sözleri ve kalan sürelerini gösterir.
+Mevcut ana hikâye ve tarikat ayrışmaları korunmuştur.
+Bu sürüm uzun, yazılmış çok dallı bir senaryo kampanyası eklemez;
+beş sonuçlu görev türü ve olay bağlantısı ekler.
+
+6. EKONOMİ
+Mevcut kaynak yenilenmesi, işyeri üretimi, taşıma görevleri, satış,
+kasa ve stok sistemi korunur. Günlük NPC alışverişi bunlara bağlanır.
+Aynı gün aktif/pasif alımın iki kere işlenmesi makbuzla önlenir.
+Hazır köy dükkânları hâlâ günlük stok yeniler; bütün temel dükkânlar
+fiziksel kervan beklemez. Nakliye mevcut depo/kurye görevleridir.
+
+7. İBADETHANE
+Mevcut beş vakit, meslek şartları, izin/sözleşme, cemaat,
+maaş ve kaçırılan görev yaptırımları korunur.
+world.json içindeki prayer_offset köye özel oyun saati farkıdır.
+Varsayılan Şile +10 dakika, Karakuyu 0. Planlanmış görevler kendi
+saat kopyasını korur. Gerçek dünyadaki namaz vakitleri değildir.
+
+8. KÖY KİMLİĞİ VE DÜNYA TASLAĞI
+content/living/world.json: kültür, renkler, saat farkı, NPC ad/meslek/
+ev koordinatı ve mevcut konutların stil/konumu düzenlenebilir.
+Şile kıyı/balıkçılık kimliği, farklı çatı renkleri ve ev varyantları
+kullanır. İlk üç NPC için meslek tanımı ayrılmıştır.
+Harita taban görseli ortak kalır; sıfırdan iki ayrı harita çizilmedi.
+NPC tanımları yeni oluşturulan köylere uygulanır. Eski sakinlerin
+ismi, ilişkisi, parası ve mesleği yeni JSON ile ezilmez.
+Kayıtlı konut koordinatları mevcut mülkiyetten geri alınır.
+homes/npcs kimlikleri mevcut köy indekslerine karşılık gelir:
+Karakuyu 0–9, Şile 0–5. Bu editör keyfî nüfus yaratmaz.
+
+9. TOOLKIT BRIDGE V2
+toolkit/index.html içindeki Bridge V2 bağlantısını aç.
+Mevcut content/living/world.json dosyasını world olarak içe aktar.
+JSON düzenleyicisinde NPC/bina/kültür alanlarını değiştir;
+Doğrula / Önizle ile yerleşimi kontrol et.
+Diğer editörlerin powers, worship, lessons, tuning, zones ve events
+belgeleri de aynı pakete eklenebilir.
+Kurulu temel revizyon: ilk kullanım 0; sonraki kullanımda
+content/living/bridge-revision.json içindeki revision.
+Paket daima temel revizyon +1 olur. Eski tabanlı paket reddedilir.
+
+OYUNU KAPAT ve proje kökünde çalıştır:
+node tools/install-bridge.cjs paket.json
+Bu yalnız doğrular. Uygulamak için:
+node tools/install-bridge.cjs paket.json --apply
+
+İzin verilen dosya listesi sabittir; paket rastgele dosya yolu
+veya kod çalıştıramaz. Şemalar önce doğrulanır. Kaynaklar yedeklenir,
+dosyalar hazırlanır, sonra yerlerine geçirilir. İşlem hatasında eski
+dosyalar geri yazılır. Yedek dizini komut sonucunda gösterilir.
+Elektrik kesilmesi gibi süreç dışı kesintilerde yedekten elle dönüş
+gerekebilir. Oyun kayıtlarına yazılmaz. Oyunu yeniden başlat.
+Bu paket revizyonu Git commit'i değildir; Git ayrıca kullanılabilir.
+Koordinat sınırı doğrulaması yolun açık olduğunu garanti etmez;
+yerleşimi oyunda yürüme testiyle kontrol et.
+
+10. TEST VE DENGE
+V08_TEST.ps1 tüm Godot regresyonlarını çalıştırır.
+Yeni modül testleri:
+DailyLifeTest, WorldStoriesTest, SocialLifeTest, ActionVisualTest,
+WorldBlueprintTest, LivingWorld2Test.
+LivingWorld2Test aynı 30 günü toplu ve saatlik ilerletip cüzdan,
+kişisel stok, dükkân stoğu ve kaynakları karşılaştırır. Negatif stok,
+bozuk görev kaydı ve uzak/sahte şifa tanıklığı da denetlenir.
+Çalışma süresi test çıktısında raporlanır; bu FPS ölçümü değildir.
+node tests/ToolkitTest.cjs
+node tests/ToolkitBridgeTest.cjs
+Bridge testi eski sürüm/yol kaçışı/yanlış konum/çift kimlik reddini,
+yedeklemeyi ve yarıda kalan dosya aktarımının geri alınmasını dener.
+tests/PreviewLivingWorld2.gd konuşma ve Şile ekranını görüntüler.
+
+KAYIT
+Yeni alanlar isteğe bağlıdır; eski kayıtlar varsayılanlarla açılır.
+Görev durumları, günlük tüketim/alım makbuzları ve sosyal bağlar
+mevcut kayda eklenir ve yüklemede doğrulanır. Animasyon anlık durumdur.

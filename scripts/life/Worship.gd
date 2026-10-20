@@ -46,7 +46,7 @@ func advance(from: float, to: float) -> void:
 			var key: String = str(region)+":"+str(date)
 			if data().planned.has(key): continue
 			data().planned[key] = true
-			var offset := int(config.season_offsets[int((date%360)/90)])
+			var offset := int(config.season_offsets[int((date%360)/90)])+int(life.blueprint.region(region).get("prayer_offset",0))
 			for index in range(5):
 				var starts := float(date*1440+int(config.times[index])+offset)
 				if starts<=to: continue

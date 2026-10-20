@@ -34,6 +34,7 @@ func install(candidate: Variant) -> bool:
 
 func dispatch(event: String, target: String, receipt: String) -> void:
 	if event not in EVENTS or receipt.is_empty(): return
+	life.stories.record(event,target)
 	if state.data.properties.has(target):
 		var property: Dictionary = state.data.properties[target]
 		var affected: Array = life.property_links.owners(property)

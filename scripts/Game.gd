@@ -206,6 +206,12 @@ func _create_villagers() -> void:
 			"attack_target":-1,"assault_day":-1,"wardrobe":0
 		}
 		var npc: CagiVillager = VILLAGER.new()
+		world.blueprint.apply_profile("karakuyu",profile)
+		profile.home_x = door.x
+		profile.home_y = door.y
+		workplace = world.work_site(str(profile.job))
+		profile.work_x = workplace.x
+		profile.work_y = workplace.y
 		initial_profiles.append(profile.duplicate(true))
 		npc.setup(profile, i)
 		npc.set_path_solver(Callable(world,"find_route"))
@@ -433,6 +439,7 @@ func _update_routines() -> void:
 		if npc == visitor or audience.has(npc) or npc.move_mode == "arriving":
 			continue
 		if life != null and life.civic_links.route(npc): continue
+		if life != null and not (npc.data.get("follower",false) and npc.data.get("task","") in ["Odun topla","Taş topla"]) and life.daily.route(npc): continue
 		var home: Vector2 = Vector2(float(npc.data["home_x"]),float(npc.data["home_y"]))
 		var workplace: Vector2 = Vector2(float(npc.data["work_x"]),float(npc.data["work_y"]))
 		var i: int = int(npc.data["id"])

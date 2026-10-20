@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "regions": {
+    "karakuyu": {"culture":"Orman ve zanaat köyü","prayer_offset":0,"roof":"#b39168","ground":"#ffffff","npcs":[],"homes":[]},
+    "sile": {"culture":"Kıyı, balıkçılık ve deniz ticareti","prayer_offset":10,"roof":"#91b8ba","ground":"#c9e5e3","npcs":[
+      {"id":0,"name":"Selim","job":"Balıkçı","x":630,"y":820},
+      {"id":1,"name":"Elif","job":"Tüccar","x":840,"y":820},
+      {"id":2,"name":"Tahir","job":"Marangoz","x":1060,"y":720}
+    ],"homes":[]}
+  }
+}

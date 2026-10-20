@@ -1,10 +1,20 @@
 # TANRILARIN ÇAĞI — ASTRA TABANLI V0.9 / GOTİK HUD
 
+## Yaşayan Dünya 2 — günlük eylemler ve bağlantılar
+
+Gerçek stoktan kahvaltı, dükkân yanında NPC alışverişi, günlük sosyal yakınlık,
+beş sonuçlu söz/görev türü, şifaya yakın tanıklık ve basit eylem hareketleri eklendi.
+**I → Sözler / Görevler** ve **I → Konuşma** ekranlarından erişilir.
+Şile/Karakuyu için renk, meslek, kültür ve ibadet saati farkları `world.json` ile düzenlenir.
+**Toolkit Bridge V2:** `toolkit/bridge.html`; sürümlü paket, doğrulama, dosya yedeği ve
+hatalı aktarımda geri alma. Kullanım ve sınırlar: `docs/YASAYAN_DUNYA_2.txt`.
+Bu sürüm yeni yüksek çözünürlüklü sprite paketi veya baştan çizilmiş iki harita değildir.
+
 ## Yaşayan dünya — devam eden yeni paket
 
 **Son ek:** Toolkit artık `tuning.json` üzerinden depo/hediye, defin, aile, rütbe, iş teklifi ve refakat kurallarını da düzenliyor. Altı yeni form gerçek Godot davranışlarına bağlıdır; harita/bölge çizimi veya yeni davranış grafı değildir. Ayrıntılar `toolkit/KULLANIM.txt` içinde.
 
-Ev deposu/üretim bağlantısı, kiler, gerçek NPC stoğundan hediye, seçilebilir uyku ve toplantı alarmı; ölüm/mezar kaydı ve Cinni–İlahi güç temeli eklendi. Kitaplık/dersler, beş vakit ve maaşlı imamlık, yaş/doğum/miras, stoktan çocuk besleme, gönüllü refakat ve karşılıklı yetişkin ilişkisi bulunur. Fiziksel cenaze yürüyüşü, enkazdan depo kurtarma ve vasinin güvenli evine yerleşme bağlıdır. `toolkit/index.html` dokuz kural formu içerir. **Bu, büyük güncellemenin tamamı değildir.** Kullanım, testler ve açık kalan kapsam `docs/YASAYAN_DUNYA_UYGULAMA.txt` içindedir. Düzenlenebilir özel bölgeler, genel olay grafı ve bazı mülkiyet/NPC bağlantıları henüz tamamlanmadı.
+Ev deposu/üretim bağlantısı, kiler, gerçek NPC stoğundan hediye, seçilebilir uyku ve toplantı alarmı; ölüm/mezar kaydı ve Cinni–İlahi güç temeli eklendi. Kitaplık/dersler, beş vakit ve maaşlı imamlık, yaş/doğum/miras, stoktan çocuk besleme, gönüllü refakat ve karşılıklı yetişkin ilişkisi bulunur. Fiziksel cenaze yürüyüşü, enkazdan depo kurtarma ve vasinin güvenli evine yerleşme bağlıdır. Özel bölgeler, koşullu olay kuralları ve mülkiyet/NPC bağlantıları mevcuttur; serbest kod üreten genel olay grafı yoktur. Önceki paket notları `docs/YASAYAN_DUNYA_UYGULAMA.txt`, güncel bağlantılar ve sınırlar `docs/YASAYAN_DUNYA_2.txt` içindedir.
 
 ## Topluluk ve yerleşim — genişleme güncellemesi
 

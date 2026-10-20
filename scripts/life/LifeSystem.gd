@@ -1,6 +1,11 @@
 extends Node
 
 var game
+var player_action
+var blueprint = preload("res://scripts/life/WorldBlueprint.gd").new()
+var daily = preload("res://scripts/life/DailyLife.gd").new()
+var social_life = preload("res://scripts/life/SocialLife.gd").new()
+var stories = preload("res://scripts/life/WorldStories.gd").new()
 var state
 var catalog
 var tuning = preload("res://scripts/life/LivingTuning.gd").new()
@@ -52,8 +57,14 @@ var power_bars: Dictionary = {}
 
 func setup(owner_game) -> void:
 	game = owner_game
+	player_action = preload("res://scripts/life/ActionVisual.gd").new()
+	game.player.add_child(player_action)
 	state = game.life_state
 	catalog = game.life_catalog
+	blueprint.load_config("res://content/living/world.json")
+	daily.setup(self)
+	social_life.setup(self)
+	stories.setup(self)
 	tuning.load_config("res://content/living/tuning.json")
 	zones.setup(self)
 	events.setup(self)
@@ -123,12 +134,19 @@ func setup(owner_game) -> void:
 
 func _process(_delta: float) -> void:
 	if state == null: return
+	player_action.visible = not game.inside_home
+	for meeting in state.data.meetings.values():
+		if meeting.get("status")=="gathering" and meeting.has("worship") and worship.present(meeting):
+			if player_action.action!="worship": player_action.play("worship",1)
+			else: player_action.remaining = 1
+			break
 	escort_tick += _delta
 	if escort_tick>=0.5 and not panel.visible and not game.game_over:
 		escort_tick = 0
 		escort.tick()
 		funerals.tick()
 		property_links.tick()
+		social_life.tick()
 	var player_needs: Dictionary = state.data.needs.get("player",{})
 	status.position = Vector2(538,45) if game.inside_home else Vector2(365,77)
 	status.text = "%s · Açlık %d · Susuzluk %d" % [catalog.entries.get(state.data.region_id,{}).get("name",""),int(player_needs.get("hunger",0)),int(player_needs.get("thirst",0))]
@@ -145,6 +163,8 @@ func _process(_delta: float) -> void:
 				else: child.rotation = 0
 
 func advance(from: float, to: float) -> void:
+	daily.advance(from,to)
+	stories.advance(to)
 	demography.advance(to)
 	relationships.advance()
 	needs.advance(from,to)

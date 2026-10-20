@@ -58,6 +58,11 @@ func load_region(region: String) -> void:
 	state.data.region_id = region
 	game.world = load("res://scripts/World.gd").new()
 	game.world.configure_region(catalog.entries[region])
+	if not state.data.regions.get(region,{}).get("people",[]).is_empty():
+		game.world.saved_home_positions = {}
+		for index in range(game.world.home_positions.size()):
+			var property: Dictionary = state.data.properties.get(region+".home_"+str(index),{})
+			if not property.is_empty(): game.world.saved_home_positions[str(index)] = point(property)-Vector2(0,30)
 	game.add_child(game.world)
 	game.player.reparent(game.world.depth_root)
 	game.v07_fx.reparent(game.world)
@@ -78,6 +83,15 @@ func load_region(region: String) -> void:
 			record.y = door.y
 			record.inside = false
 			record.id = index
+			life.blueprint.apply_profile(region,record)
+			door = game.world.home_door(index)
+			record.home_x = door.x
+			record.home_y = door.y
+			record.x = door.x
+			record.y = door.y
+			var work: Vector2 = game.world.work_site(str(record.job))
+			record.work_x = work.x
+			record.work_y = work.y
 			records.append(record)
 	game.initial_profiles.clear()
 	for record in records:

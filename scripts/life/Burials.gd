@@ -52,4 +52,5 @@ func pray(uid: String) -> Dictionary:
 		if not relative.get("dead",false) and not record.household.is_empty() and relative.get("household_id","")==record.household:
 			life.community.remember(relative,"grave_prayer:"+uid+":"+str(game.day),record.name+" için dua etti.",1)
 	game._advance_time(10)
+	life.player_action.play("grave")
 	return result(true,record.name+" için dua ettin.")

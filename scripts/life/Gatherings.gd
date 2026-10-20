@@ -68,6 +68,7 @@ func broadcast(message: String, mode: String, volume: int) -> Dictionary:
 	meeting.notified_ids = heard
 	life.calls.proclaim(message,heard)
 	data.broadcast = {"until":state.now()+60,"meeting":outcome.id,"text":message,"venue":life.home_id}
+	life.player_action.play("sermon",8)
 	life.voice.configure(mode,volume)
 	if not life.voice.speak(message) and game.voice_enabled: game._toast("Efektli ses için Windows masaüstü ve kurulu sistem sesi gerekli.")
 	return result(true,"Yayın başladı; %d kişi duydu. Dinlemek kendi kararları." % heard.size())
@@ -193,6 +194,9 @@ func advance(now: float) -> void:
 					var attendee = npc(int(person_id))
 					var seat: Dictionary = meeting.positions.get(key,{})
 					if not seat.is_empty(): attendee.go_to(Vector2(seat.x,seat.y),"life_gathering")
+					if meeting.has("worship") and not seat.is_empty() and attendee.position.distance_to(Vector2(seat.x,seat.y))<10:
+						if attendee.action_visual.action!="worship": attendee.action_visual.play("worship",2)
+						else: attendee.action_visual.remaining = 2
 				continue
 			if available.size() <= meeting.attendee_ids.size():
 				meeting.decisions[key] = "İçeride yer kalmadı."
@@ -250,6 +254,7 @@ func guests() -> Array:
 			if seat.is_empty(): continue
 			seat.id = int(person_id)
 			seat.can_sit = not meeting.has("worship")
+			seat.action = "worship" if meeting.has("worship") else ""
 			seat.uniform = profile.get("uniform",{})
 			if not life.calls.queue.is_empty() and int(life.calls.queue[0].id) == int(person_id):
 				seat.x = 640.0

@@ -7,6 +7,15 @@ static func integer(value: Variant, minimum: int = 0, maximum: int = 90000000000
 	return (value is int or value is float) and is_finite(float(value)) and value>=minimum and value<=maximum and float(value)==floorf(float(value))
 
 static func valid_stock(person: Dictionary) -> bool:
+	for field in ["daily_meal","daily_purchase","daily_metabolism"]:
+		if person.has(field) and not integer(person[field],0): return false
+	if person.has("daily_action") and not person.daily_action is String: return false
+	if person.has("bonds"):
+		if not person.bonds is Dictionary or person.bonds.size()>64: return false
+		for uid in person.bonds:
+			var bond = person.bonds[uid]
+			if not uid is String or not bond is Dictionary: return false
+			if not integer(bond.get("affinity"),-100,100) or not integer(bond.get("day"),0) or bond.get("kind") not in ["neighbor","friend","enemy","family","partner"]: return false
 	if person.has("age") and not integer(person.age,0,10000): return false
 	if person.has("birth_day") and not integer(person.birth_day,-9000000000000,9000000000000): return false
 	if person.has("guardian_uid") and not person.guardian_uid is String: return false
@@ -37,6 +46,16 @@ static func validate(data: Dictionary) -> Array[String]:
 	for field in ["deaths","powers","cooldowns"]:
 		if not data.get(field) is Dictionary: errors.append("living."+field+" nesne gerekli")
 	if not errors.is_empty(): return errors
+	if data.has("stories"):
+		if not data.stories is Dictionary or data.stories.size()>256: errors.append("Görev günlüğü geçersiz")
+		else:
+			for quest in data.stories.values():
+				if not quest is Dictionary:
+					errors.append("Görev nesnesi geçersiz")
+					continue
+				if not quest.get("giver") is String or quest.get("kind") not in ["aid","heal","hauling","prayer","mediate"] or quest.get("region") not in ["karakuyu","sile"] or quest.get("status") not in ["active","completed","expired"] or not integer(quest.get("progress"),0,1) or not (quest.get("due") is int or quest.get("due") is float):
+					errors.append("Görev alanları geçersiz")
+				elif not is_finite(float(quest.due)) or float(quest.due)<0: errors.append("Görev süresi geçersiz")
 	if data.has("officials"):
 		if not data.officials is Dictionary: errors.append("Muhtarlık kaydı nesne olmalı")
 		else:

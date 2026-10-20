@@ -62,6 +62,7 @@ func pray() -> Dictionary:
 	if busy() or not game.inside_home or not life.properties.can_enter(life.home_id): return result(false,"Dua için güvenli evinde ol.")
 	if not reward("prayer","player"): return result(false,"Bu ibadetin güç kazanımı için beklemelisin.")
 	game._advance_time(15)
+	life.player_action.play("prayer")
 	return result(true,"Dua ettin. İlahi güç arttı, Cinni etki azaldı.")
 
 func miracle(identifier: int) -> Dictionary:
@@ -79,4 +80,6 @@ func miracle(identifier: int) -> Dictionary:
 	person.data.hp = mini(100,int(person.data.get("hp",100))+25)
 	life.community.remember(person.data,"miracle:"+str(game.day),"Kalıcı sakatlığımı iyileştirdi.",10)
 	game.v07_fx.emit_spell(person.position,24)
+	life.social_life.witness_healing(person)
+	life.stories.record("heal",str(person.data.uid))
 	return result(true,"Mucizevi şifa gerçekleşti. 50 İlahi güç, 100 altın ve 10 ot tüketildi.")

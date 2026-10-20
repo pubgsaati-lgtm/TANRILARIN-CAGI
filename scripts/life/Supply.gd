@@ -40,6 +40,7 @@ func demand(identifier: String, business: Dictionary, shop: Dictionary, day: int
 	var owner: Dictionary = life.regions.profile(business.region,int(business.owner))
 	for buyer in life.regions.people(business.region):
 		if buyer.get("dead",false) or int(buyer.id) == int(business.owner): continue
+		if int(buyer.get("daily_purchase",-1))>=day: continue
 		for item in business.definition.goods:
 			if not catalog.entries.get(item,{}).has("nutrition"): continue
 			var price := int(business.definition.goods[item].buy)
@@ -53,6 +54,7 @@ func demand(identifier: String, business: Dictionary, shop: Dictionary, day: int
 				buyer.personal_stock[item] = int(buyer.personal_stock.get(item,0))+1
 			buyer.life_hunger = maxi(0,int(buyer.get("life_hunger",0))-15)
 			buyer.last_purchase = identifier+": "+item
+			buyer.daily_purchase = day
 			break
 
 func pay_producer(region: String, resource: String, amount: int) -> void:

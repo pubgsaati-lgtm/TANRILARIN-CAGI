@@ -49,6 +49,8 @@ var home_positions: Array = HOMES.duplicate()
 var region_id: String = "karakuyu"
 var property_footprints: Array[Rect2] = []
 var world_size := Vector2(2496,1664)
+var blueprint = preload("res://scripts/life/WorldBlueprint.gd").new()
+var saved_home_positions: Variant = null
 
 func _draw() -> void:
 	if world_size.x <= 2496: return
@@ -70,9 +72,19 @@ func configure_region(definition: Dictionary) -> void:
 		home_positions = [Vector2(630,820),Vector2(840,820),Vector2(1060,720),Vector2(1640,920),Vector2(1830,1320),Vector2(970,1320)]
 
 func _ready() -> void:
+	blueprint.load_config("res://content/living/world.json")
+	if saved_home_positions is Dictionary:
+		for identifier in saved_home_positions:
+			if int(identifier)<home_positions.size(): home_positions[int(identifier)] = saved_home_positions[identifier]
+	else:
+		for profile in blueprint.region(region_id).get("npcs",[]):
+			if int(profile.id)<home_positions.size(): home_positions[int(profile.id)] = Vector2(profile.x,profile.y)
+		for home in blueprint.region(region_id).get("homes",[]):
+			if int(home.id)<home_positions.size(): home_positions[int(home.id)] = Vector2(home.x,home.y)
 	var grass := Sprite2D.new()
 	grass.texture = load("res://assets/terrain/karakuyu_ground.png")
 	grass.centered = false
+	grass.modulate = Color(blueprint.region(region_id).get("ground","#ffffff"))
 	grass.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(grass)
 	decoration = DECOR.new()
@@ -93,7 +105,10 @@ func _ready() -> void:
 	# Ten independent residential buildings. Each citizen owns a unique doorway.
 	for i in range(home_positions.size()):
 		var home_pos: Vector2 = home_positions[i]
-		add_object("res://assets/objects/house_%d.png" % (i % 5), home_pos, 0.0)
+		var style: int = (i+ (2 if region_id=="sile" else 0))%5
+		for home in blueprint.region(region_id).get("homes",[]):
+			if int(home.id)==i: style = int(home.style)
+		add_object("res://assets/objects/house_%d.png" % style, home_pos, 0.0)
 		add_collision(home_pos + Vector2(0, -17), Vector2(98, 34))
 	_build_navigation()
 	var rng := RandomNumberGenerator.new()
@@ -198,7 +213,7 @@ func apply_environment(hour: float, day: int, season: String, state: Dictionary)
 	for building in roof_objects:
 		if not is_instance_valid(building):
 			continue
-		var roof_tint: Color = Color.WHITE.lerp(Color(0.55,0.59,0.62),wet_roof*0.40)
+		var roof_tint: Color = Color(blueprint.region(region_id).get("roof","#ffffff")).lerp(Color(0.55,0.59,0.62),wet_roof*0.40)
 		building.modulate = roof_tint.lerp(Color(0.90,0.95,1.0),snow_depth*0.76)
 	decoration.call("set_surface_state",wet_roof,snow_depth,season)
 	foliage.call("set_environment",day,season,

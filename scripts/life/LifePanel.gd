@@ -46,6 +46,7 @@ func _ready() -> void:
 	button(education_nav,"İbadet / Meslek",func(): open_page("worship"))
 	button(education_nav,"Özel bölgeler",func(): open_page("zones"))
 	button(education_nav,"Taşıma / Tereke",func(): open_page("hauling"))
+	button(education_nav,"Sözler / Görevler",func(): open_page("stories"))
 	var row := HBoxContainer.new()
 	outer.add_child(row)
 	text(row,"Adet / yardım miktarı:")
@@ -124,6 +125,7 @@ func render() -> void:
 		"worship": worship_page()
 		"zones": zones_page()
 		"hauling": hauling_page()
+		"stories": stories_page()
 		"shops": shops_page()
 		"people": people_page()
 		"properties": properties_page()
@@ -298,6 +300,16 @@ func shops_page() -> void:
 			button(row,"Al",func(): perform(func(): return life.economy.buy(identifier,item,amount.value)))
 			button(row,"Sat",func(): perform(func(): return life.economy.sell(identifier,item,amount.value)))
 
+func stories_page() -> void:
+	text(body,"Verdiğin sözler · Tamamlanan işler için görev veren kişiye geri dön.")
+	if life.stories.data().is_empty(): text(body,"Henüz söz vermedin. Konuşma ekranında ihtiyaç sahipleri ve muhtarla görüş.")
+	for quest in life.stories.data().values():
+		var giver: Dictionary = life.operations.profile(quest.giver)
+		text(body,"%s · %s · %s" % [giver.get("name",quest.giver),life.stories.TITLES[quest.kind],{"active":"Sürüyor","completed":"Tamamlandı","expired":"Süresi doldu"}.get(quest.status,quest.status)])
+		if quest.status=="active": text(body,"Koşul: %s · Kalan %d dakika" % ["Tamam; teslim bekliyor" if int(quest.progress)>0 else "Bekleniyor",maxi(0,int(float(quest.due)-life.state.now()))])
+		if quest.region==life.state.data.region_id and not giver.is_empty():
+			button(body,"Konuşmayı aç: "+str(giver.name),func(): open_page("people",{"npc":int(giver.id)}))
+
 func people_page() -> void:
 	text(body,"Yardım için kişiye yaklaş. Miktarı üstten seç; ihtiyaçtan fazlası alınmaz.")
 	if not life.relationships.data().partner_uid.is_empty():
@@ -314,6 +326,21 @@ func people_page() -> void:
 		var needs: Dictionary = life.requests.describe(identifier)
 		text(body,"%s · Güven %d · Para ihtiyacı %d · Açlık %d" % [person.data.name,person.data.trust,needs.money,needs.food])
 		text(body,"Yaş: %d · Vasi: %s" % [int(person.data.get("age",26)),str(person.data.get("guardian_uid","—"))])
+		text(body,"Günlük yaşam: "+str(life.daily.LABELS.get(person.data.get("daily_action","routine"),"Günlük düzen"))+" · Son alışveriş: "+str(person.data.get("last_purchase","—")))
+		for uid in person.data.get("bonds",{}):
+			var bond: Dictionary = person.data.bonds[uid]
+			var acquaintance: Dictionary = life.operations.profile(uid)
+			text(body,"%s · %s · Yakınlık %d" % [acquaintance.get("name",uid),{"friend":"Dost","family":"Aile","partner":"Eş / sevgili","enemy":"Düşman","neighbor":"Komşu"}.get(bond.kind,bond.kind),int(bond.affinity)])
+		for kind in life.stories.TITLES:
+			var quest: Dictionary = life.stories.data().get(life.stories.key(identifier,kind),{})
+			if quest.is_empty():
+				if (kind=="aid" and (int(needs.money)>0 or int(needs.food)>0)) or (kind=="heal" and needs.health) or (kind=="mediate" and int(person.data.get("hostility",0))>=30) or (kind in ["hauling","prayer"] and str(person.data.uid) in life.civic_links.officials().values()):
+					button(body,"Söz ver: "+life.stories.TITLES[kind],func(): perform(func(): return life.stories.accept(identifier,kind)))
+			else:
+				text(body,"%s · %s · Kalan %d dakika" % [life.stories.TITLES[kind],{"active":"Sürüyor","completed":"Tamamlandı","expired":"Süresi doldu"}.get(quest.status,quest.status),maxi(0,int(float(quest.due)-life.state.now()))])
+				if quest.status=="active":
+					if kind=="mediate": button(body,"Gerilimi konuş",func(): perform(func(): return life.stories.mediate(identifier)))
+					button(body,"Görevi teslim et: "+life.stories.TITLES[kind],func(): perform(func(): return life.stories.claim(identifier,kind)))
 		if life.seat_conversations.can_talk(identifier):
 			text(body,"Oturarak sohbet · Sadakat: %d · “Seni dinliyorum; ne konuşalım?”" % int(person.data.get("loyalty",0)))
 			for choice in life.seat_conversations.CHOICES:
@@ -386,6 +413,7 @@ func regions_page() -> void:
 	text(body,"Yolculuk: güney çıkışı (1250,1500) · 120 dakika · ihtiyaçların artar.")
 	for region in life.regions.summary():
 		text(body,"%s · %d mürit" % [region.name,region.followers])
+		text(body,str(life.blueprint.region(region.id).get("culture","")))
 		if region.id != life.state.data.region_id: button(body,"Git: "+region.name,func(): perform(func(): return life.regions.travel(region.id)))
 
 func meetings_page() -> void:

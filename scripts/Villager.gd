@@ -24,6 +24,7 @@ var tool_head: Line2D
 var working_timer: float = 0.0
 var health_bar: ProgressBar
 var simulation_paused: bool = false
+var action_visual
 
 func setup(profile: Dictionary, skin: int) -> void:
 	data = profile.duplicate(true)
@@ -39,6 +40,9 @@ func setup(profile: Dictionary, skin: int) -> void:
 	sprite.offset = Vector2(0, -24)
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(sprite)
+	action_visual = preload("res://scripts/life/ActionVisual.gd").new()
+	action_visual.person = self
+	add_child(action_visual)
 	var uniform_visual = preload("res://scripts/life/UniformVisual.gd").new()
 	uniform_visual.person = self
 	add_child(uniform_visual)
