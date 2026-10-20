@@ -1,0 +1,126 @@
+extends RefCounted
+const NPC_IDS := [1,2,8]
+const CONDITIONS := ["Her zaman","Baş başa","Tanıkların yanında","İş başında","Önceki yardım","Tutulmayan söz","Bildiği bir olay","İbadethanede","Dergâhta"]
+const ACTION_LABELS := ["Dinle · mevcut güven kuralları","İnancı konuş · mevcut ilişki kuralları","Bağlılık iste · baskı sonucu","Konuşmayı kapat"]
+var director
+var selector: OptionButton
+var npc_field: OptionButton
+var condition_field: OptionButton
+var line_field: TextEdit
+var reply_texts: Array[LineEdit] = []
+var reply_actions: Array[OptionButton] = []
+var body: VBoxContainer
+var selected_rule := -1
+var preview_label: Label
+func setup(service) -> void:
+	director = service
+	var quick = director.life.quick
+	quick.clear("Diyalog atölyesi")
+	quick.position = Vector2(335,35)
+	quick.feedback.text = "Çevrimdışı koşullu diyaloglar · Yapay zekâ modeli kullanılmaz.\nÖnizleme güven, para veya eşyaları değiştirmez."
+	quick.custom_minimum_size.y = 650
+	quick.size.y = 650
+	quick.scroller.custom_minimum_size.y = 630
+	body = VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	quick.content.add_child(body)
+	label("Kayıtlı konuşmalar")
+	selector = OptionButton.new()
+	body.add_child(selector)
+	selector.item_selected.connect(load_rule)
+	label("Konuşan kişi")
+	npc_field = OptionButton.new()
+	for caption in ["Leyla","İlyas","Emre"]: npc_field.add_item(caption)
+	body.add_child(npc_field)
+	label("Bu söz ne zaman söylensin?")
+	condition_field = OptionButton.new()
+	for caption in CONDITIONS: condition_field.add_item(caption)
+	body.add_child(condition_field)
+	label("Karakterin söyleyeceği söz (en fazla 600 karakter)")
+	line_field = TextEdit.new()
+	line_field.custom_minimum_size = Vector2(570,90)
+	line_field.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	body.add_child(line_field)
+	label("Oyuncunun yanıtları · Kullanılmayacak satırları boş bırak")
+	for index in range(4):
+		var text := LineEdit.new()
+		text.placeholder_text = "Yanıt %d" % (index+1)
+		text.max_length = 100
+		body.add_child(text)
+		reply_texts.append(text)
+		var action := OptionButton.new()
+		for caption in ACTION_LABELS: action.add_item(caption)
+		body.add_child(action)
+		reply_actions.append(action)
+	label("Yalnız seçilen oyun eylemi uygulanır. Yazılan metin ödül veya eşya yaratmaz.")
+	preview_label = Label.new()
+	preview_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(preview_label)
+	quick.button("Önizle · sonuç uygulama",preview)
+	quick.button("Konuşmayı kaydet",save_rule)
+	quick.button("Seçili konuşmayı sil",delete_rule)
+	quick.button("Kapat",quick.hide)
+	refresh_list()
+	load_rule(0)
+func label(text: String) -> void:
+	var control := Label.new()
+	control.text = text
+	control.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(control)
+func refresh_list() -> void:
+	selector.clear()
+	selector.add_item("+ Yeni konuşma")
+	var names := {1:"Leyla",2:"İlyas",8:"Emre"}
+	for rule in director.data().rules:
+		selector.add_item(str(names.get(int(rule.npc),"Kişi"))+" · "+str(rule.line).left(45))
+func load_rule(index: int) -> void:
+	selected_rule = index-1
+	var rule: Dictionary = {"npc":1,"condition":"private","line":"Baş başa konuşmak iyi geliyor.","replies":[{"text":"Seni dinliyorum.","action":"listen"},{"text":"Görüşürüz.","action":"close"}]}
+	if selected_rule>=0 and selected_rule<director.data().rules.size(): rule = director.data().rules[selected_rule]
+	npc_field.select(NPC_IDS.find(int(rule.npc)))
+	condition_field.select(director.SCHEMA.CONDITIONS.find(str(rule.condition)))
+	line_field.text = str(rule.line)
+	for reply_index in range(4):
+		reply_texts[reply_index].text = str(rule.replies[reply_index].text) if reply_index<rule.replies.size() else ""
+		reply_actions[reply_index].select(director.SCHEMA.ACTIONS.find(str(rule.replies[reply_index].action)) if reply_index<rule.replies.size() else 0)
+func form_rule() -> Dictionary:
+	var replies: Array = []
+	for index in range(4):
+		if reply_texts[index].text.strip_edges().is_empty(): continue
+		replies.append({"text":reply_texts[index].text.strip_edges(),"action":director.SCHEMA.ACTIONS[reply_actions[index].selected]})
+	return {"npc":NPC_IDS[npc_field.selected],"condition":director.SCHEMA.CONDITIONS[condition_field.selected],"line":line_field.text.strip_edges(),"replies":replies}
+func valid_form(rule: Dictionary) -> bool:
+	if director.SCHEMA.valid_rule(rule): return true
+	director.life.quick.feedback.text = "Bir konuşma (1–600 karakter) ve en az bir oyuncu yanıtı yaz."
+	return false
+func preview() -> void:
+	var rule := form_rule()
+	if not valid_form(rule): return
+	var person = director.npc(int(rule.npc))
+	if person==null:
+		director.life.quick.feedback.text = "Bu kişi şu an bu bölgede değil."
+		return
+	var view: Dictionary = director.preview(person,[rule])
+	preview_label.text = ("Koşul şu an sağlanmıyor; normal konuşma:\n" if not view.context.get(rule.condition,false) else "Önizleme:\n")+str(view.line)
+func save_rule() -> void:
+	var rule := form_rule()
+	if not valid_form(rule): return
+	var rules: Array = director.data().rules
+	if selected_rule<0:
+		if rules.size()>=64:
+			director.life.quick.feedback.text = "64 konuşma sınırına ulaştın; birini düzenle veya sil."
+			return
+		rules.append(rule)
+		selected_rule = rules.size()-1
+	else: rules[selected_rule] = rule
+	refresh_list()
+	selector.select(selected_rule+1)
+	director.life.quick.feedback.text = "Konuşma eklendi. Kalıcı olması için oyunu kaydet."
+func delete_rule() -> void:
+	if selected_rule<0:
+		director.life.quick.feedback.text = "Silmek için kayıtlı bir konuşma seç."
+		return
+	director.data().rules.remove_at(selected_rule)
+	refresh_list()
+	load_rule(0)
+	director.life.quick.feedback.text = "Konuşma silindi."

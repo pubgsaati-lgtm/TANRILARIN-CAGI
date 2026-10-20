@@ -140,6 +140,7 @@ func slots(meeting: Dictionary) -> Array:
 	return positions
 
 func attendance_reason(record: Dictionary, meeting: Dictionary) -> String:
+	if life.home_visitors.reserved(record): return "Kapı ziyaretini tamamlamalıyım."
 	if record.get("dead",false): return "Yaşamıyor."
 	var property: Dictionary = state.data.properties.get(meeting.get("venue",""),{})
 	if property.has("secret_parent") and str(record.get("uid","")) not in property.get("secret_access",[]): return "Bu odaya erişim iznim yok."
@@ -157,6 +158,7 @@ func attendance_reason(record: Dictionary, meeting: Dictionary) -> String:
 	var hour := int(float(meeting.starts_at)/60)%24
 	if record.get("employment","employed") == "employed" and hour >= 8 and hour < 17 and not record.get("follower",false): return "Çalışıyorum."
 	var threshold := 35 if life.community.has_role("host",meeting.region) else 40
+	threshold-=life.doctrine.site_bonus(str(meeting.region),str(meeting.venue))
 	if int(record.get("trust",0))+int(record.get("interest",0))/2 < threshold and not record.get("follower",false): return "İlgimi çekmiyor."
 	return "Katılıyorum."
 
@@ -226,6 +228,7 @@ func advance(now: float) -> void:
 		if now >= float(meeting.starts_at)+float(meeting.get("duration",120)):
 			if not meeting.rewarded:
 				meeting.rewarded = true
+				life.doctrine.sacred(meeting,identifier)
 				for person_id in meeting.attendee_ids:
 					var record: Dictionary = life.regions.profile(meeting.region,int(person_id))
 					if not record.is_empty(): life.community.remember(record,"meeting_"+identifier,"Sohbete katıldım." if meeting.leader_present else "Lider yeterince kalmadı; bekleyip ayrıldım.",2 if meeting.leader_present else -3)

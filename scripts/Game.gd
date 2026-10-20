@@ -229,7 +229,11 @@ func _on_villager_worked(npc: CagiVillager) -> void:
 	var h: int = int(minute / 60.0)
 	if h < 8 or h >= 19:
 		return
-	npc.data["work_units"] = int(npc.data.get("work_units", 0)) + 1
+	_record_work(npc)
+	if life!=null:
+		var credit: float=float(npc.data.get("condition_work_credit",0))+life.requests.work_multiplier(npc.data)
+		npc.data.condition_work_credit=maxf(0,credit-floorf(credit+0.000001))
+		if credit<0.999999: return
 	var job: String = str(npc.data.get("job",""))
 	var duty: String = str(npc.data.get("task",""))
 	if bool(npc.data.get("follower",false)):
@@ -240,7 +244,7 @@ func _on_villager_worked(npc: CagiVillager) -> void:
 	world.announce_work(job,npc.position)
 
 func _process(delta: float) -> void:
-	var home_paused: bool = inside_home and (life == null or life.visits.active_id.is_empty()) and (life == null or (not life.activities.active() and not life.operations.has_active() and not life.gatherings.active() and not life.escort.active() and life.property_links.jobs().is_empty()))
+	var home_paused: bool = inside_home and (life == null or life.visits.active_id.is_empty()) and (life == null or (not life.home_visitors.active() and not life.activities.active() and not life.operations.has_active() and not life.gatherings.active() and not life.escort.active() and life.property_links.jobs().is_empty()))
 	var paused: bool = game_over or v08_panel.visible or v07_hub.visible or home_paused or _dialog_active() or (life != null and (life.panel.visible or life.quick.visible or life.journey.data().active))
 	for npc in villagers:
 		npc.simulation_paused = paused
@@ -387,13 +391,20 @@ func _daily_economy() -> void:
 			continue
 		var amount: int = int(npc.data.get("work_units",0))
 		var wage: int = int(npc.data["income"]) if amount > 0 else 0
+		if amount>0: wage=roundi(wage*clampf(float(npc.data.get("effective_work",amount))/amount,0.2,1.0))
 		if int(npc.data.get("age",26))<18: wage = 0
 		if life != null and life.community.data().enabled and npc.data.get("employment","employed") != "employed": wage = 0
 		var upkeep: int = 6 + int(npc.data["id"]) % 7
 		npc.data["money"] = maxi(0,int(npc.data["money"]) + wage - upkeep)
 		npc.data["work_units"] = 0
+		npc.data["effective_work"] = 0.0
 		if int(npc.data["money"]) == 0:
 			npc.data["interest"] = mini(100,int(npc.data["interest"]) + 1)
+
+func _record_work(npc: CagiVillager) -> void:
+	var previous:=int(npc.data.get("work_units",0))
+	npc.data.effective_work=float(npc.data.get("effective_work",previous))+(life.requests.work_multiplier(npc.data) if life!=null else 1.0)
+	npc.data.work_units=previous+1
 
 func _hourly_simulation(clock_hour: int, fast_forward: bool = false) -> void:
 	# Regular play requires actual NPC work activity. On long time skips,
@@ -408,13 +419,14 @@ func _hourly_simulation(clock_hour: int, fast_forward: bool = false) -> void:
 		if int(npc.data.get("age",26))<18: continue
 		if life != null and life.escort.reserved(npc.data): continue
 		if life != null and life.funerals.reserved(npc.data): continue
+		if life != null and life.home_visitors.reserved(npc.data): continue
 		if life != null and life.property_links.reserved(npc.data): continue
 		if scheduled_work and (npc.data.get("employment","employed") != "employed" or life.operations.reserved(str(npc.data.get("uid",""))) or life.gatherings.reserved(int(npc.data.id))): continue
 		if npc.move_mode in ["attack","flee","defend","down"] or int(npc.data.get("attack_target",-1)) != -1:
 			continue
 		if not scheduled_work and not fast_forward and (bool(npc.data.get("inside",false)) or npc.move_mode != "work"):
 			continue
-		npc.data["work_units"] = int(npc.data.get("work_units", 0)) + 1
+		_record_work(npc)
 
 func _update_routines() -> void:
 	var h: int = int(minute / 60.0)
@@ -423,6 +435,7 @@ func _update_routines() -> void:
 			continue
 		if life != null:
 			if life.funerals.reserved(npc.data): continue
+			if life.home_visitors.reserved(npc.data): continue
 			if life.property_links.reserved(npc.data): continue
 			if int(npc.data.get("age",26))<18:
 				npc.go_to(Vector2(float(npc.data.home_x)+40*sin(float(day)),float(npc.data.home_y)+50),"life_child")
@@ -478,6 +491,7 @@ func _simulate_social_life() -> void:
 			listener.data["social_bond"] = mini(100,int(listener.data.get("social_bond",0)) + 1)
 			# Readers lend a physical copy to a different citizen; the new reader
 			# reads it over the next day instead of instantly converting.
+			if life!=null: life.doctrine.spread_between(speaker,listener)
 			var passed_book: bool = false
 			var read_books: Dictionary = speaker.data.get("read_books",{})
 			var listener_reads: Dictionary = listener.data.get("read_books",{})
@@ -659,6 +673,7 @@ func _choose_sermon(index: int) -> void:
 		_finish_sermon()
 
 func _finish_sermon() -> void:
+	if life!=null: life.doctrine.after_sermon(audience)
 	for npc in audience:
 		npc.data["sermons"] = int(npc.data["sermons"]) + 1
 	fame = clampi(fame+1+audience.size()/2,0,100)
@@ -1326,6 +1341,7 @@ func _load_game() -> void:
 		return
 	if life != null:
 		life.close()
+		life.home_visitors.dismiss()
 		life.saved_founder.clear()
 		inside_home = false
 		life_state.restore(life_data)

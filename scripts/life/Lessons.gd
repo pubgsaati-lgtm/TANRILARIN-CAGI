@@ -43,8 +43,9 @@ func study(subject: String) -> Dictionary:
 	game._advance_time(60)
 	studying = false
 	if game.game_over: return result(false,"Çalışma tamamlanamadı.")
-	data().knowledge[subject] = mini(100,int(data().knowledge.get(subject,0))+5)
-	return result(true,"Bir saat çalıştın: "+definitions[subject].name+" +5 bilgi.")
+	var gain:=maxi(1,roundi(5*life.requests.learning_multiplier(life.exploration.data().player)))
+	data().knowledge[subject] = mini(100,int(data().knowledge.get(subject,0))+gain)
+	return result(true,"Bir saat çalıştın: "+definitions[subject].name+" +%d bilgi." % gain)
 
 func schedule(subject: String, clock: String, days: int, venue: String) -> Dictionary:
 	if not definitions.has(subject) or busy() or int(data().knowledge.get(subject,0))<int(definitions[subject].required): return result(false,"Bu dersi verecek bilgiye sahip değilsin.")
@@ -93,7 +94,7 @@ func advance(from: float, to: float) -> void:
 			var student: Dictionary = life.regions.profile(meeting.region,int(identifier))
 			if student.is_empty() or student.get("dead",false) or int(student.get("age",26))<15: continue
 			if not student.has("education"): student.education = {}
-			student.education[meeting.lesson] = mini(100,int(student.education.get(meeting.lesson,0))+int(meeting.lesson_definition.gain))
+			student.education[meeting.lesson] = mini(100,int(student.education.get(meeting.lesson,0))+maxi(1,roundi(float(meeting.lesson_definition.gain)*life.requests.learning_multiplier(student))))
 			life.community.remember(student,"lesson:"+str(meeting.starts_at)+":"+meeting.lesson,meeting.lesson_definition.name+" dersinde öğrendim.",2)
 			life.events.dispatch("lesson",str(student.get("uid","")),"lesson:"+str(meeting.starts_at)+":"+meeting.lesson)
 		data().taught += 1

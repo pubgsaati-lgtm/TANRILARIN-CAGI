@@ -7,14 +7,21 @@ var hint := "WASD: yürü · E: köye gir / kamp · F5: kaydet"
 var elapsed := 0.0
 var facing := 0
 var moving := false
-const AVATAR = preload("res://assets/characters/kurucu.png")
-const TREE = preload("res://assets/objects/tree_0.png")
-const HOUSE = preload("res://assets/objects/house_0.png")
+var encounter := ""
+const CHARACTER = preload("res://scripts/CharacterVisual.gd")
+const GRASS = preload("res://assets/visual/materials/grass.png")
+const MUD = preload("res://assets/visual/materials/mud.png")
+const SITES = {"cave":preload("res://assets/visual/exploration/cave.png"),"dig":preload("res://assets/visual/exploration/dig.png"),"fairy":preload("res://assets/visual/exploration/fairy.png"),"angel":preload("res://assets/visual/exploration/angel.png")}
+const WELL = preload("res://assets/visual/props/well.png")
+const ROCKS = preload("res://assets/visual/props/quarry.png")
+const TREE = preload("res://assets/visual/props/tree.png")
+const HOUSE = preload("res://assets/visual/buildings/cottage.png")
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	z_index = 120
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	hide()
 
 func data() -> Dictionary:
@@ -48,7 +55,7 @@ func step(direction: Vector2, delta: float) -> void:
 		if absf(direction.x)>absf(direction.y): facing = 2 if direction.x>0 else 1
 		else: facing = 0 if direction.y>0 else 3
 	var previous := Vector2(data().x,data().y)
-	var at := (previous+direction.limit_length()*260*clampf(delta,0,0.1)).clamp(Vector2(80,120),Vector2(3520,1680))
+	var at: Vector2 = (previous+direction.limit_length()*260*life.requests.movement_multiplier(life.exploration.data().player)*clampf(delta,0,0.1)).clamp(Vector2(80,120),Vector2(3520,1680))
 	data().x = at.x
 	data().y = at.y
 	data().walked = float(data().get("walked",0))+previous.distance_to(at)
@@ -58,6 +65,13 @@ func step(direction: Vector2, delta: float) -> void:
 		if life.game.game_over: break
 
 func interact() -> void:
+	encounter = ""
+	for site in life.exploration.SITES:
+		if life.exploration.near(site):
+			var response: Dictionary = life.exploration.inspect(site)
+			hint = response.reason
+			if response.ok: encounter = site
+			return
 	for identifier in PLACES:
 		if Vector2(data().x,data().y).distance_to(PLACES[identifier])>75: continue
 		if identifier in ["karakuyu","sile"]:
@@ -69,7 +83,7 @@ func interact() -> void:
 			hint = "Kamp çeşmesinde su içtin; 15 dakika geçti. Yiyeceğini çantandan kullan."
 		else:
 			if identifier not in data().visited: data().visited.append(identifier)
-			hint = NAMES[identifier]+" keşfedildi."
+			hint = life.exploration.discover(identifier)
 		return
 	hint = "Bir köy, kamp veya keşif noktasına yaklaş."
 
@@ -78,6 +92,7 @@ func _process(delta: float) -> void:
 	if life.game.game_over: data().active = false
 	visible = data().active
 	if not visible: return
+	life.requests.expire(life.exploration.data().player,life.state.now())
 	elapsed += delta
 	step(Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W))),delta)
 	queue_redraw()
@@ -85,35 +100,64 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if not visible or not event is InputEventKey or not event.pressed or event.echo: return
 	if event.keycode==KEY_E: interact()
+	elif event.keycode in [KEY_2,KEY_3,KEY_4] and not encounter.is_empty():
+		hint = life.exploration.choose(encounter,int(event.keycode)-KEY_0).reason
 	elif event.keycode==KEY_F5: life.game._save_game(); hint = "Yolculuk kaydedildi."
 	elif event.keycode==KEY_1: hint = life.needs.consume("food.bread").reason
 	elif event.keycode==KEY_ESCAPE: hint = "Yolculuğu bitirmek için köy girişine ulaş. F5 ile yolda kaydedebilirsin."
 	get_viewport().set_input_as_handled()
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO,size),Color("535b3d"))
 	var center := Vector2(data().x,data().y)
 	var camera := size/2-center
-	draw_rect(Rect2(Vector2(0,850)+camera,Vector2(3600,100)),Color("927953"))
-	for index in range(1600):
-		var grass := Vector2((index*163)%3600,(index*79)%1800)
-		if absf(grass.y-900)<60: continue
-		draw_line(grass+camera,grass+camera+Vector2(2,-5),Color("68704a"),2)
+	draw_texture_rect_region(GRASS,Rect2(Vector2.ZERO,size),Rect2((center-size/2)*3.2,size*3.2))
+	draw_texture_rect_region(MUD,Rect2(Vector2(0,850)+camera,Vector2(3600,100)),Rect2(0,0,14400,400))
 	for index in range(160):
 		var point := Vector2(100+(index*157)%3400,160+(index*97)%1450)
 		if absf(point.y-900)<100: continue
-		draw_texture_rect(TREE,Rect2(point+camera-Vector2(40,80),Vector2(80,100)),false)
+		var near_site := false
+		for at in life.exploration.SITES.values():
+			if point.distance_to(at)<180: near_site = true
+		for at in PLACES.values():
+			if point.distance_to(at)<130: near_site = true
+		if near_site: continue
+		var tree_rect := Rect2(point+camera-Vector2(65,145),Vector2(130,165))
+		if tree_rect.intersects(Rect2(Vector2.ZERO,size)): draw_texture_rect(TREE,tree_rect,false)
 	for identifier in PLACES:
 		var at: Vector2 = PLACES[identifier]+camera
 		if identifier in ["karakuyu","sile"]:
-			draw_texture_rect(HOUSE,Rect2(at-Vector2(70,125),Vector2(140,130)),false)
+			draw_texture_rect(HOUSE,Rect2(at-Vector2(120,180),Vector2(240,200)),false)
 		else:
-			draw_rect(Rect2(at-Vector2(20,20),Vector2(40,40)),Color("708777"))
+			var landmark: Texture2D = WELL if identifier=="camp" else (TREE if identifier=="forest" else ROCKS)
+			draw_texture_rect(landmark,Rect2(at-Vector2(75,105),Vector2(150,120)),false)
 		draw_string(ThemeDB.fallback_font,at+Vector2(-35,48),NAMES[identifier],HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color("fff0c7"))
+
+	for site in life.exploration.SITES:
+		var marker: Vector2 = life.exploration.SITES[site]+camera
+		var dimensions := Vector2(240,230) if site=="cave" else (Vector2(180,200) if site=="angel" else Vector2(220,190))
+		var sprite_rect := Rect2(marker-Vector2(dimensions.x/2,dimensions.y-35),dimensions)
+		draw_texture_rect(SITES[site],sprite_rect,false)
+		draw_string(ThemeDB.fallback_font,marker+Vector2(-60,50),life.exploration.NAMES[site],HORIZONTAL_ALIGNMENT_LEFT,-1,17,Color("fff0c7"))
 	var frame := int(elapsed*8)%4 if moving else 0
-	var cell := Vector2(AVATAR.get_size())/4
-	draw_texture_rect_region(AVATAR,Rect2(size/2-Vector2(24,42),Vector2(48,48)),Rect2(Vector2(frame,facing)*cell,cell))
+	CHARACTER.paint(self,size/2,{},0,facing,frame)
 	draw_rect(Rect2(0,0,size.x,100),Color("111a20"))
-	draw_string(ThemeDB.fallback_font,Vector2(25,30),"DİYAR YOLU · 3600 × 1800 · Karakuyu — Şile",HORIZONTAL_ALIGNMENT_LEFT,-1,22,Color("e6c786"))
+	draw_string(ThemeDB.fallback_font,Vector2(25,30),"DİYAR YOLU · Karakuyu — Şile",HORIZONTAL_ALIGNMENT_LEFT,-1,22,Color("e6c786"))
 	draw_string(ThemeDB.fallback_font,Vector2(25,60),hint,HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color.WHITE)
 	draw_string(ThemeDB.fallback_font,Vector2(25,87),"WASD yürü · E etkileş · 1 ekmek ye · F5 kaydet · Açlık %d / Susuzluk %d" % [life.state.data.needs.player.hunger,life.state.data.needs.player.thirst],HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color("cebfa6"))
+
+	var map_origin := Vector2(size.x-230,size.y-135)
+	draw_rect(Rect2(map_origin,Vector2(215,120)),Color("182322"))
+	draw_line(map_origin+Vector2(5,60),map_origin+Vector2(210,60),Color("927953"),3)
+	for place in PLACES:
+		draw_circle(map_origin+PLACES[place]*Vector2(0.06,0.065),3,Color("adcf9a"))
+	for site in life.exploration.SITES:
+		var unlocked: bool = site=="fairy" or (site=="cave" and "cave_map" in life.exploration.data().clues) or (site=="dig" and "treasure_map" in life.exploration.data().clues) or (site=="angel" and "angel_mark" in life.exploration.data().clues)
+		if unlocked: draw_circle(map_origin+life.exploration.SITES[site]*Vector2(0.06,0.065),4,Color("e6bc71"))
+	draw_circle(map_origin+center*Vector2(0.06,0.065),4,Color.WHITE)
+	draw_string(ThemeDB.fallback_font,map_origin+Vector2(5,-8),"HARİTA · %d, %d" % [center.x,center.y],HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color.WHITE)
+	var status_x := 24.0
+	for status in life.requests.status_details(life.exploration.data().player):
+		var icon: Texture2D = preload("res://scripts/life/StatusEffectsIcons.gd").texture(status.id)
+		draw_texture_rect(icon,Rect2(status_x,size.y-54,32,32),false)
+		draw_string(ThemeDB.fallback_font,Vector2(status_x+40,size.y-30),"%s %d · %s" % [status.name,status.severity,status.duration_text],HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color("f2d18a"))
+		status_x += 265

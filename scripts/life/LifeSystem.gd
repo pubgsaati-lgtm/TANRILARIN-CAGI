@@ -1,6 +1,10 @@
 extends Node
 
 var game
+var doctrine = preload("res://scripts/life/Doctrine.gd").new()
+var dialogue = preload("res://scripts/life/DialogueDirector.gd").new()
+var home_visitors = preload("res://scripts/life/HomeVisitors.gd").new()
+var exploration = preload("res://scripts/life/Exploration.gd").new()
 var chapter = preload("res://scripts/life/VillageChapter.gd").new()
 var visits = preload("res://scripts/life/VisitsAndShops.gd").new()
 const INTERACTIONS = preload("res://scripts/life/InteractionResolver.gd")
@@ -175,6 +179,7 @@ func setup(owner_game) -> void:
 		game.ui.add_child(bar)
 		power_bars[kind] = {"bar":bar,"caption":caption}
 	chapter.setup(self)
+	for service in [doctrine,dialogue,home_visitors,exploration]: service.setup(self)
 	visits.setup(self)
 	visits.configure_region()
 	refresh_markers()
@@ -182,6 +187,7 @@ func setup(owner_game) -> void:
 func _process(_delta: float) -> void:
 	if state == null: return
 	visits.tick(_delta)
+	home_visitors.tick()
 	sync_presentation()
 	if journey!=null and journey.data().active: return
 	player_action.visible = not game.inside_home
@@ -198,6 +204,9 @@ func _process(_delta: float) -> void:
 		property_links.tick()
 		social_life.tick()
 		personality.tick()
+		doctrine.tick()
+		game.player.condition_speed=requests.movement_multiplier(exploration.data().player)
+		for person in game.villagers: person.status_speed=requests.movement_multiplier(person.data)
 	var player_needs: Dictionary = state.data.needs.get("player",{})
 	status.position = Vector2(26,673)
 	status.text = "Açlık  %d     Susuzluk  %d" % [int(player_needs.get("hunger",0)),int(player_needs.get("thirst",0))]
@@ -216,7 +225,7 @@ func _process(_delta: float) -> void:
 func sync_presentation() -> void:
 	var blocked: bool = panel.visible or quick.visible or game.v07_hub.visible or game.v08_panel.visible or journey.data().active or game.inside_home or game._dialog_active()
 	status.visible = not blocked
-	scrim.visible = panel.visible
+	scrim.visible = panel.visible or quick.visible
 	interaction_hint.hide()
 	inventory_button.visible = not blocked
 	for entry in power_bars.values(): entry.bar.hide()
@@ -257,6 +266,8 @@ func sync_presentation() -> void:
 		else: player_action.remaining = 1
 
 func advance(from: float, to: float) -> void:
+	doctrine.advance(to)
+	requests.expire(exploration.data().player,to)
 	activities.advance(from,to)
 	daily.advance(from,to)
 	stories.advance(to)

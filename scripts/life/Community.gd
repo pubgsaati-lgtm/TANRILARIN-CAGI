@@ -58,7 +58,7 @@ func remember(profile: Dictionary, key: String, message: String, trust: int) -> 
 func assign(identifier: int, role: String) -> Dictionary:
 	var person = npc(identifier)
 	if person == null or not person.data.get("follower",false) or person.data.get("dead",false) or life.operations.reserved(str(person.data.get("uid",""))): return result(false,"Uygun mürit seç.")
-	if role not in ["","tailor","cook","messenger","host"]: return result(false,"Görev bilinmiyor.")
+	if role not in ["","tailor","cook","messenger","host","spokesperson","steward","teacher"]: return result(false,"Görev bilinmiyor.")
 	person.data.community_role = role
 	return result(true,"Sorumluluk verildi: "+role)
 

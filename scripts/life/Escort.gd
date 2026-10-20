@@ -14,6 +14,7 @@ func willing(profile: Dictionary) -> bool:
 
 func invite(identifier: int) -> Dictionary:
 	var person = npc(identifier)
+	if person!=null and life.home_visitors.reserved(person.data): return result(false,"Kapı ziyaretini tamamlamalıyım.")
 	if not nearby(person) or busy() or not willing(person.data): return result(false,"Şu an sana eşlik etmek istemiyorum; işim, sağlığım veya dinlenmem gerekiyor.")
 	if life.operations.reserved(str(person.data.get("uid",""))) or life.gatherings.reserved(identifier) or life.property_links.reserved(person.data): return result(false,"Başka bir sorumluluğum var.")
 	var count := 0

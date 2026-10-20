@@ -61,6 +61,7 @@ func reserved(profile: Dictionary) -> bool:
 
 func order(actor: int, source: String, destination: String, item: String, quantity: int) -> Dictionary:
 	var person = npc(actor)
+	if person!=null and life.home_visitors.reserved(person.data): return result(false,"Mürit kapı ziyaretiyle meşgul.")
 	if person==null or not nearby(person) or busy() or int(person.data.get("age",26))<18 or not person.data.get("follower",false) or reserved(person.data): return result(false,"Yakındaki yetişkin ve boşta müride teklif et.")
 	if life.escort.reserved(person.data) or life.operations.reserved(str(person.data.uid)) or life.gatherings.reserved(actor): return result(false,"Müridin başka görevi var.")
 	if source==destination or not life.storage.accessible(source,actor) or not life.storage.accessible(destination,actor): return result(false,"İki ayrı depoya da izin ver.")

@@ -5,6 +5,8 @@
     {"id":"food.cooked_meat","kind":"item","name":"Pişmiş et","nutrition":{"hunger":30}},
     {"id":"food.bread","kind":"item","name":"Ekmek","nutrition":{"hunger":15}},
     {"id":"food.water","kind":"item","name":"Su","nutrition":{"thirst":30}},
+    {"id":"food.wine","kind":"item","name":"Şarap","nutrition":{"thirst":8}},
+    {"id":"struck","kind":"status","name":"Çarpılmış"},
     {"id":"core.wax","kind":"item","name":"Mum"},
     {"id":"core.herb","kind":"item","name":"Şifalı ot"},
     {"id":"core.chalk","kind":"item","name":"Tebeşir"},

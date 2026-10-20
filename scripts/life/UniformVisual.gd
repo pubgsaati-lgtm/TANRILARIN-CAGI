@@ -3,6 +3,7 @@ var person
 func _process(_delta: float) -> void: queue_redraw()
 func _draw() -> void:
 	if person == null or not person.data.has("uniform"): return
+	if person.data.get("uniform_mode","daily")=="hidden": return
 	if person.data.get("uniform_mode","daily") == "meeting" and not person.data.has("gathering_venue") and person.move_mode not in ["life_meeting","life_gathering","ritual"]: return
 	paint(self,Vector2.ZERO,person.data.uniform,person.facing,person.frame_idx if person.walking else 0,int(person.data.get("age",30))<16)
 

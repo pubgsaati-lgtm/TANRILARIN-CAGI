@@ -11,8 +11,9 @@ func initialize_people() -> void:
 		if int(person.data.id) == 2: add_status(person.data,"wound",25,-1)
 
 func add_status(profile: Dictionary, status_id: String, severity: int, duration: float) -> void:
+	if not STATUS_INFO.has(status_id): return
 	if not profile.has("life_statuses"): profile.life_statuses = {}
-	profile.life_statuses[status_id] = {"severity":severity,"started_at":state.now(),"expires_at":state.now()+duration if duration >= 0 else -1.0}
+	profile.life_statuses[status_id] = {"severity":clampi(severity,1,100),"started_at":state.now(),"expires_at":state.now()+duration if duration >= 0 else -1.0}
 
 func has_status(profile: Dictionary, status_id: String) -> bool:
 	return profile.get("life_statuses",{}).has(status_id)
@@ -23,7 +24,7 @@ func describe(identifier: int) -> Dictionary:
 	var target := 10
 	for entry in catalog.entries.values():
 		if entry.kind == "request" and entry.need == "money": target = maxi(target,int(entry.target))
-	return {"money":maxi(0,target-int(person.data.money)),"food":int(person.data.get("life_hunger",0)),"health":has_status(person.data,"illness") or has_status(person.data,"wound"),"statuses":person.data.get("life_statuses",{})}
+	return {"money":maxi(0,target-int(person.data.money)),"food":int(person.data.get("life_hunger",0)),"health":has_status(person.data,"illness") or has_status(person.data,"wound") or has_status(person.data,"struck"),"statuses":person.data.get("life_statuses",{})}
 
 func aid(identifier: int, kind: String, amount: Variant) -> Dictionary:
 	var person = npc(identifier)
@@ -52,3 +53,43 @@ func expire(profile: Dictionary, now: float) -> void:
 	var statuses: Dictionary = profile.get("life_statuses",{})
 	for identifier in statuses.keys():
 		if float(statuses[identifier].expires_at) >= 0 and now >= float(statuses[identifier].expires_at): statuses.erase(identifier)
+
+const STATUS_INFO := {
+	"illness":{"icon":"✚","name":"Hastalık","description":"Hareket ve çalışma gücü azalır.","move":0.25,"work":0.6,"learn":0.2,"social":0},
+	"wound":{"icon":"◆","name":"Yara","description":"Yürümek ve bedensel çalışmak zorlaşır.","move":0.45,"work":0.4,"learn":0.0,"social":0},
+	"nightmare":{"icon":"☾","name":"Kâbus","description":"Dikkat dağılır; öğrenme ve çalışma verimi düşer.","move":0.0,"work":0.25,"learn":0.6,"social":-5},
+	"grief":{"icon":"◈","name":"Yas","description":"Sosyal ikna ve öğrenme isteği azalır.","move":0.0,"work":0.15,"learn":0.3,"social":-15},
+	"disability":{"icon":"◇","name":"Sakatlık","description":"Hareket ve bedensel iş kapasitesi azalır.","move":0.65,"work":0.45,"learn":0.0,"social":0},
+	"struck":{"icon":"ϟ","name":"Çarpılmış","description":"Doğaüstü sarsıntı hareketi ve dikkati bozar; iknaya direnç artar.","move":0.5,"work":0.5,"learn":0.7,"social":-20}
+}
+
+func status_details(profile: Dictionary) -> Array:
+	var rows: Array = []
+	for identifier in profile.get("life_statuses",{}):
+		if not STATUS_INFO.has(identifier): continue
+		var status: Dictionary = profile.life_statuses[identifier]
+		var remaining: float = float(status.get("expires_at",-1))-state.now() if float(status.get("expires_at",-1))>=0 else -1.0
+		if remaining==0 or (float(status.get("expires_at",-1))>=0 and remaining<0): continue
+		var row: Dictionary = STATUS_INFO[identifier].duplicate()
+		row.merge({"id":identifier,"severity":int(status.get("severity",0)),"remaining":remaining,"duration_text":"Tedaviye kadar" if remaining<0 else "%d dk" % int(ceil(remaining))})
+		rows.append(row)
+	return rows
+
+func status_multiplier(profile: Dictionary, axis: String) -> float:
+	var multiplier := 1.0
+	for status in status_details(profile): multiplier *= 1.0-float(status.get(axis,0))*float(status.severity)/100.0
+	return clampf(multiplier,0.2,1.0)
+
+func movement_multiplier(profile: Dictionary) -> float:
+	return status_multiplier(profile,"move")
+
+func work_multiplier(profile: Dictionary) -> float:
+	return status_multiplier(profile,"work")
+
+func learning_multiplier(profile: Dictionary) -> float:
+	return status_multiplier(profile,"learn")
+
+func social_modifier(profile: Dictionary) -> int:
+	var modifier := 0.0
+	for status in status_details(profile): modifier += float(status.social)*float(status.severity)/100.0
+	return int(round(modifier))

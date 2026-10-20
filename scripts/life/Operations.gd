@@ -97,6 +97,7 @@ func start(identifier: String, target: Dictionary, method: String, confirmed: bo
 		if target.get("npc",-1) == int(member.id): return result(false,"Mürit kendisine saldıramaz.")
 		if region == state.data.region_id:
 			var person = npc(int(member.id))
+			if life.home_visitors.reserved(person.data): return result(false,"Mürit kapı ziyaretiyle meşgul.")
 			if person.move_mode in ["attack","flee","down","life_call","life_meeting"] or game.omens.reserved(person): return result(false,"Mürit başka bir işle meşgul.")
 	if game.mana < int(entry.mana): return result(false,"Mana yetersiz.")
 	for item in entry.costs:

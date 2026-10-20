@@ -19,7 +19,7 @@ const GROUPS := {
 	"Karakter":[["inventory","Çanta"],["status","Durum"],["people","Konuşma"],["lessons","Dersler / Kitaplık"]],
 	"Topluluk":[["community","Kıyafet / Ekipman"],["gatherings","Vaaz / Takvim"],["meetings","Toplantı"],["stories","Sözler / Görevler"]],
 	"Mülk":[["properties","Mülk"],["housing","Yerleşim"],["hauling","Taşıma / Tereke"]],
-	"İnanç":[["spells","Büyüler"],["targets","Hedef rehberi"],["operations","Operasyonlar"],["worship","İbadet / Meslek"]],
+	"İnanç":[["spells","Büyüler"],["doctrine","Öğreti / Yasaklar"],["targets","Hedef rehberi"],["operations","Operasyonlar"],["worship","İbadet / Meslek"]],
 	"Dünya":[["regions","Köyler"],["shops","Alışveriş"],["settlement","İşyerleri"],["zones","Özel bölgeler"]]
 }
 var categories: VBoxContainer
@@ -135,7 +135,7 @@ func text(parent: Node, caption: String) -> Label:
 func button(parent: Node, caption: String, callback: Callable) -> Button:
 	var control := Button.new()
 	control.text = caption
-	control.focus_mode = Control.FOCUS_NONE
+	control.focus_mode = Control.FOCUS_ALL
 	control.custom_minimum_size = Vector2(70,30)
 	SKIN.button(control)
 	control.pressed.connect(callback)
@@ -162,6 +162,7 @@ func render() -> void:
 		child.queue_free()
 	if not life.events.error.is_empty(): text(body,life.events.error)
 	match page:
+		"doctrine": preload("res://scripts/life/DoctrinePanel.gd").render(self)
 		"library": library_view.shelf(self)
 		"reader": library_view.reader(self)
 		"research": library_view.research(self)

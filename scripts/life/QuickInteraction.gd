@@ -2,21 +2,38 @@ extends PanelContainer
 var life
 var content: VBoxContainer
 var feedback: Label
+var scroller: ScrollContainer
 
 func _ready() -> void:
-	position = Vector2(335,180)
-	custom_minimum_size = Vector2(610,320)
-	add_theme_stylebox_override("panel",preload("res://scripts/V08Skin.gd").panel())
+	position = Vector2(335,100)
+	custom_minimum_size = Vector2(610,510)
+	var surface=preload("res://scripts/V08Skin.gd").panel()
+	surface.content_margin_left=8
+	surface.content_margin_right=8
+	surface.content_margin_top=8
+	surface.content_margin_bottom=8
+	add_theme_stylebox_override("panel",surface)
 	var menu_theme := Theme.new()
 	menu_theme.default_font = preload("res://assets/fonts/SourceSans3.tres")
 	menu_theme.default_font_size = 19
 	theme = menu_theme
+	scroller = ScrollContainer.new()
+	scroller.custom_minimum_size = Vector2(590,490)
+	scroller.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(scroller)
 	content = VBoxContainer.new()
-	add_child(content)
+	content.add_theme_constant_override("separation",6)
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroller.add_child(content)
 	z_index = 90
 	hide()
 
 func clear(title: String) -> void:
+	position = Vector2(335,100)
+	scroller.custom_minimum_size.y = 490
+	custom_minimum_size = Vector2(610,510)
+	size = Vector2(610,510)
+	scroller.scroll_vertical = 0
 	for child in content.get_children():
 		content.remove_child(child)
 		child.queue_free()
@@ -64,6 +81,23 @@ func person(identifier: int) -> void:
 		return
 	clear(str(actor.data.name))
 	feedback.text = life.personality.greeting(actor.data)
+	var status_row := HBoxContainer.new()
+	content.add_child(status_row)
+	for status in life.requests.status_details(actor.data):
+		var icon := TextureRect.new()
+		icon.texture = preload("res://scripts/life/StatusEffectsIcons.gd").texture(status.id)
+		icon.custom_minimum_size = Vector2(28,28)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.tooltip_text = "%s · %s · Şiddet %d\n%s" % [status.name,status.duration_text,status.severity,status.description]
+		status_row.add_child(icon)
+	if life.get("dialogue")!=null: button("Bağlama göre sohbet",func(): life.dialogue.show_person(identifier))
+	if life.get("doctrine")!=null:
+		if identifier==8 and life.state.data.region_id=="karakuyu": button("Handa şarap · 3 altın",func(): result(func(): return life.doctrine.buy_wine(identifier)))
+		var question: Dictionary = life.doctrine.data().questions.get(str(actor.data.uid),{})
+		if not question.is_empty() and not question.get("answered",false):
+			feedback.text += "\n"+str(question.text)
+			button("Soruyu dürüstçe yanıtla",func(): result(func(): return life.doctrine.answer(identifier,"honest")))
+			button("Soruyu geçiştir",func(): result(func(): return life.doctrine.answer(identifier,"evade")))
 	if life.state.data.region_id=="karakuyu" and life.chapter.TITLES.has(identifier):
 		button("Köy hikâyesi · "+str(life.chapter.TITLES[identifier]),func(): life.chapter.show_person(identifier))
 	button("Araştırma ipucu sor",func(): result(func(): return life.arcane.teacher(identifier)))
@@ -122,5 +156,7 @@ func _input(event: InputEvent) -> void:
 	if visible and event is InputEventKey and event.pressed:
 		if event.keycode==KEY_ESCAPE: hide()
 		else:
+			var focus := get_viewport().gui_get_focus_owner()
+			if focus is LineEdit or focus is TextEdit: return
 			if event.keycode in [KEY_TAB,KEY_ENTER,KEY_SPACE,KEY_UP,KEY_DOWN]: return
 		get_viewport().set_input_as_handled()

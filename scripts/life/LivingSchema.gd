@@ -7,6 +7,8 @@ static func integer(value: Variant, minimum: int = 0, maximum: int = 90000000000
 	return (value is int or value is float) and is_finite(float(value)) and value>=minimum and value<=maximum and float(value)==floorf(float(value))
 
 static func valid_stock(person: Dictionary) -> bool:
+	for field in ["effective_work","condition_work_credit"]:
+		if person.has(field) and (not (person[field] is int or person[field] is float) or not is_finite(float(person[field])) or person[field]<0 or person[field]>9000000000000): return false
 	for field in ["daily_meal","daily_purchase","daily_metabolism"]:
 		if person.has(field) and not integer(person[field],0): return false
 	if person.has("daily_action") and not person.daily_action is String: return false
@@ -43,6 +45,9 @@ static func validate(data: Dictionary) -> Array[String]:
 	var errors: Array[String] = []
 	if data.is_empty(): return errors
 	if data.get("version")!=1: errors.append("living sürümü geçersiz")
+	if data.has("exploration") and not preload("res://scripts/life/ExplorationSchema.gd").valid(data.exploration): errors.append("Keşif kaydı geçersiz.")
+	if data.has("doctrine") and not preload("res://scripts/life/DoctrineSchema.gd").valid(data.doctrine): errors.append("Öğreti kaydı geçersiz.")
+	if data.has("dialogue") and not preload("res://scripts/life/DialogueSchema.gd").valid_state(data.dialogue): errors.append("Diyalog kaydı geçersiz.")
 	if data.has("village_chapter") and not preload("res://scripts/life/VillageChapterSchema.gd").valid(data.village_chapter):
 		errors.append("Köylü hikâyeleri kaydı geçersiz.")
 	for field in ["deaths","powers","cooldowns"]:

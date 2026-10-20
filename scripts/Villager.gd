@@ -24,6 +24,7 @@ var tool_head: Line2D
 var working_timer: float = 0.0
 var health_bar: ProgressBar
 var simulation_paused: bool = false
+var status_speed := 1.0
 var action_visual
 
 func setup(profile: Dictionary, skin: int) -> void:
@@ -176,7 +177,7 @@ func _process(delta: float) -> void:
 	var dv: Vector2 = waypoint - position
 	walking = dv.length() > 5.0 or route_index < route.size()
 	if walking:
-		var condition_speed: float = 0.65 if statuses.has("disability") or statuses.has("wound") else 1.0
+		var condition_speed: float = status_speed
 		var step: Vector2 = dv.normalized() * walk_speed * condition_speed * travel_scale * delta
 		position += step if step.length() < dv.length() else dv
 		if absf(dv.x) > absf(dv.y):

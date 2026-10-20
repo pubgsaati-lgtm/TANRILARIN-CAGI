@@ -4,11 +4,28 @@ extends RefCounted
 const CELL := 64
 static var cache: Dictionary = {}
 
+const EXTENDED := ["elder", "farmer", "smith"]
+# Inspected transparent row gutters; generation does not guarantee equal row spacing.
+const SOURCE_ROWS := {
+	"elder": [0,286,547,808,1055,1254],
+	"farmer": [0,273,529,786,1042,1254],
+	"smith": [0,285,547,806,1058,1254],
+}
+
 static func kind(profile: Dictionary = {}, skin: int = 0) -> String:
 	if int(profile.get("age",30)) < 16 or profile.get("is_child",false): return "child"
 	var gender := str(profile.get("gender",""))
-	if gender in ["female","woman","Kadın","kadın"]: return "woman"
-	if gender.is_empty() and skin%3==1: return "woman"
+	var female := gender in ["female","woman","Kadın","kadın"] or (gender.is_empty() and posmod(skin,3)==1)
+	var job := str(profile.get("job",""))
+	# UID is immutable across population ordering, movement and save reloads.
+	var identifier := str(profile.get("uid",profile.get("id","")))
+	var variant := posmod(identifier.hash(),2) if not identifier.is_empty() else 0
+	if female:
+		return "farmer" if job in ["Çiftçi","Şifacı","Terzi"] or variant==1 else "woman"
+	if int(profile.get("age",30))>=60: return "elder"
+	if job in ["Demirci","Madenci","Marangoz"]: return "smith"
+	# Alternate strong builds are also suitable for other manual occupations.
+	if variant==1 and job in ["Oduncu","İşçi","İnşaatçı"]: return "smith"
 	return "adult"
 
 static func texture(profile: Dictionary = {}, skin: int = 0) -> Texture2D:
@@ -17,20 +34,22 @@ static func texture(profile: Dictionary = {}, skin: int = 0) -> Texture2D:
 	var original: Texture2D = load("res://assets/characters/generated/"+key+".png")
 	var image := original.get_image()
 	var width: int = image.get_width()/4
-	var height: int = image.get_height()/4
+	var height: int = image.get_height()/(5 if key in EXTENDED else 4)
 	var atlas := Image.create(CELL*4,CELL*4,false,Image.FORMAT_RGBA8)
 	atlas.fill(Color.TRANSPARENT)
 	for row in range(4):
 		for col in range(4):
 			# Both side views share the same verified right-facing anatomy.
 			var source_row := 2 if row==1 else row
-			var cell := image.get_region(Rect2i(col*width,source_row*height,width,height))
+			var top: int = SOURCE_ROWS[key][source_row] if key in EXTENDED else source_row*height
+			var bottom: int = SOURCE_ROWS[key][source_row+1] if key in EXTENDED else top+height
+			var cell := image.get_region(Rect2i(col*width,top,width,bottom-top))
 			clean_alpha(cell)
 			var bounds := cell.get_used_rect()
 			var cropped := cell.get_region(bounds)
 			if row==1: cropped.flip_x()
 			var target_height := 42 if key=="child" else 52
-			var target_width := maxi(1,roundi(float(cropped.get_width())*target_height/cropped.get_height()))
+			var target_width := clampi(roundi(float(cropped.get_width())*target_height/cropped.get_height()),1,60)
 			cropped.resize(target_width,target_height,Image.INTERPOLATE_LANCZOS)
 			var final_bounds := cropped.get_used_rect()
 			atlas.blit_rect(cropped,final_bounds,Vector2i(col*CELL+(CELL-final_bounds.size.x)/2,row*CELL+60-final_bounds.size.y))
@@ -69,6 +88,7 @@ static func seated_texture(profile: Dictionary = {}, skin: int = 0) -> Texture2D
 	var identity := kind(profile,skin)
 	var key := identity+"_seated"
 	if cache.has(key): return cache[key]
+	if identity in EXTENDED: return extended_seated(identity,key)
 	var original: Texture2D = load("res://assets/characters/generated/seated.png")
 	var image := original.get_image()
 	var row: int = {"adult":0,"woman":1,"child":2}[identity]
@@ -85,6 +105,28 @@ static func seated_texture(profile: Dictionary = {}, skin: int = 0) -> Texture2D
 		var height := 34 if identity=="child" else 42
 		var width := roundi(float(cropped.get_width())*height/cropped.get_height())
 		cropped.resize(width,height,Image.INTERPOLATE_LANCZOS)
+		var bounds := cropped.get_used_rect()
+		atlas.blit_rect(cropped,bounds,Vector2i(facing*64+(64-bounds.size.x)/2,60-bounds.size.y))
+	var result := ImageTexture.create_from_image(atlas)
+	cache[key] = result
+	return result
+
+
+static func extended_seated(identity: String, key: String) -> Texture2D:
+	# Dedicated chair poses keep knees at 90 degrees and shins vertical.
+	var original: Texture2D = load("res://assets/characters/generated/seated_diverse.png")
+	var image := original.get_image()
+	var width: int = image.get_width()/4
+	var row: int = {"elder":0,"farmer":1,"smith":2}[identity]
+	var rows := [0,410,818,1254]
+	var atlas := Image.create(256,64,false,Image.FORMAT_RGBA8)
+	atlas.fill(Color.TRANSPARENT)
+	for facing in range(4):
+		var cell := image.get_region(Rect2i(facing*width,rows[row],width,rows[row+1]-rows[row]))
+		clean_alpha(cell)
+		var cropped := cell.get_region(cell.get_used_rect())
+		var target_width := clampi(roundi(float(cropped.get_width())*42/cropped.get_height()),1,60)
+		cropped.resize(target_width,42,Image.INTERPOLATE_LANCZOS)
 		var bounds := cropped.get_used_rect()
 		atlas.blit_rect(cropped,bounds,Vector2i(facing*64+(64-bounds.size.x)/2,60-bounds.size.y))
 	var result := ImageTexture.create_from_image(atlas)

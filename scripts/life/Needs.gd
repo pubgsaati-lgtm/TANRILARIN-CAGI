@@ -34,6 +34,7 @@ func consume(item_id: String) -> Dictionary:
 		if state.data.needs.player.get(field,0) > 0: changed = true
 	if not changed: return result(false,"Şu an tok ve susuz değilsin.")
 	game.omens.rules.set_amount(item_id,life.economy.count(item_id)-1)
+	if item_id=="food.wine": life.doctrine.violation("alcohol")
 	for field in item.nutrition:
 		state.data.needs.player[field] = maxf(0,float(state.data.needs.player[field])-float(item.nutrition[field]))
 	return result(true,"Tükettin: "+str(item.name))

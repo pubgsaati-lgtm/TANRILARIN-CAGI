@@ -539,7 +539,7 @@ func _draw() -> void:
 			var profile: Dictionary = person.data if person!=null else {}
 			var look: int = int(guest.get("facing",0)) if seated_guest else int(guest_facing.get(str(guest.id),0))
 			CHARACTER.paint(self,at,profile,int(guest.id),look,int(guest_frames.get(str(guest.id),0)),sitting_blend)
-			if profile.has("uniform") and (profile.get("uniform_mode","daily")=="daily" or profile.has("gathering_venue")):
+			if profile.has("uniform") and profile.get("uniform_mode","")!="hidden" and (profile.get("uniform_mode","daily")=="daily" or profile.has("gathering_venue")):
 				preload("res://scripts/life/UniformVisual.gd").paint(self,at+Vector2(0,7*sitting_blend),profile.uniform,look,0,int(profile.get("age",30))<16)
 			if guest.get("action","")!="" and guest_positions.get(str(guest.id),ENTRY).distance_to(Vector2(guest.x,guest.y))<5:
 				preload("res://scripts/life/ActionVisual.gd").paint(self,at,guest.action,Time.get_ticks_msec()/1000.0,look)

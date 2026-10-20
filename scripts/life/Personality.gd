@@ -44,6 +44,12 @@ func personal_event(profile: Dictionary) -> Dictionary:
 	return {}
 
 func greeting(profile: Dictionary) -> String:
+	var text := contextual_greeting(profile)
+	if profile.get("follower",false) and profile.get("uniform_mode","daily")!="hidden" and life.get("doctrine")!=null:
+		text = str(life.doctrine.data().greeting)+" "+text
+	return text
+
+func contextual_greeting(profile: Dictionary) -> String:
 	var response := ""
 	var statuses: Dictionary = profile.get("life_statuses",{})
 	if statuses.has("grief"):
@@ -101,6 +107,7 @@ func converse(identifier: int, choice: String) -> Dictionary:
 	if choice=="values":
 		trust = -1 if person.data.get("belief_stance","")=="kuşkucu" else 1
 		trust += life.progression.affinity(person.data)
+		trust += mini(0,int(ceil(float(life.requests.social_modifier(person.data))/10.0)))
 		loyalty = 0 if trust<0 else 1
 		if not life.progression.faith().name.is_empty(): response += " "+str(life.progression.faith().name)+" öğretisini kendi düşüncelerimle tartacağım."
 	elif choice=="demand":

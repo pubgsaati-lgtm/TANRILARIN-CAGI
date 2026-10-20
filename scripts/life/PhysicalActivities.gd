@@ -110,7 +110,7 @@ func advance(from: float, to: float) -> void:
 		cancel()
 		game._toast("Yer / katılımcı koşulları değişti; iş iptal edildi. Malzeme harcanmadı.")
 		return
-	job.remaining = maxf(0,float(job.remaining)-(to-from))
+	job.remaining = maxf(0,float(job.remaining)-(to-from)*life.requests.work_multiplier(life.exploration.data().player))
 	if job.remaining>0: return
 	var finished := job.duplicate(true)
 	cancel()
