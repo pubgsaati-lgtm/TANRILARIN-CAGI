@@ -16,17 +16,19 @@ func run() -> void:
 	var omens = game.omens
 	var recipe: String = omens.save_recipe("Benim Ayinim",omens.catalog.get_entry("core.circle"))
 	assert(not recipe.is_empty())
-	omens.rules.inventory = {"core.wax":7}
+	omens.rules.inventory = {"core.wax":7,"food.raw_meat":2}
 	omens.rules.unlocked = {"core.secret":true}
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(omens.snapshot()))
 	omens.restore(saved)
 	assert(omens.recipes[recipe].name == "Benim Ayinim")
 	assert(omens.rules.amount("core.wax") == 7)
+	assert(omens.rules.amount("food.raw_meat") == 2)
 	assert(omens.rules.unlocked.get("core.secret",false))
 	game._save_game()
 	omens.rules.inventory.clear()
 	game._load_game()
 	assert(omens.rules.amount("core.wax") == 7)
+	assert(omens.rules.amount("food.raw_meat") == 2)
 	assert(omens.delete_recipe(recipe))
 	assert(not omens.recipes.has(recipe))
 	game.climate.rain = 0.0

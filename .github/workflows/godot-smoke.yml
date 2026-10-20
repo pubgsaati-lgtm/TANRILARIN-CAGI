@@ -29,7 +29,7 @@ jobs:
           set -o pipefail
           export XDG_DATA_HOME="$RUNNER_TEMP/tanrilar-v09-test-data"
           mkdir -p "$XDG_DATA_HOME"
-          for test in SmokeV03 SmokeV04 SmokeV05 SmokeV06 SmokeV07 RegressionV08 SmokeV08 EdgesV08 SmokeV09HUD CheckupV09 SmokeOmens ContentCatalogTest ContentRulesTest ContentProphecyTest RitualStepsTest ContentSaveTest RitualPersistenceTest ContentPanelTest HudLayoutTest CottageTest CottageInteractionTest; do
+          for test in SmokeV03 SmokeV04 SmokeV05 SmokeV06 SmokeV07 RegressionV08 SmokeV08 EdgesV08 SmokeV09HUD CheckupV09 SmokeOmens ContentCatalogTest ContentRulesTest ContentProphecyTest RitualStepsTest ContentSaveTest RitualPersistenceTest ContentPanelTest HudLayoutTest CottageTest CottageInteractionTest LifeStateTest LifeCatalogTest; do
             echo "Running $test..."
             /tmp/godot-bin/Godot_v4.7.1-stable_linux.x86_64 --headless --path . --script "res://tests/$test.gd" 2>&1 | tee "$RUNNER_TEMP/$test.log"
             if grep -E 'SCRIPT ERROR|ERROR:|Parse Error' "$RUNNER_TEMP/$test.log"; then exit 1; fi

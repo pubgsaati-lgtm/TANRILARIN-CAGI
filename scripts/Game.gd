@@ -20,6 +20,7 @@ const CONFLICT := preload("res://scripts/ConflictDirector.gd")
 const V08_CHROME := preload("res://scripts/V08HudChrome.gd")
 const V08_SKIN := preload("res://scripts/V08Skin.gd")
 const SAVE_PATH := "user://tanrilarin_cagi_godot_v04.json"
+const SAVE_STORE := preload("res://scripts/life/SaveStore.gd")
 const LEGACY_SAVE_PATH := "user://tanrilarin_cagi_godot_v01.json"
 const SEASONS := ["İlkbahar", "Yaz", "Sonbahar", "Kış"]
 const PROFS := ["Oduncu", "Çiftçi", "Demirci", "Dokumacı", "Tüccar", "Şifacı", "Marangoz", "Avcı", "Fırıncı", "Balıkçı"]
@@ -135,6 +136,8 @@ var conflict
 var v08_panel: Control
 var hud_chrome: Control
 var utility_popup: Control
+var life_catalog = preload("res://scripts/life/LifeCatalog.gd").new()
+var life_state = preload("res://scripts/life/LifeState.gd").new()
 
 func _ready() -> void:
 	world = WORLD.new()
@@ -153,6 +156,9 @@ func _ready() -> void:
 	omens = preload("res://scripts/Omens.gd").new()
 	add_child(omens)
 	omens.setup(self)
+	if not life_catalog.load_directory("res://content/life"):
+		for problem in life_catalog.errors: push_warning(problem)
+	life_state.setup(self,life_catalog)
 	conflict = CONFLICT.new()
 	add_child(conflict)
 	conflict.setup(self)
@@ -1220,27 +1226,29 @@ func _save_game() -> void:
 		"story_step":story_step,"met_residents":met_residents,"helped_residents":helped_residents,
 		"sermon_history":sermon_history,"meeting_built":meeting_built,
 		"climate_v06":climate.call("snapshot"),"v07":_v07_snapshot(),
-		"v08":society.snapshot(),"conflict_v08":conflict.snapshot(),"omens":omens.snapshot()}
-	var file: FileAccess = FileAccess.open(SAVE_PATH,FileAccess.WRITE)
-	if file == null:
-		_toast("Kayıt başarısız: dosya açılamadı.")
+		"v08":society.snapshot(),"conflict_v08":conflict.snapshot(),"omens":omens.snapshot(),"life":life_state.snapshot()}
+	if SAVE_STORE.write(SAVE_PATH,save) != OK:
+		_toast("Kayıt başarısız; önceki kayıt korundu.")
 		return
-	file.store_string(JSON.stringify(save, "  "))
-	file.close()
 	_toast("Oyun kaydedildi: Godot user://")
 	_event("Oyun kaydedildi.")
 
 func _load_game() -> void:
-	var read_path: String = SAVE_PATH if FileAccess.file_exists(SAVE_PATH) else LEGACY_SAVE_PATH
-	if not FileAccess.file_exists(read_path):
+	var read_path: String = SAVE_PATH if FileAccess.file_exists(SAVE_PATH) or FileAccess.file_exists(SAVE_PATH+".bak") else LEGACY_SAVE_PATH
+	if not FileAccess.file_exists(read_path) and not FileAccess.file_exists(read_path+".bak"):
 		_toast("Henüz kaydedilmiş Godot oyunu yok.")
 		return
-	var file: FileAccess = FileAccess.open(read_path,FileAccess.READ)
-	if file == null: return
-	var obj: Variant = JSON.parse_string(file.get_as_text())
-	file.close()
+	var obj: Variant = SAVE_STORE.read(read_path)
 	if not (obj is Dictionary) or int(obj.get("version",0)) != 1:
 		_toast("Kayıt okunamadı / sürüm uyuşmuyor.")
+		return
+	var life_data = obj.get("life",{})
+	if not life_data is Dictionary:
+		_toast("Yaşam kaydı geçersiz; oyun değiştirilmedi.")
+		return
+	var candidate_life = preload("res://scripts/life/LifeState.gd").new()
+	if not candidate_life.restore(life_data).is_empty():
+		_toast("Yaşam kaydı geçersiz; oyun değiştirilmedi.")
 		return
 	day = int(obj.get("day",12))
 	minute = float(obj.get("minute",480.0))
@@ -1330,6 +1338,7 @@ func _load_game() -> void:
 	conflict.restore(obj.get("conflict_v08",{}))
 	var omen_data = obj.get("omens",{})
 	omens.restore(omen_data if omen_data is Dictionary else {})
+	life_state.restore(life_data)
 	_update_ritual_marker()
 	v08_panel.visible = false
 	combat_cooldowns.clear()
