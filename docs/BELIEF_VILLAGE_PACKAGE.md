@@ -20,15 +20,17 @@ Bu paket mevcut main oyununa eklenir; eski mekanikleri veya kullanıcı kayıtla
 
 Üç yeni yetişkin kimlik atlası ve ayrı sandalye oturuşlarıyla toplam altı karakter görünümü; farklı yaş, beden, saç, başlık, önlük ve meslek ayrıntıları. Kaynak PNG'ler ve üretim kayıtları assets/characters/generated altında korunur.
 
-Fısıltı Mağarası, iki aşamalı define kazısı, Peri pınarı ve Melek taşı; fiziksel yaklaşma, maliyetler, seçim sonuçları ve tekrar alınamayan ödüller. Mağara karşılaşması girişte gerçekleşir; ayrı gezilebilir mağara iç sahnesi bu pakette yoktur. Dört yeni çevre PNG'si ve kaynak atlasları assets/visual/exploration altındadır.
+Fısıltı Mağarası, iki aşamalı define kazısı, Peri pınarı ve Melek taşı; fiziksel yaklaşma, maliyetler, seçim sonuçları ve tekrar alınamayan ödüller. Mağaraya E ile girilir; içeride kuzeydeki mühre yürünür, güney girişinden çıkılır. Gölet ve kaya engelleri vardır. F5 içerideki konumu saklar. Dört çevre PNG'si, kaynak atlasları ve mağara içi assets/visual/exploration altındadır.
+
+assets/characters/work altında oduncu, kadın çiftçi ve erkek demirci için 48 dört yönlü çalışma pozu bulunur. Yeni atlas yalnız uygun kimlik/meslek çiftinde kullanılır; diğer kimliklerin görünümü değiştirilmez. Bütün meslekler için yeni atlas varmış gibi değerlendirilmemelidir.
 
 Hastalık, yara, kâbus, yas, sakatlık ve Çarpılmış: ayrı ikon, şiddet, süre ve hareket/iş/öğrenme/ikna etkileri. Şifa, Çarpılmış etkisini de kaldırır. Açıklamalar NPC panelindeki ikonların üzerinde ve Müritler ekranında bulunur.
 
 ## Diyalog ve kural sınırları
 
-Diyalog sistemi tamamen çevrimdışı ve ücretsizdir. Bir dil modeli çalıştırmaz; yazılmış koşullar, gerçek oyun verisi ve sınırlı konuşma hafızasıyla replik seçer/birleştirir. İlk editör pilotları Leyla, İlyas ve Emre'dir. Ücretli API, API anahtarı veya model kurulumu gerekmez. Yerel LLM bağlantısı ve serbest oyuncu metni bu sürüme dahil değildir.
+Diyalog sistemi tamamen çevrimdışı ve ücretsizdir. Bir dil modeli çalıştırmaz; yazılmış koşullar, gerçek oyun verisi ve sınırlı konuşma hafızasıyla replik seçer/birleştirir. Editör Karakuyu ve Şile'nin bütün NPC'lerini, dinamik nüfusu ve kalıcı UID kimliklerini destekler. Eski Leyla/İlyas/Emre kuralları Karakuyu'da çalışmaya devam eder. Önizleme dünyayı değiştirmez; uzaktaki kişinin fiziksel koşulları önizlemede değerlendirilmez. Ücretli API, API anahtarı veya model kurulumu gerekmez. Yerel LLM bağlantısı ve serbest oyuncu metni bu sürüme dahil değildir.
 
-Serbest yazılan özel yasaklar ilan ve kayıt olarak çalışır. Otomatik olay denetimi alkol tüketimi ve saat aralıklı sokağa çıkma türlerinde uygulanır; rastgele cümleleri anlamış gibi davranmaz. Sadık müritler sokağa çıkma kuralında eve yönelir; görev rezervasyonları önce korunur. Liderin tanıklı ihlali günde/kural revizyonunda bir kez güven cezası üretir.
+Serbest yazılan özel yasaklar ilan ve kayıt olarak çalışır. Otomatik denetim alkol, sokağa çıkma, şiddet, kitap hırsızlığı ve saatli/yiyecek seçmeli oruç türlerinde uygulanır. Yemek yasağı yiyecek tüketimiyle, şiddet gerçek hasarla, hırsızlık başkasının kitaplığından başarılı izinsiz almayla bağlanır. Sadık müritler sokağa çıkma kuralında eve yönelir; görev rezervasyonları önce korunur. Liderin tanıklı ihlali günde/kural revizyonunda bir kez güven cezası üretir.
 
 Görevli müritlerin günlük rapor ve nüfuzu vardır. Bağışlar gerçek NPC parasından düşer; öğreti çalışması mevcut eğitim verisine eklenir. Yeni sistem ücretsiz eşya/altın üreten bir diyalog motoru değildir.
 

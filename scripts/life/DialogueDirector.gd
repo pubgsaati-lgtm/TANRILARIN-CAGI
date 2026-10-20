@@ -1,6 +1,5 @@
 extends "res://scripts/life/LifeService.gd"
 const SCHEMA = preload("res://scripts/life/DialogueSchema.gd")
-const PILOTS := [1,2,8]
 func data() -> Dictionary:
 	var living: Dictionary = life.powers.data()
 	if not living.has("dialogue"): living.dialogue = {"version":1,"rules":[],"memory":{}}
@@ -56,7 +55,7 @@ func known_contradiction(profile: Dictionary) -> String:
 			if not doctrine.rules.has(key): continue
 			var old: Dictionary = edition.rules[key]
 			var current: Dictionary = doctrine.rules[key]
-			if old.enabled!=current.enabled or old.kind!=current.kind or old.start!=current.start or old.finish!=current.finish:
+			if old.enabled!=current.enabled or old.kind!=current.kind or old.start!=current.start or old.finish!=current.finish or old.get("item_filter","")!=current.get("item_filter",""):
 				return "Okuduğum «%s» kitabındaki «%s» kuralı şimdi farklı. Bu değişikliği açıklar mısın?" % [edition.title,old.title]
 	return ""
 func actual_weather() -> String:
@@ -70,16 +69,15 @@ func actual_weather() -> String:
 func preview(person, rules: Array = []) -> Dictionary:
 	var ctx := context(person)
 	var text: String = life.personality.greeting(person.data)
-	var replies: Array = [{"text":"Seni dinliyorum.","action":"listen"},{"text":"İnancını konuşalım.","action":"values"},{"text":"Şimdilik görüşürüz.","action":"close"}]
+	var replies: Array = default_replies(person.data)
 	var authored := false
 	for rule in rules:
-		if SCHEMA.valid_rule(rule) and int(rule.npc)==int(person.data.id) and ctx.get(rule.condition,false):
-			text = rule.line
+		if SCHEMA.valid_rule(rule) and SCHEMA.matches(rule,person.data) and ctx.get(rule.condition,false):
+			text = render_line(rule.line,person.data)
 			replies = rule.replies.duplicate(true)
 			authored = true
 			break
-	if not authored and int(person.data.id) in PILOTS:
-		text = {1:"Önce birbirimizi dinleyelim. ",2:"Anlattıklarının dayanağını merak ediyorum. ",8:"Kendi kararımı kendim vermek isterim. "}[int(person.data.id)]+text
+	if not authored: text = voice(person.data)+text
 	var contradiction := known_contradiction(person.data)
 	if not contradiction.is_empty(): text += " "+contradiction
 	if ctx.work: text = "İş başındayım; kısa konuşabilirim. "+text
@@ -105,7 +103,7 @@ func show_person(identifier: int) -> void:
 	var repeated := false
 	for memory in history:
 		if memory.topic==view.topic and state.now()-float(memory.at)<720: repeated = true
-	life.quick.clear(str(person.data.name)+" · Bağlama göre sohbet")
+	life.quick.clear((str(person.data.name) if known(person) else "Tanımadığın köylü")+" · Bağlama göre sohbet")
 	life.quick.feedback.text = ("Bunu az önce konuştuk. "+view.line) if repeated else view.line
 	remember(str(person.data.uid),view.topic,view.line)
 	for reply in view.replies:
@@ -120,3 +118,54 @@ func respond(identifier: int, action: String) -> void:
 func open_editor() -> void:
 	var editor = preload("res://scripts/life/DialogueEditor.gd").new()
 	editor.setup(self)
+
+func voice(profile: Dictionary) -> String:
+	match str(profile.get("belief_stance","")):
+		"kuşkucu": return "Önce neye dayandığını anlamak isterim. "
+		"araştırmacı": return "Sebepleri birlikte düşünelim. "
+		"bağımsız": return "Karar vermeden önce kendi payıma düşüneyim. "
+		_: return life.personality.line(profile,["Sözünü kesmeden dinleyeyim. ","Acele etmeden konuşalım. ","Aklındakini açıkça söyleyebilirsin. "])
+func render_line(text: String, profile: Dictionary) -> String:
+	var memory: Dictionary = life.personality.latest(profile)
+	if memory.is_empty(): memory = life.personality.personal_event(profile)
+	return text.replace("{name}",str(profile.get("name",""))).replace("{job}",str(profile.get("job",""))).replace("{memory}",str(memory.get("text","")))
+func roster() -> Array:
+	var records: Array = []
+	for region in catalog.entries:
+		if catalog.entries[region].kind!="region": continue
+		var existing: Array = life.regions.people(region)
+		if not existing.is_empty():
+			for profile in existing: records.append(profile.duplicate(true))
+			continue
+		# Unvisited-region authoring mirrors Regions.load_region without instantiating,
+		# travelling, saving, or introducing anybody to the player.
+		var templates: Array = life.regions.templates if not life.regions.templates.is_empty() else game.initial_profiles
+		for index in range(mini(int(catalog.entries[region].population),templates.size())):
+			var profile: Dictionary = templates[index].duplicate(true)
+			profile.id = index
+			profile.uid = str(region)+":"+str(index)
+			if region!="karakuyu": profile.name = ["Selim","Elif","Tahir","Dilan","Cem","İpek"][index%6]
+			profile.erase("community_memories")
+			life.blueprint.apply_profile(region,profile)
+			records.append(profile)
+	return records
+func roster_caption(profile: Dictionary) -> String:
+	var region: String = str(profile.uid).get_slice(":",0)
+	return "%s · %s · %s" % [profile.name,catalog.entries.get(region,{}).get("name",region),profile.get("job","Köylü")]
+func preview_uid(uid: String, rule: Dictionary) -> Dictionary:
+	for person in game.villagers:
+		if str(person.data.uid)==uid: return preview(person,[rule])
+	for profile in roster():
+		if str(profile.uid)!=uid: continue
+		# No offscreen weather/witness/work assumptions. Only unconditional rules
+		# can be evaluated without a physical actor in the active region.
+		return {"line":render_line(str(rule.line),profile) if rule.condition=="always" else voice(profile)+life.personality.greeting(profile),"context":{"always":true},"remote":true}
+	return {}
+
+func default_replies(profile: Dictionary) -> Array:
+	var values := "İnancını konuşalım."
+	match str(profile.get("belief_stance","")):
+		"kuşkucu": values = "Sorularını ve itirazlarını dinlemek isterim."
+		"araştırmacı": values = "Düşüncelerimizin dayanaklarını konuşalım."
+		"bağımsız": values = "Kararın sana ait; fikirlerimizi paylaşalım."
+	return [{"text":"Seni dinliyorum.","action":"listen"},{"text":values,"action":"values"},{"text":"Şimdilik görüşürüz.","action":"close"}]

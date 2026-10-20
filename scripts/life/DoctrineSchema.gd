@@ -1,5 +1,11 @@
 extends RefCounted
 const C = preload("res://scripts/life/LifeCatalog.gd")
+const KINDS := ["alcohol","curfew","custom","violence","theft","fasting"]
+const FOOD_FILTERS := ["","food.bread","food.cooked_meat","food.cooked_fish"]
+static func filter_valid(kind: String, value: Variant) -> bool:
+	if not value is String: return false
+	if kind=="fasting": return value in FOOD_FILTERS
+	return value==""
 static func defaults() -> Dictionary:
 	return {"rules":{},"serial":0,"history":[],"seen":{},"rumors":[],"questions":{},"delegates":{},"editions":{},"sites":{},"greeting":"Yolun açık olsun."}
 static func short_text(value: Variant, maximum: int = 500) -> bool:
@@ -11,8 +17,9 @@ static func rules(value: Variant) -> bool:
 	for key in value:
 		var rule=value[key]
 		if not short_text(key,80) or not rule is Dictionary: return false
-		if not short_text(rule.get("title"),80) or rule.get("kind") not in ["alcohol","curfew","custom"] or not rule.get("enabled") is bool or not C.integer(rule.get("start"),0,23) or not C.integer(rule.get("finish"),0,23) or not C.integer(rule.get("revision"),1): return false
-		if rule.kind=="curfew" and rule.start==rule.finish: return false
+		if not short_text(rule.get("title"),80) or rule.get("kind") not in KINDS or not rule.get("enabled") is bool or not C.integer(rule.get("start"),0,23) or not C.integer(rule.get("finish"),0,23) or not C.integer(rule.get("revision"),1): return false
+		if rule.kind in ["curfew","fasting"] and rule.start==rule.finish: return false
+		if not filter_valid(str(rule.kind),rule.get("item_filter","")): return false
 		if not rule.get("exceptions") is Dictionary or rule.exceptions.size()>100: return false
 		for uid in rule.exceptions:
 			if not short_text(uid,80) or not short_text(rule.exceptions[uid],120): return false

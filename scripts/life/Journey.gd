@@ -9,6 +9,8 @@ var facing := 0
 var moving := false
 var encounter := ""
 const CHARACTER = preload("res://scripts/CharacterVisual.gd")
+const ROOM = preload("res://scripts/life/CaveInterior.gd")
+var cave_background: Texture2D
 const GRASS = preload("res://assets/visual/materials/grass.png")
 const MUD = preload("res://assets/visual/materials/mud.png")
 const SITES = {"cave":preload("res://assets/visual/exploration/cave.png"),"dig":preload("res://assets/visual/exploration/dig.png"),"fairy":preload("res://assets/visual/exploration/fairy.png"),"angel":preload("res://assets/visual/exploration/angel.png")}
@@ -35,11 +37,14 @@ func begin() -> Dictionary:
 	life.close()
 	life.quick.hide()
 	life.calls.cancel()
+	life.exploration.cave().inside = false
+	encounter = ""
 	data().merge({"active":true,"x":PLACES[life.state.data.region_id].x,"y":PLACES[life.state.data.region_id].y,"origin":life.state.data.region_id},true)
 	show()
 	return {"ok":true,"reason":"Yola çıktın. Kamp ve köy işaretlerine yaklaş; E ile etkileş."}
 
 func arrive(region: String) -> Dictionary:
+	if life.exploration.cave().inside: return {"ok":false,"reason":"Önce mağaradan çık."}
 	if not data().active or region not in ["karakuyu","sile"] or Vector2(data().x,data().y).distance_to(PLACES[region])>75: return {"ok":false,"reason":"Önce köyün girişine ulaş."}
 	data().active = false
 	hide()
@@ -54,10 +59,12 @@ func step(direction: Vector2, delta: float) -> void:
 	if moving:
 		if absf(direction.x)>absf(direction.y): facing = 2 if direction.x>0 else 1
 		else: facing = 0 if direction.y>0 else 3
-	var previous := Vector2(data().x,data().y)
-	var at: Vector2 = (previous+direction.limit_length()*260*life.requests.movement_multiplier(life.exploration.data().player)*clampf(delta,0,0.1)).clamp(Vector2(80,120),Vector2(3520,1680))
-	data().x = at.x
-	data().y = at.y
+	var location: Dictionary = life.exploration.cave() if life.exploration.cave().inside else data()
+	var previous := Vector2(location.x,location.y)
+	var motion: Vector2 = direction.limit_length()*260*life.requests.movement_multiplier(life.exploration.data().player)*clampf(delta,0,0.1)
+	var at: Vector2 = ROOM.move(previous,motion) if life.exploration.cave().inside else (previous+motion).clamp(Vector2(80,120),Vector2(3520,1680))
+	location.x = at.x
+	location.y = at.y
 	data().walked = float(data().get("walked",0))+previous.distance_to(at)
 	while float(data().walked)>=100:
 		data().walked -= 100
@@ -66,6 +73,19 @@ func step(direction: Vector2, delta: float) -> void:
 
 func interact() -> void:
 	encounter = ""
+	if life.exploration.cave().inside:
+		var at := Vector2(life.exploration.cave().x,life.exploration.cave().y)
+		if at.distance_to(ROOM.ENTRY)<=65:
+			hint = life.exploration.exit_cave().reason
+		elif life.exploration.near("cave"):
+			var response: Dictionary = life.exploration.inspect("cave")
+			hint = response.reason
+			if response.ok: encounter = "cave"
+		else: hint = "Mührü incelemek için kuzeye, çıkmak için güneydeki girişe yürü."
+		return
+	if Vector2(data().x,data().y).distance_to(life.exploration.SITES.cave)<=75:
+		hint = life.exploration.enter_cave().reason
+		return
 	for site in life.exploration.SITES:
 		if life.exploration.near(site):
 			var response: Dictionary = life.exploration.inspect(site)
@@ -89,7 +109,9 @@ func interact() -> void:
 
 func _process(delta: float) -> void:
 	if life==null: return
-	if life.game.game_over: data().active = false
+	if life.game.game_over:
+		data().active = false
+		life.exploration.cave().inside = false
 	visible = data().active
 	if not visible: return
 	life.requests.expire(life.exploration.data().player,life.state.now())
@@ -108,6 +130,10 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 func _draw() -> void:
+	if life==null: return
+	if life.exploration.cave().inside:
+		draw_cave()
+		return
 	var center := Vector2(data().x,data().y)
 	var camera := size/2-center
 	draw_texture_rect_region(GRASS,Rect2(Vector2.ZERO,size),Rect2((center-size/2)*3.2,size*3.2))
@@ -161,3 +187,26 @@ func _draw() -> void:
 		draw_texture_rect(icon,Rect2(status_x,size.y-54,32,32),false)
 		draw_string(ThemeDB.fallback_font,Vector2(status_x+40,size.y-30),"%s %d · %s" % [status.name,status.severity,status.duration_text],HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color("f2d18a"))
 		status_x += 265
+
+func draw_cave() -> void:
+	if cave_background==null: cave_background = load("res://assets/visual/exploration/cave_interior.png")
+	var available := Vector2(size.x,maxf(1,size.y-100))
+	var scale_factor := minf(available.x/ROOM.SIZE.x,available.y/ROOM.SIZE.y)
+	var offset := Vector2(0,100)+(available-ROOM.SIZE*scale_factor)/2
+	draw_rect(Rect2(Vector2.ZERO,size),Color("070a0e"))
+	draw_set_transform(offset,0,Vector2.ONE*scale_factor)
+	draw_texture_rect(cave_background,Rect2(Vector2.ZERO,ROOM.SIZE),false)
+	var room: Dictionary = life.exploration.cave()
+	var at := Vector2(room.x,room.y)
+	draw_set_transform(offset+at*scale_factor,0,Vector2(scale_factor,scale_factor*0.3))
+	draw_circle(Vector2.ZERO,17,Color(0,0,0,0.45))
+	draw_set_transform(offset,0,Vector2.ONE*scale_factor)
+	CHARACTER.paint(self,at,{},0,facing,int(elapsed*8)%4 if moving else 0)
+	var target: Vector2 = ROOM.SEAL if at.distance_to(ROOM.SEAL)<100 else ROOM.ENTRY
+	if at.distance_to(target)<100:
+		draw_string(ThemeDB.fallback_font,target+Vector2(-45,30),"E · Mührü incele" if target==ROOM.SEAL else "E · Dışarı çık",HORIZONTAL_ALIGNMENT_LEFT,-1,17,Color("f3dca5"))
+	draw_set_transform(Vector2.ZERO)
+	draw_rect(Rect2(0,0,size.x,98),Color(0.035,0.045,0.065,0.94))
+	draw_string(ThemeDB.fallback_font,Vector2(24,28),"FISILTI MAĞARASI",HORIZONTAL_ALIGNMENT_LEFT,-1,22,Color("e6c786"))
+	draw_string(ThemeDB.fallback_font,Vector2(24,55),hint,HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color.WHITE)
+	draw_string(ThemeDB.fallback_font,Vector2(24,80),"WASD yürü · E incele / çık · F5 kaydet · 1 ekmek ye",HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color("cebfa6"))

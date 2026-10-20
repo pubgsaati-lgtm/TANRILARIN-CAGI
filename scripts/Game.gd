@@ -2307,6 +2307,7 @@ func _v07_hurt_npc(victim: CagiVillager, damage: int, attacker: CagiVillager) ->
 		society.report_crime(victim,culpable,lethal and damage >= int(victim.data.get("hp",100)))
 	if culpable == -2:
 		society.remember(victim,"violence","Liderin şiddetine uğradım",-14 if society.doctrine.has("baris") else -8,"violence:%d" % day)
+	if damage>0 and int(victim.data.get("hp",100))>0: life.doctrine.event("hit",attacker)
 	victim.data["hp"] = maxi(0,int(victim.data.get("hp",100))-damage)
 	v07_fx.call("emit_blood",victim.position+Vector2(0,-17),7)
 	victim.say("AH! -%d CAN" % damage,1.4)
@@ -2342,6 +2343,7 @@ func _remove_dead_npc(victim: CagiVillager, corpse: bool) -> void:
 
 func _content_sacrifice(victim: CagiVillager) -> void:
 	if bool(victim.data.get("dead",false)): return
+	life.doctrine.event("hit",null)
 	victim.data.death_cause = "ritual"
 	society.report_crime(victim,-2,true)
 	_remove_dead_npc(victim,false)
@@ -2355,6 +2357,7 @@ func _v07_hurt_player(damage: int, attacker: CagiVillager) -> void:
 	if game_over:
 		return
 	damage = conflict.incoming(damage)
+	if damage>0 and player_hp>0: life.doctrine.event("hit",attacker)
 	_abort_sermon()
 	player_hp = maxi(0,player_hp-damage)
 	v07_fx.call("emit_blood",player.position+Vector2(0,-16),11)

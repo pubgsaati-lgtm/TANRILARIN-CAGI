@@ -71,6 +71,7 @@ func take(identifier: String, steal: bool = false) -> Dictionary:
 	copy.room = "bag"
 	copy.shelf = ""
 	if copy.stolen:
+		life.doctrine.event("steal",null,identifier)
 		for person in game.villagers:
 			if person.data.get("dead",false): continue
 			if int(person.data.id) in property.get("owners",[]) or person.data.get("gathering_venue","")==life.home_id:

@@ -26,8 +26,12 @@ var health_bar: ProgressBar
 var simulation_paused: bool = false
 var status_speed := 1.0
 var action_visual
+var visual_skin := 0
+var work_cycle_active := false
+var work_animation_time := 0.0
 
 func setup(profile: Dictionary, skin: int) -> void:
+	visual_skin = skin
 	data = profile.duplicate(true)
 	name = "NPC_%s" % str(data.get("id", 0))
 	position = Vector2(float(data.get("x", 0)), float(data.get("y", 0)))
@@ -151,6 +155,12 @@ func say(message: String, seconds: float = 3.0) -> void:
 func _process(delta: float) -> void:
 	if simulation_paused:
 		return
+	if work_cycle_active and (move_mode!="work" or bool(data.get("dead",false)) or bool(data.get("inside",false))):
+		preload("res://scripts/CharacterVisual.gd").setup(sprite,data,visual_skin)
+		sprite.frame = facing*4
+		sprite.position.y = 0
+		work_cycle_active = false
+		work_animation_time = 0
 	if bool(data.get("dead",false)):
 		visible = false
 		return
@@ -220,3 +230,16 @@ func _process(delta: float) -> void:
 		tool_head.rotation = angle
 	sprite.frame = facing * 4 + (frame_idx if walking else 0)
 	sprite.position.y = sin(working_timer*5.0)*1.2 if using_tool and not fighting else 0.0
+	var was_working := work_cycle_active
+	work_cycle_active = false
+	if move_mode=="work" and not walking:
+		work_animation_time += delta
+		work_cycle_active = preload("res://scripts/WorkAnimation.gd").apply(sprite,data,visual_skin,work_animation_time,facing)
+	else: work_animation_time = 0.0
+	if work_cycle_active:
+		sprite.position.y = 0
+		tool_handle.hide()
+		tool_head.hide()
+	elif was_working:
+		preload("res://scripts/CharacterVisual.gd").setup(sprite,data,visual_skin)
+		sprite.frame = facing*4+(frame_idx if walking else 0)

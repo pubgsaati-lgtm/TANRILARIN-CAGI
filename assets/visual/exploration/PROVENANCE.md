@@ -7,3 +7,7 @@ Prompt: Create one cohesive transparent game prop atlas, 2 by 2 equal quadrants,
 Journey reuses the existing generated village grass/mud materials, tree, quarry, well and cottage raster art and CharacterVisual player animation. UI panels and minimap markers remain UI geometry.
 
 A targeted built-in image_gen cleanup pass is preserved in source-clean.png and used for final crops. Edit prompt: Preserve all four props and exact placement, scale, painterly texture, colors and silhouettes; clean stray neon-red/yellow boundary artifacts; keep natural olive moss and flowers; preserve real transparent alpha and 2×2 composition. Fully transparent/low-alpha edge color is retained from generator; no algorithmic recoloring or repainting.
+
+## Traversable cave interior — 2026-10-20
+
+cave_interior.png is the original, opaque 1536×1024 image produced by built-in image_gen. It is not cropped or programmatically painted. Prompt requested one elevated three-quarter overhead limestone chamber, mossy charcoal stone, a central purple seal, bottom-center entrance, left turquoise pool, right stone pillar, clear walkable floor, candles, no characters/text/UI. It is presented in a fixed logical 1280×720 room beneath the HUD. CaveInterior.gd defines conservative floor/obstacle geometry after inspecting this asset; character animation and interaction are rendered live by Journey.gd. This is a 2D raster background with 2D collision, not a claimed 3D environment.

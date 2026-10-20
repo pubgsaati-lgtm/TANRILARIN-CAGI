@@ -21,10 +21,16 @@ func run() -> void:
 	life.journey.data().y = 650.0
 	life.exploration.discover("forest")
 	go(life,"cave")
+	check(life.exploration.enter_cave().ok,"physical cave entry")
+	life.exploration.cave().x = life.exploration.ROOM.SEAL.x
+	life.exploration.cave().y = life.exploration.ROOM.SEAL.y
 	check(life.exploration.choose("cave",4).ok,"force cave creates consequence and map")
 	check("treasure_map" in life.exploration.data().clues,"cave unlocks treasure map")
 	check(life.requests.movement_multiplier(life.exploration.data().player)<1.0,"struck slows actual journey")
 	check(not life.exploration.choose("cave",4).ok,"cave cannot repeat")
+	life.exploration.cave().x = life.exploration.ROOM.ENTRY.x
+	life.exploration.cave().y = life.exploration.ROOM.ENTRY.y
+	check(life.exploration.exit_cave().ok,"physical cave exit")
 	go(life,"dig")
 	game.mana = 100
 	var coins: int = game.coins

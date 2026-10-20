@@ -2,6 +2,7 @@ extends "res://scripts/life/LifeService.gd"
 
 const SITES := {"cave":Vector2(1400,400),"dig":Vector2(2650,1250),"fairy":Vector2(800,1350),"angel":Vector2(2900,400)}
 const NAMES := {"cave":"Fısıltı Mağarası · cin", "dig":"Eski höyük · kazı", "fairy":"Peri pınarı", "angel":"Melek taşı"}
+const ROOM = preload("res://scripts/life/CaveInterior.gd")
 
 func data() -> Dictionary:
 	var root: Dictionary = life.powers.data()
@@ -9,7 +10,25 @@ func data() -> Dictionary:
 	return root.exploration
 
 func near(site: String) -> bool:
+	if cave().inside:
+		return site=="cave" and life.journey.data().active and not game.game_over and Vector2(cave().x,cave().y).distance_to(ROOM.SEAL)<=65
+	if site=="cave": return false
 	return SITES.has(site) and life.journey.data().active and Vector2(life.journey.data().x,life.journey.data().y).distance_to(SITES[site])<=75 and not game.game_over
+
+func cave() -> Dictionary:
+	if not data().has("cave"): data().cave = {"inside":false,"x":ROOM.ENTRY.x,"y":ROOM.ENTRY.y}
+	return data().cave
+
+func enter_cave() -> Dictionary:
+	if game.game_over or not life.journey.data().active or cave().inside or Vector2(life.journey.data().x,life.journey.data().y).distance_to(SITES.cave)>75: return result(false,"Önce mağara girişine yürü.")
+	if "cave_map" not in data().clues: return result(false,"Giriş yolunu bilmiyorsun. Çamlıkta ipucu ara.")
+	cave().merge({"inside":true,"x":ROOM.ENTRY.x,"y":ROOM.ENTRY.y},true)
+	return result(true,"Fısıltı Mağarası. İçerideki mor mühre yaklaş; E ile incele. Çıkış güneyde.")
+
+func exit_cave() -> Dictionary:
+	if not cave().inside or not life.journey.data().active or game.game_over or Vector2(cave().x,cave().y).distance_to(ROOM.ENTRY)>65: return result(false,"Mağaradan çıkmak için güneydeki girişe ulaş.")
+	cave().inside = false
+	return result(true,"Mağaradan çıktın. Yolculuğa devam edebilirsin.")
 
 func clue(identifier: String) -> bool:
 	if identifier in data().clues: return false
@@ -26,6 +45,7 @@ func ask_clue(identifier: int) -> Dictionary:
 	return result(true,"Özel harita: Fısıltı Mağarası (1400,400). Güney çıkışından yola çık.")
 
 func discover(place: String) -> String:
+	if cave().inside: return "Önce mağaradan çık."
 	if place not in ["forest","ridge"] or not life.journey.data().active: return "Önce yol üzerindeki ipucuna ulaş."
 	if Vector2(life.journey.data().x,life.journey.data().y).distance_to(life.journey.PLACES[place])>75: return "İpucunu incelemek için yaklaş."
 	if place=="forest" and clue("cave_map"): return "Ağaç kovuğunda mağara haritası buldun: kuzeydoğu, (1400,400)."

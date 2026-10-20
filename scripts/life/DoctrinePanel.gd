@@ -47,7 +47,7 @@ static func rules(panel) -> void:
 	title.max_length=80
 	body.add_child(title)
 	var kind:=OptionButton.new()
-	for label in ["Alkol tüketimi — otomatik tanık denetimi","Sokağa çıkma — saat aralığı","Özel kural — ilan ve kayıt"]: kind.add_item(label)
+	for label in ["Alkol tüketimi — tanıklı içme","Sokağa çıkma — saat aralığı","Özel kural — yalnız ilan ve kayıt","Şiddet — gerçekleşen vuruş","Hırsızlık — izinsiz kitap alma","Oruç — saat aralığında yemek"]: kind.add_item(label)
 	body.add_child(kind)
 	var times:=HBoxContainer.new()
 	body.add_child(times)
@@ -59,23 +59,33 @@ static func rules(panel) -> void:
 	var finish:=SpinBox.new()
 	finish.max_value=23; finish.value=6
 	times.add_child(finish)
-	panel.button(body,"Kuralı ilan et",func(): panel.perform(func(): return doctrine.rule(title.text,["alcohol","curfew","custom"][kind.selected],true,int(start.value),int(finish.value))))
-	panel.text(body,"Özel metinler otomatik anlaşılmaz; otomatik denetim için alkol veya saat türünü seç.").autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	var food:=OptionButton.new()
+	for label in ["Tüm yiyecekler","Yalnız ekmek","Yalnız pişmiş et","Yalnız pişmiş balık"]: food.add_item(label)
+	body.add_child(food)
+	food.visible=false
+	times.visible=false
+	kind.item_selected.connect(func(index): times.visible=index in [1,5]; food.visible=index==5)
+	panel.button(body,"Kuralı ilan et",func(): panel.perform(func(): return doctrine.rule(title.text,["alcohol","curfew","custom","violence","theft","fasting"][kind.selected],true,int(start.value),int(finish.value),"",["","food.bread","food.cooked_meat","food.cooked_fish"][food.selected] if kind.selected==5 else "")))
+	panel.text(body,"Özel metinler yalnız ilandır. Şiddet, kitap hırsızlığı ve tüketim gerçekleşince tanık aranır. Oruç seçilen saatlerde yiyecekleri kapsar; su serbesttir. Başlangıç dahil, bitiş hariçtir.").autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	for identifier in doctrine.data().rules:
 		var rule: Dictionary=doctrine.data().rules[identifier]
 		body.add_child(HSeparator.new())
 		var toggle:=CheckBox.new()
-		toggle.text=str(rule.title)+(" · %02d:00–%02d:00" % [rule.start,rule.finish] if rule.kind=="curfew" else "")
+		toggle.text=str(rule.title)+(" · %02d:00–%02d:00" % [rule.start,rule.finish] if rule.kind in ["curfew","fasting"] else "")+doctrine.filter_caption(str(rule.get("item_filter","")))
 		toggle.button_pressed=rule.enabled
 		body.add_child(toggle)
-		toggle.toggled.connect(func(enabled): panel.perform(func(): return doctrine.rule(rule.title,rule.kind,enabled,int(rule.start),int(rule.finish),identifier)))
+		toggle.toggled.connect(func(enabled): panel.perform(func(): return doctrine.rule(rule.title,rule.kind,enabled,int(rule.start),int(rule.finish),identifier,str(rule.get("item_filter","")))))
 		var edit:=HBoxContainer.new()
 		body.add_child(edit)
 		var revised:=LineEdit.new(); revised.text=rule.title; revised.max_length=80; revised.size_flags_horizontal=Control.SIZE_EXPAND_FILL; edit.add_child(revised)
 		var own_start:=SpinBox.new(); own_start.max_value=23; own_start.value=rule.start; own_start.tooltip_text="Başlangıç saati"; edit.add_child(own_start)
 		var own_finish:=SpinBox.new(); own_finish.max_value=23; own_finish.value=rule.finish; own_finish.tooltip_text="Bitiş saati"; edit.add_child(own_finish)
-		own_start.visible=rule.kind=="curfew"; own_finish.visible=rule.kind=="curfew"
-		panel.button(edit,"Güncelle",func(): panel.perform(func(): return doctrine.rule(revised.text,rule.kind,rule.enabled,int(own_start.value),int(own_finish.value),identifier)))
+		own_start.visible=rule.kind in ["curfew","fasting"]; own_finish.visible=own_start.visible
+		var own_food:=OptionButton.new()
+		for label in ["Tüm yiyecekler","Yalnız ekmek","Yalnız pişmiş et","Yalnız pişmiş balık"]: own_food.add_item(label)
+		own_food.select(maxi(0,["","food.bread","food.cooked_meat","food.cooked_fish"].find(str(rule.get("item_filter","")))))
+		own_food.visible=rule.kind=="fasting"; body.add_child(own_food)
+		panel.button(edit,"Güncelle",func(): panel.perform(func(): return doctrine.rule(revised.text,rule.kind,rule.enabled,int(own_start.value),int(own_finish.value),identifier,["","food.bread","food.cooked_meat","food.cooked_fish"][own_food.selected] if rule.kind=="fasting" else "")))
 		var people:=OptionButton.new()
 		var ids:Array=[]
 		for person in panel.life.game.villagers:

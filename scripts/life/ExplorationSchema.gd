@@ -21,7 +21,14 @@ static func statuses(value: Variant) -> bool:
 		if status.get("expires_at")!=-1 and not number(status.get("expires_at"),float(status.started_at),9000000000000): return false
 	return true
 static func valid(value: Variant) -> bool:
-	if not value is Dictionary or value.size()!=5: return false
+	if not value is Dictionary or value.size() not in [5,6]: return false
+	if value.size()==6 and not value.has("cave"): return false
+	if value.has("cave"):
+		var room = value.cave
+		if not room is Dictionary or room.size()!=3 or not room.get("inside") is bool: return false
+		if not number(room.get("x"),0,1280) or not number(room.get("y"),0,720): return false
+		if not preload("res://scripts/life/CaveInterior.gd").walkable(Vector2(room.x,room.y)): return false
+		if room.inside and (not value.get("clues") is Array or "cave_map" not in value.clues): return false
 	if not unique_ids(value.get("clues"),["cave_map","treasure_map","angel_mark"]) or not unique_ids(value.get("resolved"),["cave","dig","fairy","angel"]): return false
 	if not value.get("stages") is Dictionary or value.stages.size()>1: return false
 	if value.stages.has("dig") and not integer(value.stages.dig,0,2): return false

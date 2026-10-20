@@ -20,10 +20,11 @@ func buy_wine(identifier: int) -> Dictionary:
 	game.omens.rules.set_amount("food.wine",life.economy.count("food.wine")+1)
 	return result(true,"Şarap çantana eklendi; tüketim kurallarına dikkat et.")
 
-func rule(title: String, kind: String, enabled: bool, start: int = 21, finish: int = 6, identifier: String = "") -> Dictionary:
+func rule(title: String, kind: String, enabled: bool, start: int = 21, finish: int = 6, identifier: String = "", item_filter: String = "") -> Dictionary:
 	if not allowed(): return result(false,"Önce topluluğunu kur; devam eden işini bitir.")
 	title = title.strip_edges()
-	if title.length()<3 or title.length()>80 or kind not in ["alcohol","curfew","custom"] or start<0 or start>23 or finish<0 or finish>23 or (kind=="curfew" and start==finish): return result(false,"Başlık 3–80 karakter; saatler farklı ve 0–23 arasında olmalı.")
+	if title.length()<3 or title.length()>80 or kind not in SCHEMA.KINDS or start<0 or start>23 or finish<0 or finish>23 or (kind in ["curfew","fasting"] and start==finish): return result(false,"Başlık 3–80 karakter; saatler farklı ve 0–23 arasında olmalı.")
+	if not SCHEMA.filter_valid(kind,item_filter): return result(false,"Bu kural için geçerli bir eşya seç.")
 	if identifier.is_empty():
 		if data().rules.size()>=24: return result(false,"En fazla 24 kural eklenebilir.")
 		data().serial += 1
@@ -33,11 +34,15 @@ func rule(title: String, kind: String, enabled: bool, start: int = 21, finish: i
 			identifier="rule_"+str(data().serial)
 	elif not data().rules.has(identifier): return result(false,"Kural bulunamadı.")
 	var old: Dictionary = data().rules.get(identifier,{})
-	if not old.is_empty() and old.title==title and old.kind==kind and old.enabled==enabled and old.start==start and old.finish==finish: return result(false,"Kural değişmedi.")
-	data().rules[identifier] = {"title":title,"kind":kind,"enabled":enabled,"start":start,"finish":finish,"exceptions":old.get("exceptions",{}),"revision":int(old.get("revision",0))+1}
-	if not old.is_empty(): log_entry("Önceki ilan: "+str(old.title)+(" · yürürlükte" if old.enabled else " · kaldırılmış")+(" · %02d:00–%02d:00" % [old.start,old.finish] if old.kind=="curfew" else ""))
-	log_entry("Kural ilanı: "+title+(" · yürürlükte" if enabled else " · kaldırıldı")+(" · %02d:00–%02d:00" % [start,finish] if kind=="curfew" else ""))
+	if not old.is_empty() and old.title==title and old.kind==kind and old.enabled==enabled and old.start==start and old.finish==finish and old.get("item_filter","")==item_filter: return result(false,"Kural değişmedi.")
+	data().rules[identifier] = {"title":title,"kind":kind,"enabled":enabled,"start":start,"finish":finish,"item_filter":item_filter,"exceptions":old.get("exceptions",{}),"revision":int(old.get("revision",0))+1}
+	if not old.is_empty(): log_entry("Önceki ilan: "+str(old.title)+(" · yürürlükte" if old.enabled else " · kaldırılmış")+(" · %02d:00–%02d:00" % [old.start,old.finish] if old.kind in ["curfew","fasting"] else "")+filter_caption(str(old.get("item_filter",""))))
+	log_entry("Kural ilanı: "+title+(" · yürürlükte" if enabled else " · kaldırıldı")+(" · %02d:00–%02d:00" % [start,finish] if kind in ["curfew","fasting"] else "")+filter_caption(item_filter))
 	return result(true,"Kural yayımlandı; önceki ilanlar günlüğe korundu.")
+
+func filter_caption(item_id: String) -> String:
+	if item_id.is_empty(): return ""
+	return " · "+str(catalog.entries.get(item_id,{}).get("name",item_id))
 
 func log_entry(message: String) -> void:
 	data().history.append({"at":state.now(),"text":message})
@@ -62,10 +67,10 @@ func revoke_exception(identifier: String, uid: String) -> Dictionary:
 func night(rule_data: Dictionary, hour: int) -> bool:
 	return (hour>=int(rule_data.start) or hour<int(rule_data.finish)) if rule_data.start>rule_data.finish else (hour>=int(rule_data.start) and hour<int(rule_data.finish))
 
-func active_rule(kind: String, uid: String) -> String:
+func active_rule(kind: String, uid: String, item_id: String = "") -> String:
 	for identifier in data().rules:
 		var item: Dictionary = data().rules[identifier]
-		if item.kind==kind and item.enabled and not item.exceptions.has(uid) and (kind!="curfew" or night(item,int(game.minute/60)%24)): return identifier
+		if item.kind==kind and item.enabled and not item.exceptions.has(uid) and (kind not in ["curfew","fasting"] or night(item,int(game.minute/60)%24)) and (str(item.get("item_filter","")).is_empty() or item.get("item_filter")==item_id): return identifier
 	return ""
 
 func route(person) -> bool:
@@ -76,6 +81,8 @@ func route(person) -> bool:
 
 func witnesses(subject = null) -> Array:
 	var found: Array = []
+	# Journey renders a different location; village nodes retain stale gate positions.
+	if life.journey.data().active: return found
 	if subject!=null and game.inside_home:
 		var entries:Array=[]
 		if life.visits.active_id=="karakuyu.inn": entries=life.chapter.room_people()
@@ -87,21 +94,34 @@ func witnesses(subject = null) -> Array:
 		for entry in entries:
 			if entry.person==subject: origin=entry.position
 		for entry in entries:
-			if entry.person!=subject and origin.distance_to(entry.position)<110: found.append(entry.person)
+			if entry.person!=subject and not entry.person.data.get("dead",false) and origin.distance_to(entry.position)<110: found.append(entry.person)
 		return found
 	for person in game.villagers:
 		if person==subject or person.data.get("dead",false): continue
 		if subject==null:
-			if nearby(person): found.append(person)
+			if game.inside_home:
+				if nearby(person): found.append(person)
+			elif person.visible and person.position.distance_to(game.player.position)<=80 and preload("res://scripts/life/InteractionResolver.gd").clear_path(game,person.position): found.append(person)
 		elif not game.inside_home and person.visible and subject.visible and person.position.distance_to(subject.position)<110:
 			var ray := PhysicsRayQueryParameters2D.create(subject.position,person.position,2)
 			if game.get_world_2d().direct_space_state.intersect_ray(ray).is_empty(): found.append(person)
 	return found
 
-func violation(kind: String, subject = null) -> bool:
+# Called only by successful gameplay actions; custom prose never becomes executable policy.
+func event(action: String, subject = null, item_id: String = "") -> bool:
+	match action:
+		"consume":
+			if item_id=="food.wine": return violation("alcohol",subject,item_id)
+			if float(catalog.entries.get(item_id,{}).get("nutrition",{}).get("hunger",0))>0: return violation("fasting",subject,item_id)
+		"hit": return violation("violence",subject)
+		"steal": return violation("theft",subject,item_id)
+	return false
+
+func violation(kind: String, subject = null, item_id: String = "") -> bool:
+	if kind not in ["alcohol","curfew","violence","theft","fasting"]: return false
 	var uid := "player" if subject==null else str(subject.data.uid)
 	if subject!=null and not subject.data.get("follower",false): return false
-	var identifier := active_rule(kind,uid)
+	var identifier := active_rule(kind,uid,item_id)
 	if identifier.is_empty(): return false
 	var observers := witnesses(subject)
 	if observers.is_empty(): return false
@@ -198,7 +218,7 @@ func contradictions() -> Array:
 			if not data().rules.has(key): continue
 			var previous:Dictionary=edition.rules[key]
 			var current:Dictionary=data().rules[key]
-			if previous.enabled!=current.enabled or previous.kind!=current.kind or previous.start!=current.start or previous.finish!=current.finish: found.append(str(edition.title)+": «"+str(previous.title)+"» kuralı artık farklı.")
+			if previous.enabled!=current.enabled or previous.kind!=current.kind or previous.start!=current.start or previous.finish!=current.finish or previous.get("item_filter","")!=current.get("item_filter",""): found.append(str(edition.title)+": «"+str(previous.title)+"» kuralı artık farklı.")
 	return found
 
 func sacred(meeting: Dictionary, identifier: String) -> void:

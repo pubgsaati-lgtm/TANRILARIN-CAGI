@@ -9,7 +9,7 @@ Ana tema: kurmaca dünyada inanç yaymak, insanları etkilemek, mürit toplamak 
 - [x] Altı ayırt edilebilir görünüm; dört yön, yürüyüş, ayak ankrajı ve ayrı sandalye oturuşları.
 - [x] Oyun içi form tabanlı diyalog atölyesi; koşul, metin ve izinli yanıt düzenleme, silme ve önizleme.
 - [x] Ücretsiz çevrimdışı bağlam sistemi; gerçek hava/mevsim, NPC'nin bildiği olaylar, yardım, tutulmayan söz ve konuşma hafızası.
-- [x] Leyla, İlyas ve Emre editör pilotları; diğer NPC'lerde mevcut kişilik ve bağlam konuşmaları.
+- [x] Karakuyu ve Şile'deki bütün NPC'ler için UID tabanlı diyalog düzenleme; dinamik nüfus ve eski pilot kayıtlarıyla uyum.
 - [x] Sınırlı konuşma geçmişi ve tekrarlanan sorular; konuşma ödülleri mevcut oyun kurallarıyla sınırlı.
 - [x] Özel/kamusal konuşma ayrımı; dış mekânda duvar görüş denetimi, iç mekânda gerçek konuk konumları.
 - [x] Vaaz sonrasında destek, soru ve yanlış yorum tepkileri; yüz yüze açıklama.
@@ -24,9 +24,10 @@ Ana tema: kurmaca dünyada inanç yaymak, insanları etkilemek, mürit toplamak 
 - [x] Saat aralıklı sokağa çıkma yasağı; gece yarısını aşan aralıklar ve sadık müritlerin eve yönelmesi.
 - [x] Gerekçeli kişi istisnaları ve istisna kaldırma.
 - [x] Serbest metin özel yasaklar; ilan/kayıt olarak açıkça işaretlenmesi.
+- [x] Şiddet, izinsiz kitap alma ve saatli/yiyecek seçmeli oruç yasakları; başarılı eylem, gerçek tanık, istisna ve tekrar cezası sınırı.
 - [x] Mevcut topluluk kıyafeti/simge sistemi; aidiyeti gizleme/gösterme ve özel selam.
 - [x] NPC'den veya keşiften gelen harita ipuçları ve harita işaretleri.
-- [x] Mağara girişinde cin karşılaşması, kaynak maliyetleri ve seçimler.
+- [x] Gezilebilir PNG mağara içi; giriş/çıkış, gölet ve kaya engelleri, içeride fiziksel mühür etkileşimi ve kayıt konumu.
 - [x] İki aşamalı kazı ve tek seferlik define ödülü.
 - [x] Peri pınarı ve Melek taşı karşılaşmaları; seçimlerin kaynak/durum/araştırma sonuçları.
 - [x] Altı durum etkisinin ikonları, açıklamaları, şiddet ve süreleri.
@@ -36,15 +37,25 @@ Ana tema: kurmaca dünyada inanç yaymak, insanları etkilemek, mürit toplamak 
 - [x] Ziyaretçiyle çakışan refakat/operasyon/taşıma/toplantı görevlerinin engellenmesi.
 - [x] Yeni ve eski kayıtlarla gerçek dosyaya yazma/yükleme testi; modüller olmadan varsayılan açılış.
 - [x] Tekrarlanan ödüller, uzaktan işlemler, hatalı veri ve UI için yeni regresyon testleri.
+- [x] Üç meslek/kimlik çifti için 48 gerçek PNG çalışma pozu: yetişkin oduncu, kadın çiftçi, erkek demirci. Yürüme, iş, saldırı ve bayılma geçişleri.
 
 ## Açık sınırlar ve sonraki genişlemeler
 
 - Bu sürüm bir LLM çalıştırmaz. Ücretli servis yoktur. İsteğe bağlı yerel dil modeli ve serbest oyuncu metni ayrı bir gelecek geliştirmedir.
-- Özel yazılmış her yasak cümlesini otomatik yorumlayan bir sistem yoktur. Otomatik denetim türleri şu anda alkol ve sokağa çıkma aralığıdır.
-- Mağara karşılaşması girişte oynanır; ayrı gezilebilir mağara iç haritası henüz yoktur.
+- Özel yazılmış her yasak cümlesini otomatik yorumlayan bir sistem yoktur. Otomatik denetim: alkol, sokağa çıkma aralığı, şiddet, kitap hırsızlığı, saatli/yiyecek seçmeli oruç. Hırsızlık türü bütün olası mülk/eşya aktarımlarını kapsamaz.
 - Cin/peri/melek içerikleri dört kontrollü keşif noktasıdır; sınırsız olay veya otomatik yeni harita üretimi değildir.
 - Karakter çeşitliliği altı kimlik görünümüdür; sınırsız yüz/saç birleştirme editörü değildir.
-- Çalışma hareketleri mevcut el/alet animasyonlarıyla devam eder; bütün meslekler için yeni el çizimi animasyon seti yapılmış sayılmaz.
+- Yeni çalışma atlasları üç kimlik/meslek çiftini kapsar. Diğer meslek ve kimlikler eski hareketlerini korur; tüm nüfus için yeni PNG seti henüz tamamlanmış değildir.
 - Kullanıcının birlikte bütün oyunu oynayarak yapacağı kabul testi, otomatik regresyonların yerine geçmez; sonraki ortak oynanış turu ayrıca yapılacak.
+
+## Sıradaki ortak kabul turu
+
+- [ ] Açılış, HUD, hareket, etkileşim ve eski kayıt.
+- [ ] Dükkân, ev, ziyaretçi, oturma, ihtiyaçlar, üretim ve köylü hikâyeleri.
+- [ ] İnanç, vaaz, diyalog, yasak, kitap, mürit, simge, kutsal mekân ve tanıklık.
+- [ ] Büyü/ayin, görev, ekonomi, yerleşim, nüfus, refakat, operasyon ve yolculuk.
+- [ ] Mağara/define/durum etkileri, bütün toolkit editörleri, aktarım/geri alma ve son kayıt turu.
+
+Adım ve beklenen sonuçlar: [Ortak test turu](ORTAK_TEST_TURU.md). Bu kutular kullanıcıyla gerçek oynanış doğrulandıktan sonra işaretlenecek.
 
 Açılış yolları, içerik kapsamı ve kayıt davranışı: [Paket kullanım notları](BELIEF_VILLAGE_PACKAGE.md).

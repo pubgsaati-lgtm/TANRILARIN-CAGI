@@ -1,0 +1,25 @@
+{
+  "date": "2026-10-20",
+  "generator": "Built-in image_gen imagegen; transparent_background=true; local image identity references",
+  "processing": "Source PNGs preserved verbatim. Runtime alpha threshold, inspected row crops, fixed sheet scale and foot anchors; no synthetic pose generation.",
+  "coverage": ["adult identity + Oduncu", "farmer identity + Çiftçi", "smith identity + Demirci"],
+  "unsupported": "Other identity/job pairs retain original visuals; no claim of all professions.",
+  "assets": {
+    "adult_axe.png": {
+      "reference": "assets/characters/generated/adult.png",
+      "source": "exec-e59f0dfa-cd5d-4836-96f2-9786417fd9e7.png",
+      "original_generation": "exec-49b60790-06e0-41c3-8a5f-8f32ffce650d.png",
+      "prompt": "Correct this exact atlas spacing ONLY. Keep same man clothes identity all sixteen woodchopping poses and direction layout. CRITICAL reduce all sixteen sprites to 75% current size within their cells to create at least 35px transparent space around each complete sprite, so raised axes never touch neighboring row feet. EXACT equal 4x4 cell grid square canvas. Character feet same baseline at 80% cell height, axes fully inside cell. Preserve four animation columns ready, raised axe, chopping strike, recovery and rows front,left,right,back. Real transparent background, no labels or decorations. Do not change clothes or tools."
+    },
+    "farmer_hoe.png": {
+      "reference": "assets/characters/generated/farmer.png",
+      "source": "exec-227d649f-cb87-4852-92ab-8d02a854fd88.png",
+      "prompt": "Identity-preserve edit: make 4x4 production animation sprite sheet of EXACT reference woman, brown braid ochre kerchief sage dress cream apron brown shoulder pouch boots, same painted cozy RPG art. True transparent background. 4 columns of different farming hoe cycle poses, 4 rows directions. Row1 FRONT facing viewer; row2 LEFT profile facing left; row3 RIGHT profile facing right; row4 BACK facing away. Columns: hoe ready forward, lift hoe toward shoulder, bend torso and push hoe blade down at soil level, pull hoe back while rising. Both hands grip real wooden shaft with iron hoe blade, tool moves with hands naturally. Entire full body and tool visible in every cell, no soil or scene or labels. Exact regular equal 4x4 grid on 1024 square canvas, feet same baseline within cells, character consistent size, generous padding separating all cells. Preserve face, clothes and colors. Clearly different actual body/arm poses across four animation columns."
+    },
+    "smith_hammer.png": {
+      "reference": "assets/characters/generated/smith.png",
+      "source": "exec-62b29493-b6df-4b0b-b0ec-dd0645f14dda.png",
+      "prompt": "Identity-preserve edit create production 4x4 animation atlas of EXACT reference blacksmith man, dark curly hair brown skin red rolled sleeve shirt charcoal leather apron brown boots/belt pouch same cozy painted RPG style. True transparent background. Exactly 4 columns 4 rows evenly spaced 1024 square. Rows FRONT facing viewer, LEFT profile facing left, RIGHT profile facing right, BACK facing away. Every row is FOUR DISTINCT hammer working cycle poses columns: hammer near chest ready, hammer raised high above shoulder, hammer downward strike at waist level with bent torso, recovering arm pulling hammer up. Character full body visible entire hammer included, same scale each cell, feet on consistent baseline. Real wood handled iron hammer held naturally. Empty other hand forward. No anvil, no furniture, no scenery, no ground, no labels, no grid, no shadows. Generous transparent padding. Preserve exact face, build and costume; actual arms and torso change pose, not idle copies."
+    }
+  }
+}

@@ -34,6 +34,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	if action.is_empty(): return
+	if person!=null and person.get("work_cycle_active")==true and action in ["woodcutting","production"]: return
 	var facing: int = int(person.get("facing")) if person!=null else 0
 	z_index = -1 if facing==3 else 1
 	paint(self,Vector2.ZERO,action,elapsed,facing)

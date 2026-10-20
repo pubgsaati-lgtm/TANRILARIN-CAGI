@@ -1,5 +1,5 @@
 extends RefCounted
-const NPC_IDS := [1,2,8]
+var profiles: Array = []
 const CONDITIONS := ["Her zaman","Baş başa","Tanıkların yanında","İş başında","Önceki yardım","Tutulmayan söz","Bildiği bir olay","İbadethanede","Dergâhta"]
 const ACTION_LABELS := ["Dinle · mevcut güven kuralları","İnancı konuş · mevcut ilişki kuralları","Bağlılık iste · baskı sonucu","Konuşmayı kapat"]
 var director
@@ -30,13 +30,14 @@ func setup(service) -> void:
 	selector.item_selected.connect(load_rule)
 	label("Konuşan kişi")
 	npc_field = OptionButton.new()
-	for caption in ["Leyla","İlyas","Emre"]: npc_field.add_item(caption)
+	profiles = director.roster()
+	for profile in profiles: npc_field.add_item(director.roster_caption(profile))
 	body.add_child(npc_field)
 	label("Bu söz ne zaman söylensin?")
 	condition_field = OptionButton.new()
 	for caption in CONDITIONS: condition_field.add_item(caption)
 	body.add_child(condition_field)
-	label("Karakterin söyleyeceği söz (en fazla 600 karakter)")
+	label("Karakterin sözü · 600 karakter · {name}, {job}, {memory} gerçek kayıtlardan doldurulur")
 	line_field = TextEdit.new()
 	line_field.custom_minimum_size = Vector2(570,90)
 	line_field.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
@@ -70,14 +71,17 @@ func label(text: String) -> void:
 func refresh_list() -> void:
 	selector.clear()
 	selector.add_item("+ Yeni konuşma")
-	var names := {1:"Leyla",2:"İlyas",8:"Emre"}
+	var names := {}
+	for profile in profiles: names[str(profile.uid)] = director.roster_caption(profile)
 	for rule in director.data().rules:
-		selector.add_item(str(names.get(int(rule.npc),"Kişi"))+" · "+str(rule.line).left(45))
+		selector.add_item(str(names.get(director.SCHEMA.target_uid(rule),"Kişi"))+" · "+str(rule.line).left(45))
 func load_rule(index: int) -> void:
 	selected_rule = index-1
 	var rule: Dictionary = {"npc":1,"condition":"private","line":"Baş başa konuşmak iyi geliyor.","replies":[{"text":"Seni dinliyorum.","action":"listen"},{"text":"Görüşürüz.","action":"close"}]}
 	if selected_rule>=0 and selected_rule<director.data().rules.size(): rule = director.data().rules[selected_rule]
-	npc_field.select(NPC_IDS.find(int(rule.npc)))
+	var target: String = director.SCHEMA.target_uid(rule)
+	for profile_index in range(profiles.size()):
+		if str(profiles[profile_index].uid)==target: npc_field.select(profile_index)
 	condition_field.select(director.SCHEMA.CONDITIONS.find(str(rule.condition)))
 	line_field.text = str(rule.line)
 	for reply_index in range(4):
@@ -88,7 +92,7 @@ func form_rule() -> Dictionary:
 	for index in range(4):
 		if reply_texts[index].text.strip_edges().is_empty(): continue
 		replies.append({"text":reply_texts[index].text.strip_edges(),"action":director.SCHEMA.ACTIONS[reply_actions[index].selected]})
-	return {"npc":NPC_IDS[npc_field.selected],"condition":director.SCHEMA.CONDITIONS[condition_field.selected],"line":line_field.text.strip_edges(),"replies":replies}
+	return {"uid":str(profiles[npc_field.selected].uid),"condition":director.SCHEMA.CONDITIONS[condition_field.selected],"line":line_field.text.strip_edges(),"replies":replies}
 func valid_form(rule: Dictionary) -> bool:
 	if director.SCHEMA.valid_rule(rule): return true
 	director.life.quick.feedback.text = "Bir konuşma (1–600 karakter) ve en az bir oyuncu yanıtı yaz."
@@ -96,12 +100,11 @@ func valid_form(rule: Dictionary) -> bool:
 func preview() -> void:
 	var rule := form_rule()
 	if not valid_form(rule): return
-	var person = director.npc(int(rule.npc))
-	if person==null:
-		director.life.quick.feedback.text = "Bu kişi şu an bu bölgede değil."
+	var view: Dictionary = director.preview_uid(str(rule.uid),rule)
+	if view.is_empty():
+		director.life.quick.feedback.text = "Bu kişi artık kayıtlarda bulunmuyor."
 		return
-	var view: Dictionary = director.preview(person,[rule])
-	preview_label.text = ("Koşul şu an sağlanmıyor; normal konuşma:\n" if not view.context.get(rule.condition,false) else "Önizleme:\n")+str(view.line)
+	preview_label.text = ("Koşul şu an sağlanmıyor; normal konuşma:\n" if not view.context.get(rule.condition,false) else "Önizleme:\n")+str(view.line)+( "\nUzak bölge: fiziksel koşullar burada değerlendirilmez." if view.get("remote",false) else "")
 func save_rule() -> void:
 	var rule := form_rule()
 	if not valid_form(rule): return
