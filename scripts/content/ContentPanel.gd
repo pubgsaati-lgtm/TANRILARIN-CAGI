@@ -195,7 +195,11 @@ func refresh(reset: bool = false) -> void:
 	results.clear()
 	var retained: bool = false
 	for entry in matched.slice(page*25,page*25+25):
-		results.add_item(str(entry.name)+(" [KİLİTLİ]" if not omens.rules.available(entry) else ""),ICONS.texture(category_key))
+		var icon: Texture2D = ICONS.texture(category_key)
+		if omens.game.life!=null:
+			var custom_icon: Texture2D = omens.game.life.visuals.texture_for(str(entry.id),"icon")
+			if custom_icon!=null: icon = custom_icon
+		results.add_item(str(entry.name)+(" [KİLİTLİ]" if not omens.rules.available(entry) else ""),icon)
 		results.set_item_metadata(results.item_count-1,entry.id)
 		if entry.id == selected_id:
 			retained = true

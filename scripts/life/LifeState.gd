@@ -52,6 +52,16 @@ func restore(saved: Dictionary) -> Array[String]:
 		if not property is Dictionary:
 			errors.append("property: nesne gerekli")
 			continue
+		if property.has("visual_items"):
+			if not property.visual_items is Array or property.visual_items.size()>100: errors.append("Dekor listesi geçersiz")
+			else:
+				for item in property.visual_items:
+					if not item is Dictionary or not item.get("item") is String:
+						errors.append("Dekor kimliği geçersiz")
+						continue
+					for field in ["x","y"]:
+						var value = item.get(field)
+						if not (value is float or value is int) or not is_finite(float(value)) or value<0 or value>1280: errors.append("Dekor konumu geçersiz")
 		for field in ["name","region"]:
 			if not property.get(field) is String: errors.append("property."+field+" gerekli")
 		for field in ["owners","residents","layout","history"]:

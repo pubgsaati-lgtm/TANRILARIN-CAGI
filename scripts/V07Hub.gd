@@ -220,7 +220,6 @@ func _finish_book() -> void:
 		report.text = "Kitabın bir adı ve en az bir dolu sayfası olmalı."
 		return
 	action_requested.emit("finish_book",{"title":book_title.text.strip_edges().substr(0,90),"pages":pages})
-	_new_book()
 
 func _selected_book(index: int) -> void:
 	if index >= 0 and index < books.size():

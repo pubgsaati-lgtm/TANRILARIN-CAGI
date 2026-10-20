@@ -1,0 +1,36 @@
+MUM IŞIKLI DERGÂH — DENEME ASSET SETİ
+
+Bu proje için yerleşik image_gen aracıyla üretilmiştir.
+Referansın birebir kopyası değildir; aynı ahşap/taş, bordo/altın atmosferinin
+oyunun mevcut kamera ve hareket sistemine uyarlanmış denemesidir.
+
+room.png: boş oda kabuğu. Arkada taş duvar, iki pencere, yan duvarlar,
+ahşap zemin ve altta kapı. Mobilya içermez.
+furniture.png: şeffaf 4 sütun × 2 satır atlas.
+Sıra 1: yatak, koltuk, sandalye, yazı masası.
+Sıra 2: yanan şömine, sandık, kitaplık, halı.
+PNG'ler ayrı dosyalara kesilmek zorunda değildir. cell=[sütun,satır,4,2]
+alanı görüntüyü oyun içinde seçer; koordinatlar sıfırdan başlar.
+Atlas hücresindeki şeffaf kenarlar oyun yükleyicisi tarafından kırpılır.
+
+Proje kökündeki content/living/visuals.json atamaları hazırdır.
+Oda kabuğu bütün girilebilir bina türlerinde ortak yedektir.
+room.mescit / room.dergah / room.tekke / room.village_house için ayrı
+görsel atarsan o türde kullanılır. İç bölme duvarlarının çarpışması korunur.
+PNG seçmek mimari çarpışmayı otomatik çıkarmaz; resim ve oda geometrisini
+uyumlu tut. Halı çizimi zemindir, oturma/masa/ocak işlevleri mevcut türlerdir.
+Ocak sönükken ve sandık açıkken eski işlevsel çizim kullanılır; PNG seti
+henüz bu nesnelerin bütün animasyon durumlarını içermez.
+
+Gerçek oyun önizlemesi: tests/PreviewLodge.gd.
+Normal oyunda kendi evine gir; mevcut mobilyaların yeni görselleri görünür.
+F ile düzenleyebilirsin. Boş evlere bedava mobilya eklenmez.
+
+Üretim yönergesi:
+1. Landscape 2:1 empty orthographic near-top-down pixel RPG interior,
+   stone back wall in upper 20%, wood floor in lower 80%, side walls
+   at edges, centered bottom doorway; warm amber lighting; no props/UI.
+2. Transparent 4x2 pixel furniture atlas: bed, divan, chair, writing desk,
+   fireplace, chest, bookcase, burgundy/gold Anatolian rug; same camera,
+   isolated cells, no labels. Dark wood, warm highlights, crisp pixels.
+Kaynak: yerleşik image_gen (API anahtarı veya harici asset indirmesi yok).

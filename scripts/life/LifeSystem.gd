@@ -1,6 +1,9 @@
 extends Node
 
 var game
+var activities = preload("res://scripts/life/PhysicalActivities.gd").new()
+var visuals = preload("res://scripts/life/VisualAssets.gd").new()
+var visual_props = preload("res://scripts/life/VisualProps.gd").new()
 var personality = preload("res://scripts/life/Personality.gd").new()
 var progression = preload("res://scripts/life/Progression.gd").new()
 var quick
@@ -68,6 +71,8 @@ func setup(owner_game) -> void:
 	game.player.add_child(player_action)
 	state = game.life_state
 	catalog = game.life_catalog
+	activities.setup(self)
+	visual_props.setup(self)
 	personality.setup(self)
 	progression.setup(self)
 	quick = preload("res://scripts/life/QuickInteraction.gd").new()
@@ -234,8 +239,14 @@ func sync_presentation() -> void:
 			best = distance
 			speaker = person
 	if speaker!=null and not blocked: speaker.bubble.show()
+	if activities.active() and not panel.visible and not game.v07_hub.visible and not game.v08_panel.visible:
+		interaction_hint.text = "Çalışıyor · %d dk kaldı · Ayrılırsan iptal" % ceili(float(activities.data().remaining))
+		interaction_hint.show()
+		if player_action.action!="production": player_action.play("production",1)
+		else: player_action.remaining = 1
 
 func advance(from: float, to: float) -> void:
+	activities.advance(from,to)
 	daily.advance(from,to)
 	stories.advance(to)
 	demography.advance(to)

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "entries": {
+    "room.house": {"world": {"path": "res://assets/packs/lodge-demo/room.png"}},
+    "furniture.0": {"world": {"path": "res://assets/packs/lodge-demo/furniture.png", "cell": [0,0,4,2]}},
+    "furniture.1": {"world": {"path": "res://assets/packs/lodge-demo/furniture.png", "cell": [1,0,4,2]}},
+    "furniture.2": {"world": {"path": "res://assets/packs/lodge-demo/furniture.png", "cell": [2,0,4,2]}},
+    "furniture.3": {"world": {"path": "res://assets/packs/lodge-demo/furniture.png", "cell": [3,0,4,2]}},
+    "furniture.4": {"world": {"path": "res://assets/packs/lodge-demo/furniture.png", "cell": [0,1,4,2]}},
+    "furniture.5": {"world": {"path": "res://assets/packs/lodge-demo/furniture.png", "cell": [1,1,4,2]}},
+    "furniture.6": {"world": {"path": "res://assets/packs/lodge-demo/furniture.png", "cell": [2,1,4,2]}},
+    "furniture.7": {"world": {"path": "res://assets/packs/lodge-demo/furniture.png", "cell": [3,1,4,2]}, "width": 300, "height": 220}
+  }
+}

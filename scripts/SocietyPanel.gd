@@ -164,6 +164,10 @@ func sync(society, villagers: Array) -> void:
 	var stage: int = int(society.quest["stage"])
 	var descriptions: Array = ["Lanetli Kuyu: mor ışığın kaynağını araştır.","Bulgu: mineral ışığı ve kırık su kanalı. Halka nasıl açıklayacaksın?","Kanal kırık. Onar veya ihmal et; yarın sonuçlarını göreceksin.","Kuyudaki kararın sonucunu bekliyorsun.","Kuyu hikâyesi tamamlandı. Köylülerin hafızasında sonuçları görebilirsin."]
 	quest_text.text = descriptions[clampi(stage,0,4)]
+	if society.game.life!=null:
+		var office = society.game.life.activities.representative("council")
+		var rival_person = society.game.life.activities.representative("debate")
+		quest_text.text += "\nKonsey: %s · Muhtarlık 09:00–17:00 · 30 dk\nRakip görüşmesi: %s · Yüz yüze · 60 dk; barış için güven gerekir." % [str(office.data.name) if office!=null else "Temsilci yok",str(rival_person.data.name) if rival_person!=null else "Temsilci yok"]
 	if int(society.quest["due"]) >= 0:
 		quest_text.text += "\nSonuç günü: %d" % society.quest["due"]
 	for index in range(quest_buttons.size()):

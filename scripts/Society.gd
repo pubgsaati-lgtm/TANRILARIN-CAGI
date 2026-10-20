@@ -86,6 +86,9 @@ func choose_doctrine(values: Array) -> void:
 	log_event("Öğreti ilan edildi: " + ", ".join(doctrine))
 
 func action(action_name: String, payload: Dictionary) -> void:
+	if game.life!=null and not game.life.activities.completing and action_name in ["council","debate","rival_peace"]:
+		game._toast(game.life.activities.start(action_name,payload).reason,6)
+		return
 	match action_name:
 		"doctrine": choose_doctrine(payload.get("values",[]))
 		"role", "reconcile", "expel", "aid", "promise":
@@ -169,7 +172,7 @@ func action(action_name: String, payload: Dictionary) -> void:
 			var won: bool = game.respect + game.influence/3 + (15 if doctrine.has("bilgi") else 0) >= rival
 			rival = clampi(rival+(-8 if won else 5),0,100)
 			for npc in game.villagers:
-				if not bool(npc.data.get("follower",false)):
+				if not bool(npc.data.get("follower",false)) and npc.visible and npc.position.distance_to(game.player.position)<=220:
 					remember(npc,"debate","Rakip vaizle tartışması %s." % ("ikna ediciydi" if won else "zayıf kaldı"),3 if won else -2,"debate:%d" % game.day,false)
 			log_event("Rakip inançla tartışma: " + ("kanıtların destek buldu." if won else "rakip daha ikna edici bulundu."))
 		"rival_peace":
@@ -179,7 +182,7 @@ func action(action_name: String, payload: Dictionary) -> void:
 			council = mini(100,council+3)
 			rival = maxi(0,rival-3)
 			for npc in game.villagers:
-				npc.data["anger"] = maxi(0,int(npc.data.get("anger",0))-5)
+				if npc.visible and npc.position.distance_to(game.player.position)<=220: npc.data["anger"] = maxi(0,int(npc.data.get("anger",0))-5)
 			log_event("Rakip inançla ortak barış bildirisi: köyde gerilim azaldı.")
 
 func sermon_bonus(npc, tags: Dictionary, repeated: bool) -> int:

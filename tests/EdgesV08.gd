@@ -25,7 +25,7 @@ func _run() -> void:
 	member.data["loyalty"] = 60
 	member.data["doubt"] = 10
 	game._v08_action("role",{"npc":0,"role":"katip"})
-	game._v07_action("finish_book",{"title":"Kanıt","pages":["Bilgi ve merhamet herkese ulaşmalıdır."]})
+	game.books.append({"id":1,"title":"Kanıt","pages":["Bilgi ve merhamet herkese ulaşmalıdır."],"copies":1,"readers":[],"created_day":game.day})
 	game.coins = 10
 	game.day += 1
 	society.daily(game.day)

@@ -45,7 +45,6 @@ func load_region(region: String) -> void:
 	game.follower_choice = null
 	game.audience.clear()
 	game.pending_audience.clear()
-	game.stand_active = false
 	game.stand_model = null
 	game.ritual_marker = null
 	game.home_model = null
@@ -122,6 +121,7 @@ func load_region(region: String) -> void:
 	life.community.initialize()
 	life.properties.initialize_region()
 	life.refresh_markers()
+	game._v07_show_stand()
 	game._update_routines()
 	game._update_all_ui()
 

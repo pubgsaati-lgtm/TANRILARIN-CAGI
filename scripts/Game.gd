@@ -107,6 +107,7 @@ var next_book_id: int = 1
 var stand_active: bool = false
 var stand_book: int = -1
 var stand_pos: Vector2 = Vector2.ZERO
+var stand_region := "karakuyu"
 var cult_created: bool = false
 var cult_name: String = ""
 var robe_style: int = 0
@@ -239,7 +240,7 @@ func _on_villager_worked(npc: CagiVillager) -> void:
 	world.announce_work(job,npc.position)
 
 func _process(delta: float) -> void:
-	var home_paused: bool = inside_home and (life == null or (not life.operations.has_active() and not life.gatherings.active() and not life.escort.active() and life.property_links.jobs().is_empty()))
+	var home_paused: bool = inside_home and (life == null or (not life.activities.active() and not life.operations.has_active() and not life.gatherings.active() and not life.escort.active() and life.property_links.jobs().is_empty()))
 	var paused: bool = game_over or v08_panel.visible or v07_hub.visible or home_paused or _dialog_active() or (life != null and (life.panel.visible or life.quick.visible or life.journey.data().active))
 	for npc in villagers:
 		npc.simulation_paused = paused
@@ -1451,6 +1452,7 @@ func _load_game() -> void:
 	_event("Godot V0.4 kaydı yüklendi. Önceki kayıt korunuyor.")
 	if not archived_v03_residents.is_empty():
 		_event("%d eski köylünün kaydı arşivde (henüz aktif değil)." % archived_v03_residents.size())
+	if life!=null: life.activities.restore_context()
 	_toast("Kayıt yüklendi. HTML kayıtları ayrı korunur.")
 
 ## V0.3: Claude fikrinden uyarlanmis serbest vaaz, Turkce TTS ve dunya olaylari.
@@ -1685,6 +1687,9 @@ func _close_v07() -> void:
 	player.sermon_locked = inside_home or sermon_step != -1 or game_over
 
 func _v07_action(action_name: String, payload: Dictionary) -> void:
+	if life!=null and not life.activities.completing and action_name in ["finish_book","copy_book","stand"]:
+		_toast(life.activities.start(action_name,payload).reason,6)
+		return
 	match action_name:
 		"close":
 			_close_v07()
@@ -1717,6 +1722,7 @@ func _v07_action(action_name: String, payload: Dictionary) -> void:
 			books.append({"id":next_book_id,"title":book_title,"pages":passages.duplicate(true),
 				"copies":1,"readers":[],"created_day":day})
 			next_book_id += 1
+			v07_hub._new_book()
 			respect = clampi(respect+1,0,100)
 			_event("KİTAP TAMAMLANDI: "+book_title+" (1 asıl nüsha)")
 			_toast("Kitabın tamamlandı. Artık kopyalarını yazabilirsin.",4.0)
@@ -1748,6 +1754,7 @@ func _v07_action(action_name: String, payload: Dictionary) -> void:
 				stand_book = selected_id
 				stand_active = true
 				stand_pos = player.position
+				stand_region = life_state.data.region_id
 				_v07_show_stand()
 				_toast("Kitap standı kuruldu! Gelen NPC'ler kitap isteyebilir.")
 			_close_v07()
@@ -1901,10 +1908,9 @@ func _v07_book_text(book_id: int) -> String:
 	return "\n".join(pieces)
 
 func _v07_offer_book(npc: CagiVillager) -> bool:
+	if life!=null and (stand_region!=life.state.data.region_id or inside_home or npc.position.distance_to(stand_pos)>100): return false
 	var idx: int = _v07_book_index(stand_book)
 	if idx < 0 or int(books[idx].get("copies",0)) <= 0:
-		stand_active = false
-		_v07_show_stand()
 		return false
 	if int(npc.data.get("last_offer_day",-1)) == day or bool(npc.data.get("dead",false)):
 		return false
@@ -1931,7 +1937,7 @@ func _v07_show_stand() -> void:
 	if stand_model != null and is_instance_valid(stand_model):
 		stand_model.queue_free()
 		stand_model = null
-	if not stand_active:
+	if not stand_active or (life!=null and stand_region!=life.state.data.region_id):
 		return
 	stand_model = Node2D.new()
 	stand_model.position = stand_pos
@@ -1947,7 +1953,7 @@ func _v07_show_stand() -> void:
 	stand_model.add_child(sign)
 
 func _v07_book_stand() -> void:
-	if not stand_active or game_over:
+	if not stand_active or game_over or inside_home or (life!=null and stand_region!=life.state.data.region_id):
 		return
 	for npc in villagers:
 		if not npc.visible or bool(npc.data.get("dead",false)):
@@ -2004,7 +2010,7 @@ func _v07_snapshot() -> Dictionary:
 	return {"home_owned":home_owned,"home_items":founder.get("home_items",home_items).duplicate(true),
 		"home_layout_started":founder.get("home_layout_started",home_layout_started),
 		"books":books.duplicate(true),"next_book_id":next_book_id,"stand_active":stand_active,
-		"stand_book":stand_book,"stand_x":stand_pos.x,"stand_y":stand_pos.y,
+		"stand_book":stand_book,"stand_x":stand_pos.x,"stand_y":stand_pos.y,"stand_region":stand_region,
 		"cult_created":cult_created,"cult_name":cult_name,"robe_style":robe_style,
 		"respect":respect,"fame":fame,"fear":fear,"player_age":player_age,
 		"last_brainwash_at":last_brainwash_at,
@@ -2018,6 +2024,7 @@ func _v07_restore(data: Dictionary) -> void:
 	next_book_id = maxi(1,int(data.get("next_book_id",1)))
 	stand_active = bool(data.get("stand_active",false))
 	stand_book = int(data.get("stand_book",-1))
+	stand_region = str(data.get("stand_region","karakuyu"))
 	stand_pos = Vector2(float(data.get("stand_x",0.0)),float(data.get("stand_y",0.0)))
 	cult_created = bool(data.get("cult_created",false))
 	cult_name = str(data.get("cult_name",""))

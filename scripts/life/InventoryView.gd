@@ -43,6 +43,8 @@ func render(panel) -> void:
 		elif identifier.contains("wax") or identifier.contains("candle"): icon_key = "candle"
 		elif entry.has("nutrition"): icon_key = "offering"
 		slot.icon = ICONS.texture(icon_key)
+		var custom_icon: Texture2D = life.visuals.texture_for(identifier,"icon")
+		if custom_icon!=null: slot.icon = custom_icon
 		slot.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		slot.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		slot.add_theme_constant_override("icon_max_width",30)
@@ -63,6 +65,8 @@ func render(panel) -> void:
 	if selected.has("nutrition"):
 		panel.button(detail,"Ye / iç",func(): panel.perform(func(): return life.needs.consume(panel.selected_item)))
 	if life.game.inside_home:
+		if life.visuals.texture_for(panel.selected_item)!=null:
+			panel.button(detail,"Odaya yerleştir",func(): panel.perform(func(): return life.visual_props.place(panel.selected_item)))
 		panel.text(detail,"Depoda: %d" % int(life.state.data.depots.get(life.home_id,{}).get(panel.selected_item,0)))
 		panel.button(detail,"Sandığa koy",func(): panel.perform(func(): return life.economy.transfer(life.home_id,panel.selected_item,panel.amount.value,true)))
 		panel.button(detail,"Sandıktan al",func(): panel.perform(func(): return life.economy.transfer(life.home_id,panel.selected_item,panel.amount.value,false)))

@@ -46,6 +46,34 @@ static func validate(data: Dictionary) -> Array[String]:
 	for field in ["deaths","powers","cooldowns"]:
 		if not data.get(field) is Dictionary: errors.append("living."+field+" nesne gerekli")
 	if not errors.is_empty(): return errors
+	if data.has("activity") and not data.activity is Dictionary:
+		errors.append("İş kaydı nesne olmalı")
+	elif data.has("activity") and not data.activity.is_empty():
+		var job = data.activity
+		if not job is Dictionary:
+			errors.append("İş kaydı geçersiz")
+		else:
+			if job.get("kind") not in ["finish_book","copy_book","stand","council","debate","rival_peace"] or not job.get("payload") is Dictionary or job.get("region") not in ["karakuyu","sile"]: errors.append("İş tanımı geçersiz")
+			if job.has("collect") and not job.collect is bool: errors.append("Stand işi geçersiz")
+			for field in ["home","target"]:
+				if not job.get(field) is String: errors.append("İş konumu geçersiz")
+			for field in ["remaining","x","y"]:
+				var value = job.get(field)
+				if not (value is int or value is float) or not is_finite(float(value)) or value<0 or value>100000: errors.append("İş zamanı / konumu geçersiz")
+			for field in ["actor_x","actor_y"]:
+				if not job.has(field): continue
+				var value = job[field]
+				if not (value is int or value is float) or not is_finite(float(value)) or value<0 or value>1280: errors.append("İç mekân iş konumu geçersiz")
+			if job.get("payload") is Dictionary:
+				var payload: Dictionary = job.payload
+				if job.get("kind")=="finish_book":
+					if not payload.get("title") is String or not payload.get("pages") is Array: errors.append("Kitap işi geçersiz")
+					else:
+						if payload.pages.size()>100: errors.append("Çok fazla sayfa")
+						for passage in payload.pages:
+							if not passage is String or passage.length()>7000: errors.append("Kitap sayfası geçersiz")
+				if job.get("kind") in ["copy_book","stand"] and not integer(payload.get("book_id"),0): errors.append("Kitap kimliği geçersiz")
+				if job.get("kind")=="copy_book" and not integer(payload.get("amount"),1,100): errors.append("Kopya adedi geçersiz")
 	if data.has("faith"):
 		var faith = data.faith
 		if not faith is Dictionary or not faith.get("name") is String or faith.name.length()>60 or faith.get("doctrine") not in ["aid","knowledge","tradition"]: errors.append("Öğreti kaydı geçersiz")

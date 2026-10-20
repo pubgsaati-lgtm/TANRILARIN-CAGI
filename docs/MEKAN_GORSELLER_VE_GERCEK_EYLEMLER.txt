@@ -1,0 +1,62 @@
+OTOMATİK İÇ MEKÂN + PNG EDİTÖRÜ + FİZİKSEL İŞLER
+
+ODA
+Her mevcut girilebilir ev/ibadethane ortak duvar-zemin kabuğunu kullanır.
+Tür bazlı görsel atamasıyla ayrıştırılır. İç bölmeler, geçişler, oturma
+noktaları ve mevcut mobilya etkileşimleri korunur. Yeni görsel eklemek
+henüz olmayan bir binayı girilebilir hale getirmez.
+Deneme görselleri: assets/packs/lodge-demo/.
+
+TOOLKIT
+toolkit/index.html > PNG / İkon / Oda görselleri.
+Önce content/living/visuals.json dosyasını aç; var olan atamalar korunur.
+Eşyanın mevcut kimliğini yaz (örn. food.bread), alanı seç: icon veya world.
+PNG yükle, Atama düğmesine bas, kurulu Bridge revizyonunu gir ve paketi indir.
+PNG paket içine gömülür: ek dosya kopyalamak gerekmez.
+Dosya başına en fazla 1 MB; görüntü en fazla 4096x4096; paket en fazla 2 MB.
+Büyük görseller için mevcut proje assets/ yolunu JSON üzerinden kullan.
+Oyunu kapat. Proje kökünde:
+node tools/install-bridge.cjs indirilen-paket.json
+Hata yoksa:
+node tools/install-bridge.cjs indirilen-paket.json --apply
+Oyunu yeniden aç. Kurucu eski yapılandırmayı yedekler, yanlış revizyonu reddeder.
+Bu işlem kayıt dosyalarını değiştirmez.
+
+İkon çantada ve ayin kataloğunda görünür. Dünya görseli atanmış çanta
+eşyasını kendi evinde seçip Odaya yerleştir diyebilirsin. Bir adet tüketilir.
+Yanına gidip E ile geri alırsın. Bunlar dekoratif eşyalardır; görsel atamak
+kendi başına yeni oturma, üretim, çarpışma veya büyü davranışı üretmez.
+Mobilya görselleri furniture.0–9 kimlikleriyle mevcut işlevlere bağlanır.
+Genişlik/yükseklik görsel boyutudur; mobilya fiziksel ayak izi değişmez.
+
+KİTAP
+En az 40 kelime, başlık, evde gerçek masanın yanında olma gerekir.
+Yazım 60 oyun dakikası, tamamlanınca kâğıt/mürekkep için 2 altın.
+Kopyalama: nüsha başına 30 dakika ve 1 altın.
+Yazılan taslak başarısız başvuruda silinmez. Aynı anda yalnız bir iş yürür.
+Yerden ayrılmak veya gerekli kişinin uzaklaşması işi iptal eder.
+Malzeme sonuçta tüketilir; yarıda bırakılan iş bedava sonuç vermez.
+
+STAND
+Toplantı/pazar alanına gidip seçilmiş kitapla kurulum başlat.
+Kurulum: 30 dakika, 3 odun, en az bir kitap nüshası.
+Toplama: mevcut standın yanında 10 dakika; odun geri verilmez.
+Yakındaki ilgili NPC kitabı alır; okumak ayrı bir sonraki zaman dilimindedir.
+Stand yalnız kurulduğu köyde etkilidir; başka köyden dağıtım yapmaz.
+
+KONSEY / RAKİP
+Konsey paneli kiminle görüşmen gerektiğini gösterir.
+Konsey: temsilciyle muhtarlıkta, 09:00–17:00, 30 dakika.
+Tartışma ve barış: gösterilen rakip temsilciyle yüz yüze 60 dakika.
+Barış için temsilcinin güveni en az 40 gerekir; reddedebilir.
+Günlük sınırlar korunur. Yakında olmayan herkes doğrudan tanık sayılmaz.
+İzin/tartışma başarı koşulları mevcut konsey, saygınlık ve öğreti kurallarıdır.
+Bu sürüm uzun diyalog ağaçları değil, gerçek kişi/yer/süre koşullu görüşmedir.
+
+KAYIT / TEST
+Devam eden iş kayıtla korunur; yazım yüklenince masanın yanında devam eder.
+Sonuçtan önce iş silinir, ödül/kopya tekrar verilmez.
+Eski kayıtta iş ve dekor alanları yoksa varsayılanlar kullanılır.
+./V08_TEST.ps1 -GodotExe "GODOT_EXE_TAM_YOLU"
+node tests/VisualToolkitTest.cjs
+Yeni testler ayrı kullanıcı dizinlerinde çalışır.

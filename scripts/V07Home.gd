@@ -300,6 +300,7 @@ func _process(delta: float) -> void:
 
 func interact() -> void:
 	if editing: return
+	if life!=null and life.visual_props.pickup(): return
 	if life != null:
 		for guest in life.gatherings.guests():
 			var person = life.requests.npc(int(guest.id))
@@ -466,14 +467,23 @@ func _draw() -> void:
 	draw_rect(Rect2(18,640,1244,64),Color("1b2025"))
 	draw_line(Vector2(18,64),Vector2(1262,64),Color("8a7046"),1)
 	draw_line(Vector2(18,640),Vector2(1262,640),Color("8a7046"),1)
-	ART.room(self,ROOM)
-	BUILDINGS.paint(self,building_kind())
+	var room_texture: Texture2D = life.visuals.texture_for("room."+building_kind()) if life!=null else null
+	if room_texture==null and life!=null: room_texture = life.visuals.texture_for("room.house")
+	if room_texture!=null:
+		draw_texture_rect(room_texture,Rect2(ROOM.position-Vector2(0,40),ROOM.size+Vector2(0,40)),false)
+		for wall in BUILDINGS.walls(building_kind()):
+			draw_rect(wall.grow(2),Color("382a20"))
+			draw_rect(wall,Color("927653"))
+	else:
+		ART.room(self,ROOM)
+		BUILDINGS.paint(self,building_kind())
 	if life!=null and life.worship.data().venues.get(life.state.data.region_id,"")==life.home_id:
 		var imam: Vector2 = life.worship.leader_position(life.home_id,life.state.data.region_id)
 		draw_circle(imam,28,Color(0.8,0.65,0.3,0.3))
 		draw_string(ThemeDB.fallback_font,imam+Vector2(-35,-35),"İMAM YERİ",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("dec993"))
 	for item in furniture:
-		if int(item.type) == 7: ART.furniture(self,7,_item_rect(item),false,false)
+		if int(item.type) == 7:
+			if life==null or not life.visuals.draw_furniture(self,7,_item_rect(item)): ART.furniture(self,7,_item_rect(item),false,false)
 	var ordered: Array[int] = _solid_order()
 	var actor_drawn: bool = false
 	for index in ordered:
@@ -481,9 +491,11 @@ func _draw() -> void:
 		if not actor_drawn and actor_position.y < area.end.y and not seated:
 			_draw_actor()
 			actor_drawn = true
-		ART.furniture(self,int(furniture[index].type),area,fire_lit,chest_open and opened_chest == index)
+		if life==null or (int(furniture[index].type)==4 and not fire_lit) or (int(furniture[index].type)==5 and chest_open and opened_chest==index) or not life.visuals.draw_furniture(self,int(furniture[index].type),area):
+			ART.furniture(self,int(furniture[index].type),area,fire_lit,chest_open and opened_chest == index)
 		if index == selected: draw_rect(area.grow(4),Color("d8ba79"),false,1)
 	if not actor_drawn: _draw_actor()
+	if life!=null: life.visual_props.draw(self)
 	if life != null:
 		for guest in life.gatherings.guests():
 			var at: Vector2 = guest_positions.get(str(guest.id),ENTRY)

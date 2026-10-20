@@ -1,7 +1,8 @@
 (function(root) {
   "use strict";
   const schema = typeof module !== "undefined" ? require("./schema.js") : root.LivingSchema;
-  const kinds = ["world","powers","worship","lessons","tuning","zones","events"];
+  const visuals = typeof module !== "undefined" ? require("./visual-schema.js") : root.VisualSchema;
+  const kinds = ["world","powers","worship","lessons","tuning","zones","events","visuals"];
   const object = value => value !== null && typeof value === "object" && !Array.isArray(value);
   const integer = (value, low, high) => Number.isSafeInteger(value) && value >= low && value <= high;
   function worldErrors(data) {
@@ -35,7 +36,7 @@
     if (!Object.keys(bundle.documents).length) errors.push("Paket boş.");
     for (const [kind,data] of Object.entries(bundle.documents)) {
       if (!kinds.includes(kind)) { errors.push(`İzin verilmeyen belge: ${kind}`); continue; }
-      errors.push(...(kind==="world" ? worldErrors(data) : schema.validate(kind,data)).map(error => `${kind}: ${error}`));
+      errors.push(...(kind==="world" ? worldErrors(data) : kind==="visuals" ? visuals.validate(data) : schema.validate(kind,data)).map(error => `${kind}: ${error}`));
     }
     return errors;
   }

@@ -34,16 +34,23 @@ func _run() -> void:
 		_fail("Book writing UI did not open")
 		return
 	game._close_v07()
+	game.coins = 100
+	game._v07_action("home_buy",{})
+	game._v07_enter_home()
+	game.v07_home.actor_position = Vector2(670,420)
 	var before_coins: int = game.coins
-	game._v07_action("finish_book",{"title":"Hakikat Defteri","pages":["Allah merhamet ve adaleti öğütler. Allah bizi sorgulamaya çağırır."]})
+	game._v07_action("finish_book",{"title":"Hakikat Defteri","pages":["Allah merhamet ve adaleti öğütler. Allah bizi sorgulamaya çağırır. ".repeat(5)]})
+	game._advance_time(60)
 	if game.books.size() != 1 or int(game.books[0]["copies"]) != 1:
 		_fail("Handwritten book did not persist in library")
 		return
 	var id_value: int = int(game.books[0]["id"])
 	game._v07_action("copy_book",{"book_id":id_value,"amount":2})
-	if int(game.books[0]["copies"]) != 3 or game.coins != before_coins-2:
+	game._advance_time(60)
+	if int(game.books[0]["copies"]) != 3 or game.coins != before_coins-4:
 		_fail("Automatic book copying and cost mismatch")
 		return
+	game._v07_home_action("exit",{})
 	var book_npc = game.villagers[4]
 	book_npc.data["book_inventory"] = [id_value]
 	book_npc.data["reading_book"] = id_value
