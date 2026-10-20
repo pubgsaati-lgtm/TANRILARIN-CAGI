@@ -26,15 +26,23 @@ func rank_name() -> String:
 	if knowledge>=int(life.tuning.config.ranks.student): return "Hafız adayı"
 	return "Çırak"
 
-func accept(identifier: int) -> Dictionary:
+func eligibility(identifier: int) -> Dictionary:
 	var person = npc(identifier)
 	if not is_official(identifier) or not nearby(person) or busy(): return result(false,"Köy temsilcisiyle yüz yüze konuş.")
+	if not known(person): return result(false,"Önce köy temsilcisiyle tanış.")
 	if not data().contract.is_empty(): return result(false,"Zaten bir imamlık görevin var.")
 	var venue: String = life.worship.data().venues.get(state.data.region_id,"")
 	var property: Dictionary = state.data.properties.get(venue,{})
 	if property.get("building_kind","") not in ["mescit","dergah","tekke"]: return result(false,"Önce bir ibadethanede beş vakit takvimini aç.")
 	var rules: Dictionary = life.tuning.config.official
 	if int(life.lessons.data().knowledge.get("faith",0))<int(rules.knowledge) or int(life.lessons.data().taught)<int(rules.lessons) or game.respect<int(rules.respect): return result(false,"Bilgi %d, ders %d ve saygınlık %d gerekiyor." % [rules.knowledge,rules.lessons,rules.respect])
+	return result(true,"Şartları karşılıyorsun; imamlık görevine başvurabilirsin.")
+
+func accept(identifier: int) -> Dictionary:
+	var eligibility_result := eligibility(identifier)
+	if not eligibility_result.ok: return eligibility_result
+	var venue: String = life.worship.data().venues.get(state.data.region_id,"")
+	var rules: Dictionary = life.tuning.config.official
 	data().contract = {"region":state.data.region_id,"venue":venue,"accepted":state.now(),"missed":0,"paid":0,"miss_limit":int(rules.misses)}
 	return result(true,"İmamlık görevini kabul ettin. Her tamamlanan vakit için ücret; %d ihmalde görev sona erer." % int(rules.misses))
 

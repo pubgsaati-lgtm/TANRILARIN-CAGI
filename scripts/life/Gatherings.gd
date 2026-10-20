@@ -28,9 +28,16 @@ func schedule(clock: String, days: int, kind: String, venue: String, repeat: boo
 func announce(identifier: String, heard: Array) -> Dictionary:
 	var meeting: Dictionary = state.data.meetings.get(identifier,{})
 	if meeting.get("status") != "scheduled" or not meeting.get("custom",false): return result(false,"Duyurulacak toplantı yok.")
+	if meeting.region!=state.data.region_id: return result(false,"Başka köye yüz yüze duyuru yapılamaz; haberci gönder.")
+	var reached := 0
 	for person_id in heard:
-		if not meeting.notified_ids.has(int(person_id)): meeting.notified_ids.append(int(person_id))
-	return result(true,"Duyuru %d kişiye ulaştı." % heard.size())
+		var person = npc(int(person_id))
+		if person==null or person.data.get("dead",false): continue
+		if not meeting.notified_ids.has(int(person_id)):
+			meeting.notified_ids.append(int(person_id))
+			reached += 1
+	if reached==0: return result(false,"Yeni dinleyici yok; aynı duyuru tekrar sayılmadı.")
+	return result(true,"Duyuru %d yeni kişiye ulaştı." % reached)
 
 func announce_audience(identifier: String) -> Dictionary:
 	var heard: Array = []
@@ -47,6 +54,8 @@ func broadcast(message: String, mode: String, volume: int) -> Dictionary:
 	if mode == "speaker" and (not life.community.installed("microphone") or not life.community.installed("speaker")): return result(false,"Mikrofon ve kapı hoparlörü gerekiyor.")
 	var data: Dictionary = life.community.data()
 	if not data.broadcast.is_empty() and float(data.broadcast.until) > state.now(): return result(false,"Mevcut yayını bitir veya kapat.")
+	var outcome: Dictionary = life.messages.schedule(state.data.region_id,state.now()+1,60)
+	if not outcome.ok: return outcome
 	data.settings = {"mode":mode,"volume":volume}
 	var property: Dictionary = state.data.properties[life.home_id]
 	var heard: Array = []
@@ -62,7 +71,6 @@ func broadcast(message: String, mode: String, volume: int) -> Dictionary:
 			life.community.remember(person.data,"noise_"+str(serial),"Yayın yüzünden rahatsız oldum.",-2)
 			person.say("Sesi biraz kıs!",5)
 			if not life.operations.reserved(str(person.data.get("uid",""))) and person.move_mode not in ["attack","flee","down"]: person.go_to(point(property)+Vector2(0,55),"life_complaint")
-	var outcome: Dictionary = life.messages.schedule(state.data.region_id,state.now()+1)
 	var meeting: Dictionary = state.data.meetings[outcome.id]
 	meeting.merge({"custom":true,"venue":life.home_id,"kind":"vaaz","repeat":false,"decisions":{},"positions":{},"leader_present":true,"rewarded":false})
 	meeting.notified_ids = heard
@@ -230,7 +238,9 @@ func advance(now: float) -> void:
 			if int(floorf(next_at/1440))%7 in weekdays: break
 			next_at += 1440
 		var created: Dictionary = life.messages.schedule(previous.region,next_at)
-		if not created.ok: continue
+		if not created.ok:
+			game._event("Tekrarlayan toplantı yeniden planlanamadı: "+str(created.reason))
+			continue
 		var meeting: Dictionary = state.data.meetings[created.id]
 		meeting.merge({"custom":true,"venue":previous.venue,"kind":previous.kind,"repeat":true,"decisions":{},"positions":{},"leader_present":false,"rewarded":false})
 		meeting.notified_ids = previous.notified_ids.duplicate()

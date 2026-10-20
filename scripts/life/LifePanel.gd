@@ -120,6 +120,7 @@ func open_page(next_page: String, payload: Dictionary = {}) -> void:
 	amount.max_value = 1000000 if page=="inventory" else 10000
 	context = payload.duplicate()
 	confirm_key = ""
+	notice.text = ""
 	show()
 	render()
 
@@ -414,7 +415,10 @@ func people_page() -> void:
 		if int(person.data.get("age",26))>=18:
 			button(body,"Romantik ilgi göster",func(): confirmed("Karşılıklı yakınlık teklifi",func(): return life.relationships.propose(identifier)))
 		if life.career.is_official(identifier):
-			button(body,"Köy temsilcisi · İmamlık teklifini kabul et",func(): confirmed("İmamlık görevi",func(): return life.career.accept(identifier)))
+			var eligibility: Dictionary = life.career.eligibility(identifier)
+			text(body,"İmamlık başvurusu: "+str(eligibility.reason))
+			var application := button(body,"İmamlık görevine başvur",func(): confirmed("İmamlık görevi",func(): return life.career.accept(identifier)))
+			application.disabled = not eligibility.ok
 		button(row,"Şimdi yardım edemem",func(): life.calls.dismiss(identifier); life.close())
 		if int(person.data.get("trust",0))>=int(life.tuning.config.storage.gift_trust) and int(person.data.get("gift_day",-1))<life.game.day:
 			for item in person.data.get("personal_stock",{}):
@@ -456,9 +460,11 @@ func spells_page() -> void:
 		elif entry.operation == "fire":
 			for property_id in life.state.data.properties:
 				var property: Dictionary = life.state.data.properties[property_id]
-				if property.region == life.state.data.region_id and property.built: button(body,"Yak: "+property.name,func(): confirmed("Yangın: "+property.name,func(): return life.effects.cast(identifier,{"property":property_id},true)))
+				if property.region == life.state.data.region_id and property.built and life.properties.at_property(property_id):
+					button(body,"Yak: yakındaki yapı",func(): confirmed("Yakındaki yapıda yangın",func(): return life.effects.cast(identifier,{"property":property_id},true)))
 		else:
 			for person in life.game.villagers:
+				if not life.requests.known(person) or not life.requests.nearby(person): continue
 				var person_id := int(person.data.id)
 				button(body,entry.name+": "+person.data.name,func(): confirmed(entry.name+": "+person.data.name,func(): return life.effects.cast(identifier,{"npc":person_id},true)))
 
@@ -471,12 +477,15 @@ func regions_page() -> void:
 		if region.id != life.state.data.region_id: button(body,"Git: "+region.name,func(): perform(func(): return life.regions.travel(region.id)))
 
 func meetings_page() -> void:
-	text(body,"Üstteki miktar: kaç saat sonra? Haberci 2 altın; ulaşması 120 dk. Toplanma 120 dk sürer.")
+	text(body,"En fazla 6 bekleyen plan, günde 3 toplantı; saatler çakışamaz. Miktar: kaç saat sonra? Haberci 2 altın / 120 dk.")
+	button(body,"Bekleyen kişisel planları topluca iptal et",func(): confirmed("Bekleyen kişisel toplantıları iptal et",func(): return life.messages.cancel_pending()))
 	for region in life.regions.summary(): button(body,region.name+" için toplantı planla",func(): perform(func(): return life.messages.schedule(region.id,life.state.now()+amount.value*60)))
 	for identifier in life.state.data.meetings:
 		var meeting: Dictionary = life.state.data.meetings[identifier]
 		text(body,"%s · %s · %.0f dakika sonra · %s · Katılan %d" % [identifier,meeting.region,meeting.starts_at-life.state.now(),meeting.status,meeting.attendee_ids.size()])
 		button(body,"Haberci gönder · 2 altın",func(): perform(func(): return life.messages.send(identifier)))
+		if meeting.status in ["scheduled","gathering"] and not meeting.has("worship"):
+			button(body,"Toplantıyı iptal et",func(): perform(func(): return life.messages.cancel(identifier)))
 
 func targets_page() -> void:
 	text(body,"Özel bilgiler tanışınca açılır. Mürit görevi: hedef köydeki mürit seçilir.")

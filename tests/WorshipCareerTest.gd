@@ -28,6 +28,7 @@ func run() -> void:
 		official.move_mode = "routine"
 		game._v07_home_action("exit",{})
 		official.position = game.player.position
+		life.state.data.known_people[str(official.data.uid)] = true
 		check(life.career.accept(0).ok,"muhtar offers eligible imam role")
 		var chosen: Dictionary = {}
 		for meeting in life.state.data.meetings.values():

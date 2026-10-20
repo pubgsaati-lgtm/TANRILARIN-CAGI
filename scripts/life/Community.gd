@@ -106,6 +106,7 @@ func respond(index: int, response: String) -> Dictionary:
 		life.voice.configure(data().settings.mode,25)
 	elif response == "stop":
 		life.voice.stop()
+		life.messages.cancel(str(data().broadcast.get("meeting","")))
 		data().broadcast.clear()
 	if not profile.is_empty():
 		remember(profile,"complaint_"+str(index),"Uyarım dikkate alındı." if response != "ignore" else "Uyarımı dinlemedi.",3 if response != "ignore" else -5)

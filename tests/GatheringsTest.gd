@@ -56,6 +56,7 @@ func run() -> void:
 	check(not life.community.data().complaints.is_empty(),"noise complaint")
 	check(life.community.respond(0,"lower").ok,"volume response")
 	check(life.voice.level == 25,"response changes real audio gain")
+	life.messages.cancel(str(life.community.data().broadcast.meeting))
 	life.community.data().broadcast.clear()
 	room.seats.assign([])
 	check(room.seats.claim_player(1),"player reserves real sofa before broadcast")
@@ -65,7 +66,8 @@ func run() -> void:
 	var occupied_seat: String = room.seats.player_seat
 	check(life.gatherings.broadcast("Oturarak sohbet ediyoruz.","normal",40).ok,"seated broadcast")
 	check(room.seated and room.actor_position==occupied_position and room.seats.player_seat==occupied_seat,"broadcast retains reserved furniture")
-	var absent: Dictionary = life.gatherings.schedule("22:00",2,"sohbet",life.home_id,false)
+	check(not life.gatherings.schedule("22:00",2,"sohbet",life.home_id,false).ok,"repeating meeting reserves its time")
+	var absent: Dictionary = life.gatherings.schedule("18:00",3,"sohbet",life.home_id,false)
 	var absent_meeting: Dictionary = life.state.data.meetings[absent.id]
 	absent_meeting.notified_ids = [1]
 	participant.position = game.home_pos

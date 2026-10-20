@@ -1,0 +1,37 @@
+OYUNCU AKISI DENETIMI - 20 Ekim 2026
+
+Canli Godot penceresinde, ayri test kaydiyla denenenler:
+- I ile canta acma, fareyle kategori ve alt sekme degistirme.
+- Topluluk > Toplanti: bir plan acma ve ayni saati tekrar planlama.
+- Bir saat sonraki toplantiya 120 dakika yol gidecek haberci gonderme.
+- Dunya > Alisveris: dukkandan uzakta satin alma denemesi.
+- Inanc > Buyuler ve Ibadet / Meslek ekranlarini inceleme.
+
+Bulunan ve giderilenler:
+1. Karartma katmani fare tiklarini panelden once aliyordu. Girdi sirasi duzeltildi.
+2. Tekrar tiklamak sinirsiz ve cakisan toplanti olusturuyordu.
+   Ortak planlayici: ayni anda en fazla 6 bekleyen kisisel etkinlik,
+   ayni gun en fazla 3 toplanti; koyler arasi da saat cakismasi yasak.
+   Otomatik bes vakit ibadet takvimi kisisel sayi limitinden ayri tutulur.
+3. Saat degistirme ile cakisma kontrolu asiliyordu; ayni kontrol eklendi.
+4. Gec kalacak haberci para aliyordu; artik ucret alinmadan reddedilir.
+5. Ayni dinleyicilere duyuru tekrar basarili sayiliyordu; yalniz yeni kisiler sayilir.
+6. Temel toplanti ekraninda iptal yoktu. Iptal, tekrar ve habercisini de durdurur.
+7. Yayini durdurmak bagli toplantiyi acik birakiyordu; o da iptal edilir.
+8. Imamlik dugmesi herkese hazir teklif varmis gibi gorunuyordu.
+   Yeni oyuncunun basvurusu zaten sartlardan reddediliyordu.
+   Simdi sart eksikligi gosterilir, basvuru dugmesi pasif olur; tanisma da gerekir.
+9. Onceki sekmenin uyari mesaji yeni sekmede kaliyordu; gezinmede temizlenir.
+10. Dogrudan buyu menusu taninmayan koylulerin isimlerini aciga cikariyordu.
+    Bu liste artik yalniz taninan ve yakindaki kisileri gosterir.
+
+Kayitlar:
+- Eski toplantilar otomatik silinmez. Fazla planlar Toplanti ekranindan iptal edilir.
+- Mevcut karakter, mulkiyet ve kitap kayitlarina sifirlama uygulanmaz.
+- PlayerAuditTest gercek Viewport fare girdisi kullanir; yalniz pressed sinyali degil.
+- MeetingAbuseTest 50 tekrar, cakisma, erteleme, haberci, iptal ve kayit yukleme dener.
+
+Sinirlar:
+Bu denetim tum oyunun bastan sona elle bitirildigi anlamina gelmez.
+Uzun vadeli ekonomi, NPC hayati, rituel, mulkiyet ve zaman atlama mevcut otomatik
+regresyon paketinde kontrol edilir; bunlar kapsamli uzun sureli elle oynama yerine gecmez.

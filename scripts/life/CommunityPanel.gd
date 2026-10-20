@@ -89,7 +89,7 @@ func gatherings() -> void:
 			panel.button(actions,"Dinleyicilere duyur",func(): panel.perform(func(): return life.gatherings.announce_audience(identifier)))
 			panel.button(actions,"Haberci · 2 altın",func(): panel.perform(func(): return life.messages.send(identifier)))
 			panel.button(actions,"Seçili mekâna al / 1 saat ertele",func(): panel.perform(func(): return life.broadcast_network.update_meeting(identifier,selections.venue,maxf(life.state.now()+60,float(meeting.starts_at)+60))))
-			panel.button(actions,"İptal et",func(): meeting.status = "finished"; meeting.cancel_reason = "Oyuncu iptal etti."; panel.render())
+			panel.button(actions,"İptal et",func(): panel.perform(func(): return life.messages.cancel(identifier)))
 		for person_id in meeting.decisions: panel.text(panel.body,"Kişi "+person_id+": "+meeting.decisions[person_id])
 	panel.text(panel.body,"Evde oturarak yayın: cihaz kur, metni yaz, yayın türünü seç.")
 	var sermon := TextEdit.new()

@@ -50,7 +50,7 @@ func advance(from: float, to: float) -> void:
 			for index in range(5):
 				var starts := float(date*1440+int(config.times[index])+offset)
 				if starts<=to: continue
-				var outcome: Dictionary = life.messages.schedule(region,starts)
+				var outcome: Dictionary = life.messages.schedule(region,starts,float(config.duration),true)
 				if not outcome.ok: continue
 				var meeting: Dictionary = state.data.meetings[outcome.id]
 				meeting.merge({"custom":true,"venue":data().venues[region],"kind":"zikir","repeat":false,"decisions":{},"positions":{},"leader_present":false,"rewarded":false,"worship":config.names[index],"duration":int(config.duration),"worship_wage":int(config.wage),"worship_minutes":0.0,"worship_applied":false})

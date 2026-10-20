@@ -114,6 +114,7 @@ func setup(owner_game) -> void:
 	scrim.z_index = 59
 	scrim.hide()
 	game.ui.add_child(scrim)
+	game.ui.move_child(scrim,panel.get_index())
 	interaction_hint = Label.new()
 	interaction_hint.position = Vector2(500,610)
 	interaction_hint.size = Vector2(280,34)

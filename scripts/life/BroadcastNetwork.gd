@@ -31,6 +31,8 @@ func hears(person, property: Dictionary, mode: String, volume: int) -> bool:
 func update_meeting(identifier: String, venue: String, starts: float) -> Dictionary:
 	var meeting: Dictionary = state.data.meetings.get(identifier,{})
 	if not meeting.get("custom",false) or meeting.status != "scheduled" or starts <= state.now() or not life.gatherings.venue_valid(venue): return result(false,"Planlı toplantı, gelecek saat ve uygun mekân gerekli.")
+	var available: Dictionary = life.messages.availability(meeting.region,starts,float(meeting.get("duration",120)),identifier,meeting.has("worship"))
+	if not available.ok: return available
 	meeting.venue = venue
 	meeting.starts_at = starts
 	meeting.notified_ids.clear()
