@@ -43,6 +43,8 @@ static func validate(data: Dictionary) -> Array[String]:
 	var errors: Array[String] = []
 	if data.is_empty(): return errors
 	if data.get("version")!=1: errors.append("living sürümü geçersiz")
+	if data.has("village_chapter") and not preload("res://scripts/life/VillageChapterSchema.gd").valid(data.village_chapter):
+		errors.append("Köylü hikâyeleri kaydı geçersiz.")
 	for field in ["deaths","powers","cooldowns"]:
 		if not data.get(field) is Dictionary: errors.append("living."+field+" nesne gerekli")
 	if not errors.is_empty(): return errors

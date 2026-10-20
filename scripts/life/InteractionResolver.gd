@@ -14,6 +14,9 @@ static func target(life) -> Dictionary:
 		if life.visits != null:
 			var shop: Dictionary = life.visits.owner_shop(person)
 			shopkeeper_at_door = not shop.is_empty() and person.position.distance_to(life.visits.door_point(shop))<80
+			# Inn residents are presented inside; their exterior simulation must not swallow the door.
+			if life.state.data.region_id=="karakuyu" and int(person.data.id) in [0,1,2,3,8] and life.chapter.present(person,life.chapter.INN_DOOR):
+				shopkeeper_at_door=true
 		if not shopkeeper_at_door and life.requests.nearby(person):
 			found.append({"kind":"person","id":int(person.data.id),"position":person.position,"label":str(person.data.name)+" ile konuş" if life.requests.known(person) else "Köylüyle tanış"})
 	if life.visits != null:

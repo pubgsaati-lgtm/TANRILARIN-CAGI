@@ -59,6 +59,7 @@ func purchase(person, identifier: String) -> bool:
 	return false
 
 func route(person) -> bool:
+	if life.chapter.route(person): return true
 	# Shopkeepers remain at their real counter through the evening shopping period.
 	if life.visits != null:
 		for door in life.visits.doors.values():

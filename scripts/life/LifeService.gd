@@ -22,6 +22,9 @@ func npc(identifier: int):
 func nearby(person) -> bool:
 	if person != null and game.inside_home and life.get("visits") != null and not life.visits.active_id.is_empty():
 		var door: Dictionary = life.visits.doors.get(life.visits.active_id,{})
+		if door.get("kind")=="venue": return life.chapter.room_near(person)
+		if door.get("kind")=="shop" and not life.visits.shop_access(str(door.shop_id)).ok: return false
+		if door.get("kind")=="home" and not life.visits.available_home(door): return false
 		return life.visits.resident(door)==person and not person.data.get("dead",false) and life.visits.room.actor_position.distance_to(life.visits.room.keeper_position)<=155
 	if person != null and game.inside_home and not person.data.get("dead",false) and person.data.get("gathering_venue","") == life.home_id:
 		var position: Vector2 = game.v07_home.guest_positions.get(str(int(person.data.id)),Vector2(-1000,-1000))

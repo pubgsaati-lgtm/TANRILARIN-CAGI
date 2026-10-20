@@ -354,6 +354,12 @@ func shops_page() -> void:
 				sell_control.tooltip_text = reason
 
 func stories_page() -> void:
+	text(body,"KARAKUYU · TAHILDAN SOFRAYA")
+	text(body,"Leyla, İlyas ve Emre'nin hikâyeleri · Han: köyün kuzeydoğusu · Değirmen: güneydoğuda, su kıyısında.")
+	for entry in life.chapter.journal():
+		text(body,str(entry.title))
+		text(body,str(entry.text))
+	text(body,"────────────────────────")
 	text(body,"TOPLULUĞUN YOLU")
 	for milestone in life.progression.milestones():
 		text(body,("✓ " if milestone.done else "○ ")+milestone.name+" — "+milestone.hint)

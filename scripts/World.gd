@@ -113,6 +113,19 @@ func _ready() -> void:
 		add_object("res://assets/objects/house_%d.png" % int(h[3]), Vector2(float(h[1]), float(h[2])), 0.0, str(h[0]))
 		add_collision(Vector2(float(h[1]), float(h[2]) - 17), Vector2(102, 34))
 	# Ten independent residential buildings. Each citizen owns a unique doorway.
+	if region_id=="karakuyu":
+		var mill := Node2D.new()
+		mill.name="VillageWatermill"
+		mill.position=Vector2(2100,1240)
+		var mill_sprite := Sprite2D.new()
+		mill_sprite.texture=preload("res://assets/visual/village/watermill.png")
+		mill_sprite.scale=Vector2.ONE*(190.0/mill_sprite.texture.get_width())
+		mill_sprite.offset=Vector2(0,-mill_sprite.texture.get_height()*0.5)
+		mill_sprite.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
+		mill.add_child(mill_sprite)
+		depth_root.add_child(mill)
+		roof_objects.append(mill)
+		prop_footprints.append(Rect2(2025,1202,150,40))
 	for i in range(home_positions.size()):
 		var home_pos: Vector2 = home_positions[i]
 		var style: int = (i+ (2 if region_id=="sile" else 0))%5
@@ -131,6 +144,7 @@ func _ready() -> void:
 		var y := rng.randf_range(115.0, 1550.0)
 		if preload("res://scripts/life/WorldSites.gd").CEMETERY.grow(45).has_point(Vector2(x,y)): continue
 		if Rect2(2110,1190,300,260).has_point(Vector2(x,y)): continue
+		if region_id=="karakuyu" and Rect2(1990,1070,250,240).has_point(Vector2(x,y)): continue
 		if pow((x - 1260.0) / 445.0, 2.0) + pow((y - 810.0) / 350.0, 2.0) < 1.0: continue
 		var beside_house := Vector2(x,y).distance_to(COTTAGE_SITE) < 145.0
 		for h in HOUSES:

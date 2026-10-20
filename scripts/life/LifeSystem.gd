@@ -1,6 +1,7 @@
 extends Node
 
 var game
+var chapter = preload("res://scripts/life/VillageChapter.gd").new()
 var visits = preload("res://scripts/life/VisitsAndShops.gd").new()
 const INTERACTIONS = preload("res://scripts/life/InteractionResolver.gd")
 var library = preload("res://scripts/life/Library.gd").new()
@@ -173,6 +174,7 @@ func setup(owner_game) -> void:
 		bar.add_child(caption)
 		game.ui.add_child(bar)
 		power_bars[kind] = {"bar":bar,"caption":caption}
+	chapter.setup(self)
 	visits.setup(self)
 	visits.configure_region()
 	refresh_markers()

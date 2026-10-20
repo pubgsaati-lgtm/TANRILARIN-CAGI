@@ -11,7 +11,7 @@ var audio: AudioStreamPlayer
 
 func setup(system) -> void:
 	super.setup(system)
-	room = preload("res://scripts/life/VisitRoom.gd").new()
+	room = preload("res://scripts/life/VillageVenueRoom.gd").new()
 	room.visits = self
 	game.ui.add_child(room)
 	room.hide()
@@ -37,7 +37,7 @@ func candidates() -> Array[Dictionary]:
 	for identifier in doors:
 		var door: Dictionary = doors[identifier]
 		if door.get("region",state.data.region_id)!=state.data.region_id: continue
-		var label := "İçeri gir" if door.get("kind")=="shop" or float(invitations.get(identifier,0))>elapsed else "Kapıyı çal"
+		var label := "İçeri gir" if door.get("kind") in ["shop","venue"] or float(invitations.get(identifier,0))>elapsed else "Kapıyı çal"
 		if owned_property(door): label = "Evine gir"
 		found.append({"id":identifier,"kind":"door","position":door_point(door),"label":door_label(door)+" · "+label})
 	return found
@@ -72,7 +72,7 @@ func trade_access(identifier: String) -> bool:
 func interact(identifier: String) -> Dictionary:
 	if not doors.has(identifier): return result(false,"Kapı bulunamadı.")
 	if owned_property(doors[identifier]): return life.enter(str(doors[identifier].property_id))
-	if doors[identifier].get("kind")=="shop" or float(invitations.get(identifier,0))>elapsed: return enter(identifier)
+	if doors[identifier].get("kind") in ["shop","venue"] or float(invitations.get(identifier,0))>elapsed: return enter(identifier)
 	return knock(identifier)
 
 func at_door(identifier: String) -> bool:
@@ -130,7 +130,10 @@ func tick(delta: float) -> void:
 func enter(identifier: String) -> Dictionary:
 	if not at_door(identifier): return result(false,"Kapıya yaklaşmalısın.")
 	var door: Dictionary = doors[identifier]
-	if door.get("kind")=="shop":
+	if door.get("kind")=="venue":
+		var access: Dictionary = life.chapter.access(identifier)
+		if not access.ok: return access
+	elif door.get("kind")=="shop":
 		var access := shop_access(str(door.shop_id))
 		if not access.ok: return access
 	else:
@@ -157,6 +160,9 @@ func close() -> void:
 func use_keeper() -> void:
 	if active_id.is_empty(): return
 	var door: Dictionary = doors[active_id]
+	if door.get("kind")=="venue":
+		life.chapter.nearest_use()
+		return
 	if room.actor_position.distance_to(room.keeper_position)>155:
 		room.message = "Konuşmak için tezgâha yaklaş."
 		return
@@ -206,6 +212,7 @@ func configure_region() -> void:
 			owner.data.work_y = definition.position.y
 		register_door(identifier,{"kind":"shop","shop_id":identifier,"name":definition.name,"region":region,"position":definition.position,"owner_id":int(owner.data.id) if owner!=null else -1})
 	register_managed_shops()
+	life.chapter.configure()
 	for person in people:
 		var at := Vector2(float(person.data.get("home_x",0)),float(person.data.get("home_y",0)))
 		var occupied := false

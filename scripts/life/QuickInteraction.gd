@@ -64,6 +64,8 @@ func person(identifier: int) -> void:
 		return
 	clear(str(actor.data.name))
 	feedback.text = life.personality.greeting(actor.data)
+	if life.state.data.region_id=="karakuyu" and life.chapter.TITLES.has(identifier):
+		button("Köy hikâyesi · "+str(life.chapter.TITLES[identifier]),func(): life.chapter.show_person(identifier))
 	button("Araştırma ipucu sor",func(): result(func(): return life.arcane.teacher(identifier)))
 	for choice in ["listen","values","demand"]:
 		var caption: String = {"listen":"Derdini dinle","values":"İnancını konuş","demand":"Bağlılık iste"}[choice]
@@ -82,6 +84,9 @@ func shop(identifier: String) -> void:
 	var entry: Dictionary = life.catalog.entries.get(identifier,{})
 	if entry.is_empty(): return
 	clear(str(entry.name))
+	var seller = life.visits.resident(life.visits.shop_door(identifier))
+	if seller!=null and life.state.data.region_id=="karakuyu" and life.chapter.TITLES.has(int(seller.data.id)):
+		button("Dükkân sahibiyle konuş",func(): person(int(seller.data.id)))
 	var access: Dictionary = life.visits.shop_access(identifier)
 	feedback.text = "Altın: %d · Ürün seçerek 1 adet satın alabilirsin." % life.game.coins if access.ok else str(access.reason)
 	for item in entry.get("goods",{}):
