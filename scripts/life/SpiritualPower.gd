@@ -55,6 +55,7 @@ func reward(action: String, target: String) -> bool:
 	var rule: Dictionary = rules[action]
 	for kind in ["cinni","ilahi"]: ledger.powers[kind] = clampi(value(kind)+int(rule[kind]),0,100)
 	ledger.cooldowns[key] = state.now()+int(rule.cooldown)
+	if action in ["prayer","grave_prayer"]: life.events.dispatch(action,target,key+":"+str(state.now()))
 	return true
 
 func pray() -> Dictionary:

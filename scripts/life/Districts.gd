@@ -18,6 +18,11 @@ func unlock() -> Dictionary:
 
 func apply() -> void:
 	var size := Vector2(3328,1664) if expanded(state.data.region_id) else Vector2(2496,1664)
+	for record in life.powers.data().deaths.values():
+		if record.region==state.data.region_id:
+			var grave: Vector2 = life.burials.position_for(record)
+			size.x = maxf(size.x,ceilf((grave.x+160)/32)*32)
+			size.y = maxf(size.y,ceilf((grave.y+160)/32)*32)
 	if expanded(state.data.region_id):
 		var has_outer_plot := false
 		for property in state.data.properties.values():

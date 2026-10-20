@@ -233,7 +233,7 @@ func _on_villager_worked(npc: CagiVillager) -> void:
 	world.announce_work(job,npc.position)
 
 func _process(delta: float) -> void:
-	var home_paused: bool = inside_home and (life == null or (not life.operations.has_active() and not life.gatherings.active()))
+	var home_paused: bool = inside_home and (life == null or (not life.operations.has_active() and not life.gatherings.active() and not life.escort.active() and life.property_links.jobs().is_empty()))
 	var paused: bool = game_over or v08_panel.visible or v07_hub.visible or home_paused or _dialog_active() or (life != null and life.panel.visible)
 	for npc in villagers:
 		npc.simulation_paused = paused
@@ -401,6 +401,7 @@ func _hourly_simulation(clock_hour: int, fast_forward: bool = false) -> void:
 		if int(npc.data.get("age",26))<18: continue
 		if life != null and life.escort.reserved(npc.data): continue
 		if life != null and life.funerals.reserved(npc.data): continue
+		if life != null and life.property_links.reserved(npc.data): continue
 		if scheduled_work and (npc.data.get("employment","employed") != "employed" or life.operations.reserved(str(npc.data.get("uid",""))) or life.gatherings.reserved(int(npc.data.id))): continue
 		if npc.move_mode in ["attack","flee","defend","down"] or int(npc.data.get("attack_target",-1)) != -1:
 			continue
@@ -415,6 +416,7 @@ func _update_routines() -> void:
 			continue
 		if life != null:
 			if life.funerals.reserved(npc.data): continue
+			if life.property_links.reserved(npc.data): continue
 			if int(npc.data.get("age",26))<18:
 				npc.go_to(Vector2(float(npc.data.home_x)+40*sin(float(day)),float(npc.data.home_y)+50),"life_child")
 				continue
@@ -430,6 +432,7 @@ func _update_routines() -> void:
 			continue
 		if npc == visitor or audience.has(npc) or npc.move_mode == "arriving":
 			continue
+		if life != null and life.civic_links.route(npc): continue
 		var home: Vector2 = Vector2(float(npc.data["home_x"]),float(npc.data["home_y"]))
 		var workplace: Vector2 = Vector2(float(npc.data["work_x"]),float(npc.data["work_y"]))
 		var i: int = int(npc.data["id"])

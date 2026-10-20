@@ -10,6 +10,7 @@ func accessible(identifier: String, actor: int = -1) -> bool:
 	var property: Dictionary = state.data.properties.get(identifier,{})
 	if property.is_empty() or property.region != state.data.region_id or not property.built or int(property.damage)>0: return false
 	if actor in property.owners: return true
+	if actor>=0 and str(life.regions.profile(property.region,actor).get("uid","")) in property.get("owner_uids",[]): return true
 	if actor in property.residents and property.get("resident_storage",false): return true
 	if actor < 0: return false
 	var member: Dictionary = life.regions.profile(str(property.region),actor)

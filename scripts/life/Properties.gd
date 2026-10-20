@@ -34,20 +34,29 @@ func at_property(identifier: String) -> bool:
 	var property: Dictionary = state.data.properties.get(identifier,{})
 	return not property.is_empty() and property.region == state.data.region_id and not game.inside_home and point(property).distance_to(game.player.position) <= 85 and not busy()
 
-func purchase(identifier: String) -> Dictionary:
+func purchase(identifier: String, furnished: bool = true) -> Dictionary:
 	if not at_property(identifier): return result(false,"Mülkün kapısına yaklaş.")
 	var property: Dictionary = state.data.properties[identifier]
+	if property.has("estate_uid"): return result(false,"Sahipsiz tereke muhtarlıkta korunuyor; satılık değil.")
 	var price := int(property.get("price",0))
 	if price <= 0 or -1 in property.owners or game.coins < price: return result(false,"Satılık değil veya altın yetersiz.")
+	if not furnished:
+		var packed: Dictionary = life.property_links.pack(identifier)
+		if not packed.ok: return packed
 	game.coins -= price
+	life.property_links.pay(property,price)
 	transfer_title(property,"satış")
 	property.built = true
 	if identifier == "karakuyu.founder_home": game._v07_install_home()
 	return result(true,"Tapu devredildi; sakinlerin oturma hakkı sürüyor.")
 
 func transfer_title(property: Dictionary, reason: String) -> void:
+	for person in life.property_links.owners(property):
+		life.events.dispatch("property_transfer",str(person.uid),str(property.name)+":"+str(state.now())+":"+str(property.history.size()))
 	property.history.append({"from":property.owners.duplicate(),"to":[-1],"at":state.now(),"reason":reason})
 	property.owners = [-1]
+	property.price = 0
+	property.erase("owner_uids")
 	property.erase("storage_members")
 	property.erase("resident_storage")
 	property.erase("offer")
@@ -67,11 +76,14 @@ func offer_donation(identifier: String, owner_id: int) -> Dictionary:
 	if not property.has("offer"): property.offer = identifier+":"+str(state.now())
 	return {"ok":true,"reason":"Sahipler bağış teklif ediyor. Kabul etmek ayrı bir işlemdir.","offer_id":property.offer}
 
-func accept_donation(identifier: String, offer_id: String) -> Dictionary:
+func accept_donation(identifier: String, offer_id: String, furnished: bool = true) -> Dictionary:
 	if not state.data.properties.has(identifier) or state.data.properties[identifier].get("offer","") != offer_id or offer_id.is_empty(): return result(false,"Teklif geçersiz.")
 	var property: Dictionary = state.data.properties[identifier]
 	var validation := offer_donation(identifier,int(property.owners[0]))
 	if not validation.ok: return validation
+	if not furnished:
+		var packed: Dictionary = life.property_links.pack(identifier)
+		if not packed.ok: return packed
 	transfer_title(property,"bağış")
 	return result(true,"Bağış kabul edildi; tapu kayda geçti.")
 
@@ -80,6 +92,7 @@ func build(identifier: String) -> Dictionary:
 	if life.community.data().enabled: return life.construction.start(identifier,-1)
 	var property: Dictionary = state.data.properties[identifier]
 	if property.built or property.has("due") or -1 not in property.owners or game.wood < 10 or game.stone < 5: return result(false,"Parsel uygun değil veya 10 odun / 5 taş eksik.")
+	if not life.zones.permits_building(property.region,point(property)): return result(false,"Korunan özel bölgeye inşaat yapılamaz.")
 	game.wood -= 10
 	game.stone -= 5
 	property.started = state.now()

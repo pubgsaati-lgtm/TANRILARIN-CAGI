@@ -67,6 +67,7 @@ func apply_effect(entry: Dictionary, target: Dictionary, at: float, actor: Strin
 				resident_profile.fear = mini(100,int(resident_profile.get("fear",0))+20)
 	if operation in ["fire","assault","nightmare"]: life.operations.record_evidence(target,actor,at)
 	life.powers.reward(operation,str(target.get("property",profile.get("uid",region))))
+	life.events.dispatch(operation,str(target.get("property",profile.get("uid",region))),operation+":"+str(at)+":"+actor)
 	if region == state.data.region_id:
 		game.v07_fx.emit_spell(point(property) if operation == "fire" else (person.position if person != null else game.player.position),24)
 		game._event("Etki: "+entry.name)

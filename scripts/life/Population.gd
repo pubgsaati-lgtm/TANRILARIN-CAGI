@@ -18,7 +18,7 @@ func admit(identifier: String, home: String) -> Dictionary:
 	var property: Dictionary = state.data.properties.get(home,{})
 	if visitor.get("status") != "visiting" or float(visitor.get("expires",0)) <= state.now() or visitor.get("region") != state.data.region_id: return result(false,"Ziyaretçi burada değil.")
 	if property.get("region") != state.data.region_id or not property.get("built",false) or int(property.get("damage",0))>0 or not property.get("residents",[]).is_empty(): return result(false,"Boş ve yaşanabilir konut yok.")
-	if game.villagers.size()+int(visitor.get("family_size",1)) > 32 or int(visitor.money) < 5 or property.get("owners",[]).is_empty(): return result(false,"Nüfus, kira veya mülk sınırı.")
+	if game.villagers.size()+int(visitor.get("family_size",1)) > 32 or int(visitor.money) < 5 or not life.property_links.has_owner(property): return result(false,"Nüfus, kira veya mülk sınırı.")
 	var local_id: int = game.villagers.size()
 	var record: Dictionary = life.regions.templates[0].duplicate(true)
 	record.merge({"id":local_id,"uid":str(state.data.region_id)+":"+str(local_id),"name":visitor.name,"job":visitor.job,"employment":"unemployed","money":int(visitor.money)-5,"follower":false,"loyalty":0,"trust":40,"interest":20,"dead":false,"inside":false,"x":float(property.x),"y":float(property.y),"home_x":float(property.x),"home_y":float(property.y),"residence":home,"household_id":str(state.data.region_id)+".family_new_"+str(local_id),"life_statuses":{},"life_hunger":0,"life_aid":0,"community_memories":[],"community_role":"","attack_target":-1},true)
@@ -59,10 +59,7 @@ func admit(identifier: String, home: String) -> Dictionary:
 			adult.data.age = 26
 			adult.data.birth_day = int(state.now()/1440)-26*360
 	state.data.households[str(record.household_id)] = {"region":state.data.region_id,"members":property.residents.duplicate()}
-	if -1 in property.owners: game.coins += 5
-	else:
-		var owner: Dictionary = life.regions.profile(state.data.region_id,int(property.owners[0]))
-		if not owner.is_empty(): owner.money = int(owner.get("money",0))+5
+	life.households.pay_owner(property,5)
 	life.regions.capture_current()
 	return result(true,visitor.name+" eve yerleşti; 5 altın ilk kira ödendi.")
 
@@ -92,7 +89,7 @@ func advance(now: float) -> void:
 		if life.settlement.config.get("resources",{}).get(state.data.region_id,[]).is_empty(): continue
 		for home in state.data.properties:
 			var property: Dictionary = state.data.properties[home]
-			if property.region == state.data.region_id and property.built and int(property.damage)==0 and property.residents.is_empty() and not property.owners.is_empty() and property.get("for_rent",-1 not in property.owners):
+			if property.region == state.data.region_id and property.built and int(property.damage)==0 and property.residents.is_empty() and life.property_links.has_owner(property) and property.get("for_rent",-1 not in property.owners):
 				if admit(identifier,home).ok: break
 	if life.regions.people(state.data.region_id).size()<32 and data().visitors.size()<3:
 		invite(["Terzi","Çiftçi","Marangoz","Tüccar"][today%4],2 if today%3 == 0 else 1)

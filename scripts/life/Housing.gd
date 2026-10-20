@@ -26,6 +26,11 @@ func convert(identifier: String, kind: String) -> Dictionary:
 
 func furnish(identifier: String) -> Dictionary:
 	var property: Dictionary = state.data.properties.get(identifier,{})
+	if not property.is_empty() and -1 in property.owners and property.built and not property.furnished and not property.get("packed_furniture",[]).is_empty():
+		property.layout = property.packed_furniture.duplicate(true)
+		property.erase("packed_furniture")
+		property.furnished = true
+		return result(true,"Paketli eski mobilyalar yeniden yerleştirildi.")
 	if property.is_empty() or -1 not in property.owners or not property.built or property.furnished or (game.coins<9 and life.economy.count("goods.furniture")<1): return result(false,"Boş kendi evin ve mobilya takımı veya 9 altın gerekiyor.")
 	if life.economy.count("goods.furniture")>0: game.omens.rules.set_amount("goods.furniture",life.economy.count("goods.furniture")-1)
 	else: game.coins -= 9

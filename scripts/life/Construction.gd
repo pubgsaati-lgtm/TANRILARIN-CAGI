@@ -6,6 +6,7 @@ const STONE := [2,1,1,1]
 func start(identifier: String, owner: int) -> Dictionary:
 	var property: Dictionary = state.data.properties.get(identifier,{})
 	if property.is_empty() or property.built or property.has("construction") or property.has("due") or owner not in property.owners: return result(false,"İnşaata uygun parsel yok.")
+	if not life.zones.permits_building(property.region,point(property)): return result(false,"Özel bölge ve mezar alanına inşaat yapılamaz.")
 	var wallet: int = game.coins if owner == -1 else int(life.regions.profile(property.region,owner).get("money",0))
 	if wallet < 8: return result(false,"İşçi ücretleri için 8 altın gerekli.")
 	if owner == -1: game.coins -= 8

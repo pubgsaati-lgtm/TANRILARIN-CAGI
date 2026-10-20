@@ -13,6 +13,8 @@
 <button data-kind="powers">Cinni / İlahi ve olay sonuçları</button>
 <button data-kind="worship">İbadet takvimi</button>
 <button data-kind="lessons">Ders kataloğu</button>
+<button data-kind="zones">Köy / özel bölge editörü</button>
+<button data-kind="events">Sebep → koşul → sonuç editörü</button>
 <button data-kind="tuning" data-section="storage">Ev stok / hediye kuralları</button>
 <button data-kind="tuning" data-section="burials">Mezartaşı / defin kuralları</button>
 <button data-kind="tuning" data-section="ranks">Rütbe eşikleri</button>
@@ -30,6 +32,15 @@
 </div>
 <p id="notice" role="status" aria-live="polite"></p>
 <div id="fields"></div>
+<div id="new-event" class="toolbar" hidden>
+<label>Olay kimliği <input id="event-id" placeholder="yardim_tepkisi"></label>
+<button id="add-event">Olay kuralı ekle</button>
+</div>
+<div id="new-zone" class="toolbar" hidden>
+<label>Köy <select id="zone-region"><option>karakuyu</option><option>sile</option></select></label>
+<label>İsteğe bağlı alan <select id="zone-type"><option>fish</option><option>field</option></select></label>
+<button id="add-zone">Bölge ekle</button>
+</div>
 <div id="new-lesson" class="toolbar" hidden>
 <label>Yeni ders kimliği <input id="lesson-id" placeholder="astronomy" pattern="[a-z][a-z0-9_]*"></label>
 <button id="add">Ders ekle</button>

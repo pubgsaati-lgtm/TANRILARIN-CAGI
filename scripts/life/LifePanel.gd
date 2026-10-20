@@ -44,6 +44,8 @@ func _ready() -> void:
 	outer.add_child(education_nav)
 	button(education_nav,"Dersler / Kitaplık",func(): open_page("lessons"))
 	button(education_nav,"İbadet / Meslek",func(): open_page("worship"))
+	button(education_nav,"Özel bölgeler",func(): open_page("zones"))
+	button(education_nav,"Taşıma / Tereke",func(): open_page("hauling"))
 	var row := HBoxContainer.new()
 	outer.add_child(row)
 	text(row,"Adet / yardım miktarı:")
@@ -113,12 +115,15 @@ func render() -> void:
 		body.remove_child(child)
 		child.queue_free()
 	text(body,"Altın: %d · %s" % [life.game.coins,life.catalog.entries[life.state.data.region_id].name])
+	if not life.events.error.is_empty(): text(body,life.events.error)
 	match page:
 		"inventory": inventory_page()
 		"sleep": sleep_page()
 		"grave": grave_page()
 		"lessons": lessons_page()
 		"worship": worship_page()
+		"zones": zones_page()
+		"hauling": hauling_page()
 		"shops": shops_page()
 		"people": people_page()
 		"properties": properties_page()
@@ -128,6 +133,57 @@ func render() -> void:
 		"targets": targets_page()
 		"operations": operations_page()
 		"community","gatherings","settlement","housing": community_ui.draw(page)
+
+func hauling_page() -> void:
+	text(body,"Yakındaki yetişkin müride teklif et. Her iki depoya izin ver; menüyü kapatınca yürüyerek taşır.")
+	text(body,"Görevli mürit:")
+	var actor := OptionButton.new()
+	for person in life.game.villagers:
+		if person.data.get("follower",false) and not person.data.get("dead",false):
+			actor.add_item(person.data.name,int(person.data.id))
+	body.add_child(actor)
+	if actor.item_count==0: text(body,"Henüz yaşayan müridin yok; önce bir gönüllü kazan.")
+	var source := OptionButton.new()
+	var destination := OptionButton.new()
+	var property_ids: Array = []
+	for identifier in life.state.data.properties:
+		var property: Dictionary = life.state.data.properties[identifier]
+		if property.region!=life.state.data.region_id or not property.built: continue
+		property_ids.append(identifier)
+		source.add_item(property.name)
+		destination.add_item(property.name)
+	text(body,"Kaynak depo:")
+	body.add_child(source)
+	text(body,"Teslim edilecek depo:")
+	body.add_child(destination)
+	var item := OptionButton.new()
+	var items: Array = ["wood","stone"]
+	for identifier in life.catalog.entries:
+		if life.catalog.entries[identifier].kind=="item": items.append(identifier)
+	for identifier in items: item.add_item(str(life.catalog.entries.get(identifier,{}).get("name",{"wood":"Odun","stone":"Taş"}.get(identifier,identifier))))
+	text(body,"Malzeme (miktar üstteki alandan):")
+	body.add_child(item)
+	button(body,"Taşıma teklifini ver",func():
+		if actor.item_count==0 or property_ids.size()<2: return
+		perform(func(): return life.property_links.order(actor.get_selected_id(),property_ids[source.selected],property_ids[destination.selected],items[item.selected],int(amount.value))))
+	for uid in life.property_links.jobs():
+		var job: Dictionary = life.property_links.jobs()[uid]
+		text(body,"%s · %s → %s · %s × %d · %s" % [uid,job.source,job.destination,job.item,job.quantity,job.stage])
+		button(body,"Görevi sonlandır · yük kişide kalır",func(): perform(func(): return life.property_links.cancel(uid)))
+	for uid in life.demography.estates():
+		var estate: Dictionary = life.demography.estates()[uid]
+		if estate.unclaimed: text(body,"Muhtarlıkta korunan tereke · "+uid+" · "+str(estate.coins)+" altın · "+str(estate.get("stock",{})))
+
+func zones_page() -> void:
+	text(body,life.zones.error)
+	for kind in life.zones.entries(life.state.data.region_id):
+		var zone: Dictionary = life.zones.entries(life.state.data.region_id)[kind]
+		var row := HBoxContainer.new()
+		body.add_child(row)
+		text(row,"%s · %s · (%d,%d)" % [life.zones.NAMES[kind],zone.access,zone.x,zone.y])
+		if kind in ["water","forest","stone","fish","hunting"]:
+			if kind!="water": text(row,"Stok: %d / %d" % [life.zones.remaining(life.state.data.region_id,kind),zone.capacity])
+			button(row,"Kullan / Topla",func(): perform(func(): return life.zones.use(kind)))
 
 func inventory_page() -> void:
 	if life.game.inside_home:
@@ -218,6 +274,8 @@ func worship_page() -> void:
 	text(body,"Dinî ilerleme: "+life.career.rank_name())
 	text(body,"Takvim oyun içi mevsim saatleridir; gerçek şehir namaz vakti hesabı değildir.")
 	button(body,"Burada beş vakit takvimini başlat",func(): perform(func(): return life.worship.enable(life.home_id if life.game.inside_home else "square")))
+	button(body,"İmam yerine geç",func(): perform(func(): return life.worship.take_position()))
+	text(body,"Görev için altın renkli imam konumunda uyanık kal; yalnız evde bulunmak yetmez.")
 	var contract: Dictionary = life.career.data().contract
 	text(body,"Görev: "+("Yok" if contract.is_empty() else "%s · kazanılan %d altın · ihmal %d / %d" % [contract.venue,contract.paid,contract.missed,int(contract.get("miss_limit",5))]))
 	text(body,"Maaşlı görev için köy temsilcisiyle konuş; önce bilgi, ders ve saygınlık koşullarını karşıla.")
@@ -271,7 +329,7 @@ func people_page() -> void:
 		button(body,"Gönüllü eşlik teklif et: "+person.data.name,func(): perform(func(): return life.escort.invite(identifier)))
 		if int(person.data.get("age",26))>=18:
 			button(body,"Romantik ilgi göster",func(): confirmed("Karşılıklı yakınlık teklifi",func(): return life.relationships.propose(identifier)))
-		if identifier==life.career.official():
+		if life.career.is_official(identifier):
 			button(body,"Köy temsilcisi · İmamlık teklifini kabul et",func(): confirmed("İmamlık görevi",func(): return life.career.accept(identifier)))
 		button(row,"Şimdi yardım edemem",func(): life.calls.dismiss(identifier); life.close())
 		if int(person.data.get("trust",0))>=int(life.tuning.config.storage.gift_trust) and int(person.data.get("gift_day",-1))<life.game.day:
@@ -289,6 +347,7 @@ func properties_page() -> void:
 		body.add_child(row)
 		button(row,"Gir",func(): perform(func(): return life.enter(identifier)))
 		if int(property.price)>0: button(row,"Satın al · %d altın" % property.price,func(): confirmed("Satın al: "+property.name,func(): return life.properties.purchase(identifier)))
+		if int(property.price)>0: button(row,"Eşyasız satın al",func(): confirmed("Eşyasız al: "+property.name,func(): return life.properties.purchase(identifier,false)))
 		if not property.built:
 			text(row,"Yapım: "+str(property.get("due","başlamadı")))
 			button(row,"İnşa · 10 odun / 5 taş / 1 gün",func(): perform(func(): return life.properties.build(identifier)))
@@ -299,6 +358,7 @@ func properties_page() -> void:
 		if not property.owners.is_empty() and -1 not in property.owners:
 			button(row,"Bağış teklifini sor",func(): perform(func(): return life.properties.offer_donation(identifier,int(property.owners[0]))))
 			if property.has("offer"): button(row,"Bağışı kabul et",func(): perform(func(): return life.properties.accept_donation(identifier,property.offer)))
+			if property.has("offer"): button(row,"Eşyasız bağış",func(): perform(func(): return life.properties.accept_donation(identifier,property.offer,false)))
 
 func spells_page() -> void:
 	button(body,"Uzaktan büyü / Mürit emri: hedef seç",func(): open_page("targets"))

@@ -6,7 +6,7 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	var area: Rect2 = preload("res://scripts/life/WorldSites.gd").CEMETERY
+	var area: Rect2 = life.zones.bounds(life.state.data.region_id,"cemetery")
 	draw_rect(area,Color("59604c"))
 	draw_rect(area.grow(-5),Color("a19e80"),false,3)
 	draw_string(ThemeDB.fallback_font,area.position+Vector2(130,25),"KÖY MEZARLIĞI",HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color("e2d4a8"))

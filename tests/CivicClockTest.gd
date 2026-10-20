@@ -13,6 +13,7 @@ func scenario(sleeping: bool) -> Dictionary:
 	game._v07_enter_home()
 	var life = game.life
 	life.worship.enable(life.home_id)
+	check(life.worship.take_position().ok,"imam explicitly takes designated position")
 	life.career.data().contract = {"region":life.state.data.region_id,"venue":life.home_id,"accepted":life.state.now(),"missed":0,"paid":0}
 	if sleeping: life.sleeping.hours(6,false)
 	else: game._advance_time(360)

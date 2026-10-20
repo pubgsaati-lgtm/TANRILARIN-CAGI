@@ -22,7 +22,9 @@ func advance(now: float) -> void:
 					profile.dead = true
 					profile.follower = false
 					if region==state.data.region_id: game._remove_dead_npc(npc(int(profile.id)),false)
-			if profile.get("dead",false): settle(profile,region)
+			if profile.get("dead",false):
+				if life.property_links.reserved(profile): life.property_links.cancel(str(profile.get("uid","")))
+				settle(profile,region)
 			elif int(profile.age)<18: guardian(profile,region)
 			if region==state.data.region_id:
 				var person = npc(int(profile.id))
@@ -101,12 +103,16 @@ func settle(deceased: Dictionary, region: String) -> void:
 	if estates().has(uid): return
 	var heirs: Array = []
 	if not str(deceased.get("household_id","")).is_empty():
-		for person in life.regions.people(region):
-			if not person.get("dead",false) and not person.has("moved_to") and person.get("household_id","?")==deceased.household_id: heirs.append(person)
+		for other_region in catalog.entries:
+			if catalog.entries[other_region].kind!="region": continue
+			for person in life.regions.people(other_region):
+				if not person.get("dead",false) and not person.has("moved_to") and person.get("household_id","?")==deceased.household_id: heirs.append(person)
 	var money := maxi(0,int(deceased.get("money",0)))
 	var identifiers: Array = []
 	for heir in heirs: identifiers.append(str(heir.get("uid","")))
 	estates()[uid] = {"coins":money,"heirs":identifiers,"unclaimed":heirs.is_empty()}
+	estates()[uid].stock = deceased.get("personal_stock",{}).duplicate(true) if heirs.is_empty() else {}
+	if heirs.is_empty(): deceased.personal_stock = {}
 	deceased.money = 0
 	if not heirs.is_empty():
 		for index in range(heirs.size()):
@@ -116,12 +122,18 @@ func settle(deceased: Dictionary, region: String) -> void:
 			for item in deceased.personal_stock: heirs[0].personal_stock[item] = int(heirs[0].personal_stock.get(item,0))+int(deceased.personal_stock[item])
 			deceased.personal_stock = {}
 	for property in state.data.properties.values():
-		if property.region!=region: continue
-		property.residents.erase(int(deceased.id))
-		if int(deceased.id) not in property.owners: continue
-		property.owners.erase(int(deceased.id))
+		if property.region==region: property.residents.erase(int(deceased.id))
+		if not (property.region==region and int(deceased.id) in property.owners) and uid not in property.get("owner_uids",[]): continue
+		if property.region==region: property.owners.erase(int(deceased.id))
+		if not property.has("owner_uids"): property.owner_uids = []
+		property.owner_uids.erase(uid)
 		for heir in heirs:
-			if int(heir.id) not in property.owners: property.owners.append(int(heir.id))
+			var local: Dictionary = life.regions.profile(property.region,int(heir.id))
+			if local.get("uid","")==heir.get("uid","") and not local.has("moved_to"):
+				if int(heir.id) not in property.owners: property.owners.append(int(heir.id))
+			elif str(heir.uid) not in property.owner_uids: property.owner_uids.append(str(heir.uid))
+		if heirs.is_empty(): property.estate_uid = uid
 		property.history.append({"from":[int(deceased.id)],"to":property.owners.duplicate(),"at":state.now(),"reason":"miras"})
 		property.erase("storage_members")
 		property.erase("resident_storage")
+		property.erase("offer")

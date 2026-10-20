@@ -4,7 +4,7 @@ const path = require("node:path");
 const schemaPath = path.join(__dirname, "../toolkit/schema.js");
 assert.ok(fs.existsSync(schemaPath), "Toolkit validation module must exist");
 const schema = require(schemaPath);
-for (const kind of ["powers", "worship", "lessons", "tuning"]) {
+for (const kind of ["powers", "worship", "lessons", "tuning", "zones", "events"]) {
   const original = JSON.parse(fs.readFileSync(path.join(__dirname, `../content/living/${kind}.json`), "utf8"));
   assert.deepEqual(schema.validate(kind, original), []);
   assert.deepEqual(schema.defaults[kind], original, "defaults match runtime source");
@@ -29,4 +29,12 @@ assert.ok(schema.validate("tuning", invalidTuning).length);
 invalidTuning.escort.maximum = 10;
 invalidTuning.ranks.teacher = 2;
 assert.ok(schema.validate("tuning", invalidTuning).length);
+const zones = structuredClone(schema.defaults.zones);
+zones.regions.karakuyu.cemetery.capacity=9999;
+assert.ok(schema.validate("zones",zones).length);
+const events={schema_version:1,rules:{}};
+for (let index=0;index<1000;index++) events.rules[`event_${index}`]={event:"aid",minimum_trust:0,minimum_age:18,follower_only:false,cooldown:60,effects:{trust:1},message:"Teşekkür."};
+assert.deepEqual(schema.validate("events",events),[]);
+events.rules.event_0.effects.execute="code";
+assert.ok(schema.validate("events",events).length);
 console.log("ToolkitTest PASS");

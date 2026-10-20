@@ -6,9 +6,15 @@ func data() -> Dictionary:
 	return root.career
 
 func official() -> int:
-	for person in game.villagers:
-		if not person.data.get("dead",false) and int(person.data.get("age",26))>=18: return int(person.data.id)
-	return -1
+	life.civic_links.initialize()
+	var uid: String = life.civic_links.officials().get(str(state.data.region_id)+":central","")
+	return int(life.operations.profile(uid).get("id",-1))
+
+func is_official(identifier: int) -> bool:
+	var person = npc(identifier)
+	if person==null: return false
+	life.civic_links.initialize()
+	return str(person.data.get("uid","")) in life.civic_links.officials().values()
 
 func rank_name() -> String:
 	var knowledge := int(life.lessons.data().knowledge.get("faith",0))
@@ -22,7 +28,7 @@ func rank_name() -> String:
 
 func accept(identifier: int) -> Dictionary:
 	var person = npc(identifier)
-	if identifier!=official() or not nearby(person) or busy(): return result(false,"Köy temsilcisiyle yüz yüze konuş.")
+	if not is_official(identifier) or not nearby(person) or busy(): return result(false,"Köy temsilcisiyle yüz yüze konuş.")
 	if not data().contract.is_empty(): return result(false,"Zaten bir imamlık görevin var.")
 	var venue: String = life.worship.data().venues.get(state.data.region_id,"")
 	var property: Dictionary = state.data.properties.get(venue,{})

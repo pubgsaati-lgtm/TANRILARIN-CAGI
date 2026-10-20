@@ -72,7 +72,7 @@ func present(meeting: Dictionary) -> bool:
 	if meeting.has("lesson"):
 		for other in state.data.meetings.values():
 			if other.has("worship") and other.status=="gathering" and other.region==state.data.region_id: return false
-	return meeting.region==state.data.region_id and ((game.inside_home and life.home_id==meeting.venue) or (not game.inside_home and meeting.venue=="square" and game.player.position.distance_to(Vector2(1285,1075))<100))
+	return meeting.region==state.data.region_id and ((game.inside_home and life.home_id==meeting.venue) or (not game.inside_home and meeting.venue=="square" and game.player.position.distance_to(life.gatherings.anchor(meeting))<100))
 
 func advance(from: float, to: float) -> void:
 	for meeting in state.data.meetings.values():
@@ -95,5 +95,6 @@ func advance(from: float, to: float) -> void:
 			if not student.has("education"): student.education = {}
 			student.education[meeting.lesson] = mini(100,int(student.education.get(meeting.lesson,0))+int(meeting.lesson_definition.gain))
 			life.community.remember(student,"lesson:"+str(meeting.starts_at)+":"+meeting.lesson,meeting.lesson_definition.name+" dersinde öğrendim.",2)
+			life.events.dispatch("lesson",str(student.get("uid","")),"lesson:"+str(meeting.starts_at)+":"+meeting.lesson)
 		data().taught += 1
 		game._event(meeting.lesson_definition.name+" dersi tamamlandı.")

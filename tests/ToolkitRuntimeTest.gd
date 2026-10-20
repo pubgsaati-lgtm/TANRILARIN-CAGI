@@ -36,6 +36,22 @@ func run() -> void:
 	worship.wage = -1
 	check(not life.worship.load_config(save_fixture(worship)),"bad import rejected")
 	check(life.worship.config.wage==7,"last valid configuration retained")
+	var zones: Dictionary = life.zones.config.duplicate(true)
+	zones.regions.karakuyu.meeting.x = 1100
+	check(life.zones.load_config(save_fixture(zones)),"edited zone JSON loads")
+	check(life.zones.center("karakuyu","meeting").x==1200,"actual meeting location changed")
+	var events := {"schema_version":1,"rules":{"thanks":{"event":"aid","minimum_trust":0,"minimum_age":18,"follower_only":false,"cooldown":0,"effects":{"fear":-5},"message":"Yardım alınca rahatladım."}}}
+	check(life.events.load_config(save_fixture(events)),"edited event JSON loads")
+	var person = game.villagers[0]
+	person.data.money = 0
+	person.data.age = 26
+	person.data.fear = 20
+	person.position = game.player.position
+	person.visible = true
+	person.move_mode = "routine"
+	game.coins = 50
+	check(life.requests.aid(0,"coins",1).ok,"real aid action succeeds")
+	check(person.data.fear==15,"event triggered by real gameplay action")
 	game.free()
 	for message in failures: push_error(message)
 	if failures.is_empty(): print("ToolkitRuntimeTest PASS")

@@ -30,7 +30,8 @@ func data() -> Dictionary:
 	return root.worship
 
 func enable(venue: String) -> Dictionary:
-	if config.is_empty() or not life.gatherings.venue_valid(venue): return result(false,"Geçerli ibadet mekânı seç.")
+	var valid: bool = life.zones.allowed(state.data.region_id,"worship") if venue=="square" else life.gatherings.venue_valid(venue)
+	if config.is_empty() or not valid: return result(false,"Geçerli ibadet mekânı seç.")
 	if data().venues.get(state.data.region_id,"")==venue: return result(false,"Bu mekânın takvimi zaten etkin.")
 	if data().venues.has(state.data.region_id): return result(false,"Etkin köy takvimi var; önce mevcut görevleri bitir.")
 	data().venues[state.data.region_id] = venue
@@ -58,7 +59,7 @@ func advance(from: float, to: float) -> void:
 	for identifier in state.data.meetings:
 		var meeting: Dictionary = state.data.meetings[identifier]
 		if not meeting.has("worship") or meeting.get("worship_applied",false): continue
-		if meeting.status=="gathering" and life.lessons.present(meeting):
+		if meeting.status=="gathering" and present(meeting):
 			var duration := float(meeting.duration)
 			var overlap := maxf(0,minf(to,float(meeting.starts_at)+duration)-maxf(from,float(meeting.starts_at)))
 			meeting.worship_minutes = minf(duration,float(meeting.worship_minutes)+overlap)
@@ -67,3 +68,19 @@ func advance(from: float, to: float) -> void:
 		var completed: bool = not meeting.has("cancel_reason") and float(meeting.worship_minutes)>=float(meeting.duration)*0.8
 		if completed: life.powers.reward("prayer","worship:"+identifier)
 		life.career.duty(meeting,completed)
+
+func leader_position(venue: String, region: String) -> Vector2:
+	return life.zones.center(region,"worship")+Vector2(0,-65) if venue=="square" else Vector2(640,220)
+
+func present(meeting: Dictionary) -> bool:
+	if not life.lessons.present(meeting): return false
+	var position: Vector2 = game.v07_home.actor_position if game.inside_home else game.player.position
+	return position.distance_to(leader_position(meeting.venue,meeting.region))<=65
+
+func take_position() -> Dictionary:
+	if busy() or not game.inside_home or data().venues.get(state.data.region_id,"")!=life.home_id: return result(false,"Takvimi açık ibadethanenin içine gir.")
+	var destination := leader_position(life.home_id,state.data.region_id)
+	if not game.v07_home.walkable(destination): return result(false,"İmam yerindeki eşyaları önce taşı.")
+	game.v07_home.actor_position = destination
+	game.v07_home.seated = false
+	return result(true,"İmam yerine geçtin. Görev boyunca uyanık ve bu konumda kal.")

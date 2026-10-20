@@ -7,24 +7,26 @@ func data() -> Dictionary:
 
 func advance(now: float) -> void:
 	var today := int(floorf(now/1440))
-	for region in life.settlement.config.get("resources",{}):
+	for region in life.zones.config.regions:
 		if not data().has(region): data()[region] = {"day":today-1,"stock":{}}
 		var depot: Dictionary = data()[region]
 		if today <= int(depot.day): continue
 		for day in range(int(depot.day)+1,today+1):
-			for resource in life.settlement.config.resources[region]:
-				depot.stock[resource] = mini(80,int(depot.stock.get(resource,0))+12)
+			for resource in life.zones.resources(region):
+				var zone: Dictionary = life.zones.entries(region)[resource]
+				depot.stock[resource] = mini(int(zone.capacity),int(depot.stock.get(resource,0))+int(zone.regrowth))
 				for person in life.regions.people(region):
 					if int(person.get("age",26))<18: continue
 					if person.get("dead",false) or person.has("business_id"): continue
 					if person.get("job","") == NODES.get(resource,{}).get("job",""):
 						person.employment = "producer"
-						person.work_x = NODES[resource].x
-						person.work_y = NODES[resource].y
+						person.work_x = life.zones.center(region,resource).x
+						person.work_y = life.zones.center(region,resource).y
 			depot.day = day
 
 func available(region: String, resource: String) -> int:
 	if resource.is_empty(): return 100000
+	if resource not in life.zones.resources(region): return 0
 	return int(data().get(region,{}).get("stock",{}).get(resource,0))
 
 func take(region: String, resource: String, count: int) -> void:

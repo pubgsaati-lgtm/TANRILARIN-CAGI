@@ -61,6 +61,12 @@ func restore(saved: Dictionary) -> Array[String]:
 		for field in ["built","furnished","fire_lit"]:
 			if not property.get(field) is bool: errors.append("property."+field+" bool gerekli")
 		if property.has("resident_storage") and not property.resident_storage is bool: errors.append("depo sakin izni geçersiz")
+		if property.has("owner_uids"):
+			if not property.owner_uids is Array: errors.append("uzak tapu sahipleri liste olmalı")
+			else:
+				for uid in property.owner_uids:
+					if not uid is String or uid.is_empty(): errors.append("uzak tapu UID geçersiz")
+		if property.has("packed_furniture") and not property.packed_furniture is Array: errors.append("paketli mobilya listesi geçersiz")
 		if property.has("pantry_migrated") and not property.pantry_migrated is bool: errors.append("kiler geçiş kaydı geçersiz")
 		if property.has("storage_members"):
 			if not property.storage_members is Array: errors.append("depo izin listesi geçersiz")

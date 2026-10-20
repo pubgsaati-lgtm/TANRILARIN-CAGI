@@ -37,6 +37,27 @@ static func validate(data: Dictionary) -> Array[String]:
 	for field in ["deaths","powers","cooldowns"]:
 		if not data.get(field) is Dictionary: errors.append("living."+field+" nesne gerekli")
 	if not errors.is_empty(): return errors
+	if data.has("officials"):
+		if not data.officials is Dictionary: errors.append("Muhtarlık kaydı nesne olmalı")
+		else:
+			for uid in data.officials.values():
+				if not uid is String or uid.is_empty(): errors.append("Muhtar UID geçersiz")
+	if data.has("zones"):
+		if not data.zones is Dictionary: errors.append("Bölge stoğu nesne olmalı")
+		else:
+			for zone in data.zones.values():
+				if not zone is Dictionary or not integer(zone.get("day")) or not integer(zone.get("stock"),0,10000): errors.append("Bölge stoğu geçersiz")
+	if data.has("hauling"):
+		if not data.hauling is Dictionary: errors.append("Taşıma kaydı nesne olmalı")
+		else:
+			for job in data.hauling.values():
+				if not job is Dictionary:
+					errors.append("Taşıma işi geçersiz")
+					continue
+				for field in ["source","destination","item","region"]:
+					if not job.get(field) is String: errors.append("Taşıma "+field+" gerekli")
+				if job.get("stage") not in ["pickup","deliver"] or not integer(job.get("quantity"),1,100) or not integer(job.get("cargo"),0,100) or not integer(job.get("started")): errors.append("Taşıma aşaması geçersiz")
+				elif (job.stage=="pickup" and job.cargo!=0) or (job.stage=="deliver" and job.cargo!=job.quantity): errors.append("Taşıma yükü tutarsız")
 	if data.has("estates"):
 		if not data.estates is Dictionary: errors.append("Miras kaydı geçersiz")
 		else:
@@ -59,6 +80,8 @@ static func validate(data: Dictionary) -> Array[String]:
 			if not integer(death.get(field)): errors.append("ölüm."+field+" geçersiz")
 		if not death.get("buried") is bool: errors.append("defin bilgisi geçersiz")
 		if death.has("ceremony_window") and not integer(death.ceremony_window,15,60): errors.append("cenaze süresi geçersiz")
+		for coordinate in ["grave_x","grave_y"]:
+			if death.has(coordinate) and not integer(death[coordinate],0,100000): errors.append("mezar koordinatı geçersiz")
 		if death.has("funeral_attendees"):
 			if not death.funeral_attendees is Array: errors.append("cenaze katılımı geçersiz")
 			else:

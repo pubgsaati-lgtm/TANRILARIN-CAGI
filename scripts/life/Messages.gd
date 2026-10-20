@@ -36,15 +36,15 @@ func advance(now: float) -> void:
 				if record.is_empty() or record.get("dead",false) or not record.get("follower",false) or int(record.get("attack_target",-1)) != -1: continue
 				if meeting.region == state.data.region_id:
 					var person = npc(int(person_id))
-					if person != null and not game.omens.reserved(person): person.go_to(Vector2(1285,1075),"life_meeting")
+					if person != null and not game.omens.reserved(person): person.go_to(life.zones.center(meeting.region,"meeting"),"life_meeting")
 				else: meeting.attendee_ids.append(int(person_id))
 		if meeting.status == "gathering":
 			if meeting.region == state.data.region_id:
 				for person_id in meeting.notified_ids:
 					if life.operations.reserved(str(meeting.region)+":"+str(int(person_id))): continue
 					var person = npc(int(person_id))
-					if person != null and not person.data.get("dead",false) and person.data.get("follower",false) and person.move_mode not in ["attack","flee","down","life_call"] and not game.omens.reserved(person): person.go_to(Vector2(1285,1075),"life_meeting")
-					if person != null and not person.data.get("dead",false) and person.move_mode == "life_meeting" and person.position.distance_to(Vector2(1285,1075)) < 65 and not meeting.attendee_ids.has(int(person_id)): meeting.attendee_ids.append(int(person_id))
+					if person != null and not person.data.get("dead",false) and person.data.get("follower",false) and person.move_mode not in ["attack","flee","down","life_call"] and not game.omens.reserved(person): person.go_to(life.zones.center(meeting.region,"meeting"),"life_meeting")
+					if person != null and not person.data.get("dead",false) and person.move_mode == "life_meeting" and person.position.distance_to(life.zones.center(meeting.region,"meeting")) < 65 and not meeting.attendee_ids.has(int(person_id)): meeting.attendee_ids.append(int(person_id))
 			else:
 				for person_id in meeting.notified_ids:
 					if life.operations.reserved(str(meeting.region)+":"+str(int(person_id))): continue

@@ -45,6 +45,7 @@ func aid(identifier: int, kind: String, amount: Variant) -> Dictionary:
 	person.say("Yardımın için teşekkür ederim.",4)
 	life.community.remember(person.data,"aid_"+str(game.day),"İhtiyacım olduğunda yardım etti.",0)
 	life.powers.reward("aid",str(person.data.get("uid","")))
+	life.events.dispatch("aid",str(person.data.get("uid","")),"aid:"+str(state.now())+":"+str(person.data.life_aid))
 	return result(true,"Yardım ulaştı. Güven +%d" % gain)
 
 func expire(profile: Dictionary, now: float) -> void:

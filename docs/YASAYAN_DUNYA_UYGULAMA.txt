@@ -164,18 +164,63 @@ PreviewLivingFoundation.gd uyku, kiler, mezarlık ve mezar ekranlarını
 Dersler ve İbadet/Meslek ekranları da gerçek Godot çizimiyle yakalandı;
 1280x720'de metinler, gezinme ve kaydırma alanı görsel olarak kontrol edildi.
 
-HENÜZ YAPILMADI / TAMAMLANMIŞ SAYILMAYACAK
-- Eşyalı/eşyasız tapu devri ve NPC'nin izinli ev deposundan
-  fiziksel olarak malzeme taşıması.
-- Diğer özel bölge türlerinin ortak düzenleyicisi, av hayvanları, su kullanımı.
-- Mezarlığın güvenli genişlemesi ve pasif köy cenazesi katılımı.
-- Mahalle başına ayrı muhtar evi/işyeri/rutini ve özel imam konumu.
-- Başka köydeki mirasçı ve sahipsiz tereke
-  yönetimi; oyuncu evliliği ve kapsamlı aile planlaması.
-- İç mekânda refakat safları ve grubun büyüklüğüne özel köylü tepkileri.
+20 EKİM — ÖZEL BÖLGE / OLAY / MÜLKİYET-NPC BAĞLANTILARI
+- WorldZones: iki köye özel koordinatlar, alan sınırları, kaynak kapasitesi,
+  yenilenme, public/followers/closed erişimi. Su içme, av, odun, taş ve balık.
+  Orman/taş/tarla/balık stoğu NPC üreticileri ve dükkânlarla ortaktır.
+  Hareketli basit av hayvanları ve su görseli; I > Özel bölgeler.
+- Toolkit 11 editör: özel alanların canlı plan görünümü ve olayların
+  sebep → koşul → sonuç formu eklendi. zones.json/events.json gerçek
+  Godot modüllerine yüklenir. Son geçerli tanım hatada korunur.
+- EventRules: 12 olay türü, NPC yaş/güven/mürit koşulu, beş sonuç türü,
+  mesaj, bekleme, makbuz. Gerçek yardım/büyü/tapu/ders/toplama/ölüm/taşıma
+  işlemlerine bağlı. Varsayılan boş katalog mevcut dengeyi değiştirmez.
+  1000 ayrı tanım yükleme testi var; keyfi kod veya sonsuz olay zinciri yok.
+- PropertyLinks: satış altını gerçek sahipler arasında bölünür.
+  Eşyalı devir mevcut eşyayı korur; eşyasız devirde ürün ve paketli
+  mobilya satıcının ikinci sağlam konutuna gider. Sakin hakkı sürer.
+- İzinli NPC taşıması: kaynak kapısı → yük → hedef kapısı → teslim.
+  Gerçek AStar yürüyüşü, kayıtta ara aşama, tekrar teslim koruması.
+  İzin kaybında/iptalde yük NPC çantasında; ölümde terekeye aktarılır.
+- Miras: köyler arası UID sahipliği; yerel aynı numaralı kişi yanlışlıkla
+  mirasçı olmaz. Sahipsiz tereke korunur, oyuncu arayüzden inceleyebilir.
+- Mezar koordinatları kaydedilir, eski mezarlar taşınmaz. Dolan alan
+  doğuda genişler; dünya sınırları ve gezinme alanı büyür.
+  Korunan bölgelere yeni ev/dükkân yapılamaz. Pasif cenazede yol süresi,
+  akrabalık, yaş ve ihtiyaç koşulları değerlendirilir.
+- CivicLinks: köy/mahalle temsilcileri kalıcı UID ile seçilir; ölüm/göçte
+  yerine yetişkin seçilir. Mevcut kendi evleri korunur, 09–17 muhtarlık
+  konumuna giderler. İmam yeri çizilir ve görev katılımı o konumda ölçülür.
+- Refakatçi kapıya yürür, iç mekânda uygun ayakta yerleri kullanır;
+  kalabalık grup düşmanca köylülerde hafıza/korku doğurur. Otomatik saldırmaz.
+
+Ruling: NPC taşıması bir günde tamamlanamazsa iptal edilir; yük korunur.
+Gerekçe: erişilemeyen hedef NPC'yi sonsuza kadar kilitlememeli.
+Ruling: sahipsiz tereke oyuncuya otomatik bağışlanmaz; ad/UID çakışmasıyla
+mülk ele geçirme ve yoktan kaynak üretme engellenir.
+Ruling: bu teslimin kapsamı son istek olan özel bölgeler, olay editörü
+ve mülkiyet/NPC bağlantılarıdır; aşağıdaki daha geniş tasarım hedefleri
+bu modüllerin varlığından hareketle tamamlanmış ilan edilmeyecektir.
+
+DAHA GENİŞ TASARIM HEDEFLERİ — BU TESLİMİN DIŞINDA
+- Oyuncu evliliği ve kapsamlı aile planlaması.
 - İki köy/32 kayıt yuvası sınırlarının genel veri modeline taşınması.
 - Güçlere bağlı kapsamlı konsey/kişilik tepkileri ve bütün ayin bağlantıları.
-- Toolkit'te özel bölge düzenleyicisi ve genel amaçlı sebep-sonuç grafı.
-  Mevcut dokuz formun kapsamı sayısal oyun kurallarıdır; bütün Maker
-  tasarımındaki varlık/harita/erişim/özel olay düzenlemesinin karşılığı değildir.
-- Büyük paketin bütün gereksinimlerini kapsayan nihai oynanış kabul testi.
+- Serbest düğüm/soket çizerek yeni mekanik kodu üreten tam oyun motoru
+  editörü; mevcut araç desteklenen olay/koşul/sonuçları birleştirir.
+- Bütün oyunun uzun süreli insan oynanış kabulü.
+
+SON DOĞRULAMA — 20 EKİM 2026
+71 test betiği + Godot import + MainScene: 73 / 73 PASS.
+Log: .test-runs/636f519ff166469f86dc4a9fd20eba6d
+node tests/ToolkitTest.cjs: PASS (1000 kural dahil).
+node --check toolkit/app.js: PASS.
+git diff --check: temiz.
+Yeni modül testleri: WorldZonesTest, EventRulesTest, PropertyLinksTest,
+HaulingTest, CivicLinksTest. ToolkitRuntimeTest gerçek yardım eyleminin
+JSON kuralını tetiklemesini ve değişen alan koordinatını da doğrular.
+Aktarım testi gerçek AStar yürüyüşü, yolda kayıt/yükleme ve iznin
+geri alınması durumunda malzeme korunumunu kapsar.
+Yeni oyun panelleri 1280x720 gerçek Godot çiziminde görüntülendi.
+HTML editörünün tarayıcı görsel kabulü ve uzun insan oynanış testi
+otomatik test sonucu olarak sunulmamaktadır.

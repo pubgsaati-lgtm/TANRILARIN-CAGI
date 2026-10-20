@@ -47,7 +47,7 @@ func propose(region: String, owner_id: int, kind: String) -> Dictionary:
 	if int(owner.get("age",26))<18: return result(false,"İşletme açmak için yetişkin olmak gerekiyor.")
 	if owner.is_empty() or owner.get("dead",false) or owner.has("business_id"): return result(false,"İşletmeci uygun değil.")
 	var definition: Dictionary = config.businesses[kind]
-	if not definition.resource.is_empty() and definition.resource not in config.resources.get(region,[]): return result(false,"Bu köyde uygun doğal kaynak yok.")
+	if not definition.resource.is_empty() and definition.resource not in life.zones.resources(region): return result(false,"Bu köyde uygun doğal kaynak yok.")
 	var population := 0
 	for profile in life.regions.people(region):
 		if not profile.get("dead",false): population += 1
@@ -62,7 +62,7 @@ func propose(region: String, owner_id: int, kind: String) -> Dictionary:
 	var plot_index := -1
 	var plots: Array = life.districts.commercial(region)
 	for index in range(plots.size()):
-		if index not in occupied:
+		if index not in occupied and life.zones.permits_building(region,Vector2(plots[index][0],plots[index][1])):
 			plot_index = index
 			break
 	if plot_index < 0: return result(false,"Boş ticaret parseli yok.")

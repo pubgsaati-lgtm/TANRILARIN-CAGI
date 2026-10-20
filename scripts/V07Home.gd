@@ -427,6 +427,10 @@ func _draw() -> void:
 	draw_line(Vector2(18,640),Vector2(1262,640),Color("8a7046"),1)
 	ART.room(self,ROOM)
 	BUILDINGS.paint(self,building_kind())
+	if life!=null and life.worship.data().venues.get(life.state.data.region_id,"")==life.home_id:
+		var imam: Vector2 = life.worship.leader_position(life.home_id,life.state.data.region_id)
+		draw_circle(imam,28,Color(0.8,0.65,0.3,0.3))
+		draw_string(ThemeDB.fallback_font,imam+Vector2(-35,-35),"İMAM YERİ",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("dec993"))
 	for item in furniture:
 		if int(item.type) == 7: ART.furniture(self,7,_item_rect(item),false,false)
 	var ordered: Array[int] = _solid_order()

@@ -7,16 +7,12 @@ func home_of(region: String, identifier: int) -> String:
 	return ""
 
 func pay_owner(property: Dictionary, amount: int) -> void:
-	if property.owners.is_empty(): return
-	if -1 in property.owners: game.coins += amount
-	else:
-		var owner: Dictionary = life.operations.profile(str(property.region)+":"+str(int(property.owners[0])))
-		if owner.has("moved_to"): owner = life.operations.profile(str(owner.moved_to))
-		if not owner.is_empty(): owner.money = int(owner.get("money",0))+amount
+	life.property_links.pay(property,amount)
 
 func buy(identifier: String, region: String, buyer: int) -> Dictionary:
 	if identifier.ends_with(".founder_home"): return result(false,"Kurucu konutu NPC satışına açık değil.")
 	var property: Dictionary = state.data.properties.get(identifier,{})
+	if property.has("estate_uid"): return result(false,"Tereke muhtarlıkta korunuyor.")
 	var person: Dictionary = life.regions.profile(region,buyer)
 	if int(person.get("age",26))<18: return result(false,"Çocuklar tapu işlemini kendi başlarına yapamaz.")
 	if property.is_empty() or person.is_empty() or person.get("dead",false) or property.region != region or buyer in property.owners or int(property.price)<=0 or int(person.get("money",0))<int(property.price): return result(false,"Satılık mülk ve yeterli bütçe gerekli.")
@@ -25,6 +21,7 @@ func buy(identifier: String, region: String, buyer: int) -> Dictionary:
 	pay_owner(property,price)
 	property.history.append({"from":property.owners.duplicate(),"to":[buyer],"at":state.now(),"reason":"NPC satışı"})
 	property.owners = [buyer]
+	property.erase("owner_uids")
 	property.erase("storage_members")
 	property.erase("resident_storage")
 	property.price = 0
@@ -34,7 +31,7 @@ func rent(identifier: String, region: String, tenant: int) -> Dictionary:
 	var property: Dictionary = state.data.properties.get(identifier,{})
 	var person: Dictionary = life.regions.profile(region,tenant)
 	if int(person.get("age",26))<18: return result(false,"Çocuklar kira sözleşmesini kendi başlarına yapamaz.")
-	if property.is_empty() or person.is_empty() or property.region != region or not property.built or int(property.damage)>0 or not property.residents.is_empty() or property.owners.is_empty() or int(person.money)<5: return result(false,"Boş konut ve ilk kira gerekli.")
+	if property.is_empty() or person.is_empty() or property.region != region or not property.built or int(property.damage)>0 or not property.residents.is_empty() or not life.property_links.has_owner(property) or int(person.money)<5: return result(false,"Boş konut ve ilk kira gerekli.")
 	person.money -= 5
 	pay_owner(property,5)
 	move_residence(person,region,identifier)
@@ -64,7 +61,7 @@ func migrate(household: String, source: String, destination: String) -> Dictiona
 	var vacant := ""
 	for identifier in state.data.properties:
 		var property: Dictionary = state.data.properties[identifier]
-		if property.region == destination and property.built and int(property.damage)==0 and property.residents.is_empty() and not property.owners.is_empty() and property.get("for_rent",-1 not in property.owners):
+		if property.region == destination and property.built and int(property.damage)==0 and property.residents.is_empty() and life.property_links.has_owner(property) and property.get("for_rent",-1 not in property.owners):
 			vacant = identifier
 			break
 	if vacant.is_empty() or int(members[0].get("money",0))<5: return result(false,"Hedef köyde boş ev veya kira bütçesi yok.")

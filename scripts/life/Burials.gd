@@ -17,6 +17,10 @@ func advance(now: float) -> void:
 			if not CAUSES.has(cause): cause = "unknown"
 			deaths[uid] = {"uid":uid,"name":str(person.name),"region":region,"cause":cause,"household":str(person.get("household_id","")),"at":int(now),"burial_at":int(now)+int(life.tuning.config.burials.delay),"slot":slot,"buried":false,"ceremony_window":int(life.tuning.config.burials.ceremony_window)}
 			deaths[uid].age = int(person.get("age",-1))
+			var location: Vector2 = life.zones.grave_location(region,slot)
+			deaths[uid].grave_x = int(location.x)
+			deaths[uid].grave_y = int(location.y)
+			life.events.dispatch("death",uid,"death:"+uid)
 			for relative in life.regions.people(region):
 				if relative.get("dead",false) or deaths[uid].household.is_empty() or relative.get("household_id","")!=deaths[uid].household: continue
 				life.requests.add_status(relative,"grief",50,4320)
@@ -25,8 +29,12 @@ func advance(now: float) -> void:
 		if record.buried or now<float(record.burial_at): continue
 		record.buried = true
 		game._event(record.name+" köy mezarlığına defnedildi.")
+		if record.region==state.data.region_id:
+			life.districts.apply()
+			game.world._build_navigation()
 
 func position_for(record: Dictionary) -> Vector2:
+	if record.has("grave_x") and record.has("grave_y"): return Vector2(record.grave_x,record.grave_y)
 	return preload("res://scripts/life/WorldSites.gd").grave(int(record.slot))
 
 func nearby_grave() -> String:

@@ -4,6 +4,10 @@ var game
 var state
 var catalog
 var tuning = preload("res://scripts/life/LivingTuning.gd").new()
+var zones = preload("res://scripts/life/WorldZones.gd").new()
+var events = preload("res://scripts/life/EventRules.gd").new()
+var property_links = preload("res://scripts/life/PropertyLinks.gd").new()
+var civic_links = preload("res://scripts/life/CivicLinks.gd").new()
 var economy = preload("res://scripts/life/Economy.gd").new()
 var storage = preload("res://scripts/life/HomeStorage.gd").new()
 var sleeping = preload("res://scripts/life/SleepSchedule.gd").new()
@@ -50,6 +54,10 @@ func setup(owner_game) -> void:
 	state = game.life_state
 	catalog = game.life_catalog
 	tuning.load_config("res://content/living/tuning.json")
+	zones.setup(self)
+	events.setup(self)
+	property_links.setup(self)
+	civic_links.setup(self)
 	for service in [economy,storage,sleeping,needs,requests,calls,properties,effects,regions,messages,operations,community,tailoring,gatherings,settlement,housing,population,districts,construction,households,social_groups,supply,broadcast_network]: service.setup(self)
 	needs.initialize()
 	requests.initialize_people()
@@ -118,6 +126,7 @@ func _process(_delta: float) -> void:
 		escort_tick = 0
 		escort.tick()
 		funerals.tick()
+		property_links.tick()
 	var player_needs: Dictionary = state.data.needs.get("player",{})
 	status.position = Vector2(538,45) if game.inside_home else Vector2(365,77)
 	status.text = "%s · Açlık %d · Susuzluk %d" % [catalog.entries.get(state.data.region_id,{}).get("name",""),int(player_needs.get("hunger",0)),int(player_needs.get("thirst",0))]
@@ -148,8 +157,11 @@ func advance(from: float, to: float) -> void:
 	lessons.advance(to,to)
 	worship.advance(to,to)
 	burials.advance(to)
+	civic_links.initialize()
+	civic_links.passive_funerals(to)
 	funerals.tick()
 	escort.tick()
+	property_links.tick()
 	for region in catalog.entries:
 		if catalog.entries[region].kind != "region": continue
 		for record in regions.people(region): requests.expire(record,to)
@@ -284,13 +296,25 @@ func refresh_markers() -> void:
 	for identifier in catalog.entries:
 		var entry: Dictionary = catalog.entries[identifier]
 		if entry.kind == "shop" and entry.region == state.data.region_id: add_marker(Vector2(entry.x,entry.y),str(entry.name)+" · E",Color("c89b50"))
-	for resource in settlement.config.get("resources",{}).get(state.data.region_id,[]):
+	for resource in zones.resources(state.data.region_id):
 		if supply.NODES.has(resource):
 			var resource_visual = preload("res://scripts/life/ResourceVisual.gd").new()
 			resource_visual.kind = resource
-			resource_visual.position = supply.point(supply.NODES[resource])
+			resource_visual.position = zones.center(state.data.region_id,resource)
 			markers.add_child(resource_visual)
-			add_marker(supply.point(supply.NODES[resource]),str(supply.NODES[resource].job)+" çalışma alanı",Color("c1d6a2"))
+			add_marker(zones.center(state.data.region_id,resource),str(supply.NODES[resource].job)+" çalışma alanı",Color("c1d6a2"))
+	for kind in zones.entries(state.data.region_id):
+		if kind in ["water","hunting"]:
+			var zone_visual = preload("res://scripts/life/ZoneVisual.gd").new()
+			zone_visual.life = self
+			zone_visual.kind = kind
+			markers.add_child(zone_visual)
+		if kind not in zones.resources(state.data.region_id):
+			add_marker(zones.center(state.data.region_id,kind),zones.NAMES[kind]+" · I / Bölgeler",Color("c1d6a2"))
+	civic_links.initialize()
+	for identifier in civic_links.officials():
+		if str(identifier).begins_with(str(state.data.region_id)+":"):
+			add_marker(civic_links.workplace(state.data.region_id,str(identifier).get_slice(":",1)),"MUHTARLIK · 09:00–17:00",Color("d8bd7a"))
 	for identifier in state.data.properties:
 		var property: Dictionary = state.data.properties[identifier]
 		if property.region != state.data.region_id: continue

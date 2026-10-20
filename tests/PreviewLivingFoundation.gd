@@ -33,6 +33,12 @@ func run() -> void:
 	await capture("living-worship")
 	game.life.close()
 	game._v07_home_action("exit",{})
+	game.life.open("zones")
+	await capture("living-zones")
+	game.life.close()
+	game.life.open("hauling")
+	await capture("living-hauling")
+	game.life.close()
 	var person = game.villagers[0]
 	person.data.death_cause = "illness"
 	game._remove_dead_npc(person,false)

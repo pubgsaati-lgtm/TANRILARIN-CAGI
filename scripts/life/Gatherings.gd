@@ -1,7 +1,13 @@
 extends "res://scripts/life/LifeService.gd"
 
+func zone_kind(meeting: Dictionary) -> String:
+	return "worship" if meeting.has("worship") else "meeting"
+
+func anchor(meeting: Dictionary) -> Vector2:
+	return life.zones.center(meeting.region,zone_kind(meeting))
+
 func venue_valid(venue: String) -> bool:
-	if venue == "square": return true
+	if venue == "square": return life.zones.allowed(state.data.region_id,"meeting")
 	var property: Dictionary = state.data.properties.get(venue,{})
 	return property.get("region") == state.data.region_id and property.get("built",false) and int(property.get("damage",0)) == 0 and -1 in property.get("owners",[])
 
@@ -82,6 +88,15 @@ func reserved(identifier: int) -> bool:
 
 func slots(meeting: Dictionary) -> Array:
 	var positions: Array = []
+	if meeting.venue=="square":
+		var area: Rect2 = life.zones.bounds(meeting.region,"worship" if meeting.has("worship") else "meeting")
+		var limit: int = int(life.zones.entries(meeting.region).get("worship" if meeting.has("worship") else "meeting",{}).get("capacity",12))
+		for row in range(maxi(1,int(area.size.y/35)-1)):
+			for column in range(maxi(1,int(area.size.x/30))):
+				if positions.size()>=limit: return positions
+				var location := area.position+Vector2(15+column*30,45+row*35)
+				positions.append({"x":location.x,"y":location.y,"seated":false})
+		return positions
 	if meeting.has("worship"):
 		var limit: int = mini(18,int(state.data.properties.get(meeting.venue,{}).get("capacity",18)))
 		for row in range(3):
@@ -108,6 +123,8 @@ func attendance_reason(record: Dictionary, meeting: Dictionary) -> String:
 	if record.get("dead",false): return "Yaşamıyor."
 	if int(record.get("age",26))<15: return "Yaşım bu etkinlik için uygun değil."
 	if life.escort.reserved(record): return "Şu anda refakat görevindeyim."
+	if life.property_links.reserved(record): return "Depolar arasında malzeme taşıyorum."
+	if meeting.venue=="square" and not life.zones.allowed(meeting.region,zone_kind(meeting),record): return "Bu alana erişimim yok."
 	if int(record.get("attack_target",-1)) != -1: return "Çatışmadayım."
 	if life.operations.reserved(str(record.get("uid",""))): return "Başka görevim var."
 	var invited_for_health := false
@@ -126,6 +143,11 @@ func advance(now: float) -> void:
 		var meeting: Dictionary = state.data.meetings[identifier]
 		if not meeting.get("custom",false) or meeting.status == "finished": continue
 		var property: Dictionary = state.data.properties.get(meeting.venue,{})
+		if meeting.venue=="square" and not life.zones.allowed(meeting.region,zone_kind(meeting)):
+			release(meeting)
+			meeting.status = "finished"
+			meeting.cancel_reason = "Özel alan kapatıldı."
+			continue
 		if meeting.venue != "square" and (property.is_empty() or int(property.get("damage",0)) > 0 or -1 not in property.get("owners",[])):
 			release(meeting)
 			meeting.status = "finished"
@@ -135,7 +157,7 @@ func advance(now: float) -> void:
 		meeting.status = "gathering"
 		var available := slots(meeting)
 		var active_region: bool = meeting.region == state.data.region_id
-		var entrance: Vector2 = point(property) if meeting.venue != "square" else Vector2(1285,1075)
+		var entrance: Vector2 = point(property) if meeting.venue != "square" else anchor(meeting)
 		if active_region and not life.sleeping.active and ((game.inside_home and life.home_id == meeting.venue) or (meeting.venue == "square" and game.player.position.distance_to(entrance)<100)): meeting.leader_present = true
 		for person_id in meeting.notified_ids:
 			var record: Dictionary = life.regions.profile(meeting.region,int(person_id))
@@ -148,6 +170,10 @@ func advance(now: float) -> void:
 					var attendee = npc(int(person_id))
 					attendee.data.gathering_venue = meeting.venue
 					attendee.visible = false
+				elif active_region:
+					var attendee = npc(int(person_id))
+					var seat: Dictionary = meeting.positions.get(key,{})
+					if not seat.is_empty(): attendee.go_to(Vector2(seat.x,seat.y),"life_gathering")
 				continue
 			if available.size() <= meeting.attendee_ids.size():
 				meeting.decisions[key] = "İçeride yer kalmadı."
@@ -210,4 +236,5 @@ func guests() -> Array:
 				seat.y = 280.0
 				seat.seated = false
 			found.append(seat)
+	found.append_array(life.escort.guests(found))
 	return found

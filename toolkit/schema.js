@@ -23,13 +23,42 @@
       craft: {name: "Zanaat", minutes: 90, required: 10, gain: 5}
     }}
   };
+  const zone = (x,y,width,height,capacity,regrowth=0) => ({x,y,width,height,capacity,regrowth,access:"public"});
+  const villageZones = {
+    cemetery:zone(1360,120,420,250,32),water:zone(2140,1240,240,180,0),
+    hunting:zone(1800,150,240,180,8,2),forest:zone(2074,308,160,160,80,12),
+    stone:zone(260,350,160,160,80,12),field:zone(1420,1370,160,160,80,12),
+    worship:zone(1185,975,200,200,18),meeting:zone(1185,975,200,200,40)
+  };
+  defaults.zones = {schema_version:1,regions:{karakuyu:structuredClone(villageZones),sile:{...structuredClone(villageZones),fish:zone(2180,1250,160,160,80,12)}}};
+  defaults.events = {schema_version:1,rules:{}};
+  const zoneTypes = ["cemetery","water","fish","hunting","forest","stone","field","worship","meeting"];
+  const eventTypes = ["aid","heal","nightmare","fire","assault","prayer","grave_prayer","property_transfer","gather","lesson","death","hauling"];
   const object = value => value !== null && typeof value === "object" && !Array.isArray(value);
   const integer = (value, low, high) => Number.isInteger(value) && value >= low && value <= high;
   const text = value => typeof value === "string" && value.trim().length > 0;
   function validate(kind, data) {
     const errors = [];
     if (!object(data) || data.schema_version !== 1) return ["Şema sürümü 1 olan JSON nesnesi gerekiyor."];
-    if (kind === "powers") {
+    if (kind === "zones") {
+      if (!object(data.regions)) return ["regions nesnesi gerekli."];
+      for (const region of ["karakuyu","sile"]) {
+        const entries = data.regions[region];
+        if (!object(entries)) {errors.push(`${region} bölgeleri gerekli.`); continue;}
+        for (const required of ["cemetery","water","hunting","forest","stone","worship","meeting"]) if (!entries[required]) errors.push(`${region}.${required} gerekli.`);
+        for (const [key,entry] of Object.entries(entries)) {
+          if (!zoneTypes.includes(key) || !object(entry)) {errors.push(`${region}.${key}: tür geçersiz.`); continue;}
+          if (["x","y","width","height","capacity","regrowth"].some(field => !integer(entry[field],0,10000)) || entry.width<96 || entry.height<96 || entry.x+entry.width>2400 || entry.y+entry.height>1560 || entry.regrowth>entry.capacity || !["public","followers","closed"].includes(entry.access)) errors.push(`${region}.${key}: sınır / erişim / kaynak geçersiz.`);
+          if (key==="cemetery" && (entry.capacity<1 || entry.capacity>Math.floor((entry.width-32)/48)*Math.floor((entry.height-32)/48))) errors.push("Mezar kapasitesi en az 1 olmalı ve alana sığmalı.");
+        }
+      }
+    } else if (kind === "events") {
+      if (!object(data.rules) || Object.keys(data.rules).length>1000) return ["En fazla 1000 olay kuralı."];
+      for (const [key,rule] of Object.entries(data.rules)) {
+        if (!text(key) || key.length>80 || ["__proto__","constructor","prototype"].includes(key) || !object(rule) || !eventTypes.includes(rule.event) || !integer(rule.minimum_trust,0,100) || !integer(rule.minimum_age,0,100) || !integer(rule.cooldown,0,10080) || typeof rule.follower_only!=="boolean" || typeof rule.message!=="string" || rule.message.length>300 || !object(rule.effects)) {errors.push(`${key}: olay koşulları geçersiz.`); continue;}
+        for (const [effect,value] of Object.entries(rule.effects)) if (!["trust","fear","hostility","ilahi","cinni"].includes(effect) || !integer(value,-100,100)) errors.push(`${key}.${effect}: desteklenmeyen sonuç.`);
+      }
+    } else if (kind === "powers") {
       if (!object(data.rules)) return ["rules nesnesi gerekiyor."];
       const supported = Object.keys(defaults.powers.rules);
       if (Object.keys(data.rules).length !== supported.length || supported.some(key => !Object.hasOwn(data.rules,key))) errors.push("Desteklenen yedi olay korunmalı.");
@@ -67,7 +96,7 @@
     } else errors.push("Desteklenmeyen editör.");
     return errors;
   }
-  const api = {defaults, validate};
+  const api = {defaults, validate, zoneTypes, eventTypes};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.LivingSchema = api;
 })(globalThis);
