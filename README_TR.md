@@ -1,5 +1,11 @@
 # TANRILARIN ÇAĞI — ASTRA TABANLI V0.9 / GOTİK HUD
 
+**Yeni örnek ev — taş ve ahşap:** H → Ev & Yaşam ile mevcut bedellerle satın al (12 altın) veya inşa et (10 odun + 5 taş). Meydanın güneydoğusundaki yeni cephe, fiziksel çarpışma, NPC yol engeli ve sıcak pencere ışıklarıyla görünür. Kapıya önden yaklaşınca E → Eve gir çıkar. İçeride WASD/oklarla yürü, yakındaki yatak/koltuk/masa/ocak/sandık/kitaplığı E ile kullan. Koltuktan E veya yürüyerek kalk; F ile düzenleme moduna geç, eşyayı sürükle, R ile döndür. Kapıyı ve diğer eşyaları kapatan yerleşimler geri alınır. ESC veya kapıda E ile dışarı çık; düzenleme modunda ESC önce yürümeye döner.
+
+Eski eşya düzenleri ve bilerek boşaltılmış evler korunur. Ocak bir odunla yanar; uyku ve dinlenme mevcut zaman/maliyet kurallarını kullanır. Sandık kapağı açılır ve mevcut kaynak toplamları gösterilir; ayrı depo/transfer sistemi henüz yoktur. Alışveriş, açlık/susuzluk, NPC evi bağışı ve tapu devri bu örnek evin kapsamına dahil değildir. Sabit `karakuyu.founder_home` kimliği ve ayrı eşya kaydı ileride mülk bağlantısı için başlangıçtır; tamamlanmış tapu sistemi değildir.
+
+Ev görselleri `scripts/CottageExterior.gd` ve `scripts/CottageInteriorArt.gd` ile çizilir; harici ücretli asset gerekmez. `tests/CottageTest.gd` ve `tests/CottageInteractionTest.gd` hareket/çarpışma/E etkileşimlerini, eşya düzenlemeyi ve gerçek kayıt-yüklemeyi sınar. `tests/PreviewCottage.gd` görsel kontrol için `.test-runs/cottage-*.png` üretir.
+
 **Kompakt siyah-altın HUD:** İnce kaynak/saat şeridi, kurucu portresi ve sağlık/yorgunluk göstergeleri, seçili NPC portresi ve sosyal değerleri, ikonlu eylem çubuğu. Sağdaki görev kartı aktif ayin sırasında sıradaki adımı veya bekleme süresini gösterir. Mana mekaniği korunur; yorgunluk, mevcut güç değerinin ters gösterimidir (100 − güç).
 
 **Ekran uyumu:** Kitap, büyü seçimi ve J → Katalog / Ayin aynı siyah-altın tema ve kategori ikonlarını kullanır. Sağ üst sürgü simgesi yönetim çekmecesini açar: mürit seçimi, kaynak görevleri, inşaat, kayıt/yükleme, hız ve açılıp kapanabilen mini harita buradadır. Harita çizimleri ve oyun kuralları değiştirilmedi. Bildirimler kısa süre görünür; geçmiş J → Günlük / Vaaz bölümünde takip edilir.
@@ -14,7 +20,7 @@
 
 **Kontroller:** B kitap; T tarikat; R büyü; H ev; V vaaz; Q saldır; G blok; X yatıştır; J topluluk/konsey; sağ üst sürgü simgesi yönetim. Alt sağdaki Katalog / Ayin düğmesi doğrudan kataloğu açar. Oyuncu testleri için `V09_TEST.bat`, oyun için `OYNA.bat`.
 
-**Doğrulama (20 Ekim 2026):** Godot 4.7.1 Windows üzerinde 19 test betiği, import ve ana sahne açılışı geçti. 1000 karışık katalog tanımı yükleme/filtreleme testi, kritik ayin adımlarında gerçek kayıt/yükleme, HUD canlı veri/yönlendirme/taşma testleri ve 1280×720 arayüz görsel kontrolü yapıldı. Hata durumunda `.test-runs` içindeki logları paylaş.
+**Doğrulama (20 Ekim 2026):** Godot 4.7.1 Windows üzerinde 21 test betiği, import ve ana sahne açılışı geçti. 1000 karışık katalog tanımı yükleme/filtreleme testi, kritik ayin adımlarında gerçek kayıt/yükleme, HUD canlı veri/yönlendirme/taşma testleri, örnek evin fiziksel çarpışma/E/yerleşim/kayıt testleri ve 1280×720 görsel kontrolü yapıldı. Hata durumunda `.test-runs` içindeki logları paylaş.
 
 ---
 

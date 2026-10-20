@@ -285,12 +285,12 @@ func _build_ritual() -> void:
 func _build_home() -> void:
 	var page: VBoxContainer = _column(tabs)
 	page.name = "EV & YAŞAM"
-	_label(page,"Karakuyu'da bir ev edin; yatağını, koltuğunu, masanı ve kitaplığını istediğin gibi yerleştir.")
+	_label(page,"TAŞ VE AHŞAP EV · Yeni örnek ev: koyu kiremit, taş duvarlar ve sıcak bir iç mekân.")
 	_label(page,"Ev almak 12 altın; inşa etmek 10 odun ve 5 taş. Oyuncunun evi köy merkezinin yakınındadır.")
 	_button(page,"EV SATIN AL (12 ALTIN)",func(): action_requested.emit("home_buy",{}))
 	_button(page,"EV İNŞA ET (10 ODUN + 5 TAŞ)",func(): action_requested.emit("home_build",{}))
 	_button(page,"EVİME GİR / EŞYALARIMI DÜZENLE",func(): action_requested.emit("home_enter",{}))
-	_label(page,"İçeride eşyalara tıklayıp sürükle; yatakta Uyu, koltukta Otur, şöminede Yak, sandıkta Aç.")
+	_label(page,"İçeride WASD / oklarla yürü; eşyaya yaklaş ve E ile kullan. F düzenleme modunda eşyaları sürükle, R ile döndür. Kapıda E veya ESC ile çık.")
 	_label(page,"Kitapların evindeki kitaplıkta da saklanabilir.")
 
 func sync_state(state: Dictionary) -> void:

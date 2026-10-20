@@ -3,6 +3,9 @@ class_name CagiWorld
 const DECOR := preload("res://scripts/VillageDecor.gd")
 const DAY_NIGHT := preload("res://scripts/DayNightController.gd")
 const FOLIAGE := preload("res://scripts/FoliageManager.gd")
+const COTTAGE := preload("res://scripts/CottageExterior.gd")
+const COTTAGE_SITE := Vector2(1518,1163)
+var player_cottage: Node2D
 ## Visible landscape and non-destructive collision footprints.
 const HOUSES = [
 	["Ev", 610, 514, 0], ["Demirci", 920, 428, 1],
@@ -77,7 +80,7 @@ func _ready() -> void:
 		var x := rng.randf_range(85.0, 2430.0)
 		var y := rng.randf_range(115.0, 1550.0)
 		if pow((x - 1260.0) / 445.0, 2.0) + pow((y - 810.0) / 350.0, 2.0) < 1.0: continue
-		var beside_house := false
+		var beside_house := Vector2(x,y).distance_to(COTTAGE_SITE) < 145.0
 		for h in HOUSES:
 			if Vector2(float(h[1]),float(h[2])).distance_to(Vector2(x,y)) < 105.0:
 				beside_house = true
@@ -136,6 +139,26 @@ func add_collision(at: Vector2, size: Vector2) -> void:
 	shape.shape = rect
 	body.add_child(shape)
 	add_child(body)
+
+func show_cottage(at: Vector2) -> Node2D:
+	if is_instance_valid(player_cottage): return player_cottage
+	player_cottage = COTTAGE.new()
+	player_cottage.position = at
+	depth_root.add_child(player_cottage)
+	town_objects.append(player_cottage)
+	roof_objects.append(player_cottage)
+	lights.append(player_cottage.lamp)
+	_build_navigation()
+	return player_cottage
+
+func hide_cottage() -> void:
+	if is_instance_valid(player_cottage):
+		lights.erase(player_cottage.lamp)
+		roof_objects.erase(player_cottage)
+		town_objects.erase(player_cottage)
+		player_cottage.queue_free()
+	player_cottage = null
+	_build_navigation()
 
 func apply_environment(hour: float, day: int, season: String, state: Dictionary) -> void:
 	var clouds: float = float(state.get("clouds",0.0))
@@ -221,6 +244,8 @@ func _build_navigation() -> void:
 	nav_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
 	nav_grid.update()
 	var blocking: Array[Rect2] = []
+	if is_instance_valid(player_cottage):
+		blocking.append(Rect2(player_cottage.position+COTTAGE.FOOTPRINT.position,COTTAGE.FOOTPRINT.size))
 	for house_data in HOUSES:
 		var center: Vector2 = Vector2(float(house_data[1]),float(house_data[2]))
 		blocking.append(Rect2(center + Vector2(-55,-44),Vector2(110,48)))

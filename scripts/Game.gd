@@ -97,7 +97,7 @@ var v07_hub: Control
 var v07_home: Control
 var v07_fx: Node2D
 var home_owned: bool = false
-var home_pos: Vector2 = Vector2(1518,1163)
+var home_pos: Vector2 = WORLD.COTTAGE_SITE
 var home_items: Array = []
 var home_layout_started: bool = false
 var books: Array = []
@@ -872,10 +872,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_V:
 			_try_sermon()
 		KEY_E:
-			if home_owned and player.position.distance_to(home_pos+Vector2(0,42)) < 83.0:
-				_v07_enter_home()
-			else:
-				_talk()
+			_hud_interact()
 		KEY_F3:
 			_cycle_weather_preview()
 		KEY_F4:
@@ -949,8 +946,12 @@ func _hud_hotkey(root: Control, pos: Vector2, size_xy: Vector2, action: Callable
 	hit.add_theme_stylebox_override("hover",V08_SKIN.panel(Color(0.45,0.26,0.14,0.25),V08_SKIN.GOLD_LIGHT,1))
 	return hit
 
+func _near_home_door() -> bool:
+	var relative: Vector2 = player.position-home_pos
+	return home_owned and relative.y >= 5 and relative.y <= 65 and absf(relative.x) <= 36
+
 func _hud_interact() -> void:
-	if home_owned and player.position.distance_to(home_pos+Vector2(0,42)) < 83.0:
+	if _near_home_door():
 		_v07_enter_home()
 	else:
 		_talk()
@@ -1155,6 +1156,7 @@ func _update_all_ui() -> void:
 			"quest":story_label.text,"quest_desc":story_info.text,"last_event":note,"objective":_hud_objective(),
 			"follower_name":str(follower_choice.data["name"]) if follower_choice!=null else "Yok"}
 		hud_chrome.call("update_view",stats,person,player.position,dots)
+		hud_chrome.actions.talk.text = "E · EVE GİR" if _near_home_door() else "E · KONUŞ"
 
 func _event(message: String) -> void:
 	event_log.append(message)
@@ -1162,6 +1164,9 @@ func _event(message: String) -> void:
 	if info_toast != null: _toast(message,4.5)
 
 func _toast(message: String, seconds: float = 3.4) -> void:
+	if inside_home and v07_home != null and v07_home.visible:
+		v07_home.call("_set_status",message)
+		return
 	if v08_panel != null and v08_panel.visible:
 		v08_panel.notice.text = message
 		return
@@ -1707,11 +1712,10 @@ func _v07_action(action_name: String, payload: Dictionary) -> void:
 func _v07_install_home() -> void:
 	home_owned = true
 	if home_model == null or not is_instance_valid(home_model):
-		world.add_object("res://assets/objects/house_0.png",home_pos,0.0)
-		home_model = world.town_objects[world.town_objects.size()-1]
+		home_model = world.show_cottage(home_pos)
 		home_caption = Label.new()
-		home_caption.text = "KURUCUNUN EVİ · E"
-		home_caption.position = home_pos+Vector2(-58,-135)
+		home_caption.text = "TAŞ VE AHŞAP EV · E"
+		home_caption.position = home_pos+Vector2(-73,-184)
 		home_caption.add_theme_font_size_override("font_size",13)
 		home_caption.add_theme_color_override("font_color",Color("e9ce94"))
 		world.depth_root.add_child(home_caption)
@@ -1726,10 +1730,11 @@ func _v07_enter_home() -> void:
 	inside_home = true
 	v07_hub.visible = false
 	v07_home.call("configure",home_items,not home_layout_started)
+	v07_home.call("set_fire_lit",fire_lit)
 	home_layout_started = true
 	v07_home.visible = true
 	player.sermon_locked = true
-	_toast("Evin içindesin. Yatağa tıkla ve E ile uyu.")
+	_toast("Evine hoş geldin. WASD ile yürü; yatağa yaklaş ve E ile uyu.")
 
 func _v07_home_action(action_name: String, payload: Dictionary) -> void:
 	match action_name:
@@ -1758,6 +1763,7 @@ func _v07_home_action(action_name: String, payload: Dictionary) -> void:
 			if not fire_lit:
 				wood -= 1
 			fire_lit = not fire_lit
+			v07_home.call("set_fire_lit",fire_lit)
 			_toast("Şömine "+("yakıldı." if fire_lit else "söndürüldü."))
 		"chest":
 			_toast("Sandık · Odun %d · Taş %d · Altın %d" % [wood,stone,coins])
@@ -1767,8 +1773,7 @@ func _v07_home_action(action_name: String, payload: Dictionary) -> void:
 			if coins < 3:
 				_toast("Yeni mobilya 3 altın.")
 				return
-			coins -= 3
-			v07_home.call("add_piece",int(payload.get("type",0)))
+			if v07_home.call("add_piece",int(payload.get("type",0))): coins -= 3
 
 func _v07_book_index(book_id: int) -> int:
 	for i in range(books.size()):
@@ -1875,6 +1880,7 @@ func _v07_new_day() -> void:
 	stamina = maxi(0,stamina-3)
 	if fire_lit and day%3 == 0:
 		fire_lit = false
+		if v07_home != null: v07_home.call("set_fire_lit",false)
 	if day%6 == 0 and respect < 100 and fame > 15:
 		respect = mini(100,respect+1)
 
@@ -1920,8 +1926,7 @@ func _v07_restore(data: Dictionary) -> void:
 	v07_hub.visible = false
 	v07_hub.call("restore_draft",data.get("book_draft",{}))
 	if home_model != null and is_instance_valid(home_model) and not home_owned:
-		world.town_objects.erase(home_model)
-		home_model.queue_free()
+		world.hide_cottage()
 		home_model = null
 		if home_caption != null and is_instance_valid(home_caption):
 			home_caption.queue_free()

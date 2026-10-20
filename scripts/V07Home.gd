@@ -1,70 +1,94 @@
 extends Control
-## V0.7 playable 2D home: draggable furniture, bed, chair, sofa, fireplace, storage.
+
 signal home_action(action_name: String, payload: Dictionary)
+const SKIN = preload("res://scripts/V08Skin.gd")
+const ART = preload("res://scripts/CottageInteriorArt.gd")
+const FOUNDER = preload("res://assets/characters/kurucu.png")
+const ROOM := Rect2(165,115,950,500)
+const ENTRY := Vector2(640,565)
+const NAMES := ["Yatak","Koltuk","Sandalye","Masa","Ocak","Sandık","Kitaplık","Halı"]
+const VERBS := ["Uyu · 8 saat","Otur","Otur","Dinlen","Yak / söndür","Sandığı aç","Kitapları incele","Dinlen"]
 var furniture: Array[Dictionary] = []
 var selected: int = -1
 var dragging: bool = false
-var drag_delta: Vector2 = Vector2.ZERO
+var drag_delta := Vector2.ZERO
+var drag_original: Dictionary = {}
 var status: Label
 var furniture_option: OptionButton
-const ROOM := Rect2(165,115,950,500)
-const NAMES := ["Yatak","Koltuk","Sandalye","Masa","Şömine","Sandık","Kitaplık","Halı"]
-const COLORS := [Color("a6a0cf"),Color("916d4f"),Color("966b4b"),Color("906342"),
-	Color("914437"),Color("715439"),Color("72543b"),Color("734f5b")]
+var edit_tools: HBoxContainer
+var edit_button: Button
+var use_button: Button
+var walk_hint: Label
+var actor_position := ENTRY
+var facing: int = 0
+var animation_time: float = 0.0
+var animation_frame: int = 0
+var editing: bool = false
+var seated: bool = false
+var fire_lit: bool = false
+var chest_open: bool = false
+var opened_chest: int = -1
+var feedback_seconds: float = 0.0
+
+func button(parent: Node, caption: String, callback: Callable) -> Button:
+	var result := Button.new()
+	result.text = caption
+	result.custom_minimum_size.y = 36
+	result.focus_mode = Control.FOCUS_NONE
+	SKIN.button(result)
+	result.pressed.connect(callback)
+	parent.add_child(result)
+	return result
+
+func label_at(message: String, area: Rect2, font_size: int, color: Color) -> Label:
+	var result := Label.new()
+	result.text = message
+	result.position = area.position
+	result.size = area.size
+	result.clip_text = true
+	result.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	result.add_theme_font_size_override("font_size",font_size)
+	result.add_theme_color_override("font_color",color)
+	add_child(result)
+	return result
 
 func _ready() -> void:
 	name = "HomeInterior"
 	size = Vector2(1280,720)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
-	var bar: HBoxContainer = HBoxContainer.new()
-	bar.position = Vector2(155,26)
-	bar.size = Vector2(970,43)
-	add_child(bar)
-	var title: Label = Label.new()
-	title.text = "EVİM · MOBİLYALARI FAREYLE TAŞI · SEÇİLİ EŞYAYI KULLAN"
-	title.add_theme_font_size_override("font_size",18)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_child(title)
-	var close: Button = Button.new()
-	close.text = "EVDEN ÇIK (ESC)"
-	close.pressed.connect(func(): home_action.emit("exit",{}))
-	bar.add_child(close)
-	var tools: HBoxContainer = HBoxContainer.new()
-	tools.position = Vector2(160,647)
-	tools.size = Vector2(955,42)
-	add_child(tools)
+	label_at("TAŞ VE AHŞAP EV",Rect2(36,22,520,34),24,SKIN.GOLD_LIGHT)
+	label_at("KARAKUYU  /  KURUCUNUN EVİ",Rect2(538,30,410,24),12,SKIN.MUTED)
+	var close := button(self,"EVDEN ÇIK · ESC",func(): home_action.emit("exit",{}))
+	close.position = Vector2(1030,22)
+	close.size = Vector2(214,38)
+	status = label_at("",Rect2(180,66,925,22),13,SKIN.CREAM)
+	edit_button = button(self,"F · DÜZENLE",toggle_edit)
+	edit_button.position = Vector2(36,655)
+	edit_button.size = Vector2(170,36)
+	use_button = button(self,"E · ETKİLEŞİM",interact)
+	use_button.position = Vector2(220,655)
+	use_button.size = Vector2(260,36)
+	walk_hint = label_at("WASD / OKLAR · YÜRÜ    E · YAKINDAKİ EŞYAYI KULLAN",Rect2(505,662,730,24),12,SKIN.MUTED)
+	edit_tools = HBoxContainer.new()
+	edit_tools.position = Vector2(220,655)
+	edit_tools.size = Vector2(1020,36)
+	edit_tools.add_theme_constant_override("separation",12)
+	add_child(edit_tools)
 	furniture_option = OptionButton.new()
-	furniture_option.custom_minimum_size = Vector2(160,36)
-	for item in NAMES:
-		furniture_option.add_item(item)
-	tools.add_child(furniture_option)
-	var place: Button = Button.new()
-	place.text = "EŞYA EKLE (3 ALTIN)"
-	place.pressed.connect(func(): home_action.emit("add_furniture",{"type":furniture_option.selected}))
-	tools.add_child(place)
-	var use_item: Button = Button.new()
-	use_item.text = "SEÇİLİ EŞYAYI KULLAN (E)"
-	use_item.pressed.connect(_use_selected)
-	tools.add_child(use_item)
-	var rotate: Button = Button.new()
-	rotate.text = "DÖNDÜR (R)"
-	rotate.pressed.connect(_rotate_selected)
-	tools.add_child(rotate)
-	var remove: Button = Button.new()
-	remove.text = "KALDIR"
-	remove.pressed.connect(_remove_selected)
-	tools.add_child(remove)
-	status = Label.new()
-	status.position = Vector2(185,70)
-	status.size = Vector2(900,34)
-	status.add_theme_font_size_override("font_size",15)
-	add_child(status)
-	queue_redraw()
+	furniture_option.custom_minimum_size = Vector2(190,36)
+	furniture_option.focus_mode = Control.FOCUS_NONE
+	for title in NAMES: furniture_option.add_item(title)
+	SKIN.button(furniture_option)
+	edit_tools.add_child(furniture_option)
+	button(edit_tools,"EKLE · 3 ALTIN",func(): home_action.emit("add_furniture",{"type":furniture_option.selected}))
+	button(edit_tools,"R · DÖNDÜR",_rotate_selected)
+	button(edit_tools,"KALDIR",_remove_selected)
+	edit_tools.visible = false
 
 func _default_items() -> Array[Dictionary]:
 	return [
-		{"type":0,"x":300.0,"y":235.0,"rotation":0},
+		{"type":0,"x":300.0,"y":260.0,"rotation":0},
 		{"type":1,"x":540.0,"y":398.0,"rotation":0},
 		{"type":3,"x":670.0,"y":360.0,"rotation":0},
 		{"type":4,"x":920.0,"y":235.0,"rotation":0},
@@ -78,161 +102,291 @@ func configure(items: Array, start_furnished: bool = true) -> void:
 	if items.is_empty() and start_furnished:
 		furniture = _default_items()
 	else:
-		for raw_item in items:
-			if raw_item is Dictionary:
-				var item: Dictionary = raw_item.duplicate(true)
-				item["type"] = clampi(int(item.get("type",0)),0,NAMES.size()-1)
-				item["x"] = clampf(float(item.get("x",400)),ROOM.position.x+28,ROOM.end.x-28)
-				item["y"] = clampf(float(item.get("y",300)),ROOM.position.y+28,ROOM.end.y-28)
+		for raw in items:
+			if raw is Dictionary:
+				var item: Dictionary = raw.duplicate(true)
+				item.type = clampi(int(item.get("type",0)),0,NAMES.size()-1)
+				item.x = clampf(float(item.get("x",400)),ROOM.position.x+28,ROOM.end.x-28)
+				item.y = clampf(float(item.get("y",300)),ROOM.position.y+28,ROOM.end.y-28)
+				item.rotation = posmod(int(item.get("rotation",0)),4)
 				furniture.append(item)
 	selected = -1
-	_set_status("Evine hoş geldin. Eşyayı seçip sürükle; E ile kullan.")
+	dragging = false
+	editing = false
+	seated = false
+	chest_open = false
+	opened_chest = -1
+	actor_position = ENTRY
+	_ensure_free_position()
+	_sync_edit_controls()
+	_set_status("Evine hoş geldin. WASD ile yürü; eşyaya yaklaş ve E'ye bas.")
 	queue_redraw()
 
 func snapshot() -> Array:
 	return furniture.duplicate(true)
 
-func add_piece(kind: int) -> void:
-	var type_id: int = clampi(kind,0,NAMES.size()-1)
-	furniture.append({"type":type_id,"x":600.0,"y":300.0,"rotation":0})
-	selected = furniture.size()-1
-	_set_status(NAMES[type_id]+" eklendi. Yeni yerine sürükle.")
-	home_action.emit("layout",{"items":snapshot()})
+func set_fire_lit(value: bool) -> void:
+	fire_lit = value
 	queue_redraw()
 
+func add_piece(kind: int) -> bool:
+	var item: Dictionary = {"type":clampi(kind,0,NAMES.size()-1),"x":600.0,"y":300.0,"rotation":0}
+	furniture.append(item)
+	var index: int = furniture.size()-1
+	for row in range(5):
+		for column in range(8):
+			item.x = 260.0+column*110.0
+			item.y = 220.0+row*75.0
+			if _valid_placement(index):
+				selected = index
+				_set_status(NAMES[int(item.type)]+" eklendi. Düzenleme modunda taşıyabilirsin.")
+				home_action.emit("layout",{"items":snapshot()})
+				queue_redraw()
+				return true
+	furniture.remove_at(index)
+	_set_status("Bu eşya için boş yer yok; önce yer aç.")
+	return false
+
 func _item_size(kind: int) -> Vector2:
-	match kind:
-		0: return Vector2(116,76)
-		1: return Vector2(105,64)
-		2: return Vector2(40,38)
-		3: return Vector2(88,64)
-		4: return Vector2(95,62)
-		5: return Vector2(70,50)
-		6: return Vector2(100,38)
-		7: return Vector2(170,105)
-	return Vector2(65,45)
+	return [Vector2(116,76),Vector2(105,64),Vector2(40,38),Vector2(88,64),Vector2(95,62),Vector2(70,50),Vector2(100,38),Vector2(170,105)][clampi(kind,0,7)]
 
 func _item_rect(item: Dictionary) -> Rect2:
-	var dim: Vector2 = _item_size(int(item["type"]))
-	if int(item.get("rotation",0)) % 2 != 0:
-		dim = Vector2(dim.y,dim.x)
-	return Rect2(Vector2(float(item["x"]),float(item["y"]))-dim*0.5,dim)
+	var dimensions: Vector2 = _item_size(int(item.type))
+	if int(item.get("rotation",0))%2 != 0: dimensions = Vector2(dimensions.y,dimensions.x)
+	return Rect2(Vector2(float(item.x),float(item.y))-dimensions*0.5,dimensions)
 
-func _draw() -> void:
-	draw_rect(Rect2(0,0,1280,720),Color("0c1011"))
-	draw_rect(ROOM.grow(13),Color("5d4c38"))
-	draw_rect(ROOM,Color("957451"))
-	for x in range(0,int(ROOM.size.x/32.0)+1):
-		var xx: float = ROOM.position.x+float(x)*32.0
-		draw_line(Vector2(xx,ROOM.position.y),Vector2(xx,ROOM.end.y),Color(0.31,0.20,0.12,0.30),2.0)
-	for y in range(0,int(ROOM.size.y/28.0)+1):
-		var yy: float = ROOM.position.y+float(y)*28.0
-		draw_line(Vector2(ROOM.position.x,yy),Vector2(ROOM.end.x,yy),Color(0.26,0.18,0.10,0.16),1.0)
-	# Walls, door and window are visible in the same room.
-	draw_rect(Rect2(155,100,970,25),Color("554235"))
-	draw_rect(Rect2(155,112,20,516),Color("4e372d"))
-	draw_rect(Rect2(1105,112,20,516),Color("4e372d"))
-	draw_rect(Rect2(155,609,405,18),Color("4e372d"))
-	draw_rect(Rect2(720,609,405,18),Color("4e372d"))
-	draw_rect(Rect2(560,612,160,13),Color("c7a06e"))
-	draw_rect(Rect2(542,108,122,14),Color("6596a5"))
-	var font: Font = ThemeDB.fallback_font
-	for i in range(furniture.size()):
-		var item: Dictionary = furniture[i]
-		var kind: int = int(item.get("type",0))
-		var rect: Rect2 = _item_rect(item)
-		var base_color: Color = COLORS[kind]
-		if kind == 7:
-			draw_rect(rect,base_color.darkened(0.30))
-			draw_rect(rect.grow(-8),base_color)
-		else:
-			draw_rect(rect.grow(4),Color("3d2c22"))
-			draw_rect(rect,base_color)
-			if kind == 4:
-				draw_rect(rect.grow(-9),Color("25211d"))
-				draw_circle(rect.get_center(),15,Color("f2a03b"))
-				draw_circle(rect.get_center()+Vector2(7,-6),6,Color("fbe39c"))
-			if kind == 0:
-				draw_rect(Rect2(rect.position+Vector2(8,7),Vector2(rect.size.x-16,17)),Color("ded4b4"))
-		if i == selected:
-			draw_rect(rect.grow(6),Color("ffdd82"),false,3.0)
-		var label_pos: Vector2 = rect.get_center()+Vector2(-rect.size.x*0.34,5)
-		draw_string(font,label_pos,NAMES[kind],HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color("f5e7cc"))
-	draw_circle(Vector2(640,576),16,Color("ccb28c"))
-	draw_string(font,Vector2(595,605),"KURUCU",HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color("f3f0d9"))
+func walkable(point: Vector2) -> bool:
+	if not Rect2(ROOM.position+Vector2(15,66),ROOM.size-Vector2(30,78)).has_point(point): return false
+	for item in furniture:
+		if int(item.type) != 7 and _item_rect(item).grow(10).has_point(point): return false
+	return true
+
+func _ensure_free_position() -> void:
+	if walkable(actor_position): return
+	for radius in [30,45,60,90]:
+		for direction in [Vector2.DOWN,Vector2.RIGHT,Vector2.LEFT,Vector2.UP]:
+			var nearby: Vector2 = actor_position+direction*radius
+			if walkable(nearby):
+				actor_position = nearby
+				return
+	for row in range(10):
+		for column in range(20):
+			var point := Vector2(200+column*44,590-row*40)
+			if walkable(point):
+				actor_position = point
+				return
+
+func move_actor(direction: Vector2, delta: float) -> void:
+	if editing or direction.length_squared() < 0.01: return
+	if seated:
+		seated = false
+		_ensure_free_position()
+	var motion: Vector2 = direction.normalized()*180.0*clampf(delta,0,1)
+	var steps: int = maxi(1,int(ceil(motion.length()/5.0)))
+	var increment: Vector2 = motion/steps
+	for step in range(steps):
+		var horizontal := actor_position+Vector2(increment.x,0)
+		if walkable(horizontal): actor_position = horizontal
+		var vertical := actor_position+Vector2(0,increment.y)
+		if walkable(vertical): actor_position = vertical
+	if absf(direction.x) > absf(direction.y): facing = 2 if direction.x > 0 else 1
+	else: facing = 0 if direction.y > 0 else 3
+	animation_time += delta
+	animation_frame = int(animation_time/0.13)%4
+	queue_redraw()
+
+func nearest_item() -> int:
+	var nearest: int = -1
+	var distance: float = 52.0
+	for index in range(furniture.size()):
+		var area := _item_rect(furniture[index])
+		var closest := Vector2(clampf(actor_position.x,area.position.x,area.end.x),clampf(actor_position.y,area.position.y,area.end.y))
+		var current: float = actor_position.distance_to(closest)
+		if current < distance and int(furniture[index].type) != 7:
+			distance = current
+			nearest = index
+	return nearest
+
+func _process(delta: float) -> void:
+	if not visible: return
+	feedback_seconds = maxf(0,feedback_seconds-delta)
+	var direction := Vector2(float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
+	if direction != Vector2.ZERO: move_actor(direction,delta)
+	else: animation_frame = 0
+	if not editing:
+		selected = nearest_item()
+		use_button.text = "E · AYAĞA KALK" if seated else ("E · EVDEN ÇIK" if actor_position.distance_to(ENTRY) < 30 else ("E · "+VERBS[int(furniture[selected].type)] if selected >= 0 else "E · EŞYAYA YAKLAŞ"))
+		use_button.disabled = not seated and actor_position.distance_to(ENTRY) >= 30 and selected < 0
+		if feedback_seconds <= 0:
+			status.text = NAMES[int(furniture[selected].type)]+" · "+VERBS[int(furniture[selected].type)] if selected >= 0 else "WASD ile yürü · F ile eşya düzenle · Kapıda E ile çık"
+	queue_redraw()
+
+func interact() -> void:
+	if editing: return
+	if seated:
+		seated = false
+		_ensure_free_position()
+		_set_status("Ayağa kalktın.")
+		return
+	if actor_position.distance_to(ENTRY) < 30:
+		home_action.emit("exit",{})
+		return
+	selected = nearest_item()
+	if selected < 0:
+		_set_status("Önce kullanmak istediğin eşyaya yaklaş.")
+		return
+	var kind := int(furniture[selected].type)
+	match kind:
+		0: home_action.emit("sleep",{})
+		1,2:
+			seated = true
+			actor_position = _item_rect(furniture[selected]).get_center()+Vector2(0,15)
+			facing = 0
+			home_action.emit("sit",{})
+		4: home_action.emit("fire",{})
+		5:
+			chest_open = not chest_open if opened_chest == selected else true
+			opened_chest = selected
+			home_action.emit("chest",{})
+		6: home_action.emit("bookshelf",{})
+		_: home_action.emit("rest",{})
+	queue_redraw()
+
+func _use_selected() -> void:
+	interact()
+
+func _set_status(message: String) -> void:
+	if status != null: status.text = message
+	feedback_seconds = 6.0
+
+func toggle_edit() -> void:
+	if dragging: _finish_drag()
+	editing = not editing
+	seated = false
+	_ensure_free_position()
+	_sync_edit_controls()
+	_set_status("Eşyayı seçip sürükle. Kapıyı açık bırak; F ile yürümeye dön." if editing else "Yürüme modu · Eşyaya yaklaş ve E'ye bas.")
+	queue_redraw()
+
+func _sync_edit_controls() -> void:
+	edit_tools.visible = editing
+	use_button.visible = not editing
+	walk_hint.visible = not editing
+	edit_button.text = "F · YÜRÜMEYE DÖN" if editing else "F · DÜZENLE"
+
+func _valid_placement(index: int) -> bool:
+	var area := _item_rect(furniture[index])
+	var bounds := Rect2(ROOM.position+Vector2(8,60),ROOM.size-Vector2(16,68))
+	if not bounds.encloses(area) or area.intersects(Rect2(570,535,140,80)): return false
+	if int(furniture[index].type) == 7: return true
+	for other in range(furniture.size()):
+		if other != index and int(furniture[other].type) != 7 and area.grow(3).intersects(_item_rect(furniture[other])): return false
+	return true
+
+func _finish_drag() -> void:
+	if selected >= 0 and selected < furniture.size():
+		if not _valid_placement(selected):
+			furniture[selected] = drag_original.duplicate(true)
+			_set_status("Buraya yerleşmiyor: duvarı, kapıyı veya başka eşyayı kapatıyor.")
+		else: home_action.emit("layout",{"items":snapshot()})
+	dragging = false
 
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton:
-		var click: InputEventMouseButton = event as InputEventMouseButton
-		if click.button_index != MOUSE_BUTTON_LEFT:
-			return
-		if click.pressed:
+	if not editing: return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
 			selected = -1
-			for idx in range(furniture.size()-1,-1,-1):
-				var item: Dictionary = furniture[idx]
-				if _item_rect(item).has_point(click.position):
-					selected = idx
-					drag_delta = Vector2(float(item["x"]),float(item["y"]))-click.position
+			var hits: Array[int] = []
+			for index in range(furniture.size()):
+				if int(furniture[index].type) == 7: hits.append(index)
+			hits.append_array(_solid_order())
+			hits.reverse()
+			for index in hits:
+				if _item_rect(furniture[index]).has_point(event.position):
+					selected = index
+					drag_original = furniture[index].duplicate(true)
+					drag_delta = Vector2(furniture[index].x,furniture[index].y)-event.position
 					dragging = true
-					_set_status(NAMES[int(item["type"])]+" seçildi. Taşı veya E ile kullan.")
 					break
-		else:
-			if dragging:
-				home_action.emit("layout",{"items":snapshot()})
-			dragging = false
+		elif dragging: _finish_drag()
 		queue_redraw()
 		accept_event()
 	elif event is InputEventMouseMotion and dragging and selected >= 0:
-		var move_event: InputEventMouseMotion = event as InputEventMouseMotion
-		furniture[selected]["x"] = clampf(move_event.position.x+drag_delta.x,ROOM.position.x+65,ROOM.end.x-65)
-		furniture[selected]["y"] = clampf(move_event.position.y+drag_delta.y,ROOM.position.y+55,ROOM.end.y-55)
+		furniture[selected].x = event.position.x+drag_delta.x
+		furniture[selected].y = event.position.y+drag_delta.y
 		queue_redraw()
 		accept_event()
 
 func _input(event: InputEvent) -> void:
-	if not visible or not (event is InputEventKey):
-		return
-	var key: InputEventKey = event as InputEventKey
-	if not key.pressed or key.echo:
-		return
-	if key.keycode == KEY_ESCAPE:
-		home_action.emit("exit",{})
-	elif key.keycode == KEY_E:
-		_use_selected()
-	elif key.keycode == KEY_R:
-		_rotate_selected()
-	else:
-		return
+	if not visible or not event is InputEventKey or not event.pressed or event.echo: return
+	match event.keycode:
+		KEY_ESCAPE:
+			if editing: toggle_edit()
+			else: home_action.emit("exit",{})
+		KEY_E: interact()
+		KEY_F: toggle_edit()
+		KEY_R:
+			if editing: _rotate_selected()
+		_: return
 	get_viewport().set_input_as_handled()
 
-func _set_status(message: String) -> void:
-	if status != null:
-		status.text = message
-
-func _use_selected() -> void:
-	if selected < 0 or selected >= furniture.size():
-		_set_status("Önce bir mobilyaya tıkla.")
-		return
-	var kind: int = int(furniture[selected]["type"])
-	match kind:
-		0: home_action.emit("sleep",{})
-		1,2: home_action.emit("sit",{})
-		4: home_action.emit("fire",{})
-		5: home_action.emit("chest",{})
-		6: home_action.emit("bookshelf",{})
-		_: home_action.emit("rest",{})
-
 func _rotate_selected() -> void:
-	if selected < 0 or selected >= furniture.size():
-		return
-	furniture[selected]["rotation"] = posmod(int(furniture[selected].get("rotation",0))+1,4)
-	home_action.emit("layout",{"items":snapshot()})
+	if not editing or selected < 0 or selected >= furniture.size(): return
+	var previous: int = int(furniture[selected].rotation)
+	furniture[selected].rotation = posmod(previous+1,4)
+	if not _valid_placement(selected):
+		furniture[selected].rotation = previous
+		_set_status("Döndürmek için yeterli boşluk yok.")
+	else: home_action.emit("layout",{"items":snapshot()})
 	queue_redraw()
 
 func _remove_selected() -> void:
-	if selected < 0 or selected >= furniture.size():
-		return
+	if not editing or selected < 0 or selected >= furniture.size(): return
 	furniture.remove_at(selected)
 	selected = -1
+	chest_open = false
+	opened_chest = -1
 	home_action.emit("layout",{"items":snapshot()})
 	queue_redraw()
+
+func _draw_actor() -> void:
+	draw_rect(Rect2(actor_position-Vector2(15,3),Vector2(30,8)),Color("161c2155"))
+	var frame_size := Vector2(FOUNDER.get_width()/4.0,FOUNDER.get_height()/4.0)
+	var source := Rect2(Vector2(animation_frame,facing)*frame_size,frame_size)
+	draw_texture_rect_region(FOUNDER,Rect2(actor_position-Vector2(28,52 if not seated else 43),Vector2(56,56)),source)
+
+func _solid_order() -> Array[int]:
+	var ordered: Array[int] = []
+	for index in range(furniture.size()):
+		if int(furniture[index].type) != 7: ordered.append(index)
+	ordered.sort_custom(func(first,second): return _item_rect(furniture[first]).end.y < _item_rect(furniture[second]).end.y)
+	return ordered
+
+func _draw() -> void:
+	draw_rect(Rect2(0,0,1280,720),Color("10151a"))
+	draw_rect(Rect2(18,12,1244,54),Color("1b2025"))
+	draw_rect(Rect2(18,640,1244,64),Color("1b2025"))
+	draw_line(Vector2(18,64),Vector2(1262,64),Color("8a7046"),1)
+	draw_line(Vector2(18,640),Vector2(1262,640),Color("8a7046"),1)
+	ART.room(self,ROOM)
+	for item in furniture:
+		if int(item.type) == 7: ART.furniture(self,7,_item_rect(item),false,false)
+	var ordered: Array[int] = _solid_order()
+	var actor_drawn: bool = false
+	for index in ordered:
+		var area := _item_rect(furniture[index])
+		if not actor_drawn and actor_position.y < area.end.y and not seated:
+			_draw_actor()
+			actor_drawn = true
+		ART.furniture(self,int(furniture[index].type),area,fire_lit,chest_open and opened_chest == index)
+		if index == selected: draw_rect(area.grow(4),Color("d8ba79"),false,1)
+	if not actor_drawn: _draw_actor()
+	if seated and selected >= 0 and int(furniture[selected].type) in [1,2]:
+		var seat := _item_rect(furniture[selected])
+		draw_rect(Rect2(seat.position+Vector2(4,seat.size.y-13),Vector2(seat.size.x-8,9)),Color("926343"))
+		draw_rect(Rect2(seat.position+Vector2(4,seat.size.y-13),Vector2(seat.size.x-8,2)),Color("c59866"))
+	if fire_lit:
+		for item in furniture:
+			if int(item.type) == 4:
+				var center := Vector2(float(item.x),float(item.y))+Vector2(0,45)
+				for glow in range(4): draw_rect(Rect2(center-Vector2(60+glow*13,14),Vector2(120+glow*26,42+glow*9)),Color("edb95b05"))
