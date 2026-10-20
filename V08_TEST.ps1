@@ -49,10 +49,15 @@ try {
             throw "$($task.Name) zaman asimi. Loglar: $testRoot"
         }
         $process.Refresh()
-        $errors = Get-Content -LiteralPath $errPath -Raw
-        if ($process.ExitCode -ne 0 -or $errors -match '(SCRIPT ERROR|ERROR:|Parse Error)') {
-            Write-Output $errors
-            throw "$($task.Name) basarisiz. Loglar: $testRoot"
+        $standardOutput = Get-Content -LiteralPath $outPath -Raw -ErrorAction SilentlyContinue
+        $standardError = Get-Content -LiteralPath $errPath -Raw -ErrorAction SilentlyContinue
+        $diagnostic = [string]$standardError + "`n" + [string]$standardOutput
+        if ($process.ExitCode -ne 0 -or $diagnostic -match '(SCRIPT ERROR|ERROR:|Parse Error)') {
+            Write-Output "--- $($task.Name) STDOUT (Import.log / test log) ---"
+            Write-Output $standardOutput
+            Write-Output "--- $($task.Name) STDERR (Import-errors.log / test errors) ---"
+            Write-Output $standardError
+            throw "$($task.Name) basarisiz (exit $($process.ExitCode)). Loglar: $testRoot"
         }
         Write-Output "$($task.Name) PASS"
     }
