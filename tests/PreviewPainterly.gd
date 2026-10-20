@@ -46,7 +46,7 @@ func run() -> void:
 		game.life.state.data.properties[game.life.home_id].building_kind = kind
 		game.v07_home.configure(game.life.housing.basic_layout(),false)
 		game.v07_home.set_fire_lit(true)
-		check(game.v07_home.walkable(game.v07_home.ENTRY)==false or game.v07_home.ENTRY.distance_to(Vector2(640,565))<1.0,"Door state changed")
+		check(game.v07_home.furniture.size()>0,"Furniture missing in "+kind)
 		await capture("interior-"+kind)
 	game.queue_free()
 	await process_frame
