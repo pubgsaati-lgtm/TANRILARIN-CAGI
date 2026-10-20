@@ -39,6 +39,9 @@ static func validate(data: Dictionary) -> Array[String]:
 			if not meeting.get(field) is Dictionary: errors.append("Toplantı "+field+" geçersiz")
 		for field in ["repeat","leader_present","rewarded"]:
 			if not meeting.get(field) is bool: errors.append("Toplantı "+field+" geçersiz")
+		for field in ["presence_checked_at","leader_minutes"]:
+			if meeting.has(field) and not time(meeting[field]): errors.append("Toplantı "+field+" geçersiz")
+		if meeting.has("leader_here") and not meeting.leader_here is bool: errors.append("Toplantı lider konumu geçersiz")
 		if not meeting.get("venue") is String or meeting.get("kind") not in ["sohbet","vaaz","zikir","ayin"]: errors.append("Toplantı mekân/tür geçersiz")
 		if meeting.get("positions") is Dictionary:
 			for seat in meeting.positions.values():

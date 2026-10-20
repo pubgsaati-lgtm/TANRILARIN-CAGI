@@ -33,3 +33,15 @@ Test: tests/RunContent.ps1 FurnitureSeatsTest
 Test: tests/RunContent.ps1 SeatConversationTest
 Tam test: V08_TEST.ps1
 Görsel kontrol: tests/PreviewSeats.gd (izole APPDATA ile çalıştır).
+
+TOPLANTI BAĞLANTILARI
+Yardım sırasının başındaki ziyaretçi koltuğa atanmaz; konuşma noktasına gelir.
+Yayın başlatmak oyuncuyu taşımaz veya otomatik oturtmaz. Önce gerçek
+mobilyaya oturabilir ya da bulunduğun yerde ayakta yayın yapabilirsin.
+İçerideki toplantı yerleri erişilebilir mobilya noktalarından ve birbirine
+çok yakın olmayan ayakta bekleme noktalarından oluşur; bina kapasitesi
+üst sınırdır. Orta geçiş koridoru ayakta bekleme için kullanılmaz.
+Liderin güven ödülü için toplantı süresinin en az yarısında bulunması gerekir.
+Sadece uğrayıp çıkmak yeterli değildir. Süre ve son kontrol kayıtla korunur;
+eski kayıtlardaki tek seferlik katılım bayrağı süreye çevrilmez.
+Bu bağlantıların regresyon testi: tests/RunContent.ps1 GatheringsTest.

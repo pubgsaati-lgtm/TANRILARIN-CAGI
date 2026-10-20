@@ -68,8 +68,6 @@ func broadcast(message: String, mode: String, volume: int) -> Dictionary:
 	meeting.notified_ids = heard
 	life.calls.proclaim(message,heard)
 	data.broadcast = {"until":state.now()+60,"meeting":outcome.id,"text":message,"venue":life.home_id}
-	game.v07_home.seated = true
-	game.v07_home.actor_position = Vector2(640,220)
 	life.voice.configure(mode,volume)
 	if not life.voice.speak(message) and game.voice_enabled: game._toast("Efektli ses için Windows masaüstü ve kurulu sistem sesi gerekli.")
 	return result(true,"Yayın başladı; %d kişi duydu. Dinlemek kendi kararları." % heard.size())
@@ -110,12 +108,25 @@ func slots(meeting: Dictionary) -> Array:
 	if meeting.venue != "square":
 		var property: Dictionary = state.data.properties.get(meeting.venue,{})
 		capacity = int(property.get("capacity",12))
+	if capacity <= 0: return positions
+	var local_room: bool = game.inside_home and life.home_id == meeting.venue
+	if local_room:
+		var seats: Dictionary = game.v07_home.seats.available()
+		for identifier in seats:
+			if identifier == game.v07_home.seats.player_seat: continue
+			var slot: Dictionary = seats[identifier].duplicate()
+			slot.seat_id = identifier
+			slot.seated = true
+			positions.append(slot)
+			if positions.size() >= capacity: return positions
 	for row in range(5):
 		for column in range(8):
 			var location := Vector2(270+column*100,300+row*48)
 			if absf(location.x-640)<65: continue
-			if game.inside_home and life.home_id == meeting.venue and not game.v07_home.walkable(location): continue
-			positions.append({"x":location.x,"y":location.y,"seated":positions.size()<maxi(1,capacity-4)})
+			if local_room:
+				if not game.v07_home.walkable(location) or game.v07_home.guest_route(game.v07_home.ENTRY,location).is_empty(): continue
+				if positions.any(func(slot): return Vector2(slot.x,slot.y).distance_to(location)<45): continue
+			positions.append({"x":location.x,"y":location.y,"seated":false})
 			if positions.size() >= capacity: return positions
 	return positions
 
@@ -158,7 +169,15 @@ func advance(now: float) -> void:
 		var available := slots(meeting)
 		var active_region: bool = meeting.region == state.data.region_id
 		var entrance: Vector2 = point(property) if meeting.venue != "square" else anchor(meeting)
-		if active_region and not life.sleeping.active and ((game.inside_home and life.home_id == meeting.venue) or (meeting.venue == "square" and game.player.position.distance_to(entrance)<100)): meeting.leader_present = true
+		var present: bool = active_region and not life.sleeping.active and ((game.inside_home and life.home_id == meeting.venue) or (meeting.venue == "square" and not game.inside_home and game.player.position.distance_to(entrance)<100))
+		var end: float = float(meeting.starts_at)+float(meeting.get("duration",120))
+		var checked_at: float = minf(now,end)
+		var previous_check: float = float(meeting.get("presence_checked_at",checked_at))
+		if present and meeting.get("leader_here",false):
+			meeting.leader_minutes = float(meeting.get("leader_minutes",0))+maxf(0,checked_at-previous_check)
+		meeting.presence_checked_at = maxf(previous_check,checked_at)
+		meeting.leader_here = present
+		meeting.leader_present = float(meeting.get("leader_minutes",0)) >= float(meeting.get("duration",120))*0.5
 		for person_id in meeting.notified_ids:
 			var record: Dictionary = life.regions.profile(meeting.region,int(person_id))
 			if record.is_empty(): continue
@@ -194,7 +213,7 @@ func advance(now: float) -> void:
 				meeting.rewarded = true
 				for person_id in meeting.attendee_ids:
 					var record: Dictionary = life.regions.profile(meeting.region,int(person_id))
-					if not record.is_empty(): life.community.remember(record,"meeting_"+identifier,"Sohbete katıldım." if meeting.leader_present else "Lider gelmedi; bekleyip ayrıldım.",2 if meeting.leader_present else -3)
+					if not record.is_empty(): life.community.remember(record,"meeting_"+identifier,"Sohbete katıldım." if meeting.leader_present else "Lider yeterince kalmadı; bekleyip ayrıldım.",2 if meeting.leader_present else -3)
 			release(meeting)
 			meeting.status = "finished"
 			if meeting.get("repeat",false): additions.append(meeting.duplicate(true))
@@ -236,6 +255,7 @@ func guests() -> Array:
 				seat.x = 640.0
 				seat.y = 280.0
 				seat.seated = false
+				seat.can_sit = false
 			found.append(seat)
 	found.append_array(life.escort.guests(found))
 	if game.inside_home: return game.v07_home.seats.assign(found)

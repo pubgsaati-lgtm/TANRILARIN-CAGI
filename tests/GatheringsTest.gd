@@ -27,6 +27,15 @@ func run() -> void:
 	life.gatherings.advance(float(meeting.starts_at)+1)
 	check(meeting.attendee_ids == [1] and not participant.visible,"entered venue")
 	check(life.gatherings.guests().size() == 1,"interior guests exposed")
+	life.calls.queue.append({"id":1,"need":"health","expires":float(meeting.starts_at)+120})
+	var called: Dictionary = life.gatherings.guests()[0]
+	check(not called.seated and not called.get("can_sit",true),"help queue overrides furniture reservation")
+	life.calls.queue.clear()
+	var room = game.v07_home
+	var physical_slots: Array = life.gatherings.slots(meeting)
+	check(physical_slots.any(func(slot): return slot.has("seat_id")),"capacity includes physical furniture seats")
+	for slot in physical_slots:
+		check(not room.guest_route(room.ENTRY,Vector2(slot.x,slot.y)).is_empty(),"all admitted positions reachable")
 	participant.visible = true
 	life.gatherings.advance(float(meeting.starts_at)+2)
 	check(not participant.visible,"restored attendee not duplicated outdoors")
@@ -40,10 +49,33 @@ func run() -> void:
 	life.community.install("speaker")
 	game.minute = 23*60
 	participant.position = game.home_pos
+	var previous_position: Vector2 = room.actor_position
+	var previous_seated: bool = room.seated
 	check(life.gatherings.broadcast("Bu gece sohbet ediyoruz.","speaker",90).ok,"loud night broadcast")
+	check(room.actor_position==previous_position and room.seated==previous_seated,"broadcast preserves actual posture and position")
 	check(not life.community.data().complaints.is_empty(),"noise complaint")
 	check(life.community.respond(0,"lower").ok,"volume response")
 	check(life.voice.level == 25,"response changes real audio gain")
+	life.community.data().broadcast.clear()
+	room.seats.assign([])
+	check(room.seats.claim_player(1),"player reserves real sofa before broadcast")
+	room.seated = true
+	room.actor_position = room._item_rect(room.furniture[1]).get_center()
+	var occupied_position: Vector2 = room.actor_position
+	var occupied_seat: String = room.seats.player_seat
+	check(life.gatherings.broadcast("Oturarak sohbet ediyoruz.","normal",40).ok,"seated broadcast")
+	check(room.seated and room.actor_position==occupied_position and room.seats.player_seat==occupied_seat,"broadcast retains reserved furniture")
+	var absent: Dictionary = life.gatherings.schedule("22:00",2,"sohbet",life.home_id,false)
+	var absent_meeting: Dictionary = life.state.data.meetings[absent.id]
+	absent_meeting.notified_ids = [1]
+	participant.position = game.home_pos
+	life.gatherings.advance(float(absent_meeting.starts_at))
+	var before_absence: int = participant.data.trust
+	game.inside_home = false
+	life.gatherings.advance(float(absent_meeting.starts_at)+121)
+	check(participant.data.trust<before_absence,"brief visit does not earn full meeting reward")
+	var restored = load("res://scripts/life/LifeState.gd").new()
+	check(restored.restore(life.state.snapshot()).is_empty(),"presence tracking survives validated save")
 	game.free()
 	for message in failures: push_error(message)
 	if failures.is_empty(): print("GatheringsTest PASS")
