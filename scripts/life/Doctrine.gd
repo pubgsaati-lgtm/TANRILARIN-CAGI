@@ -36,6 +36,11 @@ func rule(title: String, kind: String, enabled: bool, start: int = 21, finish: i
 	var old: Dictionary = data().rules.get(identifier,{})
 	if not old.is_empty() and old.title==title and old.kind==kind and old.enabled==enabled and old.start==start and old.finish==finish and old.get("item_filter","")==item_filter: return result(false,"Kural değişmedi.")
 	data().rules[identifier] = {"title":title,"kind":kind,"enabled":enabled,"start":start,"finish":finish,"item_filter":item_filter,"exceptions":old.get("exceptions",{}),"revision":int(old.get("revision",0))+1}
+	life.history.record("rule:"+identifier+":"+str(data().rules[identifier].revision),"Öğreti değişti",title+(" · yürürlükte" if enabled else " · kaldırıldı"),"belief")
+	if not old.is_empty():
+		var witness_ids: Array=[]
+		for witness in witnesses(): witness_ids.append(str(witness.data.uid))
+		life.consequences.observe("doctrine_rule","player","rule:"+identifier+":"+str(data().rules[identifier].revision),{"previous":str(old.title),"title":title,"witnesses":witness_ids})
 	if not old.is_empty(): log_entry("Önceki ilan: "+str(old.title)+(" · yürürlükte" if old.enabled else " · kaldırılmış")+(" · %02d:00–%02d:00" % [old.start,old.finish] if old.kind in ["curfew","fasting"] else "")+filter_caption(str(old.get("item_filter",""))))
 	log_entry("Kural ilanı: "+title+(" · yürürlükte" if enabled else " · kaldırıldı")+(" · %02d:00–%02d:00" % [start,finish] if kind in ["curfew","fasting"] else "")+filter_caption(item_filter))
 	return result(true,"Kural yayımlandı; önceki ilanlar günlüğe korundu.")
@@ -55,6 +60,10 @@ func exception(identifier: String, person_id: int, reason: String) -> Dictionary
 	if reason.length()<3 or reason.length()>120: return result(false,"İstisna gerekçesi 3–120 karakter olmalı.")
 	if data().rules[identifier].exceptions.size()>=100 and not data().rules[identifier].exceptions.has(str(person.data.uid)): return result(false,"İstisna kaydı dolu.")
 	data().rules[identifier].exceptions[str(person.data.uid)] = reason
+	var witness_ids: Array=[]
+	for witness in witnesses():
+		if witness!=person: witness_ids.append(str(witness.data.uid))
+	life.consequences.observe("doctrine_exception",str(person.data.uid),"exception:"+identifier+":"+str(person.data.uid)+":"+str(state.now()),{"rule_kind":data().rules[identifier].kind,"reason":reason,"witnesses":witness_ids})
 	log_entry("İstisna · "+str(person.data.name)+": "+reason)
 	return result(true,"Gerekçeli istisna kaydedildi.")
 
@@ -209,6 +218,7 @@ func archive_book(book_id: int) -> Dictionary:
 	if data().editions.has(key): return result(false,"Bu eser zaten öğreti arşivinde.")
 	if data().editions.size()>=256: return result(false,"Öğreti arşivi dolu.")
 	data().editions[key]={"title":str(game.books[index].title),"pages":game.books[index].pages.duplicate(),"rules":data().rules.duplicate(true),"at":state.now()}
+	life.history.record("book:"+key,"Öğreti arşivlendi",str(game.books[index].title),"book")
 	return result(true,"Öğreti nüshası arşivlendi. Kopyalama ve dağıtım için mevcut kitap menüsünü kullan.")
 
 func contradictions() -> Array:

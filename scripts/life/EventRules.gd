@@ -44,6 +44,9 @@ func dispatch(event: String, target: String, receipt: String) -> void:
 		for resident in affected: dispatch(event,str(resident.get("uid","")),receipt)
 		return
 	var person: Dictionary = life.operations.profile(target)
+	if event=="aid" and not person.is_empty():
+		life.consequences.observe("aid",target,receipt+":"+target)
+		life.leadership.event(receipt+":"+target,"help")
 	var ledger: Dictionary = life.powers.data()
 	for identifier in config.rules:
 		var rule: Dictionary = config.rules[identifier]

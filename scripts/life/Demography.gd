@@ -11,6 +11,17 @@ func advance(now: float) -> void:
 		if catalog.entries[region].kind!="region": continue
 		for profile in life.regions.people(region):
 			if profile.has("moved_to"): continue
+			if life.leadership.represented(profile) and not profile.get("dead",false):
+				if not profile.has("birth_day"): profile.birth_day=today-int(profile.get("age",26))*360
+				profile.age=maxi(0,int((today-int(profile.birth_day))/360))
+				game.player_age=int(profile.age)
+				if int(profile.age)>=int(life.tuning.config.family.old_age)+int(profile.id)%15:
+					profile.death_cause="old_age"
+					game.player_hp=0
+					game.game_over=true
+					game.player.sermon_locked=true
+					game._v07_update_death_screen()
+				else: continue
 			if not profile.has("birth_day"): profile.birth_day = today-int(profile.get("age",26))*360
 			if not profile.has("age"): profile.age = maxi(0,int((today-int(profile.birth_day))/360))
 			if not profile.get("dead",false):

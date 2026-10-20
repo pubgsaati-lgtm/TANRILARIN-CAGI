@@ -95,7 +95,7 @@ func advance(from: float, to: float) -> void:
 	var last := int(floorf(to/1440))
 	for region in ["karakuyu","sile"]:
 		for profile in life.regions.people(region):
-			if profile.get("dead",false): continue
+			if profile.get("dead",false) or life.leadership.represented(profile): continue
 			for day in range(first,last+1):
 				var breakfast := day*1440+7*60
 				if breakfast>from and breakfast<=to:

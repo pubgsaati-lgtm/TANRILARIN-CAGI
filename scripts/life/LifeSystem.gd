@@ -1,6 +1,10 @@
 extends Node
 
 var game
+var history = preload("res://scripts/life/CommunityHistory.gd").new()
+var politics = preload("res://scripts/life/BeliefPolitics.gd").new()
+var leadership = preload("res://scripts/life/Leadership.gd").new()
+var consequences = preload("res://scripts/life/Consequences.gd").new()
 var doctrine = preload("res://scripts/life/Doctrine.gd").new()
 var dialogue = preload("res://scripts/life/DialogueDirector.gd").new()
 var home_visitors = preload("res://scripts/life/HomeVisitors.gd").new()
@@ -82,6 +86,7 @@ func setup(owner_game) -> void:
 	game.player.add_child(player_action)
 	state = game.life_state
 	catalog = game.life_catalog
+	for service in [history,politics,leadership,consequences]: service.setup(self)
 	for service in [library,interiors,hidden_rooms,arcane]: service.setup(self)
 	activities.setup(self)
 	visual_props.setup(self)
@@ -282,6 +287,10 @@ func advance(from: float, to: float) -> void:
 	lessons.advance(from,to)
 	worship.advance(from,to)
 	community.advance(to)
+	politics.advance(to)
+	consequences.advance(to)
+	leadership.advance(to)
+	history.observe()
 	lessons.advance(to,to)
 	worship.advance(to,to)
 	burials.advance(to)
@@ -297,6 +306,10 @@ func advance(from: float, to: float) -> void:
 func next_checkpoint(now: float, end: float) -> float:
 	var next := end
 	var deadlines: Array = []
+	for pending in consequences.data().cases.values():
+		if pending.status in ["waiting","followup"]: deadlines.append(pending.due)
+	for order in leadership.data().orders.values():
+		if order.status=="pending": deadlines.append(order.due)
 	for death in powers.data().deaths.values():
 		if not death.buried: deadlines.append(death.burial_at)
 		deadlines.append(float(death.burial_at)-int(death.get("ceremony_window",60)))

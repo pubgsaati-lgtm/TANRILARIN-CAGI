@@ -83,6 +83,9 @@ func advance(now: float) -> void:
 				var person = npc(int(worker.id))
 				if person != null and person.move_mode == "construction": person.go_to(person.position,"routine")
 			property.built = true
+			if int(job.owner)==-1:
+				life.leadership.event("building:"+str(property.region)+":"+str(property.x)+":"+str(property.y),"construction")
+				life.history.record("building:"+str(property.region)+":"+str(property.x)+":"+str(property.y),"İnşaat tamamlandı",str(property.name),"construction")
 			job.status = "Tamamlandı"
 			game._event(property.name+": işçiler inşaatı bitirdi.")
 			if property.region == state.data.region_id: life.refresh_markers()

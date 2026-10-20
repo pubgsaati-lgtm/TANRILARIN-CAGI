@@ -229,6 +229,9 @@ func advance(now: float) -> void:
 			if not meeting.rewarded:
 				meeting.rewarded = true
 				life.doctrine.sacred(meeting,identifier)
+				if meeting.leader_present and not meeting.attendee_ids.is_empty():
+					life.leadership.event("meeting:"+str(identifier),"meeting")
+					life.history.record("meeting:"+str(identifier),"Ortak toplantı",str(meeting.attendee_ids.size())+" katılımcıyla toplantı tamamlandı.","belief")
 				for person_id in meeting.attendee_ids:
 					var record: Dictionary = life.regions.profile(meeting.region,int(person_id))
 					if not record.is_empty(): life.community.remember(record,"meeting_"+identifier,"Sohbete katıldım." if meeting.leader_present else "Lider yeterince kalmadı; bekleyip ayrıldım.",2 if meeting.leader_present else -3)

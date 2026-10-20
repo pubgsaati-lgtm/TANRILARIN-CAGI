@@ -27,7 +27,7 @@ func apply_effect(entry: Dictionary, target: Dictionary, at: float, actor: Strin
 	var person = npc(int(target.get("npc",-1))) if region == state.data.region_id else null
 	var profile: Dictionary = person.data if person != null else life.regions.profile(region,int(target.get("npc",-1)))
 	var property: Dictionary = state.data.properties.get(target.get("property",""),{})
-	if operation in ["heal","nightmare","assault"] and (profile.is_empty() or profile.get("dead",false)): return result(false,"Hedef artık uygun değil.")
+	if operation in ["heal","nightmare","assault"] and (profile.is_empty() or profile.get("dead",false) or life.leadership.represented(profile)): return result(false,"Hedef artık uygun değil.")
 	if operation=="heal" and int(profile.get("hp",100))>=100 and not profile.get("life_statuses",{}).has("illness") and not profile.get("life_statuses",{}).has("wound") and not profile.get("life_statuses",{}).has("struck"): return result(false,"Hedefin şifaya ihtiyacı yok.")
 	if operation == "fire" and (property.is_empty() or not property.get("built",false) or property.has("burn_until")): return result(false,"Ev artık uygun değil.")
 	match operation:
@@ -64,8 +64,10 @@ func apply_effect(entry: Dictionary, target: Dictionary, at: float, actor: Strin
 				if resident_profile.is_empty() or resident_profile.get("dead",false): continue
 				var location: Vector2 = inhabitant.position if inhabitant != null else point(resident_profile)
 				var trapped: bool = resident_profile.get("inside",false) or location.distance_to(point(property)) < 65
+				if life.leadership.represented(resident_profile):
+					trapped=region==state.data.region_id and game.player.position.distance_to(point(property))<65
 				property.evacuation[str(resident)] = {"trapped":trapped,"passive_escape":randi_range(1,100)>25}
-				if inhabitant != null:
+				if inhabitant != null and not life.leadership.represented(resident_profile):
 					if trapped: inhabitant.go_to(point(property)+Vector2(0,140),"life_escape")
 					inhabitant.say("Yangın! Dışarı çıkın!",6)
 				resident_profile.fear = mini(100,int(resident_profile.get("fear",0))+20)
@@ -90,12 +92,21 @@ func advance(now: float) -> void:
 			var profile: Dictionary = person.data if person != null else life.regions.profile(property.region,int(resident))
 			if profile.is_empty() or profile.get("dead",false): continue
 			var escaped: bool = person.position.distance_to(point(property)) > 80 if person != null else bool(evacuation.passive_escape)
+			var protagonist: bool=life.leadership.represented(profile)
+			if protagonist:
+				escaped=property.region!=state.data.region_id or game.player.position.distance_to(point(property))>80
+				profile.hp=game.player_hp
 			if escaped: continue
 			profile.hp = maxi(0,int(profile.get("hp",100))-60)
+			if protagonist: game.player_hp=int(profile.hp)
 			life.requests.add_status(profile,"wound",60,-1)
 			if int(profile.hp) == 0:
 				profile.death_cause = "fire"
-				if person != null: game._remove_dead_npc(person,true)
+				if protagonist:
+					game.game_over=true
+					game.player.sermon_locked=true
+					game._v07_update_death_screen()
+				elif person != null: game._remove_dead_npc(person,true)
 				else:
 					profile.dead = true
 					profile.follower = false

@@ -39,6 +39,17 @@ Ana tema: kurmaca dünyada inanç yaymak, insanları etkilemek, mürit toplamak 
 - [x] Tekrarlanan ödüller, uzaktan işlemler, hatalı veri ve UI için yeni regresyon testleri.
 - [x] Üç meslek/kimlik çifti için 48 gerçek PNG çalışma pozu: yetişkin oduncu, kadın çiftçi, erkek demirci. Yürüme, iş, saldırı ve bayılma geçişleri.
 
+## İnanç, liderlik ve sonuçlar — 21 Ekim 2026
+
+- [x] Kararların gecikmiş ve dallanan sonuçları: gece istisnası, farklı yorum ve yardım için üç yazılmış olay zinciri; yüz yüze seçim, gerçek ödeme ve sonraki güven sonucu.
+- [x] NPC'nin dayanışma, otorite veya gelenek önceliğine göre vaazı farklı yorumlaması; dinleme, açıklama ve kuşku etkisi.
+- [x] Ayrışan bağımsız toplulukların lideri, gerçek bağış sandığı, günlük dayanışması, rakip/dost ilişkisi ve yüz yüze uzlaşma.
+- [x] Altı liderlik dalı: kamuya açıklama, kavga arabuluculuğu, gönüllü yardım, tanıkla doğrulama, ortak meclis ve fiziksel yardım kuryesi.
+- [x] Halef adaylığı, destek rekabeti, emeklilik veya ölüm sonrası gerçek halef kimliğiyle devam; kuşak koşulları ve eski kayda dönüş.
+- [x] Topluluk tarihçesi: gerçekleşmiş olaylar, kararlar, kitaplar, yapılar ve lider değişimleri; sayfalama ve kayıt sonrası tekrar engeli.
+
+Bu sayfalara **I → Topluluk** üzerinden ulaşılır. Gecikmeli zincirler sınırlı yazılmış içeriktir: kayıtta en fazla 128 zincir ve aynı anda 24 açık zincir tutulur. Tarihçe 4096 giriş, liderlik 100 kuşak ve 100 kurye kaydı ile sınırlıdır. Yetenekler gerçek tamamlanmış eylemlerle açılır; serbest metinden yeni mekanik üreten bir yapay zekâ değildir.
+
 ## Açık sınırlar ve sonraki genişlemeler
 
 - Bu sürüm bir LLM çalıştırmaz. Ücretli servis yoktur. İsteğe bağlı yerel dil modeli ve serbest oyuncu metni ayrı bir gelecek geliştirmedir.

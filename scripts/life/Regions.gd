@@ -125,6 +125,7 @@ func load_region(region: String) -> void:
 	life.refresh_markers()
 	game._v07_show_stand()
 	game._update_routines()
+	life.leadership.sync_actor()
 	game._update_all_ui()
 
 func summary() -> Array[Dictionary]:

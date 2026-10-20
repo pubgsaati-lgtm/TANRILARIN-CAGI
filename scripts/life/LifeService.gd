@@ -20,6 +20,7 @@ func npc(identifier: int):
 	return null
 
 func nearby(person) -> bool:
+	if person!=null and life.get("leadership")!=null and life.leadership.represented(person.data): return false
 	if person != null and game.inside_home and life.get("visits") != null and not life.visits.active_id.is_empty():
 		var door: Dictionary = life.visits.doors.get(life.visits.active_id,{})
 		if door.get("kind")=="venue": return life.chapter.room_near(person)

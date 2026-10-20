@@ -124,6 +124,7 @@ var game_over: bool = false
 var combat_cycle: float = 0.0
 var combat_cooldowns: Dictionary = {}
 var death_panel: PanelContainer
+var successor_button: Button
 var respect_bar: ProgressBar
 var outfit_overlay: Node2D
 var home_model: Node2D
@@ -244,6 +245,7 @@ func _on_villager_worked(npc: CagiVillager) -> void:
 	world.announce_work(job,npc.position)
 
 func _process(delta: float) -> void:
+	if life!=null: life.leadership.sync_actor()
 	var home_paused: bool = inside_home and (life == null or life.visits.active_id.is_empty()) and (life == null or (not life.home_visitors.active() and not life.activities.active() and not life.operations.has_active() and not life.gatherings.active() and not life.escort.active() and life.property_links.jobs().is_empty()))
 	var paused: bool = game_over or v08_panel.visible or v07_hub.visible or home_paused or _dialog_active() or (life != null and (life.panel.visible or life.quick.visible or life.journey.data().active))
 	for npc in villagers:
@@ -413,6 +415,7 @@ func _hourly_simulation(clock_hour: int, fast_forward: bool = false) -> void:
 	if clock_hour < 9 or clock_hour >= 17 or weather in ["Fırtına","Kar fırtınası"]:
 		return
 	for npc in villagers:
+		if life!=null and life.leadership.represented(npc.data): continue
 		if bool(npc.data.get("dead",false)) or npc == visitor or audience.has(npc):
 			continue
 		var scheduled_work: bool = life != null and life.community.data().enabled
@@ -431,6 +434,7 @@ func _hourly_simulation(clock_hour: int, fast_forward: bool = false) -> void:
 func _update_routines() -> void:
 	var h: int = int(minute / 60.0)
 	for npc in villagers:
+		if life!=null and (life.leadership.represented(npc.data) or life.leadership.reserved(str(npc.data.get("uid","")))): continue
 		if bool(npc.data.get("dead",false)) or npc.move_mode in ["attack","flee","defend","down"]:
 			continue
 		if life != null:
@@ -674,6 +678,13 @@ func _choose_sermon(index: int) -> void:
 
 func _finish_sermon() -> void:
 	if life!=null: life.doctrine.after_sermon(audience)
+	if life!=null and not audience.is_empty():
+		life.social_groups.initialize()
+		life.politics.after_sermon(audience)
+		life.leadership.event("sermon:"+str(sermon_count),"sermon")
+		life.history.record("sermon:"+str(sermon_count),"Vaaz tamamlandı",str(audience.size())+" kişi sonuna kadar dinledi.","belief")
+		for listener in audience:
+			life.consequences.observe("sermon",str(listener.data.uid),"sermon:"+str(sermon_count)+":"+str(listener.data.uid),{"heard":true,"title":"Vaazdaki farklı yorum"})
 	for npc in audience:
 		npc.data["sermons"] = int(npc.data["sermons"]) + 1
 	fame = clampi(fame+1+audience.size()/2,0,100)
@@ -1242,6 +1253,8 @@ func _update_all_ui() -> void:
 			"quest":story_label.text,"quest_desc":story_info.text,"last_event":note,"objective":_hud_objective(),
 			"follower_name":str(follower_choice.data["name"]) if follower_choice!=null else "Yok"}
 		hud_chrome.call("update_view",stats,person,player.position,dots)
+		if life != null and not str(life.leadership.data().represented_by_player).is_empty():
+			hud_chrome.founder_name.text = str(life.leadership.data().name)
 		hud_chrome.actions.talk.text = "E · EVE GİR" if _near_home_door() else "E · KONUŞ"
 
 func _event(message: String) -> void:
@@ -1295,6 +1308,10 @@ func _save_game() -> void:
 		_toast("Öldün. Son kaydı yüklemen gerek.")
 		return
 	if life != null:
+		var leader_profile: Dictionary=life.operations.profile(str(life.leadership.data().represented_by_player))
+		if not leader_profile.is_empty():
+			leader_profile.hp=player_hp
+			leader_profile.age=player_age
 		life.capture_home()
 		life.regions.capture_current()
 	var records: Array = []
@@ -2030,7 +2047,7 @@ func _v07_book_hour(hour: int) -> void:
 					break
 
 func _v07_new_day() -> void:
-	player_age = 26 + maxi(0,int(floorf(float(day-12)/360.0)))
+	player_age = life.leadership.current_age() if life != null else 26 + maxi(0,int(floorf(float(day-12)/360.0)))
 	mana = mini(100,mana+6)
 	stamina = maxi(0,stamina-3)
 	if fire_lit and day%3 == 0:
@@ -2408,6 +2425,9 @@ func _v07_witnesses(at: Vector2) -> void:
 			npc.go_to(Vector2(float(npc.data["home_x"]),float(npc.data["home_y"])),"home")
 
 func _v07_update_death_screen() -> void:
+	if life!=null:
+		if game_over: life.leadership.mark_death()
+		life.leadership.sync_actor()
 	if death_panel == null:
 		death_panel = PanelContainer.new()
 		death_panel.position = Vector2(410,250)
@@ -2429,15 +2449,52 @@ func _v07_update_death_screen() -> void:
 		button.text = "SON KAYDI YÜKLE"
 		button.pressed.connect(_load_game)
 		group.add_child(button)
+		successor_button = Button.new()
+		successor_button.text = "HALEF OLARAK DEVAM ET"
+		successor_button.pressed.connect(func():
+			var outcome: Dictionary=life.leadership.succeed()
+			_toast(outcome.reason,5)
+			_v07_update_death_screen())
+		group.add_child(successor_button)
 		var again: Button = Button.new()
 		again.text = "YENİ OYUNA BAŞLA"
 		again.pressed.connect(func(): get_tree().reload_current_scene())
 		group.add_child(again)
 	death_panel.visible = game_over
+	if successor_button!=null and life!=null:
+		var access: Dictionary=life.leadership.eligibility()
+		successor_button.disabled=not access.ok
+		successor_button.tooltip_text=access.reason
 	if game_over:
 		v07_hub.visible = false
 		v07_home.visible = false
 		v08_panel.visible = false
+
+func _leadership_resume() -> void:
+	_abort_sermon()
+	for person in villagers: conflict.disengage(person)
+	if life!=null:
+		if inside_home and life.visits.active_id.is_empty():
+			life.capture_home()
+			life.exit_home()
+		life.visits.close()
+		life.home_visitors.dismiss()
+		life.exploration.cave().inside=false
+		life.journey.data().active=false
+		life.journey.hide()
+		life.close()
+		life.quick.hide()
+	inside_home=false
+	v07_home.hide()
+	v07_hub.hide()
+	v08_panel.hide()
+	dialog_mode=""
+	choice_panel.hide()
+	player.sermon_locked=false
+	if death_panel!=null: death_panel.hide()
+	_update_routines()
+	if life!=null: life.leadership.sync_actor()
+	_update_all_ui()
 
 func _abort_sermon() -> void:
 	if sermon_step == -1:

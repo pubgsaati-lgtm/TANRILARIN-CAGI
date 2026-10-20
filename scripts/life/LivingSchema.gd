@@ -46,6 +46,10 @@ static func validate(data: Dictionary) -> Array[String]:
 	if data.is_empty(): return errors
 	if data.get("version")!=1: errors.append("living sürümü geçersiz")
 	if data.has("exploration") and not preload("res://scripts/life/ExplorationSchema.gd").valid(data.exploration): errors.append("Keşif kaydı geçersiz.")
+	if data.has("history") and not preload("res://scripts/life/CommunityHistory.gd").valid(data.history): errors.append("Tarihçe kaydı geçersiz.")
+	if data.has("politics") and not preload("res://scripts/life/BeliefPoliticsSchema.gd").valid(data.politics): errors.append("İnanç grupları kaydı geçersiz.")
+	if data.has("leadership") and not preload("res://scripts/life/LeadershipSchema.gd").valid(data.leadership): errors.append("Liderlik kaydı geçersiz.")
+	if data.has("consequences") and not preload("res://scripts/life/ConsequencesSchema.gd").valid(data.consequences): errors.append("Gecikmiş sonuç kaydı geçersiz.")
 	if data.has("doctrine") and not preload("res://scripts/life/DoctrineSchema.gd").valid(data.doctrine): errors.append("Öğreti kaydı geçersiz.")
 	if data.has("dialogue") and not preload("res://scripts/life/DialogueSchema.gd").valid_state(data.dialogue): errors.append("Diyalog kaydı geçersiz.")
 	if data.has("village_chapter") and not preload("res://scripts/life/VillageChapterSchema.gd").valid(data.village_chapter):

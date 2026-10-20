@@ -1,5 +1,17 @@
 # Roadmap tamamlama turu — 20 Ekim 2026
 
+## 21 Ekim: inanç, liderlik, sonuçlar ve tarihçe
+
+- `six-features-full`: **129/129** başarılı; 121 GDScript testi, import, ana sahne ve 6 Node toolkit testi.
+- Ardından ikinci kuşakta ölen liderin gerçek UID ile tutulmuş ilişki bağının temizlenmediği durum bulundu. `successor-partner-red` yalnız bu yeni koşulda başarısız oldu.
+- Düzeltmeden sonra `successor-partner-final`: import, ana sahne, haleflik, ilişki, tarihçe, demografi, doğum ve yetim bakımı **8/8** başarılı. Son kod durumunun doğrulaması bu iki yeşil turun birleşimidir.
+- Halef kimliği/yaşı, gerçek dosyadan kurucu kaydına dönüş, NPC işlem döngüsünün geri gelmesi, önceki ev düzeninin korunması, ölümde ilişkinin kapanması ve oyuncunun gerçek konumuyla yangın hasarı denendi.
+- Kararların sonraki sonucu, aynı olayın tekrar ödül vermemesi, grup kasasının para yaratmaması, uzaktan işlemlerin reddi ve eski isteğe bağlı kayıt alanları denendi.
+- GPU üzerinde dört yeni panel boş ve dolu içerikle 1440×810 çözünürlükte açıldı. Ekranlar `.test-runs/new-*.png`; hata içermeyen günlük `.test-runs/leadership-populated-gpu.log`.
+- Tüm çalıştırmalar ayrı test profilleri kullandı. Kullanıcının gerçek kayıtları kullanılmadı; ortak manuel kabul turu henüz yapılmadı.
+
+## Önceki tur
+
 Godot 4.7.1 stable / Windows / GL Compatibility. Testlerin tamamı ayrı `.test-profile` dizinlerinde çalıştı; asıl oyuncu kayıtları kullanılmadı.
 
 - `roadmap-release`: **124/124 başarılı**. Bütün keşfedilen GDScript regresyonları, import, ana sahne ve altı Node toolkit testi.

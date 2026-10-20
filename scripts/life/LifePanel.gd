@@ -17,7 +17,7 @@ var spell_offset := 0
 var community_ui = preload("res://scripts/life/CommunityPanel.gd").new()
 const GROUPS := {
 	"Karakter":[["inventory","Çanta"],["status","Durum"],["people","Konuşma"],["lessons","Dersler / Kitaplık"]],
-	"Topluluk":[["community","Kıyafet / Ekipman"],["gatherings","Vaaz / Takvim"],["meetings","Toplantı"],["stories","Sözler / Görevler"]],
+	"Topluluk":[["community","Kıyafet / Ekipman"],["gatherings","Vaaz / Takvim"],["meetings","Toplantı"],["stories","Sözler / Görevler"],["leadership","Liderlik / Halef"],["politics","Yorumlar / Gruplar"],["consequences","Kararların yankısı"],["history","Tarihçe"]],
 	"Mülk":[["properties","Mülk"],["housing","Yerleşim"],["hauling","Taşıma / Tereke"]],
 	"İnanç":[["spells","Büyüler"],["doctrine","Öğreti / Yasaklar"],["targets","Hedef rehberi"],["operations","Operasyonlar"],["worship","İbadet / Meslek"]],
 	"Dünya":[["regions","Köyler"],["shops","Alışveriş"],["settlement","İşyerleri"],["zones","Özel bölgeler"]]
@@ -162,6 +162,10 @@ func render() -> void:
 		child.queue_free()
 	if not life.events.error.is_empty(): text(body,life.events.error)
 	match page:
+		"leadership": preload("res://scripts/life/LeadershipPanel.gd").render(self)
+		"politics": preload("res://scripts/life/BeliefPoliticsPanel.gd").render(self)
+		"consequences": preload("res://scripts/life/ConsequencesPanel.gd").render(self)
+		"history": preload("res://scripts/life/CommunityHistory.gd").render(self)
 		"doctrine": preload("res://scripts/life/DoctrinePanel.gd").render(self)
 		"library": library_view.shelf(self)
 		"reader": library_view.reader(self)
