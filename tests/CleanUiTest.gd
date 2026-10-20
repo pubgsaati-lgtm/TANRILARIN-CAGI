@@ -25,8 +25,9 @@ func run() -> void:
 				await process_frame
 				check(panel.get_global_rect().end.x<=1280,"page fits viewport: "+entry[0])
 				check(panel.categories.get_child_count()==5,"navigation stays stable")
-				if entry[0] in ["settlement","properties","meetings"]:
+				if entry[0] in ["settlement","meetings"]:
 					check(panel.quantity_row.visible,"quantity input retained: "+entry[0])
+				if entry[0]=="properties": check(not panel.quantity_row.visible,"property quantity hidden")
 		game.life.close()
 		game._open_v07(0)
 		game.life.sync_presentation()

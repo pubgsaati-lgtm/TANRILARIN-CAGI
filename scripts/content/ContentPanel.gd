@@ -4,6 +4,7 @@ const CATEGORY_KEYS := ["prophecy","ritual","spell","offering","material"]
 const STEP_NAMES := {"gather":"Toplanmayı tamamla","draw_symbol":"Şekli çiz","light_candles":"Mumları yak","wait":"Beklemeyi başlat","offer":"Adağı sun","sacrifice":"Kurban işlemini onayla"}
 const ICONS = preload("res://scripts/HudIcons.gd")
 const SKIN = preload("res://scripts/V08Skin.gd")
+const WORDS = preload("res://scripts/content/PlayerWords.gd")
 signal action_requested(action_name: String, payload: Dictionary)
 var omens
 var category: OptionButton
@@ -30,6 +31,9 @@ var page: int = 0
 var previous_button: Button
 var next_button: Button
 var page_label: Label
+var days_label: Label
+var cancel_button: Button
+var ritual_hint: Label
 
 func label(parent: Node, message: String) -> Label:
 	var control: Label = Label.new()
@@ -66,7 +70,7 @@ func _ready() -> void:
 		category.set_item_icon(category.item_count-1,ICONS.texture(CATEGORY_KEYS[category.item_count-1]))
 	filter_row.add_child(category)
 	search = LineEdit.new()
-	search.placeholder_text = "İsim veya kimlikle ara..."
+	search.placeholder_text = "İsme göre ara..."
 	search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	filter_row.add_child(search)
 	category.item_selected.connect(func(_index): refresh(true))
@@ -95,7 +99,7 @@ func _ready() -> void:
 	next_button = button(pagination,"→",func(): page += 1; refresh())
 	var action_row: HBoxContainer = HBoxContainer.new()
 	add_child(action_row)
-	label(action_row,"Kehanet süresi (gün):")
+	days_label = label(action_row,"Gerçekleşme süresi (gün):")
 	days = number(action_row,3,3)
 	days.min_value = 1
 	use_button = button(action_row,"SEÇİLİ İÇERİĞİ KULLAN",use_selected)
@@ -142,8 +146,8 @@ func _ready() -> void:
 	active_status.add_theme_font_size_override("font_size",17)
 	step_button = button(self,"SIRADAKİ ADIM",perform_current_step)
 	step_button.icon = ICONS.texture("ritual")
-	button(self,"AKTİF AYİNİ İPTAL ET",func(): action_requested.emit("cancel_content",{}))
-	label(self,"Panel açıkken zaman durur. Toplanma/bekleme için kapat; alandayken J → Katalog / Ayin ile adımları uygula. Harcanan malzemeler ve kurbanlar geri gelmez.")
+	cancel_button = button(self,"AYİNİ İPTAL ET",func(): action_requested.emit("cancel_content",{}))
+	ritual_hint = label(self,"Toplanma ve bekleme sırasında paneli kapat. Harcanan malzemeler geri gelmez.")
 	confirm = ConfirmationDialog.new()
 	confirm.title = "GERİ ALINAMAZ KURBAN İŞLEMİ"
 	confirm.ok_button_text = "ONAYLA — YAŞAMLARINI SONLANDIR"
@@ -209,7 +213,10 @@ func refresh(reset: bool = false) -> void:
 	next_button.disabled = (page+1)*25 >= matched.size()
 	page_label.text = "Sayfa %d · %d içerik" % [page+1,matched.size()]
 	ritual_controls.visible = category_key == "ritual"
-	status.text = "KATALOG · %d tanım · Hata: %d\nSon görüm: %s" % [omens.catalog.entries.size(),omens.catalog.errors.size(),omens.rules.vision if not omens.rules.vision.is_empty() else "Yok"]
+	status.text = "Son görüm: "+omens.rules.vision if not omens.rules.vision.is_empty() else ""
+	status.visible = not status.text.is_empty()
+	days.visible = category_key=="prophecy"
+	days_label.visible = days.visible
 	var state: Dictionary = omens.runner.state
 	var step: Dictionary = omens.runner.current_step()
 	active_status.text = "AYİN · "+str({"scheduled":"Planlandı","gathering":"Toplanılıyor","performing":"Tören sürüyor","completed":"Tamamlandı","failed":"Başarısız","cancelled":"İptal edildi"}.get(state.get("status",""),"Aktif ayin yok"))
@@ -220,6 +227,8 @@ func refresh(reset: bool = false) -> void:
 		if state.has("wait_until"): active_status.text += " · Kalan: %d dakika" % maxi(0,int(ceil(float(state.wait_until)-omens.game._absolute_minutes())))
 	step_button.text = STEP_NAMES.get(step.get("type",""),"AKTİF ADIM YOK")
 	step_button.disabled = step.is_empty() or state.has("wait_until")
+	var ongoing: bool = state.get("status","") in ["scheduled","gathering","performing"]
+	for control in [active_status,step_button,cancel_button,ritual_hint]: control.visible = ongoing
 	show_detail()
 
 func choose(index: int) -> void:
@@ -245,15 +254,16 @@ func show_detail() -> void:
 	delete_button.disabled = not omens.recipes.has(selected_id)
 	detail.text = "Bir içerik seç."
 	if entry.is_empty(): return
-	detail.text = "%s\n%s\n%s" % [entry.name,entry.id,entry.get("description","")]
+	use_button.text = {"prophecy":"KEHANETİ İLAN ET","ritual":"AYİNİ PLANLA","spell":"BÜYÜYÜ UYGULA","offering":"ADAĞI HAZIRLA","material":"MALZEME BİLGİSİ"}.get(entry.category,"SEÇ")
+	detail.text = "%s\n\n%s" % [entry.name,entry.get("description","")]
 	if entry.category == "material": detail.text += "\nStok: %d" % omens.rules.amount(entry.id)
-	for cost in entry.get("costs",[]): detail.text += "\nMaliyet: %d %s (stok %d)" % [int(cost.amount),cost.resource,omens.rules.amount(cost.resource)]
-	for condition in entry.get("conditions",[]): detail.text += "\nKoşul: "+JSON.stringify(condition)
+	for cost in entry.get("costs",[]): detail.text += "\nMaliyet: %d %s (stok %d)" % [int(cost.amount),WORDS.resource(cost.resource,omens.catalog.entries),omens.rules.amount(cost.resource)]
+	for condition in entry.get("conditions",[]): detail.text += "\n"+WORDS.condition(condition)
 	if entry.category == "ritual":
 		detail.text += "\nKurban: %d · Temel başarı: %%%d" % [int(entry.get("sacrifices",0)),int(entry.get("base_chance",70))]
 		for step in entry.steps:
 			detail.text += "\n• "+str(STEP_NAMES.get(step.type,step.type))
-			for cost in step.get("costs",[]): detail.text += " (%d %s)" % [int(cost.amount),cost.resource]
+			for cost in step.get("costs",[]): detail.text += " (%d %s)" % [int(cost.amount),WORDS.resource(cost.resource,omens.catalog.entries)]
 
 func use_selected() -> void:
 	if selected_id.is_empty(): return

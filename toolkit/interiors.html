@@ -4,9 +4,17 @@
 <p>Proje PNG’leri otomatik taranır. Yenile ile yeni dosyaları getir. Nesneyi sürükle; görsel ve davranış birbirinden bağımsızdır. Dışa aktarılan paketi oyun kapalıyken kur.</p>
 <button id="refresh">Assetleri yenile</button><input id="search" placeholder="Asset ara"><input id="import" type="file" accept=".json">
 <label>Oda kimliği <input id="room" value="karakuyu.founder_home"><button id="load-room">Odayı aç</button></label>
-<main><aside><div id="assets"></div><select id="objects" size="8" style="width:100%"></select></aside><section><canvas id="canvas" width="1280" height="720"></canvas>
+<div><label><input type="checkbox" id="grid" checked>Izgaraya yapış <select id="grid-size"><option>16</option><option>32</option><option>8</option></select></label>
+<button id="undo">Geri al · Ctrl+Z</button><button id="redo">İleri al · Ctrl+Y</button><button id="duplicate">Kopyala · Ctrl+D</button>
+<select id="align"><option value="">Seçilenleri hizala</option><option value="left">Sol</option><option value="center">Yatay merkez</option><option value="right">Sağ</option><option value="top">Üst</option><option value="middle">Dikey merkez</option><option value="bottom">Alt</option></select>
+<label>Bina planı <select id="building"><option value="house">Ev</option><option value="village_house">Köy evi</option><option value="dergah">Dergâh</option><option value="tekke">Tekke</option><option value="mescit">İbadethane</option></select></label>
+<select id="template"></select><button id="preview-template">Şablonu önizle</button><button id="apply-template">Şablonu uygula</button><button id="cancel-preview">Önizlemeyi kapat</button>
+<p>Shift/Ctrl+tık ile çoklu seçim. Hizalama nesne merkezlerine göredir. Yol kontrolü stüdyo düzenini ve seçilen bina duvarlarını kapsar; eski mobilyalar oyunda ayrıca kontrol edilir.</p><p id="routes" role="status"></p></div>
+<main><aside><div id="assets"></div><select id="objects" multiple size="8" style="width:100%"></select></aside><section><canvas id="canvas" width="1280" height="720"></canvas>
 <div id="fields"></div><label>Davranış <select id="behavior"></select></label>
 <label><input id="flip_x" type="checkbox">Yatay ayna <input id="flip_y" type="checkbox">Dikey ayna <input id="solid" type="checkbox">Çarpışma</label>
+<label>Efekt <select id="effect"><option value="none">Yok</option><option value="candle">Mum titreşimi</option><option value="fire">Şömine alevi</option><option value="steam">Buhar</option></select><input id="effect-enabled" type="checkbox" checked>Etkin</label>
+<p>Mavi nokta efektin kaynağıdır. Alev için üzerinde hazır alev bulunmayan PNG kullan. Şömine davranışında alev ve buhar ateş durumuna bağlıdır.</p>
 <button id="remove">Seçili nesneyi kaldır</button><label>Kurulu revizyon <input id="revision" type="number" value="0" min="0"></label><button id="export">Bridge paketini indir</button>
 <p>Gizli oda düzeni için ev kimliğine .ritual ekle. Kapı davranışı yalnız inşa edilmiş gizli odaya geçer; oda ücretsiz oluşmaz. Nesne kimliklerini değiştirme: kitaplıklar ve oturma yerleri bu kimlikle saklanır.</p><pre id="notice"></pre></section></main>
-<script src="schema.js"></script><script src="visual-schema.js"></script><script src="interior-schema.js"></script><script src="bridge.js"></script><script src="interiors.js"></script></html>
+<script src="schema.js"></script><script src="visual-schema.js"></script><script src="interior-schema.js"></script><script src="bridge.js"></script><script src="studio-model.js"></script><script src="interiors.js"></script></html>

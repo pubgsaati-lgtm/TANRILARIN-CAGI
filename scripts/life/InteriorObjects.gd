@@ -1,5 +1,5 @@
 extends "res://scripts/life/LifeService.gd"
-const BEHAVIORS := ["decor","bookshelf","seat","fireplace","door","altar"]
+const BEHAVIORS := ["decor","bookshelf","seat","fireplace","door","altar","bed"]
 var rooms: Dictionary = {}
 var error := ""
 
@@ -9,6 +9,7 @@ func setup(system) -> void:
 
 static func valid(item: Variant) -> bool:
 	if not item is Dictionary: return false
+	if item.has("effect") and not preload("res://scripts/life/InteriorEffects.gd").valid(item.effect): return false
 	if not item.get("id") is String or item.id.is_empty() or item.id.length()>80 or item.get("behavior") not in BEHAVIORS: return false
 	if not item.get("asset") is String or not item.asset.begins_with("res://assets/") or not item.asset.to_lower().ends_with(".png") or ".." in item.asset or "\\" in item.asset: return false
 	for spec in [["x",200,1080],["y",220,560],["width",16,400],["height",16,400],["angle",-180,180],["z",-20,20]]:
@@ -52,7 +53,7 @@ func apply(room) -> void:
 		retained = retained.filter(func(item): return item.get("studio_id","")!=spec.id)
 		var item: Dictionary = spec.duplicate(true)
 		item.studio_id = spec.id
-		item.type = {"decor":7,"bookshelf":6,"seat":1,"fireplace":4,"door":3,"altar":3}[spec.behavior]
+		item.type = {"decor":7,"bookshelf":6,"seat":1,"fireplace":4,"door":3,"altar":3,"bed":0}[spec.behavior]
 		item.rotation = 0
 		retained.append(item)
 	room.furniture = retained
@@ -71,6 +72,7 @@ func draw(canvas: CanvasItem, item: Dictionary) -> void:
 	if texture==null: return
 	canvas.draw_set_transform(Vector2(item.x,item.y),deg_to_rad(float(item.angle)),Vector2(-1 if item.flip_x else 1,-1 if item.flip_y else 1))
 	canvas.draw_texture_rect(texture,Rect2(-Vector2(item.width,item.height)/2,Vector2(item.width,item.height)),false)
+	preload("res://scripts/life/InteriorEffects.gd").draw(canvas,item,canvas.effect_time,canvas.fire_lit)
 	canvas.draw_set_transform(Vector2.ZERO)
 
 func interact(item: Dictionary) -> bool:

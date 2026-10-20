@@ -1878,6 +1878,7 @@ func _v07_home_action(action_name: String, payload: Dictionary) -> void:
 		"layout":
 			home_items = payload.get("items",[]).duplicate(true)
 			home_layout_started = true
+			v07_home.refresh_routes()
 		"sleep":
 			if life != null: life.open("sleep")
 		"sit":

@@ -107,7 +107,7 @@ func refresh_navigation() -> void:
 	for category in categories.get_children():
 		category.modulate = Color("efca83") if category.text==active else Color("a8aca9")
 	heading.text = "%s     ·     %d altın" % [title.to_upper(),life.game.coins]
-	quantity_row.visible = page in ["shops","people","community","hauling","settlement","properties","meetings"] or (page=="inventory" and life.game.inside_home)
+	quantity_row.visible = page in ["shops","people","community","hauling","settlement","meetings"] or (page=="inventory" and life.game.inside_home)
 	quantity_row.get_child(0).text = "Kaç saat sonra:" if page=="meetings" else "Adet / yardım miktarı:"
 
 func _input(event: InputEvent) -> void:
@@ -430,27 +430,21 @@ func people_page() -> void:
 					button(body,"Sana hediye etmek istiyorum: "+str(life.catalog.entries.get(item,{}).get("name",item)),func(): perform(func(): return life.storage.gift(identifier,item)))
 
 func properties_page() -> void:
-	text(body,"Kapıda işlem yap. Tapu devri, sakinleri evden çıkarmaz. Bağış: güven 80+ ve tüm sahiplerin alternatif konutu.")
-	for identifier in life.state.data.properties:
-		var property: Dictionary = life.state.data.properties[identifier]
-		if property.region != life.state.data.region_id: continue
-		text(body,"%s · Sahipler %s · Sakinler %s · Hasar %d · (%d,%d)" % [property.name,str(property.owners),str(property.residents),property.damage,property.x,property.y])
-		var row := HBoxContainer.new()
-		body.add_child(row)
-		button(row,"Gir",func(): perform(func(): return life.enter(identifier)))
-		if int(property.price)>0: button(row,"Döşeli al · %d altın" % (int(property.price)+(9 if property.layout.is_empty() else 0)),func(): confirmed("Döşeli al: "+property.name,func(): return life.properties.purchase(identifier)))
-		if int(property.price)>0: button(row,"Eşyasız satın al",func(): confirmed("Eşyasız al: "+property.name,func(): return life.properties.purchase(identifier,false)))
-		if not property.built:
-			text(row,"Yapım: "+str(property.get("due","başlamadı")))
-			button(row,"İnşa · 10 odun / 5 taş / 1 gün",func(): perform(func(): return life.properties.build(identifier)))
-		if int(property.damage)>0: button(row,"Onar · 5 odun / 2 taş",func(): perform(func(): return life.properties.repair(identifier)))
-		if int(property.damage)>0 and -1 in property.owners:
-			for item in life.storage.items(identifier):
-				button(body,"Enkazdan kurtar: "+item,func(): perform(func(): return life.storage.recover(identifier,item,amount.value)))
-		if not property.owners.is_empty() and -1 not in property.owners:
-			button(row,"Bağış teklifini sor",func(): perform(func(): return life.properties.offer_donation(identifier,int(property.owners[0]))))
-			if property.has("offer"): button(row,"Bağışı kabul et",func(): perform(func(): return life.properties.accept_donation(identifier,property.offer)))
-			if property.has("offer"): button(row,"Eşyasız bağış",func(): perform(func(): return life.properties.accept_donation(identifier,property.offer,false)))
+	preload("res://scripts/life/PropertyView.gd").new().render(self)
+
+func costs_text(costs: Dictionary) -> String:
+	var labels: Array[String] = []
+	for identifier in costs:
+		labels.append("%d %s" % [int(costs[identifier]),preload("res://scripts/content/PlayerWords.gd").resource(identifier,life.catalog.entries)])
+	return ", ".join(labels) if not labels.is_empty() else "Malzeme gerekmiyor"
+
+func target_name() -> String:
+	if selected_target.is_empty(): return "Seçilmedi"
+	if selected_target.has("property"):
+		var property: Dictionary = life.state.data.properties.get(selected_target.property,{})
+		return preload("res://scripts/life/PropertyView.gd").new().title(life,property)
+	var person: Dictionary = life.regions.profile(selected_target.get("region",""),int(selected_target.get("npc",-1)))
+	return str(person.get("name","Seçilmedi"))
 
 func spells_page() -> void:
 	button(body,"Keşif ve büyü araştırması",func(): open_page("research"))
@@ -460,7 +454,7 @@ func spells_page() -> void:
 		var entry: Dictionary = life.catalog.entries[identifier]
 		if entry.kind != "effect": continue
 		if "direct" not in entry.get("methods",["direct"]): continue
-		text(body,"%s · %d mana · %s · başarı %%%d" % [entry.name,entry.mana,str(entry.costs),entry.chance])
+		text(body,"%s · %d mana · %s · başarı %%%d" % [entry.name,entry.mana,costs_text(entry.costs),entry.chance])
 		if entry.operation == "rain": button(body,"Yağmur çağır",func(): perform(func(): return life.effects.cast(identifier,{},true)))
 		elif entry.operation == "fire":
 			for property_id in life.state.data.properties:
@@ -475,7 +469,7 @@ func spells_page() -> void:
 
 func regions_page() -> void:
 	button(body,"Diyar yoluna çık · WASD ile yolculuk",func(): perform(func(): return life.journey.begin()))
-	text(body,"Yolculuk: güney çıkışı (1250,1500) · 120 dakika · ihtiyaçların artar.")
+	text(body,"Yolculuk: köyün güney çıkışı · 120 dakika · ihtiyaçların artar.")
 	for region in life.regions.summary():
 		text(body,"%s · %d mürit" % [region.name,region.followers])
 		text(body,str(life.blueprint.region(region.id).get("culture","")))
@@ -487,7 +481,8 @@ func meetings_page() -> void:
 	for region in life.regions.summary(): button(body,region.name+" için toplantı planla",func(): perform(func(): return life.messages.schedule(region.id,life.state.now()+amount.value*60)))
 	for identifier in life.state.data.meetings:
 		var meeting: Dictionary = life.state.data.meetings[identifier]
-		text(body,"%s · %s · %.0f dakika sonra · %s · Katılan %d" % [identifier,meeting.region,meeting.starts_at-life.state.now(),meeting.status,meeting.attendee_ids.size()])
+		var stage: String = {"scheduled":"Planlandı","gathering":"Toplanılıyor","finished":"Sona erdi","cancelled":"İptal edildi"}.get(meeting.status,"Toplantı")
+		text(body,"%s · %.0f dakika · %s · Katılan %d" % [life.catalog.entries.get(meeting.region,{}).get("name","Köy"),maxf(0,meeting.starts_at-life.state.now()),stage,meeting.attendee_ids.size()])
 		button(body,"Haberci gönder · 2 altın",func(): perform(func(): return life.messages.send(identifier)))
 		if meeting.status in ["scheduled","gathering"] and not meeting.has("worship"):
 			button(body,"Toplantıyı iptal et",func(): perform(func(): return life.messages.cancel(identifier)))
@@ -510,14 +505,14 @@ func targets_page() -> void:
 		text(row,entry.name+" · "+life.catalog.entries[entry.region].name+" · "+{"unknown":"İlişki bilinmiyor","friendly":"Dost","hostile":"Düşman","neutral":"Tarafsız","follower":"Mürit"}[entry.relation])
 		button(row,"Hedef seç",func(): selected_target = {"region":entry.region,"npc":entry.id}; render())
 		if entry.relation == "follower": button(row,"Görevli seç",func(): selected_actor = entry.uid; render())
-	text(body,"Hedef: "+str(selected_target)+" · Görevli: "+selected_actor)
+	text(body,"Hedef: "+target_name()+" · Görevli: "+str(life.operations.profile(selected_actor).get("name","Seçilmedi")))
 	if selected_target.is_empty(): return
 	var region: String = selected_target.region
 	for property_id in life.state.data.properties:
 		var property: Dictionary = life.state.data.properties[property_id]
 		if property.region != region or not property.built: continue
 		if selected_target.has("npc") and int(selected_target.npc) not in property.owners: continue
-		button(body,"Mülkü hedefle: "+property.name+" · sahipler "+str(property.owners),func(): selected_target = {"region":region,"property":property_id}; render())
+		button(body,"Mülkü hedefle: "+preload("res://scripts/life/PropertyView.gd").new().title(life,property),func(): selected_target = {"region":region,"property":property_id}; render())
 	var spell_row := HBoxContainer.new()
 	body.add_child(spell_row)
 	var spell_input := LineEdit.new()
@@ -533,12 +528,12 @@ func targets_page() -> void:
 		var identifier: String = entry.id
 		if entry.operation == "fire" and not selected_target.has("property"): continue
 		if entry.operation in ["heal","nightmare","assault"] and not selected_target.has("npc"): continue
-		text(body,"%s · %d mana · %s · başarı %%%d · hazırlık %d dk / gecikme %d dk" % [entry.name,entry.mana,str(entry.costs),entry.chance,entry.get("preparation",20),entry.get("delay",180)])
+		text(body,"%s · %d mana · %s · başarı %%%d · hazırlık %d dk / gecikme %d dk" % [entry.name,entry.mana,costs_text(entry.costs),entry.chance,entry.get("preparation",20),entry.get("delay",180)])
 		var row := HBoxContainer.new()
 		body.add_child(row)
 		for method in entry.get("methods",["direct"]):
 			var caption: String = {"direct":"Doğrudan","ritual":"Uzaktan ayin","delayed":"Gecikmeli","follower":"Müride emret"}[method]
-			button(row,caption,func(): confirmed(entry.name+" / "+caption+" / "+str(selected_target),func(): return launch_operation(identifier,method)))
+			button(row,caption,func(): confirmed(entry.name+" / "+caption+" / "+target_name(),func(): return launch_operation(identifier,method)))
 
 func launch_operation(identifier: String, method: String) -> Dictionary:
 	var outcome: Dictionary = life.operations.start(identifier,selected_target,method,true,selected_actor)
@@ -552,7 +547,7 @@ func operations_page() -> void:
 	for identifier in life.state.data.operations:
 		var job: Dictionary = life.state.data.operations[identifier]
 		var stage: String = {"delivery":"Emir iletiliyor","preparation":"Hazırlık","travel":"Yolda","effect":"Etki bekleniyor","return":"Rapor bekleniyor","finished":"Tamamlandı","cancelled":"İptal / Ret","quarantine":"Tanım hatası"}.get(job.stage,job.stage)
-		text(body,job.definition.name+" · "+job.region+" · "+stage)
+		text(body,job.definition.name+" · "+str(life.catalog.entries.get(job.region,{}).get("name","Köy"))+" · "+stage)
 		if job.stage in ["finished","cancelled","quarantine"]: text(body,job.reason)
 		else:
 			text(body,"Sonraki aşama: %.0f oyun dakikası" % maxf(0,float(job.due)-life.state.now()))

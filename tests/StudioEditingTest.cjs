@@ -1,0 +1,31 @@
+const assert=require("node:assert/strict");
+const editor=require("../toolkit/studio-model.js");
+const schema=require("../toolkit/interior-schema.js");
+const base={id:"shelf",asset:"res://assets/packs/lodge-demo/divan.png",x:400,y:320,width:100,height:80,angle:0,z:0,flip_x:false,flip_y:false,solid:true,collision:{width:80,height:40},behavior:"bookshelf"};
+const history=new editor.History({schema_version:1,rooms:{home:[base]}});
+history.change(data=>{data.rooms.home[0].x=448;});
+assert.equal(history.undo().rooms.home[0].x,400);
+assert.equal(history.redo().rooms.home[0].x,448);
+history.undo();history.change(data=>{data.rooms.home[0].y=352;});
+assert.equal(history.redo().rooms.home[0].y,352);
+assert.equal(editor.snap(405,16),400);
+const copies=editor.duplicate([base],["shelf"],()=> "new_id");
+assert.equal(copies.length,1);assert.equal(copies[0].id,"new_id");
+assert.equal(copies[0].behavior,"bookshelf");
+assert.equal(copies[0].shelf_id,undefined);
+assert.equal(copies[0].books,undefined);
+const aligned=editor.align([base,{...base,id:"other",x:600,y:450}],["shelf","other"],"left");
+assert.equal(aligned[0].x,aligned[1].x);
+assert.equal(editor.routes([]).blocked.length,0);
+const barrier={...base,id:"barrier",behavior:"decor",x:640,y:560,collision:{width:400,height:80}};
+assert.equal(editor.routes([barrier]).entryBlocked,true);
+assert.equal(editor.templates.length,5);
+for(const template of editor.templates){
+ const objects=editor.instantiate(template.id,()=>String(Math.random()));
+ assert.deepEqual(schema.validate({schema_version:1,rooms:{home:objects}}),[]);
+ assert.equal(editor.routes(objects).entryBlocked,false);
+ assert.deepEqual(editor.routes(objects).blocked,[]);
+}
+assert.deepEqual(schema.validate({schema_version:1,rooms:{home:[{...base,effect:{kind:"steam",x:0,y:-15,scale:1,enabled:true}}]}}),[]);
+assert.ok(schema.validate({schema_version:1,rooms:{home:[{...base,effect:{kind:"invalid",x:0,y:0,scale:1,enabled:true}}]}}).length);
+console.log("StudioEditingTest PASS");

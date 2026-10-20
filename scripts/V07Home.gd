@@ -27,6 +27,8 @@ var walk_hint: Label
 var actor_position := ENTRY
 var facing: int = 0
 var animation_time: float = 0.0
+var effect_time: float = 0.0
+var route_warning := ""
 var animation_frame: int = 0
 var editing: bool = false
 var seated: bool = false
@@ -142,6 +144,7 @@ func configure(items: Array, start_furnished: bool = true) -> void:
 	_ensure_free_position()
 	_sync_edit_controls()
 	_set_status("Evine hoş geldin. WASD ile yürü; eşyaya yaklaş ve E'ye bas.")
+	refresh_routes()
 	queue_redraw()
 
 func snapshot() -> Array:
@@ -255,6 +258,7 @@ func nearest_item() -> int:
 
 func _process(delta: float) -> void:
 	if not visible: return
+	effect_time = fposmod(effect_time+delta,3600)
 	if life != null:
 		var guests: Array = life.gatherings.guests()
 		var present: Array = []
@@ -300,7 +304,15 @@ func _process(delta: float) -> void:
 					use_button.text = "E · SOHBET ET"
 					use_button.disabled = false
 					break
+	if editing and not route_warning.is_empty():
+		status.text = route_warning
+		status.modulate = Color("ff7777")
+	else: status.modulate = Color.WHITE
 	queue_redraw()
+
+func refresh_routes() -> void:
+	var result: Dictionary = preload("res://scripts/life/InteriorRoutes.gd").check(self)
+	route_warning = "GİRİŞ KAPALI · Kapının önünü boşalt." if result.entry_blocked else ("%d eşyaya kapıdan ulaşılamıyor." % result.blocked.size() if not result.blocked.is_empty() else "")
 
 func interact() -> void:
 	if editing: return

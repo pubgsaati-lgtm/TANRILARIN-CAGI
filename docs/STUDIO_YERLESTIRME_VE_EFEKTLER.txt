@@ -1,0 +1,57 @@
+STÜDYO YERLEŞTİRME, ŞABLONLAR VE EFEKTLER
+
+Çalıştır: node tools/asset-studio.cjs
+Aç: http://127.0.0.1:8765
+
+YERLEŞTİRME
+- Izgara aç/kapat; 8, 16 veya 32 piksel aralık seç.
+- Shift/Ctrl+tık ile birden çok nesne seç; birlikte sürükle.
+- Hizalama seçilen nesnelerin merkezlerini eşitler.
+- Ctrl+D yeni kimliklerle kopyalar; kitap, doluluk veya rezervasyon kopyalamaz.
+- Ctrl+Z / Ctrl+Y: belge genelinde 80 adımlık geri/ileri geçmişi.
+  Bir sürükleme tek adımdır. Sayfayı kapatınca geçmiş kaybolur.
+- Giriş yeşil/kırmızı gösterilir. Ulaşılamayan etkileşim nesneleri kırmızı
+  çerçevelenir. Dışa aktarırken kapalı yol için ayrıca onay istenir.
+- Bina planını gerçek mülkün tipiyle eşleştir. Editör mevcut kayıt dosyasındaki
+  eski mobilyaları okuyamaz; oyun içindeki kontrol bütün mobilyaları ve
+  duvarları birlikte denetler. F düzenleme modunda kırmızı uyarı gösterir.
+
+ŞABLONLAR
+- Fakir evi, zengin evi, dergâh, aktar ve gizli ayin odası.
+- Önizleme belgeyi değiştirmez. Uygula düğmesi mevcut stüdyo döşemesi varsa
+  onay ister. İşlem geri alınabilir.
+- Şablon her uygulamada yeni nesne kimlikleri üretir.
+- Eski normal mobilyalar ve dolu kitaplıklar oyunda korunur. Dolu kitaplığı
+  kaldırmak için önce kitaplarını al. Şablon gizli odayı ücretsiz inşa etmez.
+- Birlikte verilen room-kit PNG'leri, önceki 100 parçalık paketin seçkisidir.
+  Şablonlar başlangıç düzenidir; mevcut odanın büyüklüğüne göre düzenleyebilirsin.
+
+EFEKTLER
+- Nesneyi seç: Yok / Mum titreşimi / Şömine alevi / Buhar.
+- Efekt X, Y, ölçek ve etkinlik ayarlanır; mavi nokta kaynak konumudur.
+- Efekt nesnenin döndürme ve aynalama dönüşümünü izler.
+- Alev evin mevcut ateş durumuna bağlıdır. Şömine davranışındaki diğer
+  efektler de söndüğünde kapanır. Dekor üzerindeki buhar bağımsızdır:
+  yemek pişirme veya kaynak tüketimi başlatmaz, görsel efekttir.
+- Mum için candle_unlit.png, şömine için fireplace_unlit.png kullan.
+  Önceden üzerine alev çizilmiş PNG'nin alevi efekt kapatılarak silinemez.
+- Sönük varyantlar yerleşik image_gen ile önceki PNG'lerden düzenlendi.
+  Düzenleme promptları: Alev, kor, turuncu ışık ve dumanı kaldır; soğuk
+  odunları/fitili, nesnenin biçimini, kadrajını ve şeffaflığını koru.
+- Efekt ayarları kaydedilir; parçacıklar ve animasyon zamanı kayda yazılmaz.
+
+HUD
+- Mülk listesi: görselli seçim kartları ve seçilen mülkün detayları.
+- NPC numaraları, koordinatlar ve katalog kimlikleri oyuncu etiketlerinden
+  çıkarıldı; kayıtların içindeki kimlikler korunur.
+- Tanışılmamış kişilerin isimleri mülk ekranında açılmaz.
+- Kehanet, büyü ve ayin eylemleri ayrı adlarla gösterilir. Aktif ayin yokken
+  adım ve iptal kontrolleri gizlenir.
+
+TESTLER
+node tests/StudioEditingTest.cjs
+node tests/StudioUiTest.cjs
+node tests/InteriorStudioTest.cjs
+./tests/RunContent.ps1 PlayerFacingUiTest
+./tests/RunContent.ps1 InteriorObjectsTest
+./V08_TEST.ps1 -GodotExe "Godot çalıştırıcısının tam yolu"

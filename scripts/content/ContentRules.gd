@@ -55,7 +55,7 @@ func validate_conditions(conditions: Array, context: Dictionary) -> Dictionary:
 			"weather":
 				var value: float = float(game.climate.get(condition.axis))
 				valid = value >= condition.min and value <= condition.max
-		if not valid: return {"ok":false,"reason":"Koşul sağlanmıyor: "+JSON.stringify(condition)}
+		if not valid: return {"ok":false,"reason":"Koşul sağlanmıyor: "+preload("res://scripts/content/PlayerWords.gd").condition(condition)}
 	return {"ok":true,"reason":""}
 
 func apply_effects(effects: Array, context: Dictionary) -> bool:

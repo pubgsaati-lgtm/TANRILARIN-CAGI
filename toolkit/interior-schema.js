@@ -1,6 +1,6 @@
 (function(root) {
   "use strict";
-  const behaviors=["decor","bookshelf","seat","fireplace","door","altar"];
+  const behaviors=["decor","bookshelf","seat","fireplace","door","altar","bed"];
   const object=value=>value&&typeof value==="object"&&!Array.isArray(value);
   const number=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max;
   function validate(data) {
@@ -16,6 +16,10 @@
         for(const [key,min,max] of [["x",200,1080],["y",220,560],["width",16,400],["height",16,400],["angle",-180,180],["z",-20,20]]) if(!number(item[key],min,max)) errors.push(`${item.id}: ${key} geçersiz.`);
         if(!behaviors.includes(item.behavior)||typeof item.flip_x!=="boolean"||typeof item.flip_y!=="boolean"||typeof item.solid!=="boolean") errors.push("Davranış veya aynalama geçersiz.");
         if(!object(item.collision)||!number(item.collision.width,1,400)||!number(item.collision.height,1,400)) errors.push("Çarpışma boyutu geçersiz.");
+        if(item.effect!==undefined){
+          const effect=item.effect;
+          if(!object(effect)||!["none","candle","fire","steam"].includes(effect.kind)||!number(effect.x,-200,200)||!number(effect.y,-200,200)||!number(effect.scale,0.1,4)||typeof effect.enabled!=="boolean")errors.push("Efekt ayarı geçersiz.");
+        }
       }
     }
     return errors;
