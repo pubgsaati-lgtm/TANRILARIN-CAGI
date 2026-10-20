@@ -32,6 +32,7 @@ try {
     foreach ($test in @('ExpansionSystemsTest','HouseholdMigrationTest','InteriorVariantsTest','BroadcastNetworkTest','ConstructionPersistenceTest','PopulationAutonomyTest','SupplyEconomyTest','SocialGroupsTest','ExpansionTimeTest','NpcHousingTest','ConstructionClockTest')) {
         $tasks += @{Name=$test; Args="--headless --script res://tests/$test.gd"}
     }
+    $tasks += @{Name='GraphicsMaterialsTest'; Args='--headless --script res://tests/GraphicsMaterialsTest.gd'}
     $tasks += @{Name='MainScene'; Args='--headless --quit-after 120'}
     foreach ($test in @('WorldZonesTest','EventRulesTest','PropertyLinksTest','HaulingTest','CivicLinksTest','FurnitureSeatsTest','SeatConversationTest')) {
         $tasks += @{Name=$test; Args="--headless --script res://tests/$test.gd"}
