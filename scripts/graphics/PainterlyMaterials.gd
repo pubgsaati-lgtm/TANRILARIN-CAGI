@@ -2,6 +2,7 @@ extends RefCounted
 ## Assigns real PNG albedo/AO and normal/roughness packs to the existing world.
 ## No changes to navigation, collision, NPCs or save logic.
 const TERRAIN = preload("res://shaders/graphics/PainterlyTerrain.gdshader")
+const ARCHITECTURE = preload("res://shaders/graphics/PainterlyArchitecture.gdshader")
 const STONE_COLOR = preload("res://assets/graphics/materials/stone_albedo_ao.png")
 const STONE_NORMAL = preload("res://assets/graphics/materials/stone_normal_rough.png")
 const WOOD_COLOR = preload("res://assets/graphics/materials/wood_albedo_ao.png")
@@ -30,3 +31,13 @@ static func floor_texture() -> Texture2D:
 
 static func stone_texture() -> Texture2D:
     return STONE_COLOR
+
+static func house_material() -> ShaderMaterial:
+    var mat := ShaderMaterial.new()
+    mat.shader = ARCHITECTURE
+    mat.set_shader_parameter("stone_albedo_ao", STONE_COLOR)
+    mat.set_shader_parameter("stone_normal_rough", STONE_NORMAL)
+    mat.set_shader_parameter("wood_albedo_ao", WOOD_COLOR)
+    mat.set_shader_parameter("wood_normal_rough", WOOD_NORMAL)
+    mat.set_shader_parameter("art_amount", 0.36)
+    return mat
