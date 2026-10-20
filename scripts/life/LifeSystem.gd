@@ -57,6 +57,9 @@ var markers: Node2D
 var home_id := "karakuyu.founder_home"
 var saved_founder: Dictionary = {}
 var status: Label
+var inventory_button: Button
+var scrim: ColorRect
+var interaction_hint: Label
 var power_bars: Dictionary = {}
 
 func setup(owner_game) -> void:
@@ -100,6 +103,20 @@ func setup(owner_game) -> void:
 	panel = preload("res://scripts/life/LifePanel.gd").new()
 	panel.life = self
 	game.ui.add_child(panel)
+	scrim = ColorRect.new()
+	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scrim.color = Color(0.02,0.025,0.03,0.6)
+	scrim.z_index = 59
+	scrim.hide()
+	game.ui.add_child(scrim)
+	interaction_hint = Label.new()
+	interaction_hint.position = Vector2(500,610)
+	interaction_hint.size = Vector2(280,34)
+	interaction_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	interaction_hint.add_theme_stylebox_override("normal",preload("res://scripts/V08Skin.gd").panel())
+	interaction_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	interaction_hint.hide()
+	game.ui.add_child(interaction_hint)
 	status = Label.new()
 	status.position = Vector2(365,77)
 	status.add_theme_font_size_override("font_size",12)
@@ -107,9 +124,10 @@ func setup(owner_game) -> void:
 	status.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	game.ui.add_child(status)
 	var button := Button.new()
-	button.text = "I · Yaşam / Çanta"
-	button.position = Vector2(1090,76)
-	button.size = Vector2(170,30)
+	inventory_button = button
+	button.text = "I · Çanta"
+	button.position = Vector2(455,665)
+	button.size = Vector2(110,36)
 	preload("res://scripts/V08Skin.gd").button(button)
 	button.pressed.connect(func(): open("inventory"))
 	game.ui.add_child(button)
@@ -146,6 +164,7 @@ func setup(owner_game) -> void:
 
 func _process(_delta: float) -> void:
 	if state == null: return
+	sync_presentation()
 	if journey!=null and journey.data().active: return
 	player_action.visible = not game.inside_home
 	for meeting in state.data.meetings.values():
@@ -162,8 +181,8 @@ func _process(_delta: float) -> void:
 		social_life.tick()
 		personality.tick()
 	var player_needs: Dictionary = state.data.needs.get("player",{})
-	status.position = Vector2(538,45) if game.inside_home else Vector2(365,77)
-	status.text = "%s · Açlık %d · Susuzluk %d" % [catalog.entries.get(state.data.region_id,{}).get("name",""),int(player_needs.get("hunger",0)),int(player_needs.get("thirst",0))]
+	status.position = Vector2(26,673)
+	status.text = "Açlık  %d     Susuzluk  %d" % [int(player_needs.get("hunger",0)),int(player_needs.get("thirst",0))]
 	for kind in power_bars:
 		power_bars[kind].bar.value = powers.value(kind)
 		power_bars[kind].caption.text = "%s %d / 100" % ["Cinni" if kind=="cinni" else "İlahi",powers.value(kind)]
@@ -175,6 +194,46 @@ func _process(_delta: float) -> void:
 				child.modulate = Color("ff6b31") if property.has("burn_until") else (Color("907d75") if int(property.get("damage",0)) > 0 else Color.WHITE)
 				if property.has("burn_until"): child.rotation = sin(Time.get_ticks_msec()/120.0)*0.025
 				else: child.rotation = 0
+
+func sync_presentation() -> void:
+	var blocked: bool = panel.visible or quick.visible or game.v07_hub.visible or game.v08_panel.visible or journey.data().active or game.inside_home or game._dialog_active()
+	status.visible = not blocked
+	scrim.visible = panel.visible
+	interaction_hint.hide()
+	inventory_button.visible = not blocked
+	for entry in power_bars.values(): entry.bar.hide()
+	game.hud_chrome.visible = not blocked
+	var nearest: Label = null
+	var best := 100.0
+	var labels: Array = markers.get_children()
+	labels.append_array(get_tree().get_nodes_in_group("world_captions"))
+	for child in labels:
+		if not child is Label: continue
+		child.hide()
+		var distance: float = game.player.position.distance_to(child.get_meta("anchor",child.position))
+		if distance<best:
+			best = distance
+			nearest = child
+	if nearest!=null and not blocked: nearest.show()
+	if not blocked:
+		for person in game.villagers:
+			if requests.nearby(person):
+				interaction_hint.text = "E · "+str(person.data.name)+" ile konuş"
+				interaction_hint.show()
+				break
+		if game._near_home_door():
+			interaction_hint.text = "E · Eve gir"
+			interaction_hint.show()
+	var speaker = null
+	best = 180.0
+	for person in game.villagers:
+		person.bubble.hide()
+		if person.bubble.text.is_empty() or not person.visible: continue
+		var distance: float = person.position.distance_to(game.player.position)
+		if distance<best:
+			best = distance
+			speaker = person
+	if speaker!=null and not blocked: speaker.bubble.show()
 
 func advance(from: float, to: float) -> void:
 	daily.advance(from,to)
@@ -383,5 +442,7 @@ func add_marker(at: Vector2, caption: String, color: Color) -> Label:
 	label.add_theme_color_override("font_color",color)
 	label.add_theme_color_override("font_shadow_color",Color.BLACK)
 	label.z_index = 4
+	label.set_meta("anchor",at)
+	label.hide()
 	markers.add_child(label)
 	return label

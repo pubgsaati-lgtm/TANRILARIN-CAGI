@@ -2,6 +2,10 @@ extends RefCounted
 
 static var cache: Dictionary = {}
 const PATHS := {
+	"bread": '<path fill="#b78243" d="M3 21C0 11 19 1 27 7c9 8-7 22-18 20z"/><path stroke="#f3d19a" d="m10 10 4 5m3-9 4 5m-16 8 4 4"/>',
+	"water": '<path fill="#658e9c" d="M11 3h10v6l5 5v13H6V14l5-5z"/><path d="M7 18h18M12 6h8"/>',
+	"meat": '<path fill="#a75f55" d="M5 25C-4 12 10 2 21 5c16 4 5 23-6 23z"/><ellipse cx="17" cy="15" rx="5" ry="4" fill="#e9c6a1"/>',
+	"candle": '<path fill="#d7bb76" d="M11 13h10v15H11z"/><path fill="#efa848" d="M16 2c-9 10 6 12 0 0z"/><path d="M7 29h18"/>',
 	"book": '<path d="M16 8Q10 4 3 7v20q7-3 13 1 6-4 13-1V7q-7-3-13 1v20M7 12l5 1m-5 4 5 1m8-5 5-1m-5 6 5-1"/>',
 	"cult": '<circle cx="16" cy="9" r="4"/><path d="M8 27v-5a8 8 0 0 1 16 0v5M4 15a3 3 0 1 0 0-6m24 6a3 3 0 1 1 0-6M2 25v-4q0-4 4-4m24 8v-4q0-4-4-4"/>',
 	"spell": '<path d="m18 3-9 14h7l-2 12 10-16h-7zM5 7v5m-2-3h5m18 14v6m-3-3h6"/>',

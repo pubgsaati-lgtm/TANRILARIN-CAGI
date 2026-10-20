@@ -131,6 +131,49 @@ func _ready() -> void:
 	notification_style.content_margin_bottom = 8
 	toast_label.add_theme_stylebox_override("normal",notification_style)
 	toast_label.visible = false
+	compact_layout()
+
+func compact_layout() -> void:
+	get_node("FounderCard").position = Vector2(16,530)
+	get_node("Navigation").hide()
+	var hotbar := get_node("ActionBar")
+	hotbar.position = Vector2(570,657)
+	hotbar.size = Vector2(256,50)
+	for control in hotbar.get_children(): control.hide()
+	actions.book.show()
+	actions.book.position = Vector2(132,8)
+	actions.book.size = Vector2(114,36)
+	actions.book.text = "B · Kitap"
+	actions.book.add_theme_constant_override("icon_max_width",18)
+	actions.book.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
+	actions.book.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	actions.society.reparent(hotbar)
+	actions.society.position = Vector2(8,8)
+	actions.society.size = Vector2(114,36)
+	actions.society.text = "J · Topluluk"
+	actions.society.add_theme_constant_override("icon_max_width",18)
+	actions.society.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
+	actions.society.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	actions.society.show()
+	for child in get_children():
+		if child is Label and child.text.begins_with("WASD"): child.hide()
+	var objective := get_node("ObjectiveCard")
+	objective.position = Vector2(16,80)
+	objective.size = Vector2(290,58)
+	objective_kind.hide()
+	objective_detail.hide()
+	objective_title.position = Vector2(12,8)
+	objective_title.size = Vector2(265,40)
+	objective_title.add_theme_font_size_override("font_size",13)
+	objective_button.position = Vector2(0,0)
+	objective_button.size = Vector2(290,58)
+	objective_button.modulate = Color(1,1,1,0)
+	citizen_card.position = Vector2(980,80)
+	citizen_card.size = Vector2(284,108)
+	for control in citizen_stats: control.hide()
+	for control in citizen_values: control.hide()
+	for child in citizen_card.get_children():
+		if child is Label and child.position.y>=118: child.hide()
 
 func card(node_name: String, area: Rect2) -> Panel:
 	var panel := Panel.new()
@@ -207,10 +250,12 @@ func update_view(info: Dictionary, selected: Dictionary, position: Vector2, peop
 	fatigue_text.text = "Yorgunluk  %d" % fatigue.value
 	warning.text = "AĞIR YARALI · Dikkatli ol" if health.value <= 35 else ("YORGUN · Dinlenmen gerek" if fatigue.value >= 75 else "KURUCU · Saygınlık %d · Ün %d" % [state.get("respect",0),state.get("fame",0)])
 	warning.add_theme_color_override("font_color",Color("ef9d88") if health.value <= 35 or fatigue.value >= 75 else MUTED)
+	get_node("FounderCard").visible = health.value<=35 or fatigue.value>=75
 	var objective: Dictionary = state.get("objective",{})
 	objective_kind.text = str(objective.get("kind","ANA GÖREV"))
 	objective_title.text = str(objective.get("title",state.get("quest","")))
 	objective_detail.text = str(objective.get("detail",state.get("quest_desc","")))
+	objective_button.tooltip_text = objective_detail.text
 	objective_button.text = "AYİNİ İNCELE  →" if objective.get("ritual",false) else "J · GÜNLÜĞÜ AÇ"
 	citizen_card.visible = not citizen.is_empty()
 	if citizen_card.visible:

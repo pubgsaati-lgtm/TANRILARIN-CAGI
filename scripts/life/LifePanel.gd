@@ -15,11 +15,24 @@ var selected_actor := ""
 var spell_search := ""
 var spell_offset := 0
 var community_ui = preload("res://scripts/life/CommunityPanel.gd").new()
+const GROUPS := {
+	"Karakter":[["inventory","Çanta"],["status","Durum"],["people","Konuşma"],["lessons","Dersler / Kitaplık"]],
+	"Topluluk":[["community","Kıyafet / Ekipman"],["gatherings","Vaaz / Takvim"],["meetings","Toplantı"],["stories","Sözler / Görevler"]],
+	"Mülk":[["properties","Mülk"],["housing","Yerleşim"],["hauling","Taşıma / Tereke"]],
+	"İnanç":[["spells","Büyüler"],["targets","Hedef rehberi"],["operations","Operasyonlar"],["worship","İbadet / Meslek"]],
+	"Dünya":[["regions","Köyler"],["shops","Alışveriş"],["settlement","İşyerleri"],["zones","Özel bölgeler"]]
+}
+var categories: VBoxContainer
+var subnav: HFlowContainer
+var heading: Label
+var quantity_row: HBoxContainer
+var selected_item := ""
+var inventory_view = preload("res://scripts/life/InventoryView.gd").new()
 
 func _ready() -> void:
 	community_ui.setup(self)
-	position = Vector2(130,100)
-	size = Vector2(1020,550)
+	position = Vector2(100,85)
+	size = Vector2(1080,550)
 	z_index = 60
 	var style := SKIN.panel()
 	style.content_margin_left = 14
@@ -29,26 +42,34 @@ func _ready() -> void:
 	add_theme_stylebox_override("panel",style)
 	var outer := VBoxContainer.new()
 	add_child(outer)
-	var nav := HBoxContainer.new()
-	outer.add_child(nav)
-	for entry in [["inventory","Çanta"],["shops","Alışveriş"],["people","Konuşma"],["properties","Mülk"],["spells","Büyüler"],["regions","Köyler"],["meetings","Toplantı"]]:
-		button(nav,entry[1],func(): open_page(entry[0],context))
-	button(nav,"Kapat · Esc",life.close)
-	var operations_nav := HBoxContainer.new()
-	outer.add_child(operations_nav)
-	button(operations_nav,"Hedef rehberi / Uzaktan büyü",func(): open_page("targets"))
-	button(operations_nav,"Operasyonlar",func(): open_page("operations"))
-	for entry in [["community","Kıyafet / Ekipman"],["gatherings","Vaaz / Takvim"],["settlement","İşyerleri"],["housing","Yerleşim"]]:
-		button(operations_nav,entry[1],func(): open_page(entry[0]))
-	var education_nav := HBoxContainer.new()
-	outer.add_child(education_nav)
-	button(education_nav,"Dersler / Kitaplık",func(): open_page("lessons"))
-	button(education_nav,"İbadet / Meslek",func(): open_page("worship"))
-	button(education_nav,"Özel bölgeler",func(): open_page("zones"))
-	button(education_nav,"Taşıma / Tereke",func(): open_page("hauling"))
-	button(education_nav,"Sözler / Görevler",func(): open_page("stories"))
+	var header := HBoxContainer.new()
+	outer.add_child(header)
+	heading = text(header,"ÇANTA")
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.add_theme_font_size_override("font_size",22)
+	button(header,"Kapat · Esc",life.close)
+	outer.add_child(HSeparator.new())
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation",20)
+	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	outer.add_child(columns)
+	categories = VBoxContainer.new()
+	categories.custom_minimum_size.x = 165
+	categories.add_theme_constant_override("separation",12)
+	columns.add_child(categories)
+	for group in GROUPS:
+		var category := button(categories,group,func(): open_page(GROUPS[group][0][0]))
+		category.custom_minimum_size.y = 48
+	columns.add_child(VSeparator.new())
+	var main := VBoxContainer.new()
+	main.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columns.add_child(main)
+	subnav = HFlowContainer.new()
+	subnav.add_theme_constant_override("h_separation",8)
+	main.add_child(subnav)
 	var row := HBoxContainer.new()
-	outer.add_child(row)
+	quantity_row = row
+	main.add_child(row)
 	text(row,"Adet / yardım miktarı:")
 	amount = SpinBox.new()
 	amount.min_value = 1
@@ -58,14 +79,35 @@ func _ready() -> void:
 	row.add_child(amount)
 	notice = Label.new()
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	outer.add_child(notice)
+	main.add_child(notice)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	outer.add_child(scroll)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	main.add_child(scroll)
 	body = VBoxContainer.new()
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(body)
 	hide()
+
+func refresh_navigation() -> void:
+	var active := "Karakter"
+	var title := page.capitalize()
+	for group in GROUPS:
+		for entry in GROUPS[group]:
+			if entry[0]==page:
+				active = group
+				title = entry[1]
+	for child in subnav.get_children():
+		subnav.remove_child(child)
+		child.queue_free()
+	for entry in GROUPS[active]:
+		var tab := button(subnav,entry[1],func(): open_page(entry[0]))
+		tab.modulate = Color("efca83") if entry[0]==page else Color("a8aca9")
+	for category in categories.get_children():
+		category.modulate = Color("efca83") if category.text==active else Color("a8aca9")
+	heading.text = "%s     ·     %d altın" % [title.to_upper(),life.game.coins]
+	quantity_row.visible = page in ["shops","people","community","hauling","settlement","properties","meetings"] or (page=="inventory" and life.game.inside_home)
+	quantity_row.get_child(0).text = "Kaç saat sonra:" if page=="meetings" else "Adet / yardım miktarı:"
 
 func _input(event: InputEvent) -> void:
 	if visible and event is InputEventKey and event.pressed:
@@ -112,13 +154,18 @@ func confirmed(key: String, callback: Callable) -> void:
 	perform(callback)
 
 func render() -> void:
+	refresh_navigation()
 	for child in body.get_children():
 		body.remove_child(child)
 		child.queue_free()
-	text(body,"Altın: %d · %s" % [life.game.coins,life.catalog.entries[life.state.data.region_id].name])
 	if not life.events.error.is_empty(): text(body,life.events.error)
 	match page:
 		"inventory": inventory_page()
+		"status":
+			text(body,"Sağlık  %d     ·     Enerji  %d" % [life.game.player_hp,life.game.stamina])
+			text(body,"Cinni  %d / 100     ·     İlahi  %d / 100" % [life.powers.value("cinni"),life.powers.value("ilahi")])
+			text(body,"Açlık  %d     ·     Susuzluk  %d" % [life.state.data.needs.player.hunger,life.state.data.needs.player.thirst])
+			text(body,"Altın  %d     ·     Odun  %d     ·     Taş  %d" % [life.game.coins,life.game.wood,life.game.stone])
 		"sleep": sleep_page()
 		"grave": grave_page()
 		"lessons": lessons_page()
@@ -188,6 +235,9 @@ func zones_page() -> void:
 			button(row,"Kullan / Topla",func(): perform(func(): return life.zones.use(kind)))
 
 func inventory_page() -> void:
+	if not life.game.inside_home:
+		inventory_view.render(self)
+		return
 	if life.game.inside_home:
 		var filters := HBoxContainer.new()
 		body.add_child(filters)
@@ -208,18 +258,7 @@ func inventory_page() -> void:
 					if member.data.get("dead",false) or not member.data.get("follower",false): continue
 					var permitted: bool = str(member.data.get("uid","")) in property.get("storage_members",[])
 					button(body,member.data.name+" · Depo izni: "+("kaldır" if permitted else "ver"),func(): perform(func(): return life.storage.authorize(life.home_id,int(member.data.id),not permitted)))
-	for identifier in life.catalog.entries:
-		var entry: Dictionary = life.catalog.entries[identifier]
-		if entry.kind != "item": continue
-		if context.get("food_only",false) and not entry.has("nutrition"): continue
-		var row := HBoxContainer.new()
-		body.add_child(row)
-		var stored: int = int(life.state.data.depots.get(life.home_id,{}).get(identifier,0))
-		text(row,"%s: %d · Sandık: %d" % [entry.name,life.economy.count(identifier),stored])
-		if entry.has("nutrition"): button(row,"Ye / iç",func(): perform(func(): return life.needs.consume(identifier)))
-		if life.game.inside_home:
-			button(row,"Sandığa koy",func(): perform(func(): return life.economy.transfer(life.home_id,identifier,amount.value,true)))
-			button(row,"Sandıktan al",func(): perform(func(): return life.economy.transfer(life.home_id,identifier,amount.value,false)))
+	inventory_view.render(self)
 	if life.game.inside_home:
 		for identifier in life.catalog.entries:
 			if life.catalog.entries[identifier].kind == "recipe": button(body,life.catalog.entries[identifier].name+" · 30 dk / yanan ocak",func(): perform(func(): return life.needs.cook(identifier,life.home_id)))

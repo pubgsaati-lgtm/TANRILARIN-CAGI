@@ -1,0 +1,21 @@
+SADE ARAYÜZ
+
+I: Çanta. Solda Karakter, Topluluk, Mülk, İnanç, Dünya kategorileri bulunur.
+Yalnız seçili kategorinin alt sayfaları gösterilir. Eski işlevler kaldırılmadı.
+Çantada yalnız sahip olunan eşyalar görünür. Bir kutuya basarak eşyayı seç;
+sağdaki ayrıntılardan ye/iç. Evde depodaki eşyalar da görünür ve seçili eşya
+üzerinden aktarım yapılır. Aktarım miktarı üstteki adet alanından seçilir.
+Sağlık, enerji ve güç göstergeleri Karakter > Durum sayfasındadır.
+
+Oyun ekranının altında Çanta, Topluluk, Kitap kısayolları bulunur.
+V vaaz, Q saldırı, T topluluk, R büyü, H ev gibi eski klavye kısayolları korunur.
+Sağlık/enerji kartı tehlike halinde görünür. Görev kartına tıklayarak günlük,
+sağ üstteki ayar düğmesinden yönetim ve harita açılır.
+Kitap veya yönetim ekranı açıkken dünya HUD'ı gizlenir.
+Mekân etiketlerinden yalnız yakındaki bir tanesi, NPC konuşmalarından
+yalnız yakındaki bir konuşma gösterilir. Mekânların kendisi gizlenmez.
+
+Bu güncelleme mevcut köy assetlerini korur; onaylanan resimdeki köy görselleri
+oyuna eklenmiş yeni assetler değildir. Eşya ikonları hafif vektör çizimlerdir.
+Test: ./tests/RunContent.ps1 CleanUiTest
+Görsel kontrol: tests/PreviewCleanUi.gd (test kayıt diziniyle çalıştırılmalı).

@@ -59,6 +59,10 @@ func setup(profile: Dictionary, skin: int) -> void:
 	bubble.text = ""
 	bubble.position = Vector2(-65, -83)
 	bubble.custom_minimum_size = Vector2(130, 0)
+	bubble.size.x = 170
+	bubble.position.x = -85
+	bubble.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bubble.add_theme_stylebox_override("normal",preload("res://scripts/V08Skin.gd").panel(Color("11151bf5"),Color("8b7044"),1))
 	bubble.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	bubble.add_theme_color_override("font_color", Color("fff0c7"))
 	bubble.add_theme_color_override("font_shadow_color", Color(0,0,0,1))

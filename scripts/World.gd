@@ -273,6 +273,9 @@ func label_home(home_id: int, owner_name: String) -> void:
 	caption.add_theme_color_override("font_color", Color("ead3a5"))
 	caption.add_theme_color_override("font_shadow_color", Color("171a17"))
 	caption.z_index = 3
+	caption.add_to_group("world_captions")
+	caption.set_meta("anchor",home_positions[home_id])
+	caption.hide()
 	depth_root.add_child(caption)
 
 func _build_navigation() -> void:
