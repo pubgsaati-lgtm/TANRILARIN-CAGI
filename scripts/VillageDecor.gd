@@ -14,6 +14,9 @@ const ROADS: Array = [
 var winter_mode: bool = false
 var wetness: float = 0.0
 var snow_cover: float = 0.0
+var night_factor: float = 0.0
+var rain_visual_clock: float = 0.0
+var rain_redraw_timer: float = 0.0
 
 func set_winter(enabled: bool) -> void:
 	winter_mode = enabled
@@ -26,6 +29,21 @@ func set_surface_state(wet: float, snow: float, _season: String) -> void:
 	wetness = new_wet
 	snow_cover = new_snow
 	queue_redraw()
+
+func set_night_factor(value: float) -> void:
+	var next_factor: float = clampf(value,0.0,1.0)
+	if absf(next_factor-night_factor) > 0.025:
+		night_factor = next_factor
+		queue_redraw()
+
+func _process(delta: float) -> void:
+	if wetness <= 0.05:
+		return
+	rain_visual_clock += delta
+	rain_redraw_timer -= delta
+	if rain_redraw_timer <= 0.0:
+		rain_redraw_timer = 0.22
+		queue_redraw()
 
 func _ready() -> void:
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
@@ -109,10 +127,53 @@ func _draw() -> void:
 		var c := Color("a4b08480") if i%4==0 else (Color("2a563d9c") if i%2 else Color("dac39673"))
 		draw_line(p,p+Vector2(rng.randf_range(-2,2),rng.randf_range(-4,2)),c,1.0)
 	if wetness>0.02:
-		draw_rect(Rect2(0,0,2496,1664),Color(0.03,0.06,0.08,wetness*0.20))
-		for i in range(75):
-			var p := Vector2(rng.randf_range(85,2430),rng.randf_range(90,1545))
-			draw_circle(p,rng.randf_range(4,11)*wetness,Color(0.14,0.27,0.29,wetness*0.40))
+		# Wet roads receive localized darkening, not a fullscreen brown/blue veil.
+		# No gameplay/nav/physics data are changed by these draw calls.
+		for path in ROADS:
+			var road_line: PackedVector2Array = PackedVector2Array(path)
+			draw_polyline(road_line,Color(0.035,0.09,0.10,wetness*0.29),74.0,false)
+			for segment in range(road_line.size()-1):
+				var a: Vector2 = road_line[segment]
+				var b: Vector2 = road_line[segment+1]
+				var forward: Vector2 = (b-a).normalized()
+				var side: Vector2 = forward.orthogonal()
+				var steps: int = maxi(2,int(a.distance_to(b)/32.0))
+				for point_index in range(steps):
+					# Shallow puddles live on the actual road strip.
+					var center: Vector2 = a.lerp(b,(float(point_index)+0.45)/float(steps))
+					var offset: float = sin(float(point_index)*9.1+float(segment)*3.3)*21.0
+					center += side*offset
+					if (point_index+segment)%3 != 0:
+						continue
+					var radius: float = (5.0+float((point_index*5+segment*7)%10))*wetness
+					draw_set_transform(center,0.0,Vector2(1.55,0.53))
+					draw_circle(Vector2.ZERO,radius,Color(0.065,0.17,0.20,wetness*0.64))
+					draw_arc(Vector2.ZERO,radius*0.86,0.18,PI-0.26,10,Color(0.65,0.77,0.78,wetness*0.32),1.2)
+					draw_set_transform(Vector2.ZERO)
+					var stripe: float = 4.0+float((point_index*7)%7)
+					draw_line(center+Vector2(-stripe,-1),center+Vector2(stripe,-1),Color(0.62,0.78,0.83,wetness*0.31),1.0)
+		# Small localized specular patches across the town square.
+		for i in range(110):
+			var p := Vector2(rng.randf_range(1106,1440),rng.randf_range(768,1085))
+			if not Geometry2D.is_point_in_polygon(p,plaza):
+				continue
+			var shine: float = 0.07+0.14*(0.5+0.5*sin(rain_visual_clock*0.8+float(i)*2.41))
+			draw_line(p,p+Vector2(3.0+float(i%7),-0.8),Color(0.57,0.75,0.78,wetness*shine),1.15)
+		# Lantern reflections brighten wet stones after dusk without fake 3D PBR.
+		for flame in [Vector2(1000,800),Vector2(1530,850),Vector2(1200,1080),Vector2(1610,615),Vector2(890,640)]:
+			var amount: float = wetness*night_factor
+			for ring in range(5,0,-1):
+				var radius: float = float(ring)*15.0
+				draw_set_transform(flame+Vector2(0,10),0.0,Vector2(1.0,0.40))
+				draw_circle(Vector2.ZERO,radius,Color(1.0,0.54,0.18,amount*0.018))
+				draw_set_transform(Vector2.ZERO)
+			for glint in range(5):
+				var distance: float = float(glint)*14.0+8.0
+				draw_line(flame+Vector2(-15+float(glint%3)*4,distance),flame+Vector2(18-float(glint%2)*4,distance),Color(1.0,0.68,0.35,amount*(0.22-float(glint)*0.034)),1.1)
+		# Damp soil is locally saturated, not an opaque tint over all vegetation.
+		for i in range(46):
+			var p := Vector2(rng.randf_range(85,2410),rng.randf_range(90,1545))
+			draw_circle(p,rng.randf_range(3,8)*wetness,Color(0.055,0.13,0.13,wetness*0.32))
 	if snow_cover>0.02:
 		draw_rect(Rect2(0,0,2496,1664),Color(0.81,0.89,0.95,snow_cover*0.52))
 		for i in range(int(200+650.0*snow_cover)):

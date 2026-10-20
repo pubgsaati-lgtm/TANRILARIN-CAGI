@@ -250,6 +250,7 @@ func apply_environment(hour: float, day: int, season: String, state: Dictionary)
 			building.material.set_shader_parameter("wetness",wet_roof)
 			building.material.set_shader_parameter("snow_cover",snow_depth)
 	decoration.call("set_surface_state",wet_roof,snow_depth,season)
+	decoration.call("set_night_factor",darkness)
 	foliage.call("set_environment",day,season,
 		float(state.get("wind",0.0)),float(state.get("wind_direction",0.0)),
 		float(state.get("snow_cover",0.0)))
