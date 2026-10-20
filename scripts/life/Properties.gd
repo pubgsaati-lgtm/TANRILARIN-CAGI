@@ -48,6 +48,8 @@ func purchase(identifier: String) -> Dictionary:
 func transfer_title(property: Dictionary, reason: String) -> void:
 	property.history.append({"from":property.owners.duplicate(),"to":[-1],"at":state.now(),"reason":reason})
 	property.owners = [-1]
+	property.erase("storage_members")
+	property.erase("resident_storage")
 	property.erase("offer")
 
 func offer_donation(identifier: String, owner_id: int) -> Dictionary:

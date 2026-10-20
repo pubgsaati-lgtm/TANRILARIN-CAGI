@@ -102,6 +102,7 @@ func _ready() -> void:
 	for i in range(122):
 		var x := rng.randf_range(85.0, 2430.0)
 		var y := rng.randf_range(115.0, 1550.0)
+		if preload("res://scripts/life/WorldSites.gd").CEMETERY.grow(45).has_point(Vector2(x,y)): continue
 		if pow((x - 1260.0) / 445.0, 2.0) + pow((y - 810.0) / 350.0, 2.0) < 1.0: continue
 		var beside_house := Vector2(x,y).distance_to(COTTAGE_SITE) < 145.0
 		for h in HOUSES:
@@ -300,6 +301,7 @@ func _install_cc0_pixels() -> void:
 	var available: Array[Vector2i] = [Vector2i(2,0),Vector2i(3,0),Vector2i(1,1),Vector2i(3,1),Vector2i(7,1),Vector2i(8,1),Vector2i(5,2),Vector2i(6,2)]
 	for i in range(95):
 		var pos: Vector2 = Vector2(rng.randf_range(90,2390),rng.randf_range(70,1560))
+		if preload("res://scripts/life/WorldSites.gd").CEMETERY.grow(20).has_point(pos): continue
 		if pos.distance_to(Vector2(1260,900)) < 230:
 			continue
 		var which: Vector2i = available[i % available.size()]

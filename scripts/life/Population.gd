@@ -52,6 +52,12 @@ func admit(identifier: String, home: String) -> Dictionary:
 		game.initial_profiles.append(partner.duplicate(true))
 		game.society.ensure(relative.data)
 		property.residents.append(local_id+1)
+		person.data.partner_uid = str(relative.data.uid)
+		relative.data.partner_uid = str(person.data.uid)
+		person.data.birth_due = state.now()+int(life.tuning.config.family.birth_days)*1440
+		for adult in [person,relative]:
+			adult.data.age = 26
+			adult.data.birth_day = int(state.now()/1440)-26*360
 	state.data.households[str(record.household_id)] = {"region":state.data.region_id,"members":property.residents.duplicate()}
 	if -1 in property.owners: game.coins += 5
 	else:

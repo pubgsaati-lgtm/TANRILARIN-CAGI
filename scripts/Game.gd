@@ -380,6 +380,7 @@ func _daily_economy() -> void:
 			continue
 		var amount: int = int(npc.data.get("work_units",0))
 		var wage: int = int(npc.data["income"]) if amount > 0 else 0
+		if int(npc.data.get("age",26))<18: wage = 0
 		if life != null and life.community.data().enabled and npc.data.get("employment","employed") != "employed": wage = 0
 		var upkeep: int = 6 + int(npc.data["id"]) % 7
 		npc.data["money"] = maxi(0,int(npc.data["money"]) + wage - upkeep)
@@ -397,6 +398,9 @@ func _hourly_simulation(clock_hour: int, fast_forward: bool = false) -> void:
 		if bool(npc.data.get("dead",false)) or npc == visitor or audience.has(npc):
 			continue
 		var scheduled_work: bool = life != null and life.community.data().enabled
+		if int(npc.data.get("age",26))<18: continue
+		if life != null and life.escort.reserved(npc.data): continue
+		if life != null and life.funerals.reserved(npc.data): continue
 		if scheduled_work and (npc.data.get("employment","employed") != "employed" or life.operations.reserved(str(npc.data.get("uid",""))) or life.gatherings.reserved(int(npc.data.id))): continue
 		if npc.move_mode in ["attack","flee","defend","down"] or int(npc.data.get("attack_target",-1)) != -1:
 			continue
@@ -410,6 +414,11 @@ func _update_routines() -> void:
 		if bool(npc.data.get("dead",false)) or npc.move_mode in ["attack","flee","defend","down"]:
 			continue
 		if life != null:
+			if life.funerals.reserved(npc.data): continue
+			if int(npc.data.get("age",26))<18:
+				npc.go_to(Vector2(float(npc.data.home_x)+40*sin(float(day)),float(npc.data.home_y)+50),"life_child")
+				continue
+			if life.escort.reserved(npc.data): continue
 			if life.gatherings.reserved(int(npc.data.id)): continue
 			if life.operations.reserved(str(life_state.data.region_id)+":"+str(int(npc.data.id))): continue
 			var property: Dictionary = life_state.data.properties.get(npc.data.get("residence",str(life_state.data.region_id)+".home_"+str(int(npc.data.id))),{})
@@ -522,6 +531,7 @@ func _try_sermon() -> void:
 	var limit: int = clampi(2+int(fame/18)+int(sermon_count/8),2,10)
 	var reach: float = 330.0+minf(250.0,float(fame)*3.0)
 	for npc in villagers:
+		if int(npc.data.get("age",26))<15: continue
 		if bool(npc.data.get("dead",false)):
 			continue
 		if not npc.visible or npc.move_mode == "down":
@@ -687,6 +697,7 @@ func _queue_next_visitor() -> void:
 	if visitor != null or sermon_count < 2: return
 	var candidates: Array[CagiVillager] = []
 	for npc in villagers:
+		if int(npc.data.get("age",26))<15: continue
 		if not bool(npc.data.get("dead",false)) and npc.move_mode != "down" and int(npc.data.get("attack_target",-1)) == -1 and not bool(npc.data["follower"]) and int(npc.data["sermons"]) >= 2 and int(npc.data["interest"]) >= 31:
 			candidates.append(npc)
 	if candidates.is_empty(): return
@@ -714,7 +725,7 @@ func _choose_visitor(index: int) -> void:
 	n.data["trust"] = clampi(int(n.data["trust"]) + gain, 0, 100)
 	n.data["interest"] = clampi(int(n.data["interest"]) + (6 if index != 2 else -4), 0, 100)
 	if index == 2: n.data["doubt"] = clampi(int(n.data["doubt"]) + 11, 0, 100)
-	var joined: bool = int(n.data["interest"]) >= 50 and int(n.data["trust"]) >= 36 and int(n.data["doubt"]) < 54
+	var joined: bool = int(n.data.get("age",26))>=15 and int(n.data["interest"]) >= 50 and int(n.data["trust"]) >= 36 and int(n.data["doubt"]) < 54
 	if joined:
 		if not bool(n.data.get("follower",false)):
 			omens.record_event("follower_join",{},_absolute_minutes(),true)
@@ -1836,11 +1847,7 @@ func _v07_home_action(action_name: String, payload: Dictionary) -> void:
 			home_items = payload.get("items",[]).duplicate(true)
 			home_layout_started = true
 		"sleep":
-			stamina = 100
-			player_hp = mini(100,player_hp+25)
-			mana = mini(100,mana+25)
-			_advance_time(480.0)
-			_toast("8 saat uyudun. Gücün ve canın yenilendi.")
+			if life != null: life.open("sleep")
 		"sit","rest":
 			stamina = mini(100,stamina+12)
 			_advance_time(45.0)
@@ -2215,6 +2222,7 @@ func _v07_try_spontaneous_assault() -> void:
 
 func _v07_followers_defend(aggressor: CagiVillager) -> void:
 	for ally in villagers:
+		if life != null and life.escort.reserved(ally.data): continue
 		if not bool(ally.data.get("follower",false)) or not conflict.available(ally) or ally == aggressor:
 			continue
 		if int(ally.data.get("attack_target",-1)) != -1:
@@ -2252,6 +2260,7 @@ func _v07_hurt_npc(victim: CagiVillager, damage: int, attacker: CagiVillager) ->
 			victim.data["attack_reason"] = "öz savunma"
 			victim.data["lethal"] = lethal
 	else:
+		victim.data.death_cause = "murder"
 		_remove_dead_npc(victim,true)
 		if culpable == -2:
 			suspicion += 18
@@ -2274,6 +2283,7 @@ func _remove_dead_npc(victim: CagiVillager, corpse: bool) -> void:
 
 func _content_sacrifice(victim: CagiVillager) -> void:
 	if bool(victim.data.get("dead",false)): return
+	victim.data.death_cause = "ritual"
 	society.report_crime(victim,-2,true)
 	_remove_dead_npc(victim,false)
 	suspicion += 18

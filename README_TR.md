@@ -1,5 +1,11 @@
 # TANRILARIN ÇAĞI — ASTRA TABANLI V0.9 / GOTİK HUD
 
+## Yaşayan dünya — devam eden yeni paket
+
+**Son ek:** Toolkit artık `tuning.json` üzerinden depo/hediye, defin, aile, rütbe, iş teklifi ve refakat kurallarını da düzenliyor. Altı yeni form gerçek Godot davranışlarına bağlıdır; harita/bölge çizimi veya yeni davranış grafı değildir. Ayrıntılar `toolkit/KULLANIM.txt` içinde.
+
+Ev deposu/üretim bağlantısı, kiler, gerçek NPC stoğundan hediye, seçilebilir uyku ve toplantı alarmı; ölüm/mezar kaydı ve Cinni–İlahi güç temeli eklendi. Kitaplık/dersler, beş vakit ve maaşlı imamlık, yaş/doğum/miras, stoktan çocuk besleme, gönüllü refakat ve karşılıklı yetişkin ilişkisi bulunur. Fiziksel cenaze yürüyüşü, enkazdan depo kurtarma ve vasinin güvenli evine yerleşme bağlıdır. `toolkit/index.html` dokuz kural formu içerir. **Bu, büyük güncellemenin tamamı değildir.** Kullanım, testler ve açık kalan kapsam `docs/YASAYAN_DUNYA_UYGULAMA.txt` içindedir. Düzenlenebilir özel bölgeler, genel olay grafı ve bazı mülkiyet/NPC bağlantıları henüz tamamlanmadı.
+
 ## Topluluk ve yerleşim — genişleme güncellemesi
 
 **I → Kıyafet / Ekipman, Vaaz / Takvim, İşyerleri, Yerleşim** sekmeleri eklendi. Evden ekipmanlı yayın, oturan/ayakta dinleyici, saatli toplantı, üretilebilir tarikat kıyafeti, sermaye yardımıyla NPC dükkânları ve stok/kasa ekonomisi bulunur. Yerleşim ekonomisi ayrıca etkinleştirilir. Yeni NPC'ler boş konuta yerleştirilebilir; inşaat aşamaları görünür.

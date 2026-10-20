@@ -7,8 +7,8 @@ const BUILDINGS = preload("res://scripts/life/BuildingInteriors.gd")
 const FOUNDER = preload("res://assets/characters/kurucu.png")
 const ROOM := Rect2(165,115,950,500)
 const ENTRY := Vector2(640,565)
-const NAMES := ["Yatak","Koltuk","Sandalye","Masa","Ocak","Sandık","Kitaplık","Halı"]
-const VERBS := ["Uyu · 8 saat","Otur","Otur","Dinlen","Yak / söndür","Sandığı aç","Kitapları incele","Dinlen"]
+const NAMES := ["Yatak","Koltuk","Sandalye","Masa","Ocak","Sandık","Kitaplık","Halı","Kiler"]
+const VERBS := ["Uyku saatini seç","Otur","Otur","Dinlen","Yak / söndür","Sandığı aç","Kitapları incele","Dinlen","Kileri aç"]
 var furniture: Array[Dictionary] = []
 var guest_routes: Dictionary = {}
 var selected: int = -1
@@ -100,7 +100,8 @@ func _default_items() -> Array[Dictionary]:
 		{"type":4,"x":920.0,"y":235.0,"rotation":0},
 		{"type":5,"x":995.0,"y":490.0,"rotation":0},
 		{"type":6,"x":820.0,"y":239.0,"rotation":0},
-		{"type":7,"x":625.0,"y":460.0,"rotation":0}
+		{"type":7,"x":625.0,"y":460.0,"rotation":0},
+		{"type":8,"x":1040.0,"y":270.0,"rotation":0}
 	]
 
 func configure(items: Array, start_furnished: bool = true) -> void:
@@ -128,6 +129,7 @@ func configure(items: Array, start_furnished: bool = true) -> void:
 	chest_open = false
 	opened_chest = -1
 	actor_position = ENTRY
+	_migrate_pantry()
 	_ensure_free_position()
 	_sync_edit_controls()
 	_set_status("Evine hoş geldin. WASD ile yürü; eşyaya yaklaş ve E'ye bas.")
@@ -135,6 +137,16 @@ func configure(items: Array, start_furnished: bool = true) -> void:
 
 func snapshot() -> Array:
 	return furniture.duplicate(true)
+
+func _migrate_pantry() -> void:
+	if life==null: return
+	var property: Dictionary = life.state.data.properties.get(life.home_id,{})
+	if property.is_empty() or property.get("pantry_migrated",false): return
+	for item in furniture:
+		if int(item.type)==8:
+			property.pantry_migrated = true
+			return
+	if add_piece(8): property.pantry_migrated = true
 
 func set_fire_lit(value: bool) -> void:
 	fire_lit = value
@@ -159,7 +171,7 @@ func add_piece(kind: int) -> bool:
 	return false
 
 func _item_size(kind: int) -> Vector2:
-	return [Vector2(116,76),Vector2(105,64),Vector2(40,38),Vector2(88,64),Vector2(95,62),Vector2(70,50),Vector2(100,38),Vector2(170,105)][clampi(kind,0,7)]
+	return [Vector2(116,76),Vector2(105,64),Vector2(40,38),Vector2(88,64),Vector2(95,62),Vector2(70,50),Vector2(100,38),Vector2(170,105),Vector2(60,74)][clampi(kind,0,8)]
 
 func _item_rect(item: Dictionary) -> Rect2:
 	var dimensions: Vector2 = _item_size(int(item.type))
@@ -287,6 +299,8 @@ func interact() -> void:
 			opened_chest = selected
 			home_action.emit("chest",{})
 		6: home_action.emit("bookshelf",{})
+		8:
+			if life != null: life.open("inventory",{"food_only":true})
 		_: home_action.emit("rest",{})
 	queue_redraw()
 

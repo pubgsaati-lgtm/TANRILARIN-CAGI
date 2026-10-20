@@ -44,6 +44,7 @@ func propose(region: String, owner_id: int, kind: String) -> Dictionary:
 	initialize()
 	if config.is_empty() or not config.businesses.has(kind) or not life.community.data().enabled: return result(false,"Yerleşim ekonomisini etkinleştir.")
 	var owner: Dictionary = life.regions.profile(region,owner_id)
+	if int(owner.get("age",26))<18: return result(false,"İşletme açmak için yetişkin olmak gerekiyor.")
 	if owner.is_empty() or owner.get("dead",false) or owner.has("business_id"): return result(false,"İşletmeci uygun değil.")
 	var definition: Dictionary = config.businesses[kind]
 	if not definition.resource.is_empty() and definition.resource not in config.resources.get(region,[]): return result(false,"Bu köyde uygun doğal kaynak yok.")

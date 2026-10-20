@@ -17,9 +17,8 @@ func produce(quantity: int) -> Dictionary:
 	var data: Dictionary = life.community.data()
 	if not game.inside_home or not life.community.installed("workshop") or not game.cult_created or busy(): return result(false,"Kendi evinde terzi tezgâhı ve kurulmuş tarikat gerekiyor.")
 	if quantity < 1 or quantity > 20 or not data.production.is_empty(): return result(false,"1–20 takım seç; mevcut üretimin bitmesini bekle.")
-	if life.economy.count("goods.cloth") < quantity*2 or life.economy.count("goods.dye") < quantity: return result(false,"Her takım 2 kumaş ve 1 boya ister.")
-	game.omens.rules.set_amount("goods.cloth",life.economy.count("goods.cloth")-quantity*2)
-	game.omens.rules.set_amount("goods.dye",life.economy.count("goods.dye")-quantity)
+	var payment: Dictionary = life.storage.consume({"goods.cloth":quantity*2,"goods.dye":quantity},life.home_id)
+	if not payment.ok: return payment
 	var minutes := 60
 	for member in life.regions.people(state.data.region_id):
 		if member.get("community_role","") == "tailor" and member.get("follower",false) and not member.get("dead",false): minutes = 40

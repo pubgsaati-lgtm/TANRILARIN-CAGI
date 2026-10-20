@@ -2,6 +2,7 @@
 .godot/
 
 # Local / diagnostic outputs
+.test-runs/
 GODOT_IMPORT_HATA.log
 GODOT_ACILIS_HATA.log
 *.log

@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "lessons": {
+    "faith": {"name":"İnanç ve ibadet","minutes":60,"required":5,"gain":5},
+    "healing": {"name":"Şifa ve bitkiler","minutes":90,"required":10,"gain":5},
+    "ethics": {"name":"Ahlak","minutes":60,"required":5,"gain":5},
+    "history": {"name":"Tarih","minutes":60,"required":5,"gain":5},
+    "magic": {"name":"Büyü kuramı","minutes":120,"required":20,"gain":5},
+    "literacy": {"name":"Okuma yazma","minutes":60,"required":5,"gain":5},
+    "nature": {"name":"Doğa bilgisi","minutes":60,"required":5,"gain":5},
+    "craft": {"name":"Zanaat","minutes":90,"required":10,"gain":5}
+  }
+}

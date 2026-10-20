@@ -41,10 +41,9 @@ func consume(item_id: String) -> Dictionary:
 func cook(recipe_id: String, property_id: String) -> Dictionary:
 	var recipe: Dictionary = catalog.entries.get(recipe_id,{})
 	if recipe.get("kind") != "recipe" or not game.inside_home or not game.fire_lit or life.home_id != property_id or busy(): return result(false,"Evde yanan ocak gerekiyor.")
-	for item in recipe.inputs:
-		if life.economy.count(item) < int(recipe.inputs[item]): return result(false,"Malzeme yetersiz.")
 	if life.economy.count(recipe.output) >= 1000000: return result(false,"Envanter dolu.")
-	for item in recipe.inputs: game.omens.rules.set_amount(item,life.economy.count(item)-int(recipe.inputs[item]))
+	var payment: Dictionary = life.storage.consume(recipe.inputs,property_id)
+	if not payment.ok: return payment
 	var cooking_time := float(recipe.minutes)
 	if life.community.has_role("cook",state.data.region_id): cooking_time *= 0.8
 	game._advance_time(cooking_time)

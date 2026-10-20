@@ -47,14 +47,4 @@ func sell(shop_id: String, item_id: String, amount: Variant) -> Dictionary:
 	return trade(shop_id,item_id,amount,true)
 
 func transfer(property_id: String, item_id: String, amount: Variant, to_storage: bool) -> Dictionary:
-	if not catalog.integer(amount,1,10000) or not game.omens.catalog.resource_exists(item_id,game.omens.catalog.entries): return result(false,"Eşya veya miktar geçersiz.")
-	if not game.inside_home or life.home_id != property_id or not life.properties.can_enter(property_id): return result(false,"Kendi evindeki sandığı kullan.")
-	var depot: Dictionary = state.data.depots.get(property_id,{})
-	var stored := int(depot.get(item_id,0))
-	var quantity := int(amount)
-	if (count(item_id) if to_storage else stored) < quantity: return result(false,"Yeterli eşya yok.")
-	if (stored if to_storage else count(item_id))+quantity > 1000000: return result(false,"Depolama sınırı.")
-	depot[item_id] = stored+quantity*(1 if to_storage else -1)
-	game.omens.rules.set_amount(item_id,count(item_id)+quantity*(-1 if to_storage else 1))
-	state.data.depots[property_id] = depot
-	return result(true,"Eşya aktarıldı.")
+	return life.storage.transfer(property_id,item_id,amount,to_storage)

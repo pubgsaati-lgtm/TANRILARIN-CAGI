@@ -18,18 +18,22 @@ func buy(identifier: String, region: String, buyer: int) -> Dictionary:
 	if identifier.ends_with(".founder_home"): return result(false,"Kurucu konutu NPC satışına açık değil.")
 	var property: Dictionary = state.data.properties.get(identifier,{})
 	var person: Dictionary = life.regions.profile(region,buyer)
+	if int(person.get("age",26))<18: return result(false,"Çocuklar tapu işlemini kendi başlarına yapamaz.")
 	if property.is_empty() or person.is_empty() or person.get("dead",false) or property.region != region or buyer in property.owners or int(property.price)<=0 or int(person.get("money",0))<int(property.price): return result(false,"Satılık mülk ve yeterli bütçe gerekli.")
 	var price := int(property.price)
 	person.money -= price
 	pay_owner(property,price)
 	property.history.append({"from":property.owners.duplicate(),"to":[buyer],"at":state.now(),"reason":"NPC satışı"})
 	property.owners = [buyer]
+	property.erase("storage_members")
+	property.erase("resident_storage")
 	property.price = 0
 	return result(true,"Satış bedeli ödendi; NPC tapusu devredildi.")
 
 func rent(identifier: String, region: String, tenant: int) -> Dictionary:
 	var property: Dictionary = state.data.properties.get(identifier,{})
 	var person: Dictionary = life.regions.profile(region,tenant)
+	if int(person.get("age",26))<18: return result(false,"Çocuklar kira sözleşmesini kendi başlarına yapamaz.")
 	if property.is_empty() or person.is_empty() or property.region != region or not property.built or int(property.damage)>0 or not property.residents.is_empty() or property.owners.is_empty() or int(person.money)<5: return result(false,"Boş konut ve ilk kira gerekli.")
 	person.money -= 5
 	pay_owner(property,5)

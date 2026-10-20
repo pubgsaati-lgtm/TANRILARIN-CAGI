@@ -43,7 +43,10 @@ func run() -> void:
 	game.stamina = 20
 	home.actor_position = Vector2(390,270)
 	home.interact()
-	check(game.stamina == 100,"Nearby bed E did not sleep")
+	check(game.life.panel.visible and game.life.panel.page=="sleep","Nearby bed E did not open sleep choices")
+	check(game.life.sleeping.hours(8,false).ok,"Chosen sleep duration failed")
+	game.life.close()
+	check(game.stamina == 100,"Confirmed sleep did not recover stamina")
 	check(home.status.text.contains("uyudun"),"Indoor result hidden behind overlay")
 	var wood_before: int = game.wood
 	home.actor_position = Vector2(920,293)

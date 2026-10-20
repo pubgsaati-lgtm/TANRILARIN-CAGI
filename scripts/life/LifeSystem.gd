@@ -3,7 +3,20 @@ extends Node
 var game
 var state
 var catalog
+var tuning = preload("res://scripts/life/LivingTuning.gd").new()
 var economy = preload("res://scripts/life/Economy.gd").new()
+var storage = preload("res://scripts/life/HomeStorage.gd").new()
+var sleeping = preload("res://scripts/life/SleepSchedule.gd").new()
+var powers = preload("res://scripts/life/SpiritualPower.gd").new()
+var burials = preload("res://scripts/life/Burials.gd").new()
+var funerals = preload("res://scripts/life/Funerals.gd").new()
+var escort = preload("res://scripts/life/Escort.gd").new()
+var lessons = preload("res://scripts/life/Lessons.gd").new()
+var worship = preload("res://scripts/life/Worship.gd").new()
+var career = preload("res://scripts/life/ReligiousCareer.gd").new()
+var demography = preload("res://scripts/life/Demography.gd").new()
+var relationships = preload("res://scripts/life/Relationships.gd").new()
+var escort_tick := 0.0
 var needs = preload("res://scripts/life/Needs.gd").new()
 var requests = preload("res://scripts/life/Requests.gd").new()
 var calls = preload("res://scripts/life/SermonCalls.gd").new()
@@ -30,12 +43,14 @@ var markers: Node2D
 var home_id := "karakuyu.founder_home"
 var saved_founder: Dictionary = {}
 var status: Label
+var power_bars: Dictionary = {}
 
 func setup(owner_game) -> void:
 	game = owner_game
 	state = game.life_state
 	catalog = game.life_catalog
-	for service in [economy,needs,requests,calls,properties,effects,regions,messages,operations,community,tailoring,gatherings,settlement,housing,population,districts,construction,households,social_groups,supply,broadcast_network]: service.setup(self)
+	tuning.load_config("res://content/living/tuning.json")
+	for service in [economy,storage,sleeping,needs,requests,calls,properties,effects,regions,messages,operations,community,tailoring,gatherings,settlement,housing,population,districts,construction,households,social_groups,supply,broadcast_network]: service.setup(self)
 	needs.initialize()
 	requests.initialize_people()
 	properties.initialize_region()
@@ -65,13 +80,50 @@ func setup(owner_game) -> void:
 	preload("res://scripts/V08Skin.gd").button(button)
 	button.pressed.connect(func(): open("inventory"))
 	game.ui.add_child(button)
+	powers.setup(self)
+	burials.setup(self)
+	funerals.setup(self)
+	escort.setup(self)
+	lessons.setup(self)
+	worship.setup(self)
+	career.setup(self)
+	demography.setup(self)
+	relationships.setup(self)
+	powers.data()
+	for index in range(2):
+		var kind: String = ["cinni","ilahi"][index]
+		var bar := ProgressBar.new()
+		bar.position = Vector2(760+index*155,77)
+		bar.size = Vector2(145,24)
+		bar.show_percentage = false
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var fill := StyleBoxFlat.new()
+		fill.bg_color = Color("713c79") if kind=="cinni" else Color("9b8240")
+		bar.add_theme_stylebox_override("fill",fill)
+		var caption := Label.new()
+		caption.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		caption.add_theme_font_size_override("font_size",12)
+		caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bar.add_child(caption)
+		game.ui.add_child(bar)
+		power_bars[kind] = {"bar":bar,"caption":caption}
 	refresh_markers()
 
 func _process(_delta: float) -> void:
 	if state == null: return
+	escort_tick += _delta
+	if escort_tick>=0.5 and not panel.visible and not game.game_over:
+		escort_tick = 0
+		escort.tick()
+		funerals.tick()
 	var player_needs: Dictionary = state.data.needs.get("player",{})
 	status.position = Vector2(538,45) if game.inside_home else Vector2(365,77)
 	status.text = "%s · Açlık %d · Susuzluk %d" % [catalog.entries.get(state.data.region_id,{}).get("name",""),int(player_needs.get("hunger",0)),int(player_needs.get("thirst",0))]
+	for kind in power_bars:
+		power_bars[kind].bar.value = powers.value(kind)
+		power_bars[kind].caption.text = "%s %d / 100" % ["Cinni" if kind=="cinni" else "İlahi",powers.value(kind)]
 	if not panel.visible and not game.inside_home and not game.game_over: calls.advance(state.now())
 	if is_instance_valid(markers):
 		for child in markers.get_children():
@@ -82,13 +134,22 @@ func _process(_delta: float) -> void:
 				else: child.rotation = 0
 
 func advance(from: float, to: float) -> void:
+	demography.advance(to)
+	relationships.advance()
 	needs.advance(from,to)
 	economy.restock(game.day)
 	properties.advance(to)
 	operations.advance(to)
 	effects.advance(to)
 	messages.advance(to)
+	lessons.advance(from,to)
+	worship.advance(from,to)
 	community.advance(to)
+	lessons.advance(to,to)
+	worship.advance(to,to)
+	burials.advance(to)
+	funerals.tick()
+	escort.tick()
 	for region in catalog.entries:
 		if catalog.entries[region].kind != "region": continue
 		for record in regions.people(region): requests.expire(record,to)
@@ -96,6 +157,10 @@ func advance(from: float, to: float) -> void:
 func next_checkpoint(now: float, end: float) -> float:
 	var next := end
 	var deadlines: Array = []
+	for death in powers.data().deaths.values():
+		if not death.buried: deadlines.append(death.burial_at)
+		deadlines.append(float(death.burial_at)-int(death.get("ceremony_window",60)))
+		deadlines.append(float(death.burial_at)+int(death.get("ceremony_window",60)))
 	for property in state.data.properties.values():
 		if property.has("construction") and not property.built: deadlines.append(property.construction.next)
 	for business in state.data.businesses.values():
@@ -105,7 +170,7 @@ func next_checkpoint(now: float, end: float) -> float:
 	for meeting in state.data.meetings.values():
 		if meeting.get("custom",false) and meeting.status in ["scheduled","gathering"]:
 			deadlines.append(meeting.starts_at)
-			deadlines.append(float(meeting.starts_at)+120)
+			deadlines.append(float(meeting.starts_at)+float(meeting.get("duration",120)))
 	var broadcast: Dictionary = community.data().broadcast
 	if not broadcast.is_empty() and float(broadcast.until)>now:
 		deadlines.append(broadcast.get("next_warning",float(broadcast.until)-45))
@@ -131,8 +196,19 @@ func close() -> void:
 	game.v07_home.set_process_input(true)
 	game.v07_home.set_process(true)
 
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not event is InputEventKey or not event.pressed or event.echo or panel.visible or game._dialog_active(): return
+	var mode: String = {KEY_F6:"follow",KEY_F7:"wait",KEY_F8:"dismiss"}.get(event.keycode,"")
+	if not mode.is_empty():
+		game._toast(escort.command(mode).reason)
+		get_viewport().set_input_as_handled()
+
 func interact() -> bool:
 	if panel.visible: return true
+	var grave: String = burials.nearby_grave()
+	if not grave.is_empty():
+		open("grave",{"uid":grave})
+		return true
 	for identifier in catalog.entries:
 		var entry: Dictionary = catalog.entries[identifier]
 		if entry.kind == "shop" and entry.region == state.data.region_id and Vector2(entry.x,entry.y).distance_to(game.player.position) <= 65:
@@ -192,10 +268,14 @@ func exit_home() -> void:
 
 func refresh_markers() -> void:
 	districts.apply()
+	storage.initialize()
 	if is_instance_valid(markers): markers.queue_free()
 	markers = Node2D.new()
 	game.world.depth_root.add_child(markers)
 	markers.y_sort_enabled = true
+	var graves = preload("res://scripts/life/GraveVisual.gd").new()
+	graves.life = self
+	markers.add_child(graves)
 	var visitors = preload("res://scripts/life/VisitorVisual.gd").new()
 	visitors.life = self
 	markers.add_child(visitors)

@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "rules": {
+    "grave_prayer": {"cinni": -1, "ilahi": 1, "cooldown": 1440},
+    "prayer": {"cinni": -2, "ilahi": 2, "cooldown": 240},
+    "heal": {"cinni": 0, "ilahi": 2, "cooldown": 1440},
+    "aid": {"cinni": 0, "ilahi": 1, "cooldown": 1440},
+    "nightmare": {"cinni": 2, "ilahi": -1, "cooldown": 1440},
+    "fire": {"cinni": 4, "ilahi": -2, "cooldown": 1440},
+    "assault": {"cinni": 3, "ilahi": -2, "cooldown": 1440}
+  }
+}

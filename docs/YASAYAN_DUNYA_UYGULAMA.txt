@@ -1,0 +1,181 @@
+YAŞAYAN DÜNYA — ONAYLANAN KAPSAM / UYGULAMA KAYDI
+
+Başlangıç: c28faba. Tek ajan, mevcut çalışma ağacı korunur.
+Kullanıcı kapsamı onayladı ve doğrudan uygulama istedi.
+Bu belge tamamlanma iddiası değildir; aşağıdaki maddeler doğrulandıkça güncellenir.
+
+SIRA VE KABUL KOŞULLARI
+1. Depo: eve bağlı büyük stok, gıda görünümü, erişim izinleri,
+   gerçek stoktan aktarım, üretimde ortak tüketim, eski kayıt uyumu.
+2. Uyku: süre veya saat seçimi, toplantı alarmı, ortak saatin ilerlemesi,
+   yalnız geçen süre kadar iyileşme; ölümden sonra iyileşme yok.
+3. Ortak olay/kimlik: kalıcı NPC kimliği, bir kez uygulanan sonuçlar;
+   taşınmış pasif kayıt ölüm sayılmaz.
+4. Ölüm/mezarlık: ölüm nedeni, mezar, aile tepkisi, defin ve dua.
+5. Güç: Cinni/İlahi, gerçek eylem bağlantıları, bekleme süresi ve HUD.
+6. Bölgeler: köy başına kaynak, ibadet, toplantı, av ve mezarlık.
+7. İbadet/kariyer: vakit, saf, gönüllü katılım, muhtar, teklif, maaş,
+   görev ihmali; tarikat liderliği ve maaşlı meslek ayrı.
+8. Yaşam döngüsü: yaş, çocuk, doğum, miras, bakım ve göç bağlantıları.
+9. Dersler: vaazdan ayrı bilgi, süre, uygun öğrenci ve öğrenme.
+10. İlişkiler/refakat: yetişkin ve karşılıklı romantizm; gönüllü,
+    en fazla on kişilik takip grubu; bekle/çağır/dağıl.
+11. Toolkit: şemalı JSON düzenleme + doğrulama + çalışan Godot yükleyicisi.
+12. Son doğrulama: modül, kayıt, zaman atlama, bütünleşme, görsel oynanış.
+
+KURALLAR
+- Mevcut modüller yeniden yazılmayacak; hizmet sınırları korunacak.
+- Eski kayıtta yeni alanların olmaması hata değildir.
+- Bozuk yeni alanlar sessizce silinmeyecek; yükleme reddedilecek.
+- Stok, ücret, miras, ödül ve defin bir işlem için yalnız bir kez uygulanır.
+- Uyku ve normal zaman aynı simülasyon yolunu kullanır.
+- 15 yaş altı mürit/vaaz yok; 15–17 ders/uygun vaaz; iş/romantizm 18+.
+- Depo kapasitesizdir; sayısal taşma koruması fiziksel kapasite sayılmaz.
+- Mülkiyet, oturma ve eşya kullanma izinleri ayrı ele alınır.
+- Görsel prototip veya katalog tanımı tek başına tamamlanmış mekanik değildir.
+
+DURUM
+Dördüncü uygulama dilimi ve bağlantı düzeltmeleri eklendi.
+Büyük paketin tamamı bitmedi; açık kapsam belgenin sonunda belirtilmiştir.
+
+UYGULANAN VE HEDEFLİ TESTLERİ GEÇENLER
+- HomeStorage: otomatik mülk deposu, milyon üstü stok, çantadan transfer;
+  odun ve inşaat taşı gerçek oyuncu kaynaklarını kullanır. Mana depolanamaz.
+  Sayısal güvenlik tavanı ürün başına 9 trilyon; fiziksel depo kapasitesi yok.
+  Çanta eski bir milyon sınırını korur. Yeni varsayılan döşemelerde kiler var.
+- Terzilik ve yemek üretimi çantadan, eksik kalanı aynı ev deposundan alır.
+  Bir malzeme eksikse hiçbir malzeme kesilmez. Depo izinleri tapu devrinde
+  sıfırlanır. Mürit izinleri kalıcı uid ile tutulur.
+- Tok NPC'nin gerçek dükkân alışverişinden fazla yiyeceği kişisel stoğa gider.
+  Güveni 75+ olan yakındaki NPC fazla stoktan günde bir hediye sunabilir;
+  kendine en az bir ürün ayırır. Hediye NPC'den düşer, oyuncuya eklenir.
+- SleepSchedule: yatak E ile süre/saat seçimi açar. 1–24 saat veya HH:MM,
+  aynı köydeki toplantıdan 30 dakika önce alarm. İyileşme geçen süreye bağlı.
+  Köy ekonomisi, ihtiyaçlar ve olaylar aynı ortak zaman yolundan ilerler.
+- Burials/WorldSites/GraveVisual: köyün kuzeyinde ayrılmış mezarlık,
+  kalıcı uid üzerinden ölüm kaydı, üç saat sonra defin, etkileşimli mezar,
+  ölüm nedeni/tarihi, aileye yas ve mezar duası. Göçte kalan pasif kayıt
+  ölüm sayılmaz. Güncel 32 kayıt yuvalı köy düzenine göre mezar yerleşimi.
+- SpiritualPower: iki HUD çubuğu; şifa, yardım, dua ve karanlık eylemler;
+  hedef bazlı kalıcı bekleme süreleri. Sağlıklı hedefi iyileştirmek güç vermez.
+  İlahi güç şifayı, Cinni güç saldırı etkisini güçlendirir.
+  Yakındaki ve güveni 50+ olan sakat NPC için mucizevi şifa:
+  80 İlahi gerekir, 50 tüketilir; 100 altın ve 10 ot; yedi gün bekleme.
+- LivingSchema: eski kayıtta living alanı yoksa kabul edilir; bozuk stok,
+  güç, ölüm ve bekleme verileri reddedilir. Normal kaydet/yükle test edildi.
+- Lessons: kitaplıkta konu başına günlük bir saat çalışma, sekiz JSON ders
+  konusu, bilgi önkoşulu, ders planlama ve mevcut duyuru/katılım sistemi.
+  Öğrencinin kendi katılımı sürenin en az %80'i olmalı. Uykuda veya kitap
+  okurken ders verilmez. İbadetle çakışan zamanda ders ödülü yazılmaz.
+- Worship/ReligiousCareer: mevsim ofsetli beş oyun vakti, kapasiteye bağlı
+  saf yerleri, gönüllü katılım, mevcut köy temsilcisinden imamlık kabulü.
+  Bilgi, ders ve itibar şartı; görevde %80 bulunma, görev başına ücret;
+  beş görev ihmaliyle sözleşme sonu. Uyurken ücret kazanılmaz.
+  Bu saatler gerçek coğrafi namaz vakitleri değildir.
+- Demography: 360 günlük yılda yaşlanma, 15/18 yaş eşikleri, ev yakınında
+  çocuk rutini ve küçük sprite, yaşlılık ölümü. Aynı hanedeki yaşayanlara
+  para/kişisel stok/tapu mirası bir kez aktarılır. Vasi gerçek kişisel
+  yiyecek stoğundan aç çocuğu besler; stok yoksa yiyecek üretilmez.
+  İki kişilik yeni göçmen aileler çift olarak kaydedilir; 270 günlük doğum
+  süresi sonunda güvenli ortak konut ve nüfus kapasitesi varsa gerçek çocuk
+  NPC oluşur. Eski NPC çiftleri için otomatik gebelik başlatılmaz.
+- Escort: yetişkin, müsait, sağlıklı ve gönüllü en fazla on mürit; fiziksel
+  takip, bekle ve dağıl. İş/uyku/açlık veya başka görev gruptan ayrılabilir.
+  Bu modül saldırı emri vermez. İç mekân grup takip düzeni henüz yok.
+- Relationships: 18+ yakın NPC'ye teklif; kişisel ilgi, güven ve düşmanlık
+  değerlendirmesi. Müritlik/para kabul garantisi değildir. Ret sonrası
+  yedi gün bekleme; oyuncu ayrılabilir, güven kaybında NPC de ayrılır.
+  İlişki eşya/tapu devretmez; evlilik ve oyuncunun çocuk sahibi olması yok.
+- CivicSchema: ders katılımı, meslek, takvim ve ilişki kayıt doğrulaması.
+  Yeni alanları olmayan eski kayıtlar kabul edilir.
+- Funerals: aktif köyde uygun 15+ aile üyeleri defin öncesi mezarlığa gerçek
+  rota üzerinden yürür. Varış kalıcı kimlikle bir kez kaydedilir, anı oluşur.
+  Çatışma/görev/refakat ve ağır açlık dikkate alınır; tören bitince rutin
+  serbest kalır. Zaman atlama sırasında uzaktaki kişi ışınlanıp katılmış
+  sayılmaz. Aktif köy dışındaki cenazelerin fiziksel katılımı simüle edilmez.
+- Enkaz kurtarma: yangın söndükten sonra kendi hasarlı evinin kapısında
+  Mülk ekranından gerçek depo stoğunu çantaya alabilirsin. Yangın sürerken,
+  başka kişinin evinde veya yetersiz stokla işlem yapılamaz.
+- Yetim bakımı: güvenli evde yetişkin yoksa ve seçilen vasinin sağlam
+  evinde yer varsa çocuk oraya yerleşir. Eski tapu sahipliği korunur,
+  yalnız oturma kaydı değişir. Nüfus/konut doluysa otomatik ev yaratılmaz.
+- Toolkit: toolkit/index.html çevrimdışı HTML formu; güç/olay sonuçları,
+  ibadet takvimi ve ders kataloğu için üç çalışan editör. JSON açma,
+  alan düzenleme, yeni ders, doğrulama, önizleme ve JSON indirme var.
+  İçe aktarma hatasında önceki taslak korunur; dosyalar sunucuya gönderilmez.
+  Node doğrulama testi ve Godot'ta değiştirilmiş JSON'un gerçek güç,
+  ders süresi ve görev ücretine uygulanması test edildi. Tarayıcı görsel
+  kontrolü yerel adrese bağlantı zaman aşımı nedeniyle doğrulanamadı.
+- LivingTuning: tuning.json dosyasından atomik doğrulanan depo/hediye,
+  defin, aile, rütbe, iş teklifi ve refakat kuralları. Toolkit'te altı
+  yeni ekran bu alanları gerçekten değiştirir. Hatalı dosya son geçerli
+  ayarı korur; İbadet/Meslek ekranında hata gösterilir. Defin penceresi ve
+  sözleşme ihmal sınırı kayda kopyalanır, eski kayıtlar 60 dakika / 5 ihmal
+  varsayılanını korur. Konfigürasyon değişikliği eski takvimleri değiştirmez.
+  Yaşlılık ölüm tabanı değişikliği yaşayan NPC'leri etkiler.
+- Eski ev kileri: ilk açılışta boş, geçerli mobilya yeri varsa kiler eklenir.
+  Mevcut eşya taşınmaz veya silinmez. Geçiş işareti kayda yazılır; tekrar
+  giriş yeni kiler üretmez. Yer yoksa yer açıldıktan sonraki girişte denenir.
+- Refakat bağlantı düzeltmesi: gönüllü refakatçiler eski otomatik koruma
+  yordamıyla saldırıya geçirilmez. Bu davranış ayrı regresyonla doğrulandı.
+
+KULLANIM
+Evde I > Çanta: Tüm depo / Kiler, üretim ve depo izni.
+Yatakta E veya evde I > Çanta > Uyku / alarm: süre/saat seçimi ve dua.
+Yakındaki NPC ile I > Konuşma: varsa gerçek stoktan hediye ve mucizevi şifa.
+Kuzey mezarlığında mezara yaklaş, E: ölüm bilgisi ve dua.
+I > Dersler / Kitaplık: konu çalış veya ders planla; duyuruyu Vaaz / Takvim'den yap.
+I > İbadet / Meslek: vakitleri etkinleştir, bilgi/rütbe ve sözleşmeyi gör.
+Köy temsilcisinin yanında I > Konuşma: şartlar uygunsa imamlık teklifini kabul et.
+I > Konuşma: gönüllü refakat ve yetişkinler için romantik teklif.
+F6 çağır, F7 bekle, F8 dağıl. Konuşma ekranında ilişkiyi bitirme seçeneği var.
+Toolkit: toolkit/index.html; ayrıntılar toolkit/KULLANIM.txt.
+
+İÇERİK AYARI
+content/living/powers.json içindeki cinni/ilahi değerleri -100..100,
+cooldown dakika cinsinden 15..10080 olabilir. Desteklenen yedi eylem
+korunmalıdır; yeni davranış türü yalnız JSON eklemekle oluşmaz.
+Dosya açılışta doğrulanır. Geçersiz tanım oyunu çökertmez; son geçerli
+kurallar kullanılır ve Uyku / alarm ekranında uyarı gösterilir.
+content/living/lessons.json: lessons sözlüğünde benzersiz konu kimliği;
+name, minutes (30..180), required (5..100), gain (1..10).
+content/living/worship.json: beş sıralı times değeri, beş names değeri,
+dört season_offsets, duration (15..45), wage (1..10).
+Ders ve ibadet tanımları planlanan etkinliğe kopyalanır; sonradan JSON'u
+değiştirmek başlamış etkinliğin süresini/ücretini değiştirmez.
+
+TESTLER
+20 Ekim 2026: 66 test betiği + import + MainScene (68 görev) PASS.
+Son tam koşu: .test-runs/d96a50ab96f6499186757398ebc1831e
+Ek olarak node tests/ToolkitTest.cjs PASS; toolkit/app.js sözdizimi kontrolü PASS.
+Testler izole APPDATA/LOCALAPPDATA ile çalıştırıldı; oyuncu kaydı kullanılmadı.
+Bu sonuç yalnız uygulanan dilimi doğrular, aşağıdaki eksikleri kapsamaz.
+tests/RunContent.ps1 HomeStorageTest
+tests/RunContent.ps1 SleepScheduleTest
+tests/RunContent.ps1 LivingLedgerTest
+tests/RunContent.ps1 SpiritualPowerTest
+Yeni ek testler: EscortTest, LessonsTest, WorshipCareerTest, CivicClockTest,
+DemographyTest, BirthTest, RelationshipsTest.
+Son dilim: FuneralTest, StorageRecoveryTest, OrphanCareTest, ToolkitRuntimeTest.
+Kural editörleri ve eski ev geçişi: LivingTuningTest, PantryMigrationTest.
+V08_TEST.ps1 tüm eski testlerle birlikte bu modül testlerini de çalıştırır.
+PreviewLivingFoundation.gd uyku, kiler, mezarlık ve mezar ekranlarını
+.test-runs içine çizdirir; ayrı APPDATA ile çalıştırılmalıdır.
+Dersler ve İbadet/Meslek ekranları da gerçek Godot çizimiyle yakalandı;
+1280x720'de metinler, gezinme ve kaydırma alanı görsel olarak kontrol edildi.
+
+HENÜZ YAPILMADI / TAMAMLANMIŞ SAYILMAYACAK
+- Eşyalı/eşyasız tapu devri ve NPC'nin izinli ev deposundan
+  fiziksel olarak malzeme taşıması.
+- Diğer özel bölge türlerinin ortak düzenleyicisi, av hayvanları, su kullanımı.
+- Mezarlığın güvenli genişlemesi ve pasif köy cenazesi katılımı.
+- Mahalle başına ayrı muhtar evi/işyeri/rutini ve özel imam konumu.
+- Başka köydeki mirasçı ve sahipsiz tereke
+  yönetimi; oyuncu evliliği ve kapsamlı aile planlaması.
+- İç mekânda refakat safları ve grubun büyüklüğüne özel köylü tepkileri.
+- İki köy/32 kayıt yuvası sınırlarının genel veri modeline taşınması.
+- Güçlere bağlı kapsamlı konsey/kişilik tepkileri ve bütün ayin bağlantıları.
+- Toolkit'te özel bölge düzenleyicisi ve genel amaçlı sebep-sonuç grafı.
+  Mevcut dokuz formun kapsamı sayısal oyun kurallarıdır; bütün Maker
+  tasarımındaki varlık/harita/erişim/özel olay düzenlemesinin karşılığı değildir.
+- Büyük paketin bütün gereksinimlerini kapsayan nihai oynanış kabul testi.

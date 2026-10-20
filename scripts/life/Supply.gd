@@ -15,6 +15,7 @@ func advance(now: float) -> void:
 			for resource in life.settlement.config.resources[region]:
 				depot.stock[resource] = mini(80,int(depot.stock.get(resource,0))+12)
 				for person in life.regions.people(region):
+					if int(person.get("age",26))<18: continue
 					if person.get("dead",false) or person.has("business_id"): continue
 					if person.get("job","") == NODES.get(resource,{}).get("job",""):
 						person.employment = "producer"
@@ -45,6 +46,9 @@ func demand(identifier: String, business: Dictionary, shop: Dictionary, day: int
 			buyer.money -= price
 			owner.money += price
 			shop.stock[item] -= 1
+			if int(buyer.get("life_hunger",0))==0:
+				if not buyer.has("personal_stock"): buyer.personal_stock = {}
+				buyer.personal_stock[item] = int(buyer.personal_stock.get(item,0))+1
 			buyer.life_hunger = maxi(0,int(buyer.get("life_hunger",0))-15)
 			buyer.last_purchase = identifier+": "+item
 			break

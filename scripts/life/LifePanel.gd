@@ -40,6 +40,10 @@ func _ready() -> void:
 	button(operations_nav,"Operasyonlar",func(): open_page("operations"))
 	for entry in [["community","Kıyafet / Ekipman"],["gatherings","Vaaz / Takvim"],["settlement","İşyerleri"],["housing","Yerleşim"]]:
 		button(operations_nav,entry[1],func(): open_page(entry[0]))
+	var education_nav := HBoxContainer.new()
+	outer.add_child(education_nav)
+	button(education_nav,"Dersler / Kitaplık",func(): open_page("lessons"))
+	button(education_nav,"İbadet / Meslek",func(): open_page("worship"))
 	var row := HBoxContainer.new()
 	outer.add_child(row)
 	text(row,"Adet / yardım miktarı:")
@@ -68,6 +72,7 @@ func _input(event: InputEvent) -> void:
 
 func open_page(next_page: String, payload: Dictionary = {}) -> void:
 	page = next_page
+	amount.max_value = 1000000 if page=="inventory" else 10000
 	context = payload.duplicate()
 	confirm_key = ""
 	show()
@@ -110,6 +115,10 @@ func render() -> void:
 	text(body,"Altın: %d · %s" % [life.game.coins,life.catalog.entries[life.state.data.region_id].name])
 	match page:
 		"inventory": inventory_page()
+		"sleep": sleep_page()
+		"grave": grave_page()
+		"lessons": lessons_page()
+		"worship": worship_page()
 		"shops": shops_page()
 		"people": people_page()
 		"properties": properties_page()
@@ -121,9 +130,30 @@ func render() -> void:
 		"community","gatherings","settlement","housing": community_ui.draw(page)
 
 func inventory_page() -> void:
+	if life.game.inside_home:
+		var filters := HBoxContainer.new()
+		body.add_child(filters)
+		button(filters,"Tüm depo",func(): open_page("inventory"))
+		button(filters,"Kiler / gıdalar",func(): open_page("inventory",{"food_only":true}))
+		button(filters,"Uyku / alarm",func(): open_page("sleep"))
+		text(body,"Ev deposu kapasitesizdir; çanta sınırı ayrıdır. Üretim çantadan, eksik kalanı depodan alır.")
+		if not context.get("food_only",false):
+			for material in ["wood","stone","coins"]:
+				var row := HBoxContainer.new()
+				body.add_child(row)
+				text(row,"%s: %d · Depo: %d" % [{"wood":"Odun","stone":"Taş","coins":"Altın"}[material],life.economy.count(material),int(life.state.data.depots.get(life.home_id,{}).get(material,0))])
+				button(row,"Depoya koy",func(): perform(func(): return life.economy.transfer(life.home_id,material,amount.value,true)))
+				button(row,"Depodan al",func(): perform(func(): return life.economy.transfer(life.home_id,material,amount.value,false)))
+			var property: Dictionary = life.state.data.properties.get(life.home_id,{})
+			if -1 in property.get("owners",[]):
+				for member in life.game.villagers:
+					if member.data.get("dead",false) or not member.data.get("follower",false): continue
+					var permitted: bool = str(member.data.get("uid","")) in property.get("storage_members",[])
+					button(body,member.data.name+" · Depo izni: "+("kaldır" if permitted else "ver"),func(): perform(func(): return life.storage.authorize(life.home_id,int(member.data.id),not permitted)))
 	for identifier in life.catalog.entries:
 		var entry: Dictionary = life.catalog.entries[identifier]
 		if entry.kind != "item": continue
+		if context.get("food_only",false) and not entry.has("nutrition"): continue
 		var row := HBoxContainer.new()
 		body.add_child(row)
 		var stored: int = int(life.state.data.depots.get(life.home_id,{}).get(identifier,0))
@@ -135,6 +165,66 @@ func inventory_page() -> void:
 	if life.game.inside_home:
 		for identifier in life.catalog.entries:
 			if life.catalog.entries[identifier].kind == "recipe": button(body,life.catalog.entries[identifier].name+" · 30 dk / yanan ocak",func(): perform(func(): return life.needs.cook(identifier,life.home_id)))
+
+func sleep_page() -> void:
+	text(body,"Uyku köyü durdurmaz. İyileşme geçen süreye bağlıdır; açlık ve susuzluk devam eder.")
+	for problem in life.powers.errors: text(body,"İçerik uyarısı: "+problem+" Son geçerli kurallar kullanılıyor.")
+	var hours := SpinBox.new()
+	hours.min_value = 1
+	hours.max_value = 24
+	hours.step = 1
+	hours.value = 8
+	body.add_child(hours)
+	var alarm := CheckBox.new()
+	alarm.text = "Bu köydeki toplantıdan 30 dakika önce uyandır"
+	alarm.button_pressed = true
+	body.add_child(alarm)
+	button(body,"Seçili saat kadar uyu",func(): perform(func(): return life.sleeping.hours(hours.value,alarm.button_pressed)))
+	var clock := LineEdit.new()
+	clock.placeholder_text = "Uyanış saati · HH:MM"
+	clock.text = "06:00"
+	body.add_child(clock)
+	button(body,"Bu saate kadar uyu",func(): perform(func(): return life.sleeping.until_clock(clock.text,alarm.button_pressed)))
+	text(body,"Cinni: %d / 100 · İlahi: %d / 100" % [life.powers.value("cinni"),life.powers.value("ilahi")])
+	button(body,"Bireysel dua · 15 dakika",func(): perform(life.powers.pray))
+
+func grave_page() -> void:
+	var uid: String = context.get("uid","")
+	var record: Dictionary = life.powers.data().deaths.get(uid,{})
+	if record.is_empty(): return
+	text(body,record.name+" · "+record.region)
+	if int(record.get("age",-1))>=0: text(body,"Yaş: "+str(int(record.age)))
+	text(body,"Ölüm: %d. gün · %s" % [int(record.at/1440)+1,life.burials.CAUSES.get(record.cause,"Bilinmiyor")])
+	text(body,"Defin: "+("Tamamlandı" if record.buried else "Hazırlanıyor"))
+	button(body,"Mezar başında dua et · 10 dakika",func(): perform(func(): return life.burials.pray(uid)))
+
+func lessons_page() -> void:
+	text(body,"Kitaplıkta çalış; öğrendiğin konuyu ayrı bir ders olarak anlat. Katılımcılara ayrıca haber ver.")
+	if not life.lessons.error.is_empty(): text(body,life.lessons.error)
+	var clock := LineEdit.new()
+	clock.text = "18:00"
+	clock.placeholder_text = "Yarınki ders saati HH:MM"
+	body.add_child(clock)
+	for subject in life.lessons.definitions:
+		var definition: Dictionary = life.lessons.definitions[subject]
+		text(body,"%s · Bilgi %d / gereken %d · %d dk" % [definition.name,int(life.lessons.data().knowledge.get(subject,0)),definition.required,definition.minutes])
+		var row := HBoxContainer.new()
+		body.add_child(row)
+		button(row,"Kitaplıkta çalış · 60 dk",func(): perform(func(): return life.lessons.study(subject)))
+		button(row,"Yarın ders ver",func(): perform(func(): return life.lessons.schedule(subject,clock.text,1,life.home_id if life.game.inside_home else "square")))
+
+func worship_page() -> void:
+	if not life.tuning.error.is_empty(): text(body,life.tuning.error)
+	text(body,"Dinî ilerleme: "+life.career.rank_name())
+	text(body,"Takvim oyun içi mevsim saatleridir; gerçek şehir namaz vakti hesabı değildir.")
+	button(body,"Burada beş vakit takvimini başlat",func(): perform(func(): return life.worship.enable(life.home_id if life.game.inside_home else "square")))
+	var contract: Dictionary = life.career.data().contract
+	text(body,"Görev: "+("Yok" if contract.is_empty() else "%s · kazanılan %d altın · ihmal %d / %d" % [contract.venue,contract.paid,contract.missed,int(contract.get("miss_limit",5))]))
+	text(body,"Maaşlı görev için köy temsilcisiyle konuş; önce bilgi, ders ve saygınlık koşullarını karşıla.")
+	for meeting in life.state.data.meetings.values():
+		if meeting.has("worship") and meeting.region==life.state.data.region_id and meeting.status!="finished":
+			var clock := int(meeting.starts_at)%1440
+			text(body,"%d. gün · %02d:%02d · %s · %s" % [int(meeting.starts_at/1440)+1,int(clock/60),clock%60,meeting.worship,meeting.venue])
 
 func shops_page() -> void:
 	text(body,"İşlem için dükkânın yanında olmalısın. Stok her gün yenilenir.")
@@ -152,12 +242,20 @@ func shops_page() -> void:
 
 func people_page() -> void:
 	text(body,"Yardım için kişiye yaklaş. Miktarı üstten seç; ihtiyaçtan fazlası alınmaz.")
+	if not life.relationships.data().partner_uid.is_empty():
+		text(body,"İlişki: "+str(life.relationships.data().partner_uid))
+		button(body,"İlişkiyi bitir",func(): confirmed("İlişkiyi bitir",func(): return life.relationships.separate()))
+	var commands := HBoxContainer.new()
+	body.add_child(commands)
+	for entry in [["follow","F6 · Grubu çağır"],["wait","F7 · Bekle"],["dismiss","F8 · Dağıl"]]:
+		button(commands,entry[1],func(): perform(func(): return life.escort.command(entry[0])))
 	for person in life.game.villagers:
 		if person.data.get("dead",false): continue
 		if context.has("npc") and int(context.npc) != int(person.data.id): continue
 		var identifier := int(person.data.id)
 		var needs: Dictionary = life.requests.describe(identifier)
 		text(body,"%s · Güven %d · Para ihtiyacı %d · Açlık %d" % [person.data.name,person.data.trust,needs.money,needs.food])
+		text(body,"Yaş: %d · Vasi: %s" % [int(person.data.get("age",26)),str(person.data.get("guardian_uid","—"))])
 		var names: PackedStringArray = []
 		for status_id in needs.statuses: names.append(life.catalog.entries.get(status_id,{}).get("name",status_id))
 		text(body,"Durum: "+(", ".join(names) if not names.is_empty() else "İyi")+" · Hane: "+str(person.data.get("household_id","")))
@@ -167,8 +265,19 @@ func people_page() -> void:
 		button(row,"Para ver",func(): perform(func(): return life.requests.aid(identifier,"coins",amount.value)))
 		button(row,"Ekmek ver",func(): perform(func(): return life.requests.aid(identifier,"food.bread",amount.value)))
 		button(row,"Şifa · 10 mana + 1 ot",func(): perform(func(): return life.effects.cast("spell.heal",{"npc":identifier},true)))
+		if person.data.get("life_statuses",{}).has("disability"):
+			button(body,"Mucizevi şifa · 80 İlahi gerekli / 50 tüketim · 100 altın · 10 ot",func(): confirmed("Mucizevi şifa: "+person.data.name,func(): return life.powers.miracle(identifier)))
 		button(row,"Eski konuşma",func(): life.close(); life.game._talk())
+		button(body,"Gönüllü eşlik teklif et: "+person.data.name,func(): perform(func(): return life.escort.invite(identifier)))
+		if int(person.data.get("age",26))>=18:
+			button(body,"Romantik ilgi göster",func(): confirmed("Karşılıklı yakınlık teklifi",func(): return life.relationships.propose(identifier)))
+		if identifier==life.career.official():
+			button(body,"Köy temsilcisi · İmamlık teklifini kabul et",func(): confirmed("İmamlık görevi",func(): return life.career.accept(identifier)))
 		button(row,"Şimdi yardım edemem",func(): life.calls.dismiss(identifier); life.close())
+		if int(person.data.get("trust",0))>=int(life.tuning.config.storage.gift_trust) and int(person.data.get("gift_day",-1))<life.game.day:
+			for item in person.data.get("personal_stock",{}):
+				if int(person.data.personal_stock[item])>int(life.tuning.config.storage.gift_keep):
+					button(body,"Sana hediye etmek istiyorum: "+str(life.catalog.entries.get(item,{}).get("name",item)),func(): perform(func(): return life.storage.gift(identifier,item)))
 
 func properties_page() -> void:
 	text(body,"Kapıda işlem yap. Tapu devri, sakinleri evden çıkarmaz. Bağış: güven 80+ ve tüm sahiplerin alternatif konutu.")
@@ -184,6 +293,9 @@ func properties_page() -> void:
 			text(row,"Yapım: "+str(property.get("due","başlamadı")))
 			button(row,"İnşa · 10 odun / 5 taş / 1 gün",func(): perform(func(): return life.properties.build(identifier)))
 		if int(property.damage)>0: button(row,"Onar · 5 odun / 2 taş",func(): perform(func(): return life.properties.repair(identifier)))
+		if int(property.damage)>0 and -1 in property.owners:
+			for item in life.storage.items(identifier):
+				button(body,"Enkazdan kurtar: "+item,func(): perform(func(): return life.storage.recover(identifier,item,amount.value)))
 		if not property.owners.is_empty() and -1 not in property.owners:
 			button(row,"Bağış teklifini sor",func(): perform(func(): return life.properties.offer_donation(identifier,int(property.owners[0]))))
 			if property.has("offer"): button(row,"Bağışı kabul et",func(): perform(func(): return life.properties.accept_donation(identifier,property.offer)))

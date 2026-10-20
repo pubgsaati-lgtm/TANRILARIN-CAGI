@@ -82,6 +82,15 @@ func reserved(identifier: int) -> bool:
 
 func slots(meeting: Dictionary) -> Array:
 	var positions: Array = []
+	if meeting.has("worship"):
+		var limit: int = mini(18,int(state.data.properties.get(meeting.venue,{}).get("capacity",18)))
+		for row in range(3):
+			for column in range(6):
+				if positions.size()>=limit: return positions
+				var location := Vector2(390+column*100,340+row*65)
+				if game.inside_home and life.home_id==meeting.venue and not game.v07_home.walkable(location): continue
+				positions.append({"x":location.x,"y":location.y,"seated":false})
+		return positions
 	var capacity := 12
 	if meeting.venue != "square":
 		var property: Dictionary = state.data.properties.get(meeting.venue,{})
@@ -97,6 +106,8 @@ func slots(meeting: Dictionary) -> Array:
 
 func attendance_reason(record: Dictionary, meeting: Dictionary) -> String:
 	if record.get("dead",false): return "Yaşamıyor."
+	if int(record.get("age",26))<15: return "Yaşım bu etkinlik için uygun değil."
+	if life.escort.reserved(record): return "Şu anda refakat görevindeyim."
 	if int(record.get("attack_target",-1)) != -1: return "Çatışmadayım."
 	if life.operations.reserved(str(record.get("uid",""))): return "Başka görevim var."
 	var invited_for_health := false
@@ -125,7 +136,7 @@ func advance(now: float) -> void:
 		var available := slots(meeting)
 		var active_region: bool = meeting.region == state.data.region_id
 		var entrance: Vector2 = point(property) if meeting.venue != "square" else Vector2(1285,1075)
-		if active_region and ((game.inside_home and life.home_id == meeting.venue) or (meeting.venue == "square" and game.player.position.distance_to(entrance)<100)): meeting.leader_present = true
+		if active_region and not life.sleeping.active and ((game.inside_home and life.home_id == meeting.venue) or (meeting.venue == "square" and game.player.position.distance_to(entrance)<100)): meeting.leader_present = true
 		for person_id in meeting.notified_ids:
 			var record: Dictionary = life.regions.profile(meeting.region,int(person_id))
 			if record.is_empty(): continue
@@ -152,7 +163,7 @@ func advance(now: float) -> void:
 				var person = npc(int(person_id))
 				person.data.gathering_venue = meeting.venue
 				person.visible = false
-		if now >= float(meeting.starts_at)+120:
+		if now >= float(meeting.starts_at)+float(meeting.get("duration",120)):
 			if not meeting.rewarded:
 				meeting.rewarded = true
 				for person_id in meeting.attendee_ids:

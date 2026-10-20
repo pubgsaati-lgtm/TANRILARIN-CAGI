@@ -67,6 +67,12 @@ static func furniture(canvas: CanvasItem, kind: int, area: Rect2, lit: bool, ope
 	if kind != 7: canvas.draw_rect(Rect2(origin+Vector2(5,7),size),Color("181c1c55"))
 	canvas.draw_rect(area,INK)
 	match kind:
+		8:
+			canvas.draw_rect(area.grow(-3),Color("6e7f70"))
+			for shelf in range(3):
+				canvas.draw_rect(Rect2(origin+Vector2(5,12+shelf*20),Vector2(size.x-10,4)),EDGE)
+				for jar in range(3):
+					canvas.draw_rect(Rect2(origin+Vector2(8+jar*15,4+shelf*20),Vector2(10,8)),[Color("b87745"),Color("9da56c"),Color("d1bc8e")][jar])
 		0:
 			canvas.draw_rect(area.grow(-4),WOOD)
 			canvas.draw_rect(Rect2(origin+Vector2(8,9),size-Vector2(16,18)),Color("c2b292"))

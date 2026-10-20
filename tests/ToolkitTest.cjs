@@ -1,0 +1,32 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const schemaPath = path.join(__dirname, "../toolkit/schema.js");
+assert.ok(fs.existsSync(schemaPath), "Toolkit validation module must exist");
+const schema = require(schemaPath);
+for (const kind of ["powers", "worship", "lessons", "tuning"]) {
+  const original = JSON.parse(fs.readFileSync(path.join(__dirname, `../content/living/${kind}.json`), "utf8"));
+  assert.deepEqual(schema.validate(kind, original), []);
+  assert.deepEqual(schema.defaults[kind], original, "defaults match runtime source");
+  assert.ok(schema.validate(kind, null).length);
+  assert.ok(schema.validate(kind, {...original, schema_version: 99}).length);
+}
+const badPower = structuredClone(schema.defaults.powers);
+badPower.rules.fire.cooldown = -1;
+assert.ok(schema.validate("powers", badPower).length);
+const badClock = structuredClone(schema.defaults.worship);
+badClock.times[1] = badClock.times[0];
+assert.ok(schema.validate("worship", badClock).length);
+const badLesson = structuredClone(schema.defaults.lessons);
+badLesson.lessons.faith.minutes = 0;
+assert.ok(schema.validate("lessons", badLesson).length);
+const expanded = structuredClone(schema.defaults.lessons);
+expanded.lessons.astronomy = {name: "Gökyüzü", minutes: 60, required: 5, gain: 1};
+assert.deepEqual(schema.validate("lessons", expanded), []);
+const invalidTuning = structuredClone(schema.defaults.tuning);
+invalidTuning.escort.maximum = 11;
+assert.ok(schema.validate("tuning", invalidTuning).length);
+invalidTuning.escort.maximum = 10;
+invalidTuning.ranks.teacher = 2;
+assert.ok(schema.validate("tuning", invalidTuning).length);
+console.log("ToolkitTest PASS");

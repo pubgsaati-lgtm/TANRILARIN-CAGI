@@ -3,7 +3,7 @@ extends RefCounted
 const CATEGORIES := ["prophecy","spell","material","ritual","offering"]
 const STEPS := ["gather","draw_symbol","light_candles","wait","offer","sacrifice"]
 const EVENTS := ["rain","snow","brawl","follower_join","shrine_built","wealth","follower_leave"]
-const RESOURCES := ["coins","wood","mana"]
+const RESOURCES := ["coins","wood","stone","mana"]
 var entries: Dictionary = {}
 var errors: Array[String] = []
 

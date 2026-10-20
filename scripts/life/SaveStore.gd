@@ -10,6 +10,7 @@ static func valid_game(data: Dictionary) -> bool:
 		if data.has(field) and not data[field] is Array: return false
 	for person in data.get("villagers",[]):
 		if not person is Dictionary or not (person.get("id") is int or person.get("id") is float): return false
+		if not preload("res://scripts/life/LivingSchema.gd").valid_stock(person): return false
 		for field in ["x","y","hp","money","trust","interest","doubt"]:
 			if person.has(field) and not (person[field] is int or person[field] is float): return false
 	var home: Dictionary = data.get("v07",{})

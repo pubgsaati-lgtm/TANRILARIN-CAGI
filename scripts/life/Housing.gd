@@ -6,7 +6,7 @@ func expand() -> Dictionary:
 	return life.districts.unlock()
 
 func basic_layout() -> Array:
-	return [{"type":0,"x":300.0,"y":260.0,"rotation":0},{"type":4,"x":920.0,"y":235.0,"rotation":0},{"type":5,"x":995.0,"y":490.0,"rotation":0}]
+	return [{"type":0,"x":300.0,"y":260.0,"rotation":0},{"type":4,"x":920.0,"y":235.0,"rotation":0},{"type":5,"x":995.0,"y":490.0,"rotation":0},{"type":8,"x":1040.0,"y":270.0,"rotation":0}]
 
 func convert(identifier: String, kind: String) -> Dictionary:
 	var property: Dictionary = state.data.properties.get(identifier,{})

@@ -70,6 +70,13 @@ func _run() -> void:
 		return
 	game.stamina = 20
 	game._v07_home_action("sleep",{})
+	if not game.life.panel.visible or game.life.panel.page != "sleep":
+		_fail("Bed did not open sleep schedule")
+		return
+	if not game.life.sleeping.hours(8,false).ok:
+		_fail("Confirmed eight-hour sleep failed")
+		return
+	game.life.close()
 	if game.stamina != 100:
 		_fail("Sleeping did not replenish stamina")
 		return

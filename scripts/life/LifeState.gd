@@ -1,6 +1,6 @@
 extends RefCounted
 
-const FIELDS := ["regions","households","properties","shops","depots","needs","messages","meetings","receipts","quarantine","operations","evidence","known_people","community","businesses","population","resource_economy"]
+const FIELDS := ["regions","households","properties","shops","depots","needs","messages","meetings","receipts","quarantine","operations","evidence","known_people","community","businesses","population","resource_economy","living"]
 const SAFE := preload("res://scripts/life/SaveStore.gd")
 var game: Node
 var catalog: RefCounted
@@ -60,6 +60,13 @@ func restore(saved: Dictionary) -> Array[String]:
 			if not property.get(field) is float and not property.get(field) is int: errors.append("property."+field+" sayı gerekli")
 		for field in ["built","furnished","fire_lit"]:
 			if not property.get(field) is bool: errors.append("property."+field+" bool gerekli")
+		if property.has("resident_storage") and not property.resident_storage is bool: errors.append("depo sakin izni geçersiz")
+		if property.has("pantry_migrated") and not property.pantry_migrated is bool: errors.append("kiler geçiş kaydı geçersiz")
+		if property.has("storage_members"):
+			if not property.storage_members is Array: errors.append("depo izin listesi geçersiz")
+			else:
+				for uid in property.storage_members:
+					if not uid is String or uid.is_empty(): errors.append("depo izin kimliği geçersiz")
 		for field in ["owners","residents"]:
 			if not property.get(field) is Array: continue
 			var normalized: Array = []
@@ -75,6 +82,7 @@ func restore(saved: Dictionary) -> Array[String]:
 		var index := 0
 		for person in region.people:
 			if not person is Dictionary or person.get("id") != index or not person.get("name") is String: errors.append("regions.people kimliği geçersiz")
+			elif not preload("res://scripts/life/LivingSchema.gd").valid_stock(person): errors.append("NPC stoğu geçersiz")
 			index += 1
 	if candidate.needs.has("player"):
 		var needs = candidate.needs.player
@@ -105,7 +113,7 @@ func restore(saved: Dictionary) -> Array[String]:
 			continue
 		for item in depot:
 			var value = depot[item]
-			if not (value is int or value is float) or value < 0 or value > 1000000 or value != floorf(float(value)): errors.append("depot miktarı geçersiz")
+			if not (value is int or value is float) or value < 0 or value > preload("res://scripts/life/HomeStorage.gd").MAX_QUANTITY or value != floorf(float(value)): errors.append("depot miktarı geçersiz")
 	for identifier in candidate.operations:
 		var job = candidate.operations[identifier]
 		if not job is Dictionary:
@@ -157,5 +165,7 @@ func restore(saved: Dictionary) -> Array[String]:
 		if not candidate.population.get("visitors") is Dictionary or not preload("res://scripts/life/LifeCatalog.gd").integer(candidate.population.get("serial")) or not preload("res://scripts/life/LifeCatalog.gd").integer(candidate.population.get("last_day")): errors.append("population kaydı geçersiz")
 	errors.append_array(preload("res://scripts/life/CommunitySaveSchema.gd").validate(candidate))
 	if errors.is_empty(): errors.append_array(preload("res://scripts/life/ExpansionSaveSchema.gd").validate(candidate))
+	if errors.is_empty(): errors.append_array(preload("res://scripts/life/LivingSchema.gd").validate(candidate.living))
+	if errors.is_empty(): errors.append_array(preload("res://scripts/life/CivicSchema.gd").validate(candidate))
 	if errors.is_empty(): data = candidate
 	return errors

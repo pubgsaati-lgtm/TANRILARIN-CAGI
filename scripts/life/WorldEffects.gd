@@ -28,12 +28,13 @@ func apply_effect(entry: Dictionary, target: Dictionary, at: float, actor: Strin
 	var profile: Dictionary = person.data if person != null else life.regions.profile(region,int(target.get("npc",-1)))
 	var property: Dictionary = state.data.properties.get(target.get("property",""),{})
 	if operation in ["heal","nightmare","assault"] and (profile.is_empty() or profile.get("dead",false)): return result(false,"Hedef artık uygun değil.")
+	if operation=="heal" and int(profile.get("hp",100))>=100 and not profile.get("life_statuses",{}).has("illness") and not profile.get("life_statuses",{}).has("wound"): return result(false,"Hedefin şifaya ihtiyacı yok.")
 	if operation == "fire" and (property.is_empty() or not property.get("built",false) or property.has("burn_until")): return result(false,"Ev artık uygun değil.")
 	match operation:
 		"heal":
 			profile.get("life_statuses",{}).erase("illness")
 			profile.get("life_statuses",{}).erase("wound")
-			profile.hp = mini(100,int(profile.hp)+25)
+			profile.hp = mini(100,int(profile.hp)+25+int(life.powers.value("ilahi")/10))
 			profile.trust = mini(100,int(profile.trust)+5)
 			if person != null: person.say("Acım hafifledi!",4)
 		"rain":
@@ -45,7 +46,7 @@ func apply_effect(entry: Dictionary, target: Dictionary, at: float, actor: Strin
 			profile.life_statuses.nightmare.expires_at = at+float(entry.duration)
 			profile.fear = mini(100,int(profile.get("fear",0))+15)
 		"assault":
-			profile.hp = maxi(1,int(profile.get("hp",100))-30)
+			profile.hp = maxi(1,int(profile.get("hp",100))-30-int(life.powers.value("cinni")/10))
 			life.requests.add_status(profile,"wound",30,-1)
 			profile.fear = mini(100,int(profile.get("fear",0))+20)
 			if person != null: person.say("Yardım edin!",4)
@@ -65,6 +66,7 @@ func apply_effect(entry: Dictionary, target: Dictionary, at: float, actor: Strin
 					inhabitant.say("Yangın! Dışarı çıkın!",6)
 				resident_profile.fear = mini(100,int(resident_profile.get("fear",0))+20)
 	if operation in ["fire","assault","nightmare"]: life.operations.record_evidence(target,actor,at)
+	life.powers.reward(operation,str(target.get("property",profile.get("uid",region))))
 	if region == state.data.region_id:
 		game.v07_fx.emit_spell(point(property) if operation == "fire" else (person.position if person != null else game.player.position),24)
 		game._event("Etki: "+entry.name)
@@ -87,6 +89,7 @@ func advance(now: float) -> void:
 			profile.hp = maxi(0,int(profile.get("hp",100))-60)
 			life.requests.add_status(profile,"wound",60,-1)
 			if int(profile.hp) == 0:
+				profile.death_cause = "fire"
 				if person != null: game._remove_dead_npc(person,true)
 				else:
 					profile.dead = true
