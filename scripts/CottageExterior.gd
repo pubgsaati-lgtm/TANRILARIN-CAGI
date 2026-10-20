@@ -4,11 +4,13 @@ const FOOTPRINT := Rect2(-82,-46,164,46)
 const PAINTERLY := preload("res://scripts/graphics/PainterlyExteriorPass.gd")
 const INK := Color("27282a")
 const WOOD := Color("514034")
+const PBR_STONE := preload("res://assets/graphics/materials/stone_albedo_ao.png")
 var lamp: PointLight2D
 var building_kind := "house"
 
 func _ready() -> void:
 	set_meta("property_id","karakuyu.founder_home")
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	var body := StaticBody2D.new()
 	body.name = "Footprint"
 	body.position = FOOTPRINT.get_center()
@@ -52,6 +54,8 @@ func _draw() -> void:
 		for column in range(11):
 			var stone := Rect2(-80+column*15,-46+row*9,13,7)
 			block(stone,Color("8c8974") if (column+row)%3 else Color("a5a088"))
+	# Real stone surface texture (keeps every window and doorway painted later).
+	draw_texture_rect(PBR_STONE,Rect2(-81,-71,162,66),true,Color(1.0,1.0,1.0,0.48))
 	block(Rect2(-82,-75,164,10),WOOD)
 	for beam_x in [-81,-26,23,75]:
 		block(Rect2(beam_x,-72,7,69),WOOD)
