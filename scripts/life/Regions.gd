@@ -89,7 +89,7 @@ func load_region(region: String) -> void:
 		game.world.depth_root.add_child(person)
 		game.villagers.append(person)
 		game.initial_profiles.append(record.duplicate(true))
-		game.world.label_home(int(record.id),str(record.name))
+		if int(record.id) < game.world.home_positions.size(): game.world.label_home(int(record.id),str(record.name))
 		person.sync_after_load()
 	game.society.restore(saved.get("society",{}))
 	for person in game.villagers: game.society.ensure(person.data)
@@ -105,6 +105,7 @@ func load_region(region: String) -> void:
 	if game.home_owned: game._v07_install_home()
 	life.home_id = region+".founder_home"
 	life.requests.initialize_people()
+	life.community.initialize()
 	life.properties.initialize_region()
 	life.refresh_markers()
 	game._update_routines()

@@ -77,6 +77,7 @@ var free_sermon_input: TextEdit
 var free_sermon_caption: Label
 var free_sermon_button: Button
 var voice_button: Button
+var announcement_button: Button
 var voice_enabled: bool = true
 var influence: int = 0
 var suspicion: int = 0
@@ -232,7 +233,7 @@ func _on_villager_worked(npc: CagiVillager) -> void:
 	world.announce_work(job,npc.position)
 
 func _process(delta: float) -> void:
-	var home_paused: bool = inside_home and (life == null or not life.operations.has_active())
+	var home_paused: bool = inside_home and (life == null or (not life.operations.has_active() and not life.gatherings.active()))
 	var paused: bool = game_over or v08_panel.visible or v07_hub.visible or home_paused or _dialog_active() or (life != null and life.panel.visible)
 	for npc in villagers:
 		npc.simulation_paused = paused
@@ -283,11 +284,12 @@ func _advance_time(add_minutes: float) -> void:
 	while _absolute_minutes() < end-0.0001:
 		var now: float = _absolute_minutes()
 		var checkpoint: float = omens.next_checkpoint(now,end)
-		_advance_time_segment(checkpoint-now)
+		checkpoint = minf(checkpoint,(floorf(now/60.0)+1)*60.0)
+		_advance_time_segment(checkpoint-now,add_minutes >= 180.0)
 		if _absolute_minutes() <= now:
 			break
 
-func _advance_time_segment(add_minutes: float) -> void:
+func _advance_time_segment(add_minutes: float, fast_skip: bool = false) -> void:
 	if add_minutes <= 0.0 or game_over:
 		return
 	if conflict != null and conflict.active() and add_minutes >= 60.0:
@@ -315,7 +317,7 @@ func _advance_time_segment(add_minutes: float) -> void:
 			_event("Yeni gün: %d · %s · %s" % [day,_season(),weather])
 			_maybe_world_event()
 		else:
-			_hourly_simulation(clock_hour,add_minutes >= 180.0)
+			_hourly_simulation(clock_hour,fast_skip or add_minutes >= 180.0)
 		omens.advance(float(absolute_hour)*60.0)
 	climate.call("advance",maxf(0.0,final_abs-climate_checkpoint),day,_season(),weather)
 	minute = fposmod(final_abs, 1440.0)
@@ -327,7 +329,7 @@ func _advance_time_segment(add_minutes: float) -> void:
 		_update_routines()
 		var current_hour: int = int(minute / 60.0)
 		# On very fast skips, NPCs far away are simulated at home off-screen.
-		if add_minutes >= 180.0 or speed_multiplier >= 8.0:
+		if fast_skip or add_minutes >= 180.0 or speed_multiplier >= 8.0:
 			if current_hour >= 23 or current_hour < 6:
 				for npc in villagers:
 					if npc == visitor or audience.has(npc) or omens.reserved(npc) or npc.move_mode.begins_with("life_"):
@@ -404,8 +406,9 @@ func _update_routines() -> void:
 		if bool(npc.data.get("dead",false)) or npc.move_mode in ["attack","flee","defend","down"]:
 			continue
 		if life != null:
+			if life.gatherings.reserved(int(npc.data.id)): continue
 			if life.operations.reserved(str(life_state.data.region_id)+":"+str(int(npc.data.id))): continue
-			var property: Dictionary = life_state.data.properties.get(str(life_state.data.region_id)+".home_"+str(int(npc.data.id)),{})
+			var property: Dictionary = life_state.data.properties.get(npc.data.get("residence",str(life_state.data.region_id)+".home_"+str(int(npc.data.id))),{})
 			if int(property.get("damage",0)) > 0:
 				npc.go_to(Vector2(float(npc.data.home_x),float(npc.data.home_y)+140),"life_escape" if property.has("burn_until") else "life_shelter")
 				continue
@@ -428,7 +431,8 @@ func _update_routines() -> void:
 		elif bool(npc.data["follower"]) and duty == "Taş topla":
 			npc.go_to(Vector2(850 + i % 3 * 21,1060), "work")
 		elif h < 17:
-			npc.go_to(workplace, "work")
+			if life != null and life.community.data().enabled and npc.data.get("employment","") == "unemployed": npc.go_to(world.market_spot(i),"market")
+			else: npc.go_to(workplace, "work")
 		elif h < 20:
 			npc.go_to(world.market_spot(i), "market")
 
@@ -1109,6 +1113,8 @@ func _build_ui() -> void:
 	V08_SKIN.edit(free_sermon_input,true)
 	free_sermon_button=_button(root,"SÖZLERİMİ SÖYLE",Vector2(336,547),Vector2(388,39),_choose_free_sermon)
 	voice_button=_button(root,"SES: AÇIK",Vector2(740,547),Vector2(206,39),_toggle_voice)
+	announcement_button=_button(root,"TOPLANTI / ZİKİR DUYUR",Vector2(336,590),Vector2(610,30),func():
+		if life != null: life.open("gatherings"))
 	_set_free_sermon_visible(false)
 	for i in range(3):
 		var option: Button=_button(root,"",Vector2(336,380+i*53),Vector2(609,45),_choice_pressed.bind(i))
@@ -1280,7 +1286,7 @@ func _load_game() -> void:
 		life.saved_founder.clear()
 		inside_home = false
 		life_state.restore(life_data)
-		if world.region_id != life_state.data.region_id:
+		if world.region_id != life_state.data.region_id or (not life_state.data.population.is_empty() and life_state.data.regions.get(life_state.data.region_id,{}).get("people",[]).size() != villagers.size()):
 			life.regions.load_region(life_state.data.region_id)
 	day = int(obj.get("day",12))
 	minute = float(obj.get("minute",480.0))
@@ -1336,7 +1342,13 @@ func _load_game() -> void:
 				merged[key] = d[key]
 			# New settlement owns the house and workplace address.
 			var door: Vector2 = world.home_door(i)
+			if merged.has("residence"):
+				var residence: Dictionary = life_state.data.properties.get(merged.residence,{})
+				if not residence.is_empty(): door = Vector2(residence.x,residence.y)
 			var workplace: Vector2 = world.work_site(str(merged["job"]))
+			if merged.has("business_id"):
+				var business: Dictionary = life_state.data.businesses.get(merged.business_id,{})
+				if business.get("status") == "open": workplace = Vector2(business.definition.x,business.definition.y)
 			merged["id"] = i
 			merged["home_id"] = i
 			merged["family"] = "Kendi evi %02d" % (i + 1)
@@ -1382,6 +1394,8 @@ func _load_game() -> void:
 		life.needs.initialize()
 		life.requests.initialize_people()
 		life.properties.initialize_region()
+		life.community.initialize()
+		life.settlement.initialize()
 		life.economy.restock(day)
 		life.refresh_markers()
 	_update_ritual_marker()
@@ -1418,6 +1432,7 @@ func _set_free_sermon_visible(enabled: bool) -> void:
 	free_sermon_caption.visible = enabled
 	free_sermon_button.visible = enabled
 	voice_button.visible = enabled
+	announcement_button.visible = enabled
 
 func _toggle_voice() -> void:
 	voice_enabled = not voice_enabled

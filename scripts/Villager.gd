@@ -39,6 +39,9 @@ func setup(profile: Dictionary, skin: int) -> void:
 	sprite.offset = Vector2(0, -24)
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(sprite)
+	var uniform_visual = preload("res://scripts/life/UniformVisual.gd").new()
+	uniform_visual.person = self
+	add_child(uniform_visual)
 	health_bar = ProgressBar.new()
 	health_bar.position = Vector2(-25,-63)
 	health_bar.size = Vector2(50,8)

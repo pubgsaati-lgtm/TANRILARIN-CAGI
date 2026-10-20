@@ -1,5 +1,11 @@
 # TANRILARIN ÇAĞI — ASTRA TABANLI V0.9 / GOTİK HUD
 
+## Topluluk ve yerleşim — ilk oynanabilir paket
+
+**I → Kıyafet / Ekipman, Vaaz / Takvim, İşyerleri, Yerleşim** sekmeleri eklendi. Evden ekipmanlı yayın, oturan/ayakta dinleyici, saatli toplantı, üretilebilir tarikat kıyafeti, sermaye yardımıyla NPC dükkânları ve stok/kasa ekonomisi bulunur. Yerleşim ekonomisi ayrıca etkinleştirilir. Yeni NPC'ler boş konuta yerleştirilebilir; inşaat aşamaları görünür.
+
+**Kapsamın tamamı bitmiş değildir:** Konsept düzeyinde beş yeni asset seti, gerçek harita sınırı büyümesi, ailece göç ve özerk tarikat bölünmesi henüz yoktur. Ses üretimi Windows SAPI gerektirir; Türkçe ses yoksa varsayılan sistem sesiyle uyarılı çalışır. Ayrıntılı kullanım, sınırlar, modüller ve testler: `docs/TOPLULUK_GUNCELLEMESI.txt`.
+
 ## Uzaktan büyü ve mürit operasyonları
 
 **I → Hedef rehberi / Uzaktan büyü:** İki köyün NPC listesinden hedef ve gerekirse ayrı mülk seç. Tanışılan kişiler için dost/düşman/mürit filtresi; büyüler için arama ve onarlı sayfalama bulunur. Evden uzaktan ayin veya gecikmeli büyü başlatılabilir. Maliyetler başlangıçta tüketilir; sonuç kaydet/yükle ile tekrarlanmaz.

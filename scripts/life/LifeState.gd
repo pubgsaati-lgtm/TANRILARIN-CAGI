@@ -1,6 +1,6 @@
 extends RefCounted
 
-const FIELDS := ["regions","households","properties","shops","depots","needs","messages","meetings","receipts","quarantine","operations","evidence","known_people"]
+const FIELDS := ["regions","households","properties","shops","depots","needs","messages","meetings","receipts","quarantine","operations","evidence","known_people","community","businesses","population"]
 const SAFE := preload("res://scripts/life/SaveStore.gd")
 var game: Node
 var catalog: RefCounted
@@ -64,7 +64,7 @@ func restore(saved: Dictionary) -> Array[String]:
 			if not property.get(field) is Array: continue
 			var normalized: Array = []
 			for person in property[field]:
-				if not (person is int or person is float) or float(person) != floorf(float(person)) or person < -1 or person > 9: errors.append("property kişi kimliği geçersiz")
+				if not (person is int or person is float) or float(person) != floorf(float(person)) or person < -1 or person > 31: errors.append("property kişi kimliği geçersiz")
 				else: normalized.append(int(person))
 			property[field] = normalized
 	for identifier in candidate.regions:
@@ -122,7 +122,7 @@ func restore(saved: Dictionary) -> Array[String]:
 				if definition.has(field) and not preload("res://scripts/life/LifeCatalog.gd").integer(definition[field],1,14400): errors.append("operation.definition."+field+" geçersiz")
 		if job.get("target") is Dictionary:
 			if job.target.get("region") != job.get("region"): errors.append("operation.target.region geçersiz")
-			if job.target.has("npc") and not preload("res://scripts/life/LifeCatalog.gd").integer(job.target.npc,0,9): errors.append("operation.target.npc geçersiz")
+			if job.target.has("npc") and not preload("res://scripts/life/LifeCatalog.gd").integer(job.target.npc,0,31): errors.append("operation.target.npc geçersiz")
 			if job.target.has("property") and not job.target.property is String: errors.append("operation.target.property geçersiz")
 		for field in ["id","actor","region","method","stage","reason"]:
 			if not job.get(field) is String: errors.append("operation."+field+" geçersiz")
@@ -134,5 +134,27 @@ func restore(saved: Dictionary) -> Array[String]:
 		if job.get("region") not in ["karakuyu","sile"] or job.get("method") not in ["ritual","delayed","follower"]: errors.append("operation hedef/yöntem geçersiz")
 	for identifier in candidate.known_people:
 		if not candidate.known_people[identifier] is bool: errors.append("known_people geçersiz")
+	if not candidate.community.is_empty():
+		var community: Dictionary = candidate.community
+		for field in ["equipment","uniform","production","broadcast","settings"]:
+			if not community.get(field) is Dictionary: errors.append("community."+field+" nesne gerekli")
+		for field in ["garments","complaints","rumors"]:
+			if not community.get(field) is Array: errors.append("community."+field+" liste gerekli")
+		if not community.get("enabled") is bool: errors.append("community.enabled geçersiz")
+		for field in ["uniform_stock","last_day"]:
+			if not preload("res://scripts/life/LifeCatalog.gd").integer(community.get(field)): errors.append("community."+field+" sayı gerekli")
+		if community.get("production") is Dictionary and not community.production.is_empty():
+			if not (community.production.get("due") is int or community.production.get("due") is float) or not preload("res://scripts/life/LifeCatalog.gd").integer(community.production.get("quantity"),1,20) or not community.production.get("uniform") is Dictionary: errors.append("community.production geçersiz")
+	for identifier in candidate.businesses:
+		var business = candidate.businesses[identifier]
+		if not business is Dictionary:
+			errors.append("business nesne gerekli")
+			continue
+		if business.get("region") not in ["karakuyu","sile"] or business.get("status") not in ["construction","open"] or not business.get("definition") is Dictionary or not business.get("type") is String: errors.append("business alanları geçersiz")
+		for field in ["owner","plot","last_day","due","started"]:
+			if not (business.get(field) is int or business.get(field) is float): errors.append("business."+field+" geçersiz")
+	if not candidate.population.is_empty():
+		if not candidate.population.get("visitors") is Dictionary or not preload("res://scripts/life/LifeCatalog.gd").integer(candidate.population.get("serial")) or not preload("res://scripts/life/LifeCatalog.gd").integer(candidate.population.get("last_day")): errors.append("population kaydı geçersiz")
+	errors.append_array(preload("res://scripts/life/CommunitySaveSchema.gd").validate(candidate))
 	if errors.is_empty(): data = candidate
 	return errors

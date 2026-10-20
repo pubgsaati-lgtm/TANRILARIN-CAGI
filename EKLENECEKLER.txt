@@ -1,0 +1,323 @@
+TANRILARIN ÇAĞI — EKLENECEKLER
+
+UYGULAMA DURUMU — 20 Ekim 2026
+Bu dosya isteklerin tarihsel listesidir; aşağıdaki “henüz uygulanmadı”
+notları kayıt anına aittir. İlk oynanabilir topluluk/yerleşim paketiyle
+bazı maddeler uygulanmıştır, bazıları prototip veya beklemektedir.
+Güncel çalışanlar ve eksikler: docs/TOPLULUK_GUNCELLEMESI.txt.
+Listenin tamamının bittiği anlamına gelmez.
+
+20 Ekim 2026 — Binalar, iç mekân cemaati ve megafonlu vaaz
+Durum: Kullanıcının isteğiyle listeye kaydedildi. Henüz uygulanmadı.
+
+1. BEŞ BİNA TİPİ / ASSET SETİ
+- Mütevazı normal ev: küçük sohbet odası, soba, minderler.
+- Geniş köy evi: büyük toplantı odası ve avlu.
+- Köy mescidi / cami tarzı ibadet yeri: halılar, ahşap direkler,
+  konuşmacı bölümü.
+- Dergâh: sohbet salonu, özel oda, mutfak ve depo.
+- Büyük tekke: geniş salon, avlu ve daha yüksek toplantı kapasitesi.
+- Binaların dış cepheleri ve girilebilir iç mekânları, mevcut oyunun
+  kamera açısına uygun, birbiriyle tutarlı görsel tarzda hazırlanacak.
+
+2. İÇ MEKÂNDA SOHBET / VAAZ
+- Oyuncu konuşmacı minderine oturup sohbet veya vaaz başlatabilecek.
+- NPC'ler mekâna gerçekten yürüyerek gelecek, içeri girecek.
+- Boş minder/oturma yeri varsa yere oturup dinleyecekler.
+- Oturma yerleri dolunca uygun ayakta dinleme alanları kullanılacak.
+- Kapı ve geçişler açık kalacak; toplam kapasite aşılmayacak.
+- Basit oturma, ayakta dinleme ve giriş/çıkış animasyonları kullanılacak.
+
+3. MEGAFON SATIN ALMA VE KULLANMA
+- Megafon satın alınıp mekânda kurulabilecek.
+- Uygun ekipman varsa içeride “Megafondan vaaz ver” seçeneği açılacak.
+- Konuşma sesi megafon etkisiyle dar frekanslı, hafif cızırtılı duyulacak.
+- Megafon çağrının duyulma mesafesini artıracak; insanları otomatik
+  olarak katılımcı veya mürit yapmayacak.
+
+4. NPC KATILIMI VE TEPKİLER
+- Çağrıyı duyan NPC; oyuncuyla ilişkisine, konuya ilgisine, ihtiyacına,
+  uzaklığına ve mevcut işine göre gelme/gelmeme kararı verecek.
+- Sevenler dinleyebilecek, meraklılar yaklaşabilecek; ilgilenmeyenler
+  işine devam edebilecek, sevmeyenler uzaklaşabilecek.
+- Gürültüden rahatsız olma ve şikâyet etme tepkisi bulunabilecek.
+- Mevcut özel vaaz ifadeleri, ihtiyaçlar ve güven sistemine bağlanacak.
+
+Önerilen sıra (henüz uygulama kararı değil):
+Önce normal ev ve dergâhta çalışan oturma/katılım/vaaz altyapısı;
+sonra diğer üç bina aynı altyapıya eklenecek.
+
+Uygulama öncesi netleştirilecek denge değerleri:
+Bina kapasiteleri, megafon fiyatı ve menzili, katılım eşikleri,
+gürültü tepkileri ve ses kaynağı/filtreleme ayrıntıları.
+
+20 Ekim 2026 — Tarikata özel kıyafet, üretimhane ve gruplaşma
+Durum: Kullanıcının isteğiyle listeye kaydedildi. Henüz uygulanmadı.
+
+1. TARİKAT KIYAFETİ TASARLAMA
+- Tarikat kurulduktan sonra özel kıyafet seçeneği açılacak.
+- Cübbe, cübbe–şalvar takımı, başlık ve kuşak seçenekleri bulunacak.
+- Ana renk, ikinci renk ve tarikat amblemi seçilebilecek.
+- Birkaç ortak kıyafet modeli, renk değişimi ve amblem katmanıyla
+  çeşitlendirilecek; her renk için ayrı asset gerekmeyecek.
+
+2. EVDE ÜRETİMHANE
+- Evde terzi tezgâhı / kıyafet üretim alanı kurulabilecek.
+- Kumaş, boya ve zaman tüketilerek gerçek envanter ürünü üretilecek.
+- Terzilik bilen müritler üretimde daha verimli çalışabilecek.
+
+3. MÜRİTLERE DAĞITIM VE GİYME KARARI
+- Üretilen kıyafetler müritlere dağıtılabilecek ve karakter üzerinde görünecek.
+- Sadakat ve çekingenlik gibi etkenlere göre günlük giyme, yalnız
+  toplantıda giyme veya reddetme tepkileri bulunabilecek.
+- Bütün müritler otomatik olarak aynı kıyafeti giymeyecek.
+
+4. TANINMA VE TOPLUMSAL TEPKİLER
+- Kıyafet, kişiyi tanımayan NPC'lere de tarikat aidiyetini gösterebilecek.
+- Tarikatı sevenler selam verebilecek veya yardım isteyebilecek;
+  karşı olanlar mesafe koyabilecek.
+- Tepkiler kıyafetin yanında tarikatın geçmiş davranışlarına ve itibarına
+  bağlı olacak; kıyafet tek başına otomatik düşmanlık üretmeyecek.
+- Üniformayla kötü bir işe karışan mürit tarikatın itibarını zedeleyebilecek.
+- Tarikatın tanınması, liderin emir verdiğinin kanıtlanmasından ayrı tutulacak;
+  mevcut tanık/kanıt sistemiyle bağ kurulacak.
+
+5. GRUPLAŞMA
+- Üyeler birlikte oturmayı ve dolaşmayı tercih edebilecek.
+- Rakip gruplarla sosyal gerilim ve tartışmalar oluşabilecek.
+- Her karşılaşma otomatik kavgaya dönüşmeyecek.
+- Kıyafetin aidiyet kazandırması ile gizliliği azaltması birlikte dengelenecek.
+
+Uygulama öncesi netleştirilecek ayrıntılar:
+Kıyafet modelleri, malzeme maliyetleri, üretim süreleri, dağıtım arayüzü,
+giyme kararları ve toplumsal tepki eşikleri.
+
+20 Ekim 2026 — Toplantı/zikir takvimi ve vaazdan duyuru
+Durum: Kullanıcının isteğiyle listeye kaydedildi. Henüz uygulanmadı.
+
+- Mevcut toplantı ve haberci sistemi genişletilecek; ayrı bir sistem
+  kurulmayacak.
+- Vaaz ekranında “Toplantı / zikir duyur” seçeneği bulunacak.
+- Tür: sohbet, vaaz, zikir veya ayin.
+- Yer: kullanma hakkımız olan ev, dergâh, ibadethane veya köy meydanı.
+- Gün ve saat oyuncu tarafından seçilecek/yazılacak (örnek: yarın 21:00).
+- Tek seferlik veya belirli günlerde tekrar eden toplantı planlanabilecek.
+- Seçimlerden otomatik duyuru metni oluşturulacak.
+- Vaazı gerçekten dinleyenler duyuruyu öğrenecek; megafon/hoparlör
+  kullanılırsa duyma alanındaki kişiler de öğrenebilecek.
+- İsteğe bağlı mürit haberci gönderilebilecek; başka köye haberin
+  ulaşması zaman alacak. Düzenli toplantıyı bilenler yeniden çağrı beklemeyecek.
+- Katılım zorunlu olmayacak: sadakat, ilgi, iş, sağlık, mesafe ve korku
+  gelme, gecikme veya gelmeme kararını etkileyecek.
+- Gelenler boş oturma yerlerini, ardından uygun ayakta dinleme alanlarını
+  kullanacak; mekân kapasitesi korunacak.
+- Uygun mekân yoksa alternatif sunulacak, sessizce başka yere taşınmayacak.
+- Duyurudan sonra yer/saat değişirse güncelleme haberi iletmek gerekecek.
+- Oyuncu gelmezse katılımcılar bir süre bekleyip dağılacak; tekrarlanan
+  bekletmeler güven kaybına neden olabilecek.
+
+20 Ekim 2026 — Mikrofon, amfi, dış hoparlör ve gürültü tepkileri
+Durum: Kullanıcının isteğiyle listeye kaydedildi. Henüz uygulanmadı.
+
+- Mikrofon standı veya oturma minderinin yanına masa mikrofonu kurulabilecek.
+- Ses sistemi/amfi ile mikrofon ve hoparlörler eşleştirilecek. İlk sürümde
+  kablo döşeme yerine aynı mekâna ait cihaz bağlantısı kullanılacak.
+- Kapıya veya avluya dış hoparlör yerleştirilebilecek; oyuncu evde otururken
+  verdiği vaaz dışarı yayınlanabilecek.
+- Yayın seçenekleri: normal konuşma, içeriye yayın, dışarıya yayın;
+  ayrıca ses seviyesi kontrolü.
+- Sesin kaynağı hoparlörün konumu olacak. Küçük sistem yakın sokaklara,
+  güçlü sistem daha geniş alana ulaşacak; uzaklık ve binalar sesi azaltacak.
+- Tüm köye erişim otomatik olmayacak; güçlü sistem veya farklı noktalara
+  yerleştirilen hoparlörler gerekecek.
+- Sevenler/meraklananlar dinleyebilecek; uygun olanlar mekâna gelebilecek.
+- Rahatsız olanlar pencereden veya kapıya gelerek uyarabilecek.
+- Oyuncu sesi kısma, yayını kapatma, özür dileme veya devam etme
+  seçeneklerine sahip olacak.
+- Gece, uzun yayın ve tekrarlanan uyarıları yok sayma şikâyeti artıracak.
+- Tepkiler aşamalı olacak: uyarı, tartışma, yetkililere şikâyet ve koşullara
+  bağlı kavga. Her rahatsızlık otomatik çatışma başlatmayacak.
+- Müritler kişiliklerine göre arabuluculuk yapabilecek, lideri savunabilecek
+  veya gerilimi artırabilecek; hepsi otomatik saldırmayacak.
+- Megafonlu vaaz, duyuru, işitme ve NPC katılım kuralları ortak kullanılacak.
+
+Bu iki başlık için uygulama öncesi netleştirilecek değerler:
+Tekrarlama takvimi, bekleme süresi, kapasite, cihaz fiyatları, ses menzili,
+engel etkisi, yayın süresi ve şikâyet/gerilim eşikleri.
+
+20 Ekim 2026 — Konsept görsel tarzının oynanabilir evde denenmesi
+Durum: Kullanıcının isteğiyle listeye kaydedildi. Henüz uygulanmadı.
+
+- Hazırlanan beş binalı dış cephe/iç mekân konsepti görsel yön referansı
+  olacak; tek parça çizim doğrudan oynanabilir asset sayılmayacak.
+- İlk deneme 1 numaralı normal evin dış cephesi ve girilebilir iç mekânı
+  üzerinden yapılacak. Diğer binalara geçmeden gerçek oyun içinde değerlendirilecek.
+- Çatı, duvarlar, zemin, kapı ve mobilyalar uygun ayrı katmanlara/assetlere
+  ayrılacak; çarpışmalar ve yürünebilir alanlar tanımlanacak.
+- Mevcut oyun karakteri evin içinde yürüyebilecek ve oturabilecek;
+  iç mekân aydınlatmasıyla birlikte görünüm kontrol edilecek.
+- Kamera açısı ve ölçek mevcut oyunla eşleştirilecek, mevcut mekanikler korunacak.
+- Konseptte çizili duran insanlar yerine hareket eden gerçek oyun NPC'leri
+  kullanılacak; oturma, yürüme ve konuşma animasyonlarıyla desteklenecek.
+- Hedef konseptin atmosferine yakın, tutarlı ve oynanabilir bir görünüm;
+  görselin birebir aynısı olacağı garanti edilmiyor.
+- Sonraki görsel uyum çalışmasında karakterler, yollar, ağaçlar ve ışık
+  da bina tarzıyla birlikte değerlendirilecek.
+- İlk evin oyun içi görünümü kullanıcıyla değerlendirildikten sonra
+  seçilen diğer bina tiplerine aynı yaklaşım uygulanacak.
+
+20 Ekim 2026 — Dinamik nüfus, göç, konut ve aşamalı inşaat
+Durum: Kullanıcının isteğiyle listeye kaydedildi. Henüz uygulanmadı.
+
+1. ZİYARETÇİLER VE YERLEŞME
+- Tüccar, yolcu ve iş arayan ziyaretçiler gelebilecek; her ziyaretçi
+  otomatik olarak kalıcı NPC olmayacak.
+- İş, güvenlik, aile ve inanç gibi nedenler taşınma kararına etki edecek.
+- Nüfus artışı boş konut ve geçim imkânlarıyla bağlantılı olacak;
+  köye sınırsız rastgele NPC eklenmeyecek.
+- Yerleşmek isteyen önce boş kiralık/satılık konut arayacak.
+- Konut yoksa geçici olarak handa kalabilecek veya köyden ayrılabilecek.
+- Sürekli yangın, şiddet, yoksulluk ve konutsuzluk ailelerin başka köye
+  taşınmasına neden olabilecek.
+
+2. KONUT EDİNME VE İNŞAAT
+- NPC'ler bütçelerine göre ev kiralayabilecek veya satın alabilecek.
+- Yeterli para, uygun arsa ve kaynak varsa ev inşa ettirebilecek;
+  bedelsiz veya bir anda ortaya çıkan evler olmayacak.
+- Yapım aşamaları: arsa, temel, iskelet, duvar/çatı ve yaşanabilir ev.
+- Her aşama malzeme, emek ve oyun zamanı gerektirecek.
+- İşçiler şantiyeye gelip çalışacak; malzeme eksikse inşaat duracak.
+- Her tuğlayı simüle etmek yerine 4–5 aşamalı bina görüntüsü kullanılacak.
+- Tamamlanan evin kapısı ve iç mekân erişimi açılacak.
+- Mevcut parsel/inşaat sistemi genişletilecek; mevcut kayıtlar korunacak.
+
+3. İÇ MEKÂN DÖŞEME
+- Haneler önce yatak, ocak ve sandık gibi temel ihtiyaçları edinecek.
+- Masa, halı, minder ve süsler bütçeye ve hane büyüklüğüne göre eklenecek.
+- Eşyalar önceden tanımlı uygun yerleşim noktalarına konacak;
+  kapılar ve NPC yürüyüş yolları kapanmayacak.
+- Oyuncu kendi evinin yerleşimini sonradan değiştirebilecek.
+- Ev ve hane eşyaları kalıcı kayıtta saklanacak.
+
+4. DİĞER MEKANİKLERLE BAĞLANTI
+- Yeni gelenlerin meslekleri köyün ekonomisine ve üretimine katılacak.
+- Örnek akış: terzi ailesi gelir, ev kiralar, çalışıp para biriktirir,
+  arsa alır, ev yaptırır ve kıyafet üretimhanesinde çalışabilir.
+- NPC kimlikleri, aile bağları ve mülkiyet köy değişiminde korunacak.
+
+Önerilen sıra:
+Önce ziyaretçi, taşınma ve boş konut altyapısı; ardından aşamalı inşaat
+ve otomatik temel döşeme.
+
+Uygulama öncesi netleştirilecek değerler:
+Nüfus sınırları, ziyaret sıklığı, kira/satış koşulları, arsa kuralları,
+işçi ücretleri, yapım süreleri ve hane eşya bütçeleri.
+
+20 Ekim 2026 — Sosyal hafıza, kişilik, haber ve tarikat yönetimi
+Durum: Kullanıcının isteğiyle listeye kaydedildi. Henüz uygulanmadı.
+
+- Mevcut NPC hafızası ve ilişki mekanikleri genişletilecek: yardım,
+  gürültü, zarar ve verilen sözler hatırlanıp sonraki davranışlara yansıyacak.
+- Kişilik, aile, arkadaşlık ve rekabet bağları aynı olaya farklı tepkiler
+  üretecek; birinin tarikata katılması yakın çevresini etkileyebilecek.
+- Söylenti ve haber köyler arasında zamanla yayılacak, çarpıtılabilecek;
+  NPC'ler bütün olayları anında bilmeyecek. Haber ile kesin kanıt ayrılacak.
+- Müritlerin yardımseverlik, güç ve diğer öncelikleri farklı olabilecek;
+  tarikat içinde tartışma, ayrılma ve bölünme yaşanabilecek.
+- Terzi, aşçı, haberci ve toplantı sorumlusu gibi görevler dağıtılabilecek;
+  topluluk büyüdükçe oyuncu her işi tek başına yapmayacak.
+- NPC kararlarının anlaşılır gerekçeleri konuşmalara/arayüze yansıyacak:
+  çalışmak, korkmak, aile itirazı, ilgisizlik gibi.
+- NPC'ler yalnız oyuncuya hizmet etmeyecek; kendi işleri, ihtiyaçları,
+  ilişkileri ve istekleri olacak, oyuncu yokken de yaşamları sürecek.
+- Tasarım odağı: köy yaşamı, tarikat yönetimi ve sosyal RPG simülasyonu.
+  Ev, yemek, ticaret ve kıyafet ana topluluk/ilişki döngüsünü destekleyecek.
+- Öncelik: bir ev, bir toplantı ve 10–15 NPC ile birbirine bağlı,
+  anlaşılır ve eğlenceli küçük ölçekli döngüyü doğrulamak.
+
+20 Ekim 2026 — İşsizlik, NPC işletmeleri ve ekonomik yardımın sonuçları
+Durum: Kullanıcının isteğiyle listeye kaydedildi. Henüz uygulanmadı.
+
+- Her NPC'nin otomatik olarak işi olmayacak; çalışanlar, işsizler ve
+  iş arayanlar bulunacak. Meslek/beceri ile mevcut iş durumu ayrı tutulacak.
+- NPC'ler uygun koşullarda kendi işyerlerini açabilecek.
+- İşletme açılması para, uygun mekân, gerekli ekipman/malzeme ve hazırlık
+  süresine bağlı olacak; para verilince dükkân anında ortaya çıkmayacak.
+- Oyuncunun maddi yardımı, NPC'nin iş kurma hedefini gerçekleştirmesine
+  katkı sağlayabilecek. Verilen para gerçek bütçesine ve harcamalarına bağlanacak.
+- Örnek: Ahmet oyuncudan yardım alır, yeterli sermayeyi tamamlar, dükkânını
+  açar ve “Şeyhim, sayenizde dükkân açtık” benzeri bağlama uygun teşekkür eder.
+- Teşekkür gerçek yardım ve açılış olayına bağlı olacak; olay yaşanmadan
+  rastgele söylenmeyecek. Hitap, oyuncuyla mevcut ilişkisine uygun olacak.
+- Yardımın kimden geldiği hatırlanacak ve güven/ilişkiyi etkileyebilecek;
+  yardım almak otomatik mürit olma veya koşulsuz itaat anlamına gelmeyecek.
+- İşletmeler mevcut alışveriş, stok, üretim, mülk ve NPC günlük rutinleriyle
+  bağlanacak; açılan dükkân yalnız dekor veya konuşma satırı olmayacak.
+
+Uygulama öncesi netleştirilecek ayrıntılar:
+İşsizlik dağılımı, iş bulma/iş kurma koşulları, işletme türleri ve sermaye
+ihtiyacı, yardımın kullanım takibi, işletme gelir-gider dengesi ve
+ilişki/hafıza etkileri.
+
+20 Ekim 2026 — Alışveriş yapılabilir NPC dükkânları ve meslekler
+Durum: Kullanıcının isteğiyle listeye kaydedildi. Henüz uygulanmadı.
+
+- NPC'lerin açtığı her dükkânın kendi alışveriş ekranı olacak;
+  oyuncu gerçek stoktan ürün satın alabilecek, uygun ürünleri satabilecek.
+- Ürün adı, miktarı, birim fiyatı ve toplam bedel gösterilecek;
+  işlem dükkân stoğunu, oyuncu parasını ve envanterini güncelleyecek.
+- Mevcut alışveriş sistemi genişletilecek; ayrı, bağlantısız bir envanter
+  veya göstermelik dükkân ekranı oluşturulmayacak.
+- Manav: domates, biber, salatalık ve çeşitli meyveler.
+- Kasap: et ve et ürünleri.
+- Bakkal: çeşitli yiyecekler ve günlük temel ihtiyaçlar.
+- Fırıncı: ekmek ve hamur işleri.
+- Çiftçi/bahçıvan: sebze ve meyve yetiştirme, manava ürün sağlama.
+- Hayvancı: süt, yumurta ve hayvansal ürün üretimi.
+- Balıkçı: balık tutma ve satışı.
+- Oduncu: ormanlık alanlarda odun toplama/üretme ve satışı.
+- Madenci/taş işçisi: uygun taşlık veya maden alanlarında taş ve cevher
+  çıkarma; kaynak türü çalışma alanıyla uyumlu olacak.
+- Demirci: alet ve metal eşya üretimi/satışı.
+- Marangoz: mobilya, ev ve üretimhane ekipmanı üretimi/satışı.
+- Terzi/dokumacı: kumaş, kıyafet ve tarikat takımı üretimi/satışı.
+- Şifacı/aktar: şifalı otlar ve uygun tedavi/ayin malzemeleri satışı.
+- Meslek sahibi olmak otomatik dükkân sahibi olmak anlamına gelmeyecek;
+  çalışan, bağımsız üretici, işletme sahibi ve işsiz durumları ayrılacak.
+- Üretim mesleklerinin uygun çalışma noktaları ve günlük rutinleri olacak.
+- Üretim, tedarik ve dükkân stoğu bağlanacak; stok sınırsız olmayacak.
+- Yiyecekler mevcut açlık/susuzluk ve uygun yemek tarifleriyle ilişkilendirilecek.
+- Yeni ürün, dükkân ve mevcut kurallara uyan meslek tanımları mümkün olduğunca
+  içerik kataloğundan eklenebilecek; yeni davranışlar kod gerektirebilecek.
+
+Uygulama öncesi netleştirilecek ayrıntılar:
+İlk ürün listesi, fiyatlar, üretim/tedarik süreleri, çalışma saatleri,
+hangi dükkânın hangi ürünleri alıp sattığı ve stok yenileme kuralları.
+
+20 Ekim 2026 — Kaynaklara bağlı ekonomi ve kontrollü köy büyümesi
+Durum: Kullanıcının isteğiyle listeye kaydedildi. Henüz uygulanmadı.
+
+- Haritada balık tutulabilir kıyı/göl, orman, taşlık ve maden yatağı
+  işaretleri olacak; her göl otomatik balıkçılık alanı sayılmayacak.
+- Gelecekte toolkit üzerinden kaynak/kullanım işaretleri düzenlenebilecek.
+- Balıkçı çalışma noktası uygun kıyıda, satış noktası yanında veya pazarda
+  kurulabilecek. Oduncu ve madenci uygun kaynak alanlarına bağlı çalışacak.
+- Konut, ticaret ve tarla parselleri hangi yapıların kurulabileceğini belirleyecek.
+- İşyeri açılışı talep, kazanç ihtimali, sermaye, uygun parsel ve dükkân
+  türüne ait sınırların birlikte sağlanmasına bağlı olacak.
+- Aynı dükkândan sınırsız açılmayacak; tür sınırları nüfus ve karşılanamayan
+  ihtiyaca göre artabilecek. Önce mevcut işletmenin büyümesi de değerlendirilecek.
+- Küçük köyde bir fırın, büyüyen köyde ikinci fırın örneği denge önerisidir;
+  kesin eşikler kod yerine köy/dükkân içerik tanımlarından ayarlanacak.
+- Fırın ekmek/hamur işi gibi tanımlı ürünlerini satacak; her dükkân kendi
+  ürün kapsamına bağlı kalacak.
+- Kalıcı göç geçim imkânı ve barınmaya bağlı olacak. Boş ev kiralanabilecek;
+  yalnız arsa varsa inşaat ve geçici konaklama gerekecek.
+- Konut/yer bulunamazsa ziyaretçi handa sınırlı süre bekleyebilecek veya
+  başka köye gidebilecek; boş arazi tek başına sınırsız göç üretmeyecek.
+- Nüfus artınca önceden hazırlanmış genişleme bölgeleri/dış mahalleler
+  açılabilecek; yol ve yeni parseller kullanılabilir hâle gelecek.
+- Evler aşamalı yapılacak; binalar üst üste binmeyecek, yollar korunacak.
+- İlk kapsam sınırsız rastgele harita üretimi değil, kontrollü bölge genişlemesi.
+- Örnek bağlantı: balık kaynağı -> iş fırsatı -> aile göçü -> konut ve
+  gıda talebi -> yeni üretim kapasitesi -> kontrollü yerleşim büyümesi.

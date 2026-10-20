@@ -7,6 +7,7 @@ func restock(day: int) -> void:
 	for identifier in catalog.entries:
 		var entry: Dictionary = catalog.entries[identifier]
 		if entry.kind != "shop": continue
+		if entry.get("managed",false): continue
 		var shop: Dictionary = state.data.shops.get(identifier,{"day":-1,"stock":{}})
 		if int(shop.day) >= day: continue
 		shop.day = day
@@ -22,6 +23,12 @@ func trade(shop_id: String, item_id: String, amount: Variant, selling: bool) -> 
 	var shop: Dictionary = state.data.shops[shop_id]
 	var quantity := int(amount)
 	var price := int(entry.goods[item_id].sell if selling else entry.goods[item_id].buy)
+	var owner: Dictionary = {}
+	if entry.get("managed",false):
+		var business: Dictionary = state.data.businesses.get(shop_id,{})
+		owner = life.regions.profile(str(entry.region),int(business.get("owner",-1)))
+		if owner.is_empty() or owner.get("dead",false): return result(false,"Dükkân sahibi burada değil.")
+		if selling and int(owner.get("money",0)) < price*quantity: return result(false,"Dükkânın kasası yetersiz.")
 	if selling:
 		if count(item_id) < quantity: return result(false,"Yeterli eşya yok.")
 	else:
@@ -30,6 +37,7 @@ func trade(shop_id: String, item_id: String, amount: Variant, selling: bool) -> 
 	game.coins += price*quantity*(1 if selling else -1)
 	game.omens.rules.set_amount(item_id,count(item_id)+quantity*(-1 if selling else 1))
 	shop.stock[item_id] = int(shop.stock.get(item_id,0))+quantity*(1 if selling else -1)
+	if not owner.is_empty(): owner.money = int(owner.get("money",0))+price*quantity*(-1 if selling else 1)
 	return result(true,"İşlem tamamlandı.")
 
 func buy(shop_id: String, item_id: String, amount: Variant) -> Dictionary:

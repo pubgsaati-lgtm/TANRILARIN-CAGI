@@ -12,8 +12,9 @@ func send(identifier: String) -> Dictionary:
 	if not state.data.meetings.has(identifier) or state.data.messages.has(identifier) or game.coins < 2: return result(false,"Haber zaten gönderildi veya 2 altın eksik.")
 	if state.data.meetings[identifier].status != "scheduled": return result(false,"Toplantı geçti.")
 	game.coins -= 2
-	state.data.messages[identifier] = {"due":state.now()+120.0,"delivered":false}
-	return result(true,"Haberci yola çıktı. 120 dakika.")
+	var travel_minutes := 90.0 if life.community.has_role("messenger",state.data.region_id) else 120.0
+	state.data.messages[identifier] = {"due":state.now()+travel_minutes,"delivered":false}
+	return result(true,"Haberci yola çıktı. %d dakika." % travel_minutes)
 
 func advance(now: float) -> void:
 	for identifier in state.data.messages:
@@ -26,6 +27,7 @@ func advance(now: float) -> void:
 			if record.get("follower",false) and not record.get("dead",false): meeting.notified_ids.append(int(record.id))
 	for identifier in state.data.meetings:
 		var meeting: Dictionary = state.data.meetings[identifier]
+		if meeting.get("custom",false): continue
 		if meeting.status == "scheduled" and now >= float(meeting.starts_at):
 			meeting.status = "gathering"
 			for person_id in meeting.notified_ids:

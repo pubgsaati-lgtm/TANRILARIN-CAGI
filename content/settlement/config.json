@@ -1,0 +1,15 @@
+{
+"schema_version":1,
+"population_per_shop":24,
+"resources":{"karakuyu":["forest","stone","field"],"sile":["forest","stone","field","fish"]},
+"plots":[[350,950],[350,1200],[2120,720],[1150,650]],
+"businesses":{
+"greengrocer":{"name":"Manav","capital":25,"resource":"field","goods":{"food.tomato":{"buy":2,"sell":1,"stock":12},"food.pepper":{"buy":2,"sell":1,"stock":12},"food.cucumber":{"buy":2,"sell":1,"stock":12},"food.apple":{"buy":3,"sell":1,"stock":10},"food.pear":{"buy":3,"sell":1,"stock":10}}},
+"bakery":{"name":"Fırın","capital":30,"resource":"field","goods":{"food.bread":{"buy":2,"sell":1,"stock":20},"food.pastry":{"buy":4,"sell":2,"stock":10}}},
+"grocer":{"name":"Bakkal","capital":25,"resource":"","goods":{"food.cheese":{"buy":4,"sell":2,"stock":12},"food.milk":{"buy":3,"sell":1,"stock":12},"food.egg":{"buy":2,"sell":1,"stock":12},"food.water":{"buy":1,"sell":0,"stock":20}}},
+"fisher":{"name":"Balıkçı","capital":20,"resource":"fish","goods":{"food.fish":{"buy":3,"sell":1,"stock":12}}},
+"woodcutter":{"name":"Oduncu","capital":20,"resource":"forest","goods":{"goods.plank":{"buy":3,"sell":1,"stock":10}}},
+"miner":{"name":"Madenci","capital":30,"resource":"stone","goods":{"goods.ore":{"buy":4,"sell":2,"stock":10}}},
+"tailor":{"name":"Terzi","capital":30,"resource":"","goods":{"goods.cloth":{"buy":3,"sell":1,"stock":20},"goods.dye":{"buy":2,"sell":1,"stock":20}}},
+"smith":{"name":"Demirci","capital":40,"resource":"stone","goods":{"goods.tool":{"buy":8,"sell":3,"stock":6}}}
+}}

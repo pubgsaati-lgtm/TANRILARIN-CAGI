@@ -1,0 +1,192 @@
+extends "res://scripts/life/LifeService.gd"
+
+func venue_valid(venue: String) -> bool:
+	if venue == "square": return true
+	var property: Dictionary = state.data.properties.get(venue,{})
+	return property.get("region") == state.data.region_id and property.get("built",false) and int(property.get("damage",0)) == 0 and -1 in property.get("owners",[])
+
+func schedule(clock: String, days: int, kind: String, venue: String, repeat: bool) -> Dictionary:
+	var parts := clock.split(":")
+	if parts.size() != 2 or not parts[0].is_valid_int() or not parts[1].is_valid_int(): return result(false,"Saat HH:MM biçiminde olmalı.")
+	var hour := int(parts[0])
+	var minute := int(parts[1])
+	if hour < 0 or hour > 23 or minute < 0 or minute > 59 or days < 0 or days > 7 or kind not in ["sohbet","vaaz","zikir","ayin"] or not venue_valid(venue): return result(false,"Saat, tür veya mekân uygun değil.")
+	var at: float = floorf(state.now()/1440)*1440+days*1440+hour*60+minute
+	var outcome: Dictionary = life.messages.schedule(state.data.region_id,at)
+	if not outcome.ok: return outcome
+	var meeting: Dictionary = state.data.meetings[outcome.id]
+	meeting.merge({"custom":true,"venue":venue,"kind":kind,"repeat":repeat,"decisions":{},"positions":{},"leader_present":false,"rewarded":false})
+	outcome.reason = "%s · %s · %s. Vaazda duyur veya haberci gönder." % [kind,venue,clock]
+	return outcome
+
+func announce(identifier: String, heard: Array) -> Dictionary:
+	var meeting: Dictionary = state.data.meetings.get(identifier,{})
+	if meeting.get("status") != "scheduled" or not meeting.get("custom",false): return result(false,"Duyurulacak toplantı yok.")
+	for person_id in heard:
+		if not meeting.notified_ids.has(int(person_id)): meeting.notified_ids.append(int(person_id))
+	return result(true,"Duyuru %d kişiye ulaştı." % heard.size())
+
+func announce_audience(identifier: String) -> Dictionary:
+	var heard: Array = []
+	for person in game.audience: heard.append(int(person.data.id))
+	if heard.is_empty():
+		for person in game.villagers:
+			if not person.data.get("dead",false) and person.visible and person.position.distance_to(game.player.position) < 140: heard.append(int(person.data.id))
+	return announce(identifier,heard)
+
+func broadcast(message: String, mode: String, volume: int) -> Dictionary:
+	if not game.inside_home or not venue_valid(life.home_id) or busy() or message.strip_edges().length() < 3 or message.length() > 450: return result(false,"Kendi evinde 3–450 karakterlik bir vaaz yaz.")
+	if mode not in ["normal","megaphone","speaker"] or volume < 0 or volume > 100: return result(false,"Yayın ayarı geçersiz.")
+	if mode == "megaphone" and not life.community.installed("megaphone"): return result(false,"Megafon gerekiyor.")
+	if mode == "speaker" and (not life.community.installed("microphone") or not life.community.installed("speaker")): return result(false,"Mikrofon ve kapı hoparlörü gerekiyor.")
+	var data: Dictionary = life.community.data()
+	if not data.broadcast.is_empty() and float(data.broadcast.until) > state.now(): return result(false,"Mevcut yayını bitir veya kapat.")
+	data.settings = {"mode":mode,"volume":volume}
+	var radius := (80.0 if mode == "normal" else (350.0 if mode == "megaphone" else 750.0))*volume/100.0
+	var property: Dictionary = state.data.properties[life.home_id]
+	var heard: Array = []
+	var serial := int(state.data.receipts.get("broadcast_serial",0))+1
+	state.data.receipts.broadcast_serial = serial
+	for person in game.villagers:
+		if person.data.get("dead",false): continue
+		var distance: float = person.position.distance_to(point(property))
+		var reach: float = radius*(0.55 if person.data.get("inside",false) else 1.0)
+		if distance > reach: continue
+		heard.append(int(person.data.id))
+		var quiet_hours: bool = int(game.minute/60) >= 21 or int(game.minute/60) < 7
+		if mode != "normal" and volume >= 60 and (quiet_hours or int(person.data.get("trust",50)) < 30):
+			data.complaints.append({"region":state.data.region_id,"npc":int(person.data.id),"resolved":false,"text":"Sesi kıs; dinlenmek istiyorum!","at":state.now()})
+			life.community.remember(person.data,"noise_"+str(serial),"Yayın yüzünden rahatsız oldum.",-2)
+			person.say("Sesi biraz kıs!",5)
+			if not life.operations.reserved(str(person.data.get("uid",""))) and person.move_mode not in ["attack","flee","down"]: person.go_to(point(property)+Vector2(0,55),"life_complaint")
+	var outcome: Dictionary = life.messages.schedule(state.data.region_id,state.now()+1)
+	var meeting: Dictionary = state.data.meetings[outcome.id]
+	meeting.merge({"custom":true,"venue":life.home_id,"kind":"vaaz","repeat":false,"decisions":{},"positions":{},"leader_present":true,"rewarded":false})
+	meeting.notified_ids = heard
+	data.broadcast = {"until":state.now()+60,"meeting":outcome.id,"text":message,"venue":life.home_id}
+	game.v07_home.seated = true
+	game.v07_home.actor_position = Vector2(640,220)
+	life.voice.configure(mode,volume)
+	if not life.voice.speak(message) and game.voice_enabled: game._toast("Efektli ses için Windows masaüstü ve kurulu sistem sesi gerekli.")
+	return result(true,"Yayın başladı; %d kişi duydu. Dinlemek kendi kararları." % heard.size())
+
+func active() -> bool:
+	var data: Dictionary = life.community.data()
+	if not data.broadcast.is_empty() and float(data.broadcast.until) > state.now(): return true
+	for meeting in state.data.meetings.values():
+		if meeting.get("custom",false) and meeting.status in ["scheduled","gathering"]: return true
+	return false
+
+func reserved(identifier: int) -> bool:
+	for meeting in state.data.meetings.values():
+		if meeting.get("custom",false) and meeting.region == state.data.region_id and meeting.status == "gathering" and meeting.notified_ids.has(identifier): return true
+	return false
+
+func slots(meeting: Dictionary) -> Array:
+	var positions: Array = []
+	var capacity := 12
+	if meeting.venue != "square":
+		var property: Dictionary = state.data.properties.get(meeting.venue,{})
+		capacity = int(property.get("capacity",12))
+	for row in range(5):
+		for column in range(8):
+			var location := Vector2(270+column*100,300+row*48)
+			if absf(location.x-640)<65: continue
+			if game.inside_home and life.home_id == meeting.venue and not game.v07_home.walkable(location): continue
+			positions.append({"x":location.x,"y":location.y,"seated":positions.size()<maxi(1,capacity-4)})
+			if positions.size() >= capacity: return positions
+	return positions
+
+func attendance_reason(record: Dictionary, meeting: Dictionary) -> String:
+	if record.get("dead",false): return "Yaşamıyor."
+	if int(record.get("attack_target",-1)) != -1: return "Çatışmadayım."
+	if life.operations.reserved(str(record.get("uid",""))): return "Başka görevim var."
+	if life.requests.has_status(record,"illness"): return "Hastayım."
+	var hour := int(float(meeting.starts_at)/60)%24
+	if record.get("employment","employed") == "employed" and hour >= 8 and hour < 17 and not record.get("follower",false): return "Çalışıyorum."
+	var threshold := 35 if life.community.has_role("host",meeting.region) else 40
+	if int(record.get("trust",0))+int(record.get("interest",0))/2 < threshold and not record.get("follower",false): return "İlgimi çekmiyor."
+	return "Katılıyorum."
+
+func advance(now: float) -> void:
+	var additions: Array = []
+	for identifier in state.data.meetings:
+		var meeting: Dictionary = state.data.meetings[identifier]
+		if not meeting.get("custom",false) or meeting.status == "finished": continue
+		var property: Dictionary = state.data.properties.get(meeting.venue,{})
+		if meeting.venue != "square" and (property.is_empty() or int(property.get("damage",0)) > 0 or -1 not in property.get("owners",[])):
+			release(meeting)
+			meeting.status = "finished"
+			meeting.cancel_reason = "Mekân kullanılamıyor; yeniden duyuru gerekli."
+			continue
+		if now < float(meeting.starts_at): continue
+		meeting.status = "gathering"
+		var available := slots(meeting)
+		var active_region: bool = meeting.region == state.data.region_id
+		var entrance: Vector2 = point(property) if meeting.venue != "square" else Vector2(1285,1075)
+		if active_region and ((game.inside_home and life.home_id == meeting.venue) or (meeting.venue == "square" and game.player.position.distance_to(entrance)<100)): meeting.leader_present = true
+		for person_id in meeting.notified_ids:
+			var record: Dictionary = life.regions.profile(meeting.region,int(person_id))
+			if record.is_empty(): continue
+			var key := str(int(person_id))
+			if not meeting.decisions.has(key): meeting.decisions[key] = attendance_reason(record,meeting)
+			if meeting.decisions[key] != "Katılıyorum." or record.get("dead",false): continue
+			if meeting.attendee_ids.has(int(person_id)):
+				if active_region and meeting.venue != "square":
+					var attendee = npc(int(person_id))
+					attendee.data.gathering_venue = meeting.venue
+					attendee.visible = false
+				continue
+			if available.size() <= meeting.attendee_ids.size():
+				meeting.decisions[key] = "İçeride yer kalmadı."
+				continue
+			if active_region:
+				var person = npc(int(person_id))
+				if person.move_mode in ["attack","flee","down"]: continue
+				person.go_to(entrance,"life_gathering")
+				if person.position.distance_to(entrance) > 60: continue
+			meeting.positions[key] = available[meeting.attendee_ids.size()]
+			meeting.attendee_ids.append(int(person_id))
+			if active_region and meeting.venue != "square":
+				var person = npc(int(person_id))
+				person.data.gathering_venue = meeting.venue
+				person.visible = false
+		if now >= float(meeting.starts_at)+120:
+			if not meeting.rewarded:
+				meeting.rewarded = true
+				for person_id in meeting.attendee_ids:
+					var record: Dictionary = life.regions.profile(meeting.region,int(person_id))
+					if not record.is_empty(): life.community.remember(record,"meeting_"+identifier,"Sohbete katıldım." if meeting.leader_present else "Lider gelmedi; bekleyip ayrıldım.",2 if meeting.leader_present else -3)
+			release(meeting)
+			meeting.status = "finished"
+			if meeting.get("repeat",false): additions.append(meeting.duplicate(true))
+	for previous in additions:
+		var next_at: float = float(previous.starts_at)+1440
+		if next_at <= now: next_at += (floorf((now-next_at)/1440)+1)*1440
+		var created: Dictionary = life.messages.schedule(previous.region,next_at)
+		if not created.ok: continue
+		var meeting: Dictionary = state.data.meetings[created.id]
+		meeting.merge({"custom":true,"venue":previous.venue,"kind":previous.kind,"repeat":true,"decisions":{},"positions":{},"leader_present":false,"rewarded":false})
+		meeting.notified_ids = previous.notified_ids.duplicate()
+
+func release(meeting: Dictionary) -> void:
+	if meeting.region != state.data.region_id: return
+	for person in game.villagers:
+		if person.move_mode in ["life_gathering","life_complaint"] or person.data.get("gathering_venue","") == meeting.venue:
+			person.data.erase("gathering_venue")
+			person.visible = not person.data.get("dead",false)
+			person.go_to(person.position,"routine")
+
+func guests() -> Array:
+	var found: Array = []
+	for meeting in state.data.meetings.values():
+		if not meeting.get("custom",false) or meeting.status != "gathering" or meeting.region != state.data.region_id or meeting.venue != life.home_id: continue
+		for person_id in meeting.attendee_ids:
+			var profile: Dictionary = life.regions.profile(meeting.region,int(person_id))
+			if profile.get("dead",false): continue
+			var seat: Dictionary = meeting.positions.get(str(int(person_id)),{}).duplicate()
+			if seat.is_empty(): continue
+			seat.id = int(person_id)
+			seat.uniform = profile.get("uniform",{})
+			found.append(seat)
+	return found

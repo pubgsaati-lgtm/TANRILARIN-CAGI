@@ -45,6 +45,8 @@ func cook(recipe_id: String, property_id: String) -> Dictionary:
 		if life.economy.count(item) < int(recipe.inputs[item]): return result(false,"Malzeme yetersiz.")
 	if life.economy.count(recipe.output) >= 1000000: return result(false,"Envanter dolu.")
 	for item in recipe.inputs: game.omens.rules.set_amount(item,life.economy.count(item)-int(recipe.inputs[item]))
-	game._advance_time(float(recipe.minutes))
+	var cooking_time := float(recipe.minutes)
+	if life.community.has_role("cook",state.data.region_id): cooking_time *= 0.8
+	game._advance_time(cooking_time)
 	game.omens.rules.set_amount(recipe.output,life.economy.count(recipe.output)+1)
 	return result(true,"Yemek hazır.")

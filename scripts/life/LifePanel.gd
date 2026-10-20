@@ -14,8 +14,10 @@ var selected_target: Dictionary = {}
 var selected_actor := ""
 var spell_search := ""
 var spell_offset := 0
+var community_ui = preload("res://scripts/life/CommunityPanel.gd").new()
 
 func _ready() -> void:
+	community_ui.setup(self)
 	position = Vector2(130,100)
 	size = Vector2(1020,550)
 	z_index = 60
@@ -36,6 +38,8 @@ func _ready() -> void:
 	outer.add_child(operations_nav)
 	button(operations_nav,"Hedef rehberi / Uzaktan büyü",func(): open_page("targets"))
 	button(operations_nav,"Operasyonlar",func(): open_page("operations"))
+	for entry in [["community","Kıyafet / Ekipman"],["gatherings","Vaaz / Takvim"],["settlement","İşyerleri"],["housing","Yerleşim"]]:
+		button(operations_nav,entry[1],func(): open_page(entry[0]))
 	var row := HBoxContainer.new()
 	outer.add_child(row)
 	text(row,"Adet / yardım miktarı:")
@@ -114,6 +118,7 @@ func render() -> void:
 		"meetings": meetings_page()
 		"targets": targets_page()
 		"operations": operations_page()
+		"community","gatherings","settlement","housing": community_ui.draw(page)
 
 func inventory_page() -> void:
 	for identifier in life.catalog.entries:

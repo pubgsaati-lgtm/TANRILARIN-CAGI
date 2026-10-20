@@ -29,6 +29,8 @@ var fire_lit: bool = false
 var chest_open: bool = false
 var opened_chest: int = -1
 var feedback_seconds: float = 0.0
+var life
+var guest_positions: Dictionary = {}
 
 func button(parent: Node, caption: String, callback: Callable) -> Button:
 	var result := Button.new()
@@ -98,6 +100,7 @@ func _default_items() -> Array[Dictionary]:
 	]
 
 func configure(items: Array, start_furnished: bool = true) -> void:
+	guest_positions.clear()
 	furniture.clear()
 	if items.is_empty() and start_furnished:
 		furniture = _default_items()
@@ -209,6 +212,11 @@ func nearest_item() -> int:
 
 func _process(delta: float) -> void:
 	if not visible: return
+	if life != null:
+		for guest in life.gatherings.guests():
+			var key := str(guest.id)
+			var current: Vector2 = guest_positions.get(key,ENTRY)
+			guest_positions[key] = current.move_toward(Vector2(guest.x,guest.y),100*delta)
 	feedback_seconds = maxf(0,feedback_seconds-delta)
 	var direction := Vector2(float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
 	if direction != Vector2.ZERO: move_actor(direction,delta)
@@ -381,6 +389,24 @@ func _draw() -> void:
 		ART.furniture(self,int(furniture[index].type),area,fire_lit,chest_open and opened_chest == index)
 		if index == selected: draw_rect(area.grow(4),Color("d8ba79"),false,1)
 	if not actor_drawn: _draw_actor()
+	if life != null:
+		for guest in life.gatherings.guests():
+			var at: Vector2 = guest_positions.get(str(guest.id),ENTRY)
+			var seated_guest: bool = guest.seated and at.distance_to(Vector2(guest.x,guest.y)) < 5
+			if seated_guest: draw_rect(Rect2(at-Vector2(20,6),Vector2(40,15)),Color("8f493e"))
+			var texture: Texture2D = load("res://assets/characters/koylu_%d.png" % (int(guest.id)%6+1))
+			var dimensions := Vector2(texture.get_width()/4.0,texture.get_height()/4.0)
+			draw_texture_rect_region(texture,Rect2(at-Vector2(23,36 if seated_guest else 49),Vector2(46,40 if seated_guest else 52)),Rect2(Vector2(0,dimensions.y*3),dimensions))
+			if not guest.uniform.is_empty(): draw_rect(Rect2(at-Vector2(10,24),Vector2(20,15)),Color(preload("res://scripts/life/Tailoring.gd").COLORS.get(guest.uniform.get("primary",""),"8f293c")))
+		if life.community.installed("microphone"):
+			draw_line(Vector2(700,240),Vector2(700,195),Color("90999c"),3)
+			draw_circle(Vector2(700,192),5,Color("343c42"))
+		if life.community.installed("speaker"):
+			draw_rect(Rect2(720,530,35,55),Color("242a30"))
+			draw_circle(Vector2(737,558),12,Color("4e575d"))
+		if life.community.installed("workshop"):
+			draw_rect(Rect2(1030,300,65,35),Color("977344"))
+			draw_rect(Rect2(1045,290,30,18),Color("41484b"))
 	if seated and selected >= 0 and int(furniture[selected].type) in [1,2]:
 		var seat := _item_rect(furniture[selected])
 		draw_rect(Rect2(seat.position+Vector2(4,seat.size.y-13),Vector2(seat.size.x-8,9)),Color("926343"))

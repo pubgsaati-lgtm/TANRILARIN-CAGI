@@ -7,6 +7,7 @@ func initialize_region() -> void:
 		if entry.kind != "property" or entry.region != region or state.data.properties.has(identifier): continue
 		state.data.properties[identifier] = {"name":entry.name,"region":region,"x":float(entry.x),"y":float(entry.y),"owners":entry.owners.duplicate(),"residents":entry.residents.duplicate(),"layout":[],"furnished":false,"damage":0,"history":[],"price":entry.get("price",0),"fire_lit":false,"built":entry.get("built",true),"extra":true}
 	for person in game.villagers:
+		if person.data.has("residence"): continue
 		var identifier := region+".home_"+str(int(person.data.id))
 		if not state.data.properties.has(identifier):
 			state.data.properties[identifier] = {"name":str(person.data.name)+" Hanesi","region":region,"x":float(person.data.home_x),"y":float(person.data.home_y),"owners":[int(person.data.id)],"residents":[int(person.data.id)],"layout":[],"furnished":false,"damage":0,"history":[],"price":24 if int(person.data.id) == 4 else 0,"fire_lit":false,"built":true}
@@ -78,6 +79,8 @@ func build(identifier: String) -> Dictionary:
 	if property.built or property.has("due") or -1 not in property.owners or game.wood < 10 or game.stone < 5: return result(false,"Parsel uygun değil veya 10 odun / 5 taş eksik.")
 	game.wood -= 10
 	game.stone -= 5
+	property.started = state.now()
+	property.build_stage = 0
 	property.due = state.now()+1440.0
 	return result(true,"İnşaat başladı; bir gün sonra hazır.")
 
@@ -93,6 +96,8 @@ func repair(identifier: String) -> Dictionary:
 func advance(now: float) -> void:
 	for identifier in state.data.properties:
 		var property: Dictionary = state.data.properties[identifier]
+		if property.has("due"):
+			property.build_stage = clampi(int((now-float(property.get("started",float(property.due)-1440)))/360),0,3)
 		if property.has("due") and now >= float(property.due):
 			property.erase("due")
 			property.built = true

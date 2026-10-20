@@ -4,6 +4,7 @@ const FOOTPRINT := Rect2(-82,-46,164,46)
 const INK := Color("27282a")
 const WOOD := Color("514034")
 var lamp: PointLight2D
+var building_kind := "house"
 
 func _ready() -> void:
 	set_meta("property_id","karakuyu.founder_home")
@@ -94,3 +95,13 @@ func _draw() -> void:
 	for leaf_index in range(5):
 		block(Rect2(86+leaf_index*3,-23-(leaf_index%2)*5,5,8),Color("6b7852"))
 		block(Rect2(88+leaf_index*3,-24-(leaf_index%2)*5,2,2),Color("b7a173"))
+	if building_kind in ["mescit","tekke"]:
+		block(Rect2(70,-188,20,117),Color("b9ab8a"))
+		draw_colored_polygon(PackedVector2Array([Vector2(66,-188),Vector2(80,-222),Vector2(94,-188)]),Color("46665d"))
+		block(Rect2(65,-150,30,6),Color("d8cba4"))
+	if building_kind in ["dergah","tekke","village_house"]:
+		for column in [-74,74]: block(Rect2(column,-70,5,65),Color("594330"))
+		block(Rect2(-83,-74,166,8),Color("aa8b5b"))
+		if building_kind != "village_house":
+			block(Rect2(35,-70,18,36),Color("39654c"))
+			draw_circle(Vector2(44,-54),4,Color("d2b56c"))

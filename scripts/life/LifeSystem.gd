@@ -12,6 +12,13 @@ var effects = preload("res://scripts/life/WorldEffects.gd").new()
 var regions = preload("res://scripts/life/Regions.gd").new()
 var messages = preload("res://scripts/life/Messages.gd").new()
 var operations = preload("res://scripts/life/Operations.gd").new()
+var community = preload("res://scripts/life/Community.gd").new()
+var tailoring = preload("res://scripts/life/Tailoring.gd").new()
+var gatherings = preload("res://scripts/life/Gatherings.gd").new()
+var settlement = preload("res://scripts/life/Settlement.gd").new()
+var housing = preload("res://scripts/life/Housing.gd").new()
+var population = preload("res://scripts/life/Population.gd").new()
+var voice
 var panel
 var markers: Node2D
 var home_id := "karakuyu.founder_home"
@@ -22,12 +29,17 @@ func setup(owner_game) -> void:
 	game = owner_game
 	state = game.life_state
 	catalog = game.life_catalog
-	for service in [economy,needs,requests,calls,properties,effects,regions,messages,operations]: service.setup(self)
+	for service in [economy,needs,requests,calls,properties,effects,regions,messages,operations,community,tailoring,gatherings,settlement,housing,population]: service.setup(self)
 	needs.initialize()
 	requests.initialize_people()
 	properties.initialize_region()
 	economy.restock(game.day)
 	regions.templates = game.initial_profiles.duplicate(true)
+	community.initialize()
+	game.v07_home.life = self
+	voice = preload("res://scripts/life/VoiceBroadcast.gd").new()
+	add_child(voice)
+	voice.setup(game)
 	var ritual_visual = preload("res://scripts/life/RitualVisual.gd").new()
 	ritual_visual.life = self
 	game.add_child(ritual_visual)
@@ -69,12 +81,13 @@ func advance(from: float, to: float) -> void:
 	operations.advance(to)
 	effects.advance(to)
 	messages.advance(to)
+	community.advance(to)
 	for region in catalog.entries:
 		if catalog.entries[region].kind != "region": continue
 		for record in regions.people(region): requests.expire(record,to)
 
 func open(page: String, context: Dictionary = {}) -> void:
-	if game.game_over or game.conflict.active() or game._dialog_active() or game.sermon_step != -1: return
+	if game.game_over or game.conflict.active() or game._dialog_active() or (game.sermon_step != -1 and page != "gatherings"): return
 	if game.v07_hub.visible or game.v08_panel.visible: return
 	if page == "people" and context.has("npc"):
 		state.data.known_people[str(state.data.region_id)+":"+str(int(context.npc))] = true
@@ -167,12 +180,16 @@ func refresh_markers() -> void:
 		visual.position = Vector2(property.x,property.y-30)
 		if property.get("extra",false) and property.built:
 			var cottage = preload("res://scripts/CottageExterior.gd").new()
+			cottage.building_kind = property.get("building_kind","house")
 			cottage.position = visual.position
 			markers.add_child(cottage)
 			game.world.property_footprints.append(Rect2(cottage.position+Vector2(-82,-46),Vector2(164,46)))
 		markers.add_child(visual)
 		var label := add_marker(Vector2(property.x,property.y),str(property.name)+" · E",Color("a7bcb0"))
 		label.set_meta("property",identifier)
+		if identifier == "karakuyu.founder_home" and is_instance_valid(game.home_model):
+			game.home_model.building_kind = property.get("building_kind","house")
+			game.home_model.queue_redraw()
 	game.world._build_navigation()
 
 func add_marker(at: Vector2, caption: String, color: Color) -> Label:
