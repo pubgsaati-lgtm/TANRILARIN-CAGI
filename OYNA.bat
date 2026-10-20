@@ -50,12 +50,15 @@ if not exist "%GODOT_EXE%" (
 echo Godot: "%GODOT_EXE%"
 echo Oyun:  "%GAME_DIR%"
 
-rem Import assets only the first time. Subsequent runs launch the game directly.
-if not exist "%GAME_DIR%\.godot\imported" (
-  echo [ILK CALISTIRMA] Godot assetleri iceri aktariliyor...
-  "%GODOT_EXE%" --headless --editor --path "%GAME_DIR%" --import > "%GAME_DIR%\GODOT_IMPORT_HATA.log" 2>&1
-  if errorlevel 1 goto IMPORT_FAILED
-)
+rem Every git pull can add/modify PNGs even if .godot/imported exists.
+rem Godot's import cache is never deleted. No player saves are touched.
+echo [GRAFIK KONTROL] Eksik veya degisen PNG/Shader dosyalari Godot'a aktariliyor...
+"%GODOT_EXE%" --headless --editor --path "%GAME_DIR%" --import > "%GAME_DIR%\GODOT_IMPORT_HATA.log" 2>&1
+if errorlevel 1 goto IMPORT_FAILED
+if not exist "%GAME_DIR%\.godot\imported" goto IMPORT_FAILED
+findstr /I /C:"SCRIPT ERROR:" /C:"Parse Error:" /C:"No loader found" /C:"Unrecognized file extension" "%GAME_DIR%\GODOT_IMPORT_HATA.log" >nul 2>&1
+if not errorlevel 1 goto IMPORT_FAILED
+echo [GRAFIK HAZIR] Import tamamlandi.
 
 echo [BASLATILIYOR] Editor/F5 gerekmiyor.
 echo Oyun acilmazsa bu klasordeki GODOT_OYNA_HATA.log dosyasini gonder.
@@ -64,14 +67,14 @@ start "" /wait "%GODOT_EXE%" --path "%GAME_DIR%" --log-file "%GAME_DIR%\GODOT_OY
 set "RESULT=%ERRORLEVEL%"
 if not "%RESULT%"=="0" goto GAME_FAILED
 if exist "%GAME_DIR%\GODOT_OYNA_HATA.log" (
-  findstr /I /C:"SCRIPT ERROR:" /C:"Parse Error:" /C:"ERROR:" "%GAME_DIR%\GODOT_OYNA_HATA.log" >nul 2>&1
+  findstr /I /C:"SCRIPT ERROR:" /C:"Parse Error:" /C:"ERROR:" /C:"No loader found" /C:"Unrecognized file extension" "%GAME_DIR%\GODOT_OYNA_HATA.log" >nul 2>&1
   if not errorlevel 1 goto GAME_FAILED
 )
 exit /b 0
 
 :IMPORT_FAILED
 echo.
-echo [HATA] Ilk Godot import islemi basarisiz.
+echo [HATA] Godot PNG/Shader import veya GDScript parse basarisiz.
 echo GODOT_IMPORT_HATA.log dosyasini gonder.
 if exist "%GAME_DIR%\GODOT_IMPORT_HATA.log" type "%GAME_DIR%\GODOT_IMPORT_HATA.log"
 pause

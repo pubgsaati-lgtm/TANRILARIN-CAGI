@@ -233,6 +233,10 @@ func _on_villager_worked(npc: CagiVillager) -> void:
 	world.announce_work(job,npc.position)
 
 func _process(delta: float) -> void:
+	# A new material can trigger script loading before setup of HUD/UI.
+	# Never dereference v08_panel or simulation services before _ready finishes.
+	if v08_panel == null or v07_hub == null or world == null or player == null or conflict == null or climate == null or life == null:
+		return
 	var home_paused: bool = inside_home and (life == null or (not life.operations.has_active() and not life.gatherings.active() and not life.escort.active() and life.property_links.jobs().is_empty()))
 	var paused: bool = game_over or v08_panel.visible or v07_hub.visible or home_paused or _dialog_active() or (life != null and life.panel.visible)
 	for npc in villagers:

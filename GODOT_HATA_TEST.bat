@@ -20,9 +20,22 @@ if not exist "%GAME_DIR%\project.godot" (
 echo [1/2] Ilk import ve GDScript parse kontrolu...
 "%GODOT_EXE%" --headless --editor --path "%GAME_DIR%" --import > "%GAME_DIR%\GODOT_IMPORT_HATA.log" 2>&1
 set "IMPORT_CODE=%ERRORLEVEL%"
+if not "%IMPORT_CODE%"=="0" goto SHOW_LOGS
+findstr /I /C:"SCRIPT ERROR:" /C:"Parse Error:" /C:"No loader found" /C:"Unrecognized file extension" "%GAME_DIR%\GODOT_IMPORT_HATA.log" >nul 2>&1
+if not errorlevel 1 (
+  set "IMPORT_CODE=1"
+  goto SHOW_LOGS
+)
 echo [2/2] Sahne acilis testi (120 frame)...
 "%GODOT_EXE%" --headless --path "%GAME_DIR%" --quit-after 120 > "%GAME_DIR%\GODOT_ACILIS_HATA.log" 2>&1
 set "RUN_CODE=%ERRORLEVEL%"
+if "%RUN_CODE%"=="0" (
+  findstr /I /C:"SCRIPT ERROR:" /C:"Parse Error:" /C:"ERROR:" "%GAME_DIR%\GODOT_ACILIS_HATA.log" >nul 2>&1
+  if not errorlevel 1 set "RUN_CODE=1"
+)
+goto SHOW_LOGS
+:SHOW_LOGS
+if not defined RUN_CODE set "RUN_CODE=1"
 echo.
 echo Import cikis kodu: %IMPORT_CODE%
 echo Oyun cikis kodu: %RUN_CODE%
