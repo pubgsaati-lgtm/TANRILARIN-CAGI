@@ -1,0 +1,11 @@
+Tanışma ve topluluk yönetimi
+
+Köylü listesi, kişi ayrıntıları ve hedef rehberi yalnızca tanışılan kişileri gösterir.
+Konuşma penceresini açmak tek başına tanışma sayılmaz. Yakından Selam ver ve tanış seçilir.
+Güveni en az 45 olan, meşgul olmayan ve kırgın olmayan yakın köylüler kendileri tanışmaya gelebilir.
+Aynı anda bir ziyaret başlatılır; ziyaretçi yürür, tanışma ancak konuşmada onaylanır.
+Ziyaret başına günlük bekleme vardır. Şimdi değil seçeneği ziyareti sonlandırır.
+Görev verme, yardım sözü, erzak yardımı, uzlaşma ve topluluktan çıkarma yüz yüze yapılır.
+Görevler yalnızca yaşayan, tanınan müritlere verilir. Arayüz ve oyun kuralları ayrı ayrı kontrol eder.
+Eski kayıtların known_people bilgisi silinmez; geçmiş sürümde yanlışlıkla tanınmış sayılan kişiler otomatik unutulmaz.
+Test: tests/RunContent.ps1 AcquaintanceTest

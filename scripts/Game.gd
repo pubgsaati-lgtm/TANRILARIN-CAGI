@@ -800,7 +800,7 @@ func _talk(target: CagiVillager = null) -> void:
 	selected = closest
 	var npc_id: int = int(closest.data["id"])
 	var npc_name: String = str(closest.data["name"])
-	if life != null: life_state.data.known_people[str(life_state.data.region_id)+":"+str(npc_id)] = true
+	if life != null: life_state.data.known_people[str(closest.data.uid)] = true
 	closest.data["social_bond"] = mini(100,int(closest.data.get("social_bond",0)) + 2)
 	if story_step == 0:
 		if not met_residents.has(npc_id):
@@ -843,6 +843,9 @@ func _talk(target: CagiVillager = null) -> void:
 		_start_visitor_dialog()
 
 func _assign_task(task_name: String) -> void:
+	if life != null and (not life.requests.known(follower_choice) or not life.requests.nearby(follower_choice)):
+		_toast("Görevi tanıdığın müridine yüz yüze vermelisin.")
+		return
 	if follower_choice == null or not bool(follower_choice.data["follower"]):
 		_toast("Önce mürit kazan ve yönetim çekmecesinden birini seç.")
 		return
@@ -1210,6 +1213,7 @@ func _update_all_ui() -> void:
 			if citizen.visible and not bool(citizen.data.get("dead",false)):
 				dots.append(citizen.position)
 		var person: Dictionary=selected.data if selected!=null else {}
+		if life != null and selected != null and not life.requests.known(selected): person = {}
 		var note: String=event_log[event_log.size()-1] if not event_log.is_empty() else "Karakuyu seni bekliyor."
 		var stats: Dictionary={"day":day,"hour":hour,"minute":mins,"season":_season(),"weather":weather,
 			"region":life_catalog.entries.get(life_state.data.region_id,{}).get("name","Karakuyu"),
@@ -1243,6 +1247,9 @@ func _update_selected_detail() -> void:
 		selected_detail.text = "NPC'ye tıklayarak kişiliğini ve geçimini öğren.\n\nHer köylünün işi, parası, şüphesi ve güveni var."
 		return
 	var d: Dictionary = selected.data
+	if life != null and not life.requests.known(selected):
+		selected_detail.text = "Tanımadığın köylü · Yaklaşıp tanış."
+		return
 	selected_detail.text = "%s · %d yaş · %s\n%s | %s\nHP: %d/100 · Korku: %d\nİlgi %d · Güven %d\nŞüphe %d · Öfke %d\nSadakat %d · %s\nOkuduğu kitap: %d\n%s" % [d["name"],int(d["age"]),str(d.get("job","")),str(d.get("trait","")), "ÖLDÜ" if bool(d.get("dead",false)) else selected.move_mode, int(d.get("hp",100)),int(d.get("fear",0)),int(d.get("interest",0)),int(d.get("trust",0)),int(d.get("doubt",0)),int(d.get("anger",0)),int(d.get("loyalty",0)),V07_SOCIAL.loyalty_stage(d),d.get("read_books",{}).size(),"MÜRİT" if bool(d.get("follower",false)) else "Bağımsız"]
 
 func _update_follower_list() -> void:
@@ -1251,9 +1258,11 @@ func _update_follower_list() -> void:
 	follow_ids.clear()
 	for npc in villagers:
 		if bool(npc.data["follower"]) and not bool(npc.data.get("dead",false)):
+			if life != null and not life.requests.known(npc): continue
 			follow_ids.append(int(npc.data["id"]))
 			follower_list.add_item("%s · %s" % [npc.data["name"], V07_SOCIAL.loyalty_stage(npc.data)])
 	if follower_choice != null and not bool(follower_choice.data["follower"]): follower_choice = null
+	if follower_choice != null and life != null and not life.requests.known(follower_choice): follower_choice = null
 	if follower_choice == null and not follow_ids.is_empty():
 		follower_choice = villagers[follow_ids[0]]
 		follower_list.select(0)

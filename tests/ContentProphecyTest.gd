@@ -71,6 +71,10 @@ func run() -> void:
 	assert(omens.prophecy.status == "fulfilled","Join hook must resolve prophecy")
 	omens.restore({})
 	omens.proclaim("core.leave",1)
+	game.villagers[0].position = game.player.position
+	game.villagers[0].visible = true
+	game.villagers[0].move_mode = "routine"
+	game.life.state.data.known_people[str(game.villagers[0].data.uid)] = true
 	game.society.action("expel",{"npc":0})
 	assert(omens.prophecy.status == "fulfilled","Expulsion hook must resolve prophecy")
 	game.queue_free()

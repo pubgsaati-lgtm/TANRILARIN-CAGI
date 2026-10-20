@@ -25,6 +25,18 @@ func nearby(person) -> bool:
 		return position.distance_to(game.v07_home.actor_position)<=90
 	return person != null and not person.data.get("dead",false) and not game.inside_home and person.visible and person.position.distance_to(game.player.position) <= 80 and person.move_mode not in ["attack","down","flee"]
 
+func known(person) -> bool:
+	return person != null and bool(state.data.known_people.get(str(person.data.get("uid",str(state.data.region_id)+":"+str(person.data.id))),false))
+
+func introduce(identifier: int) -> Dictionary:
+	var person = npc(identifier)
+	if not nearby(person) or busy(): return result(false,"Tanışmak için yüz yüze gelmelisin.")
+	if known(person): return result(true,"Zaten tanışıyorsunuz.")
+	state.data.known_people[str(person.data.uid)] = true
+	if not game.inside_home and game.story_step == 0: game._talk(person)
+	else: person.say("Memnun oldum, ben "+str(person.data.name)+".",4)
+	return result(true,"Memnun oldum, ben "+str(person.data.name)+".")
+
 func point(entry: Dictionary) -> Vector2:
 	return Vector2(float(entry.get("x",0)),float(entry.get("y",0)))
 

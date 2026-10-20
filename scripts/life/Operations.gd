@@ -61,7 +61,8 @@ func directory(search: String = "", filter: String = "all") -> Array[Dictionary]
 		for record in life.regions.people(region):
 			if record.get("dead",false): continue
 			var uid: String = region+":"+str(int(record.id))
-			var known: bool = state.data.known_people.has(uid) or record.get("follower",false)
+			var known: bool = bool(state.data.known_people.get(str(record.get("uid",uid)),false))
+			if not known: continue
 			var relation := "unknown"
 			if known: relation = "follower" if record.get("follower",false) else ("friendly" if int(record.get("trust",0)) >= 60 else ("hostile" if int(record.get("trust",0)) < 30 else "neutral"))
 			if filter != "all" and filter != relation: continue

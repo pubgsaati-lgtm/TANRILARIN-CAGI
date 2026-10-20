@@ -38,6 +38,10 @@ func _run() -> void:
 	check(int(family.data["trust"]) > original_trust, "Family must react to help")
 	npc.data["follower"] = true
 	npc.data["loyalty"] = 65
+	npc.position = game.player.position
+	npc.visible = true
+	npc.move_mode = "routine"
+	game.life.state.data.known_people[str(npc.data.uid)] = true
 	game._v08_action("role", {"npc":0,"role":"vaiz"})
 	check(npc.data["role"] == "vaiz", "Role must be assigned")
 	var before_influence: int = game.influence

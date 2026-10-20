@@ -98,6 +98,9 @@ func action(action_name: String, payload: Dictionary) -> void:
 			var npc = game.villagers[target_id]
 			if bool(npc.data.get("dead",false)):
 				return
+			if game.life != null and (not game.life.requests.known(npc) or not game.life.requests.nearby(npc)):
+				game._toast("Önce tanışmalı ve bu konuşma için kişinin yanına gitmelisin.")
+				return
 			ensure(npc.data)
 			match action_name:
 				"role":

@@ -24,7 +24,7 @@ New-Item -ItemType Directory -Path $env:APPDATA,$env:LOCALAPPDATA | Out-Null
 try {
     $tasks = @(@{Name='Import'; Args='--headless --editor --import --quit'})
     $tasks += @{Name='CleanUiTest'; Args='--headless --script res://tests/CleanUiTest.gd'}
-    foreach ($test in @('PhysicalActionsTest','VisualAssetsTest','ShortBookStandTest')) {
+    foreach ($test in @('AcquaintanceTest','PhysicalActionsTest','VisualAssetsTest','ShortBookStandTest')) {
         $tasks += @{Name=$test; Args="--headless --script res://tests/$test.gd"}
     }
     foreach ($test in @('SmokeV03','SmokeV04','SmokeV05','SmokeV06','SmokeV07','RegressionV08','SmokeV08','EdgesV08','SmokeV09HUD','CheckupV09','SmokeOmens','ContentCatalogTest','ContentRulesTest','ContentProphecyTest','RitualStepsTest','ContentSaveTest','RitualPersistenceTest','ContentPanelTest','HudLayoutTest','CottageTest','CottageInteractionTest')) {

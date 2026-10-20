@@ -30,6 +30,7 @@ func run() -> void:
 		game.story_step = 0
 		game.met_residents.clear()
 		game.life.quick.person(0)
+		check(game.life.requests.introduce(0).ok,"explicit introduction")
 		check(0 in game.met_residents,"quick conversation preserves introduction story")
 		var bond: int = person.data.get("social_bond",0)
 		game.life.quick.person(0)

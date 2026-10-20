@@ -42,7 +42,7 @@ func advance(now: float) -> void:
 	for entry in queue.duplicate():
 		var person = npc(int(entry.id))
 		if life.operations.reserved(str(state.data.region_id)+":"+str(int(entry.id))): continue
-		if person == null or person.data.get("dead",false) or now >= float(entry.expires) or not life.requests.describe(int(entry.id)).get(entry.need,false):
+		if person == null or person.data.get("dead",false) or now >= float(entry.expires) or (entry.need != "introduction" and not life.requests.describe(int(entry.id)).get(entry.need,false)) or (entry.need == "introduction" and known(person)):
 			queue.erase(entry)
 			if person != null and person.move_mode == "life_call": person.go_to(person.position,"routine")
 			continue
@@ -50,6 +50,9 @@ func advance(now: float) -> void:
 		if person.position.distance_to(game.player.position) > 65:
 			person.go_to(game.player.position+Vector2(36,24),"life_call")
 		elif not life.panel.visible and queue[0] == entry and not game._dialog_active() and not game.v07_hub.visible and not game.v08_panel.visible:
+			if entry.need == "introduction" or not known(person):
+				if not life.quick.visible: life.quick.person(int(entry.id))
+				continue
 			person.say("Çağrını duydum. Yardım eder misin?",5)
 			life.open("people",{"npc":int(entry.id)})
 

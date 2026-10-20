@@ -372,6 +372,7 @@ func people_page() -> void:
 	for person in life.game.villagers:
 		if person.data.get("dead",false): continue
 		if context.has("npc") and int(context.npc) != int(person.data.id): continue
+		if not life.requests.known(person): continue
 		var identifier := int(person.data.id)
 		var needs: Dictionary = life.requests.describe(identifier)
 		text(body,"%s · Güven %d · Para ihtiyacı %d · Açlık %d" % [person.data.name,person.data.trust,needs.money,needs.food])
@@ -379,6 +380,7 @@ func people_page() -> void:
 		text(body,"“"+life.personality.greeting(person.data)+"” · Gelenek: "+life.progression.tradition(person.data))
 		text(body,"Günlük yaşam: "+str(life.daily.LABELS.get(person.data.get("daily_action","routine"),"Günlük düzen"))+" · Son alışveriş: "+str(person.data.get("last_purchase","—")))
 		for uid in person.data.get("bonds",{}):
+			if not life.state.data.known_people.get(str(uid),false): continue
 			var bond: Dictionary = person.data.bonds[uid]
 			var acquaintance: Dictionary = life.operations.profile(uid)
 			text(body,"%s · %s · Yakınlık %d" % [acquaintance.get("name",uid),{"friend":"Dost","family":"Aile","partner":"Eş / sevgili","enemy":"Düşman","neighbor":"Komşu"}.get(bond.kind,bond.kind),int(bond.affinity)])

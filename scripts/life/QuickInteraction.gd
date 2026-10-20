@@ -38,9 +38,16 @@ func result(callback: Callable) -> void:
 func person(identifier: int) -> void:
 	var actor = life.requests.npc(identifier)
 	if actor==null: return
-	if life.requests.nearby(actor):
-		life.state.data.known_people[str(actor.data.uid)] = true
-		if life.game.story_step==0 and life.state.data.region_id=="karakuyu" and identifier not in life.game.met_residents and not life.game.inside_home: life.game._talk(actor)
+	if not life.requests.nearby(actor): return
+	if not life.requests.known(actor):
+		clear("Tanımadığın köylü")
+		feedback.text = "Henüz tanışmadınız."
+		button("Selam ver ve tanış",func():
+			var outcome: Dictionary = life.requests.introduce(identifier)
+			if outcome.ok: person(identifier)
+			else: feedback.text = outcome.reason)
+		button("Şimdi değil · Esc",func(): life.calls.dismiss(identifier); hide())
+		return
 	clear(str(actor.data.name))
 	feedback.text = life.personality.greeting(actor.data)
 	for choice in ["listen","values","demand"]:

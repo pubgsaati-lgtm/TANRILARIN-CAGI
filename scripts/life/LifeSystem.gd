@@ -223,7 +223,7 @@ func sync_presentation() -> void:
 	if not blocked:
 		for person in game.villagers:
 			if requests.nearby(person):
-				interaction_hint.text = "E · "+str(person.data.name)+" ile konuş"
+				interaction_hint.text = "E · "+(str(person.data.name)+" ile konuş" if requests.known(person) else "Köylüyle tanış")
 				interaction_hint.show()
 				break
 		if game._near_home_door():
@@ -303,7 +303,9 @@ func open(page: String, context: Dictionary = {}) -> void:
 	if game.v07_hub.visible or game.v08_panel.visible: return
 	quick.hide()
 	if page == "people" and context.has("npc"):
-		state.data.known_people[str(state.data.region_id)+":"+str(int(context.npc))] = true
+		if not requests.known(requests.npc(int(context.npc))):
+			quick.person(int(context.npc))
+			return
 	game.player.sermon_locked = true
 	game.v07_home.set_process_input(false)
 	game.v07_home.set_process(false)

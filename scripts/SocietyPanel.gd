@@ -18,6 +18,8 @@ var tabs: TabContainer
 var notice: Label
 var omen_view
 var content_view
+var current_society
+var person_buttons: Dictionary = {}
 
 func label(parent: Node, message: String) -> Label:
 	var result: Label = Label.new()
@@ -104,10 +106,12 @@ func _ready() -> void:
 		role_choice.add_item(SOCIETY.ROLES[key])
 	people.add_child(role_choice)
 	var assign: Button = button(people,"MÜRİDE GÖREV VER","noop")
+	person_buttons.role = assign
 	assign.pressed.connect(func(): action_requested.emit("role",{"npc":npc_choice.get_selected_id(),"role":SOCIETY.ROLES.keys()[role_choice.selected]}))
 	label(people,"Vaiz: günlük +2 nüfuz, zamanla bağımsız fikir. Kâtip: günde 1 altına ilk eserden kopya. Erzak: günde +1 odun ve taş.")
 	for spec in [["İKİ GÜN İÇİNDE YARDIM SÖZÜ VER","promise"],["ERZAK YARDIMI · 5 ALTIN","aid"],["İTİRAZI DİNLE / UZLAŞ · 5 ALTIN","reconcile"],["TOPLULUKTAN ÇIKAR","expel"]]:
 		var control: Button = button(people,str(spec[0]),"noop")
+		person_buttons[str(spec[1])] = control
 		control.pressed.connect(_person_action.bind(str(spec[1])))
 	var village: VBoxContainer = page("KUYU / KONSEY")
 	quest_text = label(village,"")
@@ -140,6 +144,7 @@ func _person_action(action_name: String) -> void:
 	action_requested.emit(action_name,{"npc":npc_choice.get_selected_id()})
 
 func sync(society, villagers: Array) -> void:
+	current_society = society
 	omen_view.sync(society.game.omens)
 	content_view.sync(society.game.omens)
 	status.text = "Konsey güveni: %d/100 · Rakip nüfuzu: %d/100 · İzin: %s · Vaaz yasağı: %s" % [society.council,society.rival,"var" if society.permit else "yok","%d. güne kadar" % society.ban_until if society.ban_until > society.game.day else "yok"]
@@ -149,6 +154,8 @@ func sync(society, villagers: Array) -> void:
 	for npc in villagers:
 		society.ensure(npc.data)
 		if bool(npc.data.get("dead",false)):
+			continue
+		if society.game.life != null and not society.game.life.requests.known(npc):
 			continue
 		npc_choice.add_item(str(npc.data["name"]),int(npc.data["id"]))
 		npc_data.append(npc.data)
@@ -177,10 +184,16 @@ func sync(society, villagers: Array) -> void:
 	journal.text += "\n\nSON OLAYLAR\n" + "\n".join(society.game.event_log)
 
 func show_npc() -> void:
+	for control in person_buttons.values(): control.disabled = true
+	role_choice.disabled = true
 	if npc_choice.selected < 0 or npc_choice.selected >= npc_data.size():
-		npc_report.text = "Yaşayan köylü yok."
+		npc_report.text = "Henüz tanıştığın köylü yok. Yanlarına gidip tanış; görevleri yalnızca müritlerine yüz yüze verebilirsin."
 		return
 	var profile: Dictionary = npc_data[npc_choice.selected]
+	var can_speak: bool = current_society != null and current_society.game.life.requests.nearby(current_society.game.life.requests.npc(int(profile.id)))
+	for action_name in person_buttons:
+		person_buttons[action_name].disabled = not can_speak or (action_name in ["role","expel","reconcile"] and not profile.get("follower",false))
+	role_choice.disabled = person_buttons.role.disabled
 	npc_report.text = "%s · Aile %d · %s\nGörev: %s · Sadakat %d · Şüphe %d · İtiraz aşaması %d/3\nHizip: %s" % [profile["name"],int(profile["family_id"])+1,"Mürit" if profile.get("follower",false) else "Bağımsız",SOCIETY.ROLES.get(profile["role"],"Serbest"),int(profile.get("loyalty",0)),int(profile.get("doubt",0)),int(profile["dissent_stage"]),profile["faction"]]
 	if int(profile["promise_due"]) >= 0:
 		npc_report.text += "\nYardım sözü: %d. gün · %s" % [profile["promise_due"],"yerine getirildi" if profile["promise_kept"] else "bekliyor"]

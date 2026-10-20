@@ -24,6 +24,12 @@ func _run() -> void:
 	member.data["follower"] = true
 	member.data["loyalty"] = 60
 	member.data["doubt"] = 10
+	for identifier in [0,1]:
+		var person = game.villagers[identifier]
+		person.position = game.player.position
+		person.visible = true
+		person.move_mode = "routine"
+		game.life.state.data.known_people[str(person.data.uid)] = true
 	game._v08_action("role",{"npc":0,"role":"katip"})
 	game.books.append({"id":1,"title":"Kanıt","pages":["Bilgi ve merhamet herkese ulaşmalıdır."],"copies":1,"readers":[],"created_day":game.day})
 	game.coins = 10

@@ -31,6 +31,7 @@ func run() -> void:
 	game.mana = 47
 	game.coins = 1234567
 	game.selected = game.villagers[0]
+	game.life.state.data.known_people[str(game.selected.data.uid)] = true
 	game._update_all_ui()
 	check(hud.health.value == 23,"Health is not live")
 	check(hud.fatigue.value == 82,"Fatigue must invert stamina only visually")

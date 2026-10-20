@@ -87,6 +87,11 @@ func tick() -> void:
 		if int(person.data.get("trust",0))<45 or life.escort.reserved(person.data) or life.operations.reserved(str(person.data.uid)): continue
 		var key := "request_visit:"+str(person.data.uid)
 		if float(life.powers.data().cooldowns.get(key,0))>state.now(): continue
+		if not known(person) and life.calls.queue.is_empty() and not reluctant(person.data):
+			life.powers.data().cooldowns[key] = state.now()+1440
+			life.calls.queue.append({"id":int(person.data.id),"need":"introduction","expires":state.now()+120})
+			person.say("Müsaitsen tanışmak isterim.",4)
+			return
 		var need: Dictionary = life.requests.describe(int(person.data.id))
 		if not need.health and int(need.food)<60: continue
 		if life.calls.queue.any(func(entry): return int(entry.id)==int(person.data.id)): continue

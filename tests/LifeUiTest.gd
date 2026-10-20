@@ -40,9 +40,12 @@ func run() -> void:
 	game._unhandled_key_input(event)
 	check(game.life.panel.visible and game.life.panel.page == "inventory","I inventory shortcut")
 	game.life.panel.open_page("people",{"npc":0})
+	check(buttons(game.life.panel,"Para ver").is_empty(),"unknown person details hidden")
+	game.life.state.data.known_people[str(game.villagers[0].data.uid)] = true
+	game.life.panel.open_page("people",{"npc":0})
 	check(buttons(game.life.panel,"Para ver").size() == 1,"targeted conversation")
 	game.life.panel.open_page("targets")
-	check(buttons(game.life.panel,"Hedef seç").size() == 16,"both village targets in UI")
+	check(buttons(game.life.panel,"Hedef seç").size() == 1,"only introduced targets in UI")
 	buttons(game.life.panel,"Hedef seç")[0].pressed.emit()
 	check(game.life.panel.selected_target == {"region":"karakuyu","npc":0},"target button selects stable identity")
 	check(not buttons(game.life.panel,"Uzaktan ayin").is_empty(),"remote method buttons render")
