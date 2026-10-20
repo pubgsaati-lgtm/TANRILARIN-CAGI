@@ -3,6 +3,7 @@ extends Control
 signal home_action(action_name: String, payload: Dictionary)
 const SKIN = preload("res://scripts/V08Skin.gd")
 const ART = preload("res://scripts/CottageInteriorArt.gd")
+const PAINTERLY = preload("res://scripts/graphics/PainterlyInteriorPass.gd")
 const BUILDINGS = preload("res://scripts/life/BuildingInteriors.gd")
 const FOUNDER = preload("res://assets/characters/kurucu.png")
 const ROOM := Rect2(165,115,950,500)
@@ -451,6 +452,7 @@ func _draw() -> void:
 	draw_line(Vector2(18,640),Vector2(1262,640),Color("8a7046"),1)
 	ART.room(self,ROOM)
 	BUILDINGS.paint(self,building_kind())
+	PAINTERLY.backdrop(self,ROOM,building_kind(),float(Time.get_ticks_msec())/1000.0)
 	if life!=null and life.worship.data().venues.get(life.state.data.region_id,"")==life.home_id:
 		var imam: Vector2 = life.worship.leader_position(life.home_id,life.state.data.region_id)
 		draw_circle(imam,28,Color(0.8,0.65,0.3,0.3))
@@ -506,3 +508,4 @@ func _draw() -> void:
 			if int(item.type) == 4:
 				var center := Vector2(float(item.x),float(item.y))+Vector2(0,45)
 				for glow in range(4): draw_rect(Rect2(center-Vector2(60+glow*13,14),Vector2(120+glow*26,42+glow*9)),Color("edb95b05"))
+	PAINTERLY.foreground(self,ROOM,float(Time.get_ticks_msec())/1000.0,fire_lit)
