@@ -3,9 +3,10 @@ extends RefCounted
 ## No changes to navigation, collision, NPCs or save logic.
 const TERRAIN = preload("res://shaders/graphics/PainterlyTerrain.gdshader")
 const ARCHITECTURE = preload("res://shaders/graphics/PainterlyArchitecture.gdshader")
-const STONE_COLOR = preload("res://assets/graphics/materials/stone_albedo_ao.png")
+const STONE_COLOR = preload("res://assets/graphics/painterly/road_cobble.png")
+const GRASS_COLOR = preload("res://assets/graphics/painterly/ground_grass.png")
 const STONE_NORMAL = preload("res://assets/graphics/materials/stone_normal_rough.png")
-const WOOD_COLOR = preload("res://assets/graphics/materials/wood_albedo_ao.png")
+const WOOD_COLOR = preload("res://assets/graphics/painterly/wood_planks.png")
 const WOOD_NORMAL = preload("res://assets/graphics/materials/wood_normal_rough.png")
 
 static func connect_ground(ground: Sprite2D) -> void:
@@ -13,6 +14,7 @@ static func connect_ground(ground: Sprite2D) -> void:
     var shader_material := ShaderMaterial.new()
     shader_material.shader = TERRAIN
     shader_material.set_shader_parameter("stone_albedo_ao", STONE_COLOR)
+    shader_material.set_shader_parameter("grass_albedo", GRASS_COLOR)
     shader_material.set_shader_parameter("stone_normal_rough", STONE_NORMAL)
     shader_material.set_shader_parameter("source_size", ground.texture.get_size())
     shader_material.set_shader_parameter("texture_strength", 0.91)

@@ -52,6 +52,18 @@ var region_id: String = "karakuyu"
 var property_footprints: Array[Rect2] = []
 var world_size := Vector2(2496,1664)
 var painterly_ground: Sprite2D
+var home_nameplates: Array[Label] = []
+
+func _process(_delta: float) -> void:
+	# Contextual labels prevent the permanent overlapping text cloud over the village.
+	if depth_root == null:
+		return
+	var actor: Node2D = depth_root.get_node_or_null("Kurucu") as Node2D
+	for sign in home_nameplates:
+		if not is_instance_valid(sign):
+			continue
+		sign.visible = actor != null and sign.position.distance_to(actor.position) < 245.0
+
 
 func _draw() -> void:
 	if world_size.x <= 2496: return
@@ -96,7 +108,15 @@ func _ready() -> void:
 	depth_root.y_sort_enabled = true
 	add_child(depth_root)
 	for h in HOUSES:
-		add_object("res://assets/graphics/painterly/house_%d.png" % int(h[3]), Vector2(float(h[1]), float(h[2])), 0.0)
+		var facade: String = "res://assets/graphics/painterly/house_%d.png" % int(h[3])
+		match str(h[0]):
+			"Demirci":
+				facade = "res://assets/graphics/painterly/forge_3q.png"
+			"Han":
+				facade = "res://assets/graphics/painterly/inn_3q.png"
+			"Tapinak":
+				facade = "res://assets/graphics/painterly/temple_3q.png"
+		add_object(facade, Vector2(float(h[1]), float(h[2])), 0.0)
 		add_collision(Vector2(float(h[1]), float(h[2]) - 17), Vector2(102, 34))
 	# Ten independent residential buildings. Each citizen owns a unique doorway.
 	for i in range(home_positions.size()):
@@ -132,7 +152,7 @@ func _ready() -> void:
 		add_object("res://assets/graphics/painterly/tree_%d.png" % (i % 3),
 			JOB_SITES["Oduncu"] + Vector2(54 + i*23, -13 + (i%2)*36), -1.0)
 		harvest_trees.append(town_objects[town_objects.size()-1])
-	add_object("res://assets/objects/stage.png", Vector2(1250, 780), -1.0)
+	add_object("res://assets/graphics/painterly/village_podium.png", Vector2(1250, 780), -1.0)
 	add_object("res://assets/objects/well.png", Vector2(1475, 830), -1.0)
 	for p in [Vector2(1000, 800), Vector2(1530, 850), Vector2(1200, 1080), Vector2(1610, 615), Vector2(890, 640)]:
 		add_object("res://assets/objects/lantern.png", p, 0.0)
@@ -152,17 +172,22 @@ func add_object(path: String, at: Vector2, zoffset: float) -> void:
 	s.texture = load(path)
 	s.offset = Vector2(0.0, -float(s.texture.get_height()) * 0.5)
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	if path.contains("/house_"):
-		s.material = PAINTERLY_MATERIALS.house_material()
-		s.scale = Vector2(0.70, 0.70)
+	if path.contains("/graphics/painterly/"):
 		s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	elif path.contains("/tree_") and path.contains("/graphics/painterly/"):
-		s.scale = Vector2(0.55, 0.55)
-		s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		if path.contains("/house_"):
+			s.scale = Vector2(0.85, 0.85)
+			s.material = PAINTERLY_MATERIALS.house_material()
+		elif path.contains("_3q.png"):
+			s.scale = Vector2(0.73, 0.73)
+			s.material = PAINTERLY_MATERIALS.house_material()
+		elif path.contains("/tree_"):
+			s.scale = Vector2(0.78, 0.78)
+		elif path.contains("/village_podium.png"):
+			s.scale = Vector2(0.78, 0.78)
 	node.add_child(s)
 	depth_root.add_child(node)
 	town_objects.append(node)
-	if path.contains("/house_"):
+	if path.contains("/house_") or path.contains("_3q.png"):
 		roof_objects.append(node)
 	if path.contains("/tree_") and foliage != null:
 		foliage.call("register_tree",node)
@@ -276,13 +301,19 @@ func hide_altar() -> void:
 
 func label_home(home_id: int, owner_name: String) -> void:
 	var caption: Label = Label.new()
-	caption.text = "%s'in Evi" % owner_name
-	caption.position = home_positions[home_id] + Vector2(-50,-135)
+	caption.text = "%s · Ev" % owner_name
+	caption.position = home_positions[home_id] + Vector2(-43,-102)
+	caption.size = Vector2(90,24)
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption.visible = false
 	caption.add_theme_font_size_override("font_size", 12)
 	caption.add_theme_color_override("font_color", Color("ead3a5"))
 	caption.add_theme_color_override("font_shadow_color", Color("171a17"))
 	caption.z_index = 3
+	caption.add_theme_color_override("font_outline_color",Color("12181a"))
+	caption.add_theme_constant_override("outline_size",3)
 	depth_root.add_child(caption)
+	home_nameplates.append(caption)
 
 func _build_navigation() -> void:
 	# A 32px walk grid blocks the feet of buildings, not their roofs.

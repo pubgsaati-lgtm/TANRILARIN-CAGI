@@ -3,7 +3,7 @@ extends RefCounted
 const INK := Color("282726")
 const WOOD := Color("5c4230")
 const EDGE := Color("a87d4c")
-const PBR_WOOD := preload("res://assets/graphics/materials/wood_albedo_ao.png")
+const PBR_WOOD := preload("res://assets/graphics/painterly/wood_planks.png")
 
 static func room(canvas: CanvasItem, area: Rect2) -> void:
 	canvas.draw_rect(area.grow(18),Color("171c20"))

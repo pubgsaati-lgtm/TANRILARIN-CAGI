@@ -19,7 +19,7 @@ func run() -> void:
     ]
     for location in paths:
         verify(ResourceLoader.exists(location), "Missing visual material: "+location)
-    for path in ["house_0.png","house_1.png","house_2.png","house_3.png","house_4.png","founder_shrine.png","tree_0.png","tree_1.png","tree_2.png"]:
+    for path in ["house_0.png","house_1.png","house_2.png","house_3.png","house_4.png","founder_shrine.png","tree_0.png","tree_1.png","tree_2.png","ground_grass.png","road_cobble.png","road_earth.png","wood_planks.png","temple_3q.png","inn_3q.png","forge_3q.png","village_podium.png"]:
         var texture_path := "res://assets/graphics/painterly/" + path
         verify(ResourceLoader.exists(texture_path), "Missing new painterly PNG: "+texture_path)
         var tex: Texture2D = load(texture_path)

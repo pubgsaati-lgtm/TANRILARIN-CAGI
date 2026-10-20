@@ -2,6 +2,7 @@ shader_type canvas_item;
 
 // Handmade pixel material textures. A: ambient occlusion, normal-map A: roughness.
 uniform sampler2D stone_albedo_ao : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D grass_albedo : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D stone_normal_rough : repeat_enable, filter_linear_mipmap;
 uniform vec2 source_size = vec2(2496.0, 1664.0);
 uniform float wetness : hint_range(0.0, 1.0) = 0.0;
@@ -13,6 +14,7 @@ void fragment() {
     vec4 base = texture(TEXTURE, UV);
     vec2 atlas_uv = UV * source_size / vec2(256.0);
     vec4 surface = texture(stone_albedo_ao, atlas_uv);
+    vec4 grass_surface = texture(grass_albedo, atlas_uv);
     vec4 detail = texture(stone_normal_rough, atlas_uv);
 
     // Original map contains grassy green cells and gray/brown road cells.
@@ -20,14 +22,10 @@ void fragment() {
     float stone_mask = 1.0 - smoothstep(0.014, 0.052, base.g - base.r);
     float ao = mix(1.0, mix(1.0, surface.a, ao_strength), stone_mask);
     vec3 stone = mix(base.rgb, surface.rgb * 0.94, texture_strength);
-    // Grass receives its own fine painterly grain, instead of keeping
-    // the old flat green checkerboard untouched.
-    vec2 terrain_pixel = UV * source_size;
-    float turf_a = sin(terrain_pixel.x * 0.37 + sin(terrain_pixel.y * 0.24));
-    float turf_b = sin(terrain_pixel.y * 0.49 + sin(terrain_pixel.x * 0.13));
-    float turf_grain = turf_a * turf_b;
-    vec3 grass = base.rgb * (0.91 + turf_grain * 0.13);
-    grass += vec3(0.0, 0.027, 0.006) * max(turf_grain, 0.0);
+    // True hand-authored PNG meadow material. Keep original terrain geometry
+    // and use original map colors only for road/grass masking.
+    vec3 grass = mix(base.rgb, grass_surface.rgb * 0.99, 0.94);
+    grass *= 0.97 + 0.08 * (base.g - base.r);
     vec3 col = mix(grass, stone, stone_mask);
     col *= ao;
 

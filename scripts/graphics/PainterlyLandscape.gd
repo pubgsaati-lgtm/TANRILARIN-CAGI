@@ -15,7 +15,6 @@ func _process(_delta: float) -> void:
 
 func _draw() -> void:
 	var bounds := previous_size if previous_size.x>0.0 else Vector2(2496,1664)
-	_village_square()
 	_surface_scatter(bounds)
 	if bounds.x > 2496.0: _eastern_road(bounds)
 
