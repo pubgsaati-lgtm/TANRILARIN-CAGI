@@ -1,9 +1,0 @@
-{
-  "schema_version": 1,
-  "storage": {"gift_trust":75,"gift_keep":1},
-  "burials": {"delay":180,"ceremony_window":60},
-  "escort": {"maximum":10,"loyalty":30,"hunger_limit":80,"radius":65},
-  "family": {"birth_days":270,"old_age":85},
-  "ranks": {"student":5,"teacher":15,"senior":30,"leader":50},
-  "official": {"knowledge":20,"lessons":3,"respect":20,"misses":5}
-}

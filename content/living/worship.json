@@ -1,8 +1,0 @@
-{
-  "schema_version": 1,
-  "times": [360, 750, 930, 1110, 1260],
-  "names": ["Sabah", "Öğle", "İkindi", "Akşam", "Yatsı"],
-  "season_offsets": [0, -30, 0, 30],
-  "duration": 30,
-  "wage": 2
-}
