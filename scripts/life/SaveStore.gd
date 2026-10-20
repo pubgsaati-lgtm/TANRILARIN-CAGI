@@ -14,6 +14,9 @@ static func valid_game(data: Dictionary) -> bool:
 		for field in ["x","y","hp","money","trust","interest","doubt"]:
 			if person.has(field) and not (person[field] is int or person[field] is float): return false
 	var home: Dictionary = data.get("v07",{})
+	if home.has("founder_birth_day"):
+		var birth=home.founder_birth_day
+		if not (birth is int or birth is float) or float(birth)!=floorf(float(birth)): return false
 	if home.has("home_items") and not home.home_items is Array: return false
 	for item in home.get("home_items",[]):
 		if not item is Dictionary: return false

@@ -70,6 +70,7 @@ func run() -> void:
 	person.set_process(true); other.set_process(true)
 	person.data.birth_day=int(game.life.state.now()/1440)-40*360; person.data.age=40
 	var founder_texture=game.player.sprite.texture
+	var founder_age: int=game.player_age
 	game.life.relationships.data().partner_uid=before
 	person.data.partner_uid="player"
 	game._save_game()
@@ -120,7 +121,7 @@ func run() -> void:
 	check(game.villagers.has(person) and game.villagers.has(other),"same-world load reuses original NPC nodes")
 	check(person.is_processing() and other.is_processing(),"loading founder restores previously suppressed NPC processing")
 	check(game.player.sprite.texture==founder_texture,"loading founder restores original founder appearance")
-	check(leader.current_age()==26+maxi(0,int(floorf(float(game.day-12)/360.0))),"founder age fallback preserved")
+	check(leader.current_age()==founder_age,"saved founder age preserved")
 	game.queue_free(); await process_frame
 	if failures.is_empty(): print("PASS LeadershipTest")
 	else:

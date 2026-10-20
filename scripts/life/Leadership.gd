@@ -148,7 +148,7 @@ func mark_death() -> void:
 		profile.hp=0
 
 func current_age() -> int:
-	if str(data().represented_by_player).is_empty(): return 26+maxi(0,int(floorf(float(game.day-12)/360.0)))
+	if str(data().represented_by_player).is_empty(): return game._founder_age()
 	var profile: Dictionary=life.operations.profile(str(data().represented_by_player))
 	if profile.is_empty(): return maxi(1,int(game.player_age))
 	var today: int=int(floorf(state.now()/1440))

@@ -114,7 +114,8 @@ var robe_style: int = 0
 var respect: int = 12
 var fame: int = 0
 var fear: int = 0
-var player_age: int = 26
+var player_age: int = 18
+var founder_birth_day: int = 11-18*360
 var player_hp: int = 100
 var mana: int = 100
 var stamina: int = 100
@@ -177,10 +178,26 @@ func _ready() -> void:
 	life = preload("res://scripts/life/LifeSystem.gd").new()
 	add_child(life)
 	life.setup(self)
+	_start_inherited_home()
 	_update_routines()
 	_refresh_environment()
-	_event("Karakuyu'ya hoş geldin. V: vaaz · WASD: yürü · E: konuş")
+	_event("18 yaşındasın. Babandan kalan ev artık senin; Karakuyu'da kendi yolunu kuracaksın.")
 	_update_all_ui()
+
+func _start_inherited_home() -> void:
+	home_items=v07_home._default_items()
+	home_layout_started=true
+	var property: Dictionary=life_state.data.properties["karakuyu.founder_home"]
+	property.name="Baba yadigârı ev"
+	property.layout=home_items.duplicate(true)
+	property.furnished=true
+	life.properties.transfer_title(property,"Babadan kalan miras")
+	_v07_install_home()
+	life.refresh_markers()
+	life.history.record("inherited-home","Baba yadigârı","18 yaşında, babandan kalan evin sorumluluğunu üstlendin.","milestone")
+
+func _founder_age() -> int:
+	return maxi(1,int(floorf(float(day-1-founder_birth_day)/360.0)))
 
 func _create_villagers() -> void:
 	# Ten handcrafted villagers with unique addresses and workplaces.
@@ -2047,7 +2064,7 @@ func _v07_book_hour(hour: int) -> void:
 					break
 
 func _v07_new_day() -> void:
-	player_age = life.leadership.current_age() if life != null else 26 + maxi(0,int(floorf(float(day-12)/360.0)))
+	player_age = life.leadership.current_age() if life != null else _founder_age()
 	mana = mini(100,mana+6)
 	stamina = maxi(0,stamina-3)
 	if fire_lit and day%3 == 0:
@@ -2068,7 +2085,7 @@ func _v07_snapshot() -> Dictionary:
 		"books":books.duplicate(true),"next_book_id":next_book_id,"stand_active":stand_active,
 		"stand_book":stand_book,"stand_x":stand_pos.x,"stand_y":stand_pos.y,"stand_region":stand_region,
 		"cult_created":cult_created,"cult_name":cult_name,"robe_style":robe_style,
-		"respect":respect,"fame":fame,"fear":fear,"player_age":player_age,
+		"respect":respect,"fame":fame,"fear":fear,"player_age":player_age,"founder_birth_day":founder_birth_day,
 		"last_brainwash_at":last_brainwash_at,
 		"hp":player_hp,"mana":mana,"stamina":stamina,"fire_lit":founder.get("fire_lit",fire_lit),"book_draft":draft_data}
 
@@ -2089,6 +2106,8 @@ func _v07_restore(data: Dictionary) -> void:
 	fame = clampi(int(data.get("fame",0)),0,100)
 	fear = clampi(int(data.get("fear",0)),0,100)
 	player_age = maxi(1,int(data.get("player_age",26)))
+	# Existing saves retain their age and original year boundary; only new games start at 18.
+	founder_birth_day=int(data.get("founder_birth_day",day-1-player_age*360-posmod(day-12,360)))
 	last_brainwash_at = float(data.get("last_brainwash_at",-999999.0))
 	player_hp = clampi(int(data.get("hp",100)),0,100)
 	mana = clampi(int(data.get("mana",100)),0,100)

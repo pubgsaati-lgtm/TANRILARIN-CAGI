@@ -22,7 +22,7 @@ func run() -> void:
 		return
 	var before: int = game.coins
 	game._v07_action("home_buy",{})
-	check(game.coins == before-12,"Purchase cost changed")
+	check(game.home_owned and game.coins == before,"Inherited home must not charge a second purchase")
 	check(game.home_model.has_meta("property_id"),"House lacks stable identity")
 	check(game.home_model.has_node("Footprint"),"Exterior has no collision")
 	var center := Vector2i(int(game.home_pos.x/32),int((game.home_pos.y-20)/32))
@@ -84,6 +84,9 @@ func run() -> void:
 	await process_frame
 	check(not game.world.nav_grid.is_point_solid(center),"Removed house left navigation blocked")
 	check(game.home_model == null,"Loading unowned save kept house")
+	before=game.coins
+	game._v07_action("home_buy",{})
+	check(game.home_owned and game.coins==before-12,"Legacy unowned home purchase still costs twelve")
 	game.queue_free()
 	await process_frame
 	for failure in failures: push_error(failure)
