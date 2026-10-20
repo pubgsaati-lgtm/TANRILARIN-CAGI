@@ -1,6 +1,7 @@
 extends Node2D
 
 const FOOTPRINT := Rect2(-82,-46,164,46)
+const PAINTERLY := preload("res://scripts/graphics/PainterlyExteriorPass.gd")
 const INK := Color("27282a")
 const WOOD := Color("514034")
 var lamp: PointLight2D
@@ -31,6 +32,7 @@ func block(area: Rect2, color: Color) -> void:
 	draw_rect(area,color)
 
 func _draw() -> void:
+	PAINTERLY.underlay(self)
 	if building_kind == "village_house":
 		block(Rect2(-114,-98,228,32),Color("b9a782"))
 		for window_x in [-92,-48,38,82]:
@@ -120,3 +122,4 @@ func _draw() -> void:
 		if building_kind != "village_house":
 			block(Rect2(35,-70,18,36),Color("39654c"))
 			draw_circle(Vector2(44,-54),4,Color("d2b56c"))
+	PAINTERLY.finish(self,building_kind)
