@@ -47,7 +47,7 @@ static func finish(canvas: CanvasItem, kind: String) -> void:
 			canvas.draw_line(Vector2(0,-92),Vector2(side*7,-98),GOLD,1.0)
 	# A little ivy, procedural and repeatable.
 	for side in [-1.0,1.0]:
-		var x := side*90.0
+		var x: float = float(side) * 90.0
 		canvas.draw_line(Vector2(x,-10),Vector2(x+side*4,-47),Color("354b35"),3.0)
 		for i in range(4):
 			var pos := Vector2(x+side*float((i*7)%11),-15-float(i)*9)
