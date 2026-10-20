@@ -1,6 +1,7 @@
 extends Node2D
 class_name CagiWorld
 const DECOR := preload("res://scripts/VillageDecor.gd")
+const PAINTERLY_LANDSCAPE := preload("res://scripts/graphics/PainterlyLandscape.gd")
 const DAY_NIGHT := preload("res://scripts/DayNightController.gd")
 const FOLIAGE := preload("res://scripts/FoliageManager.gd")
 const COTTAGE := preload("res://scripts/CottageExterior.gd")
@@ -75,6 +76,9 @@ func _ready() -> void:
 	grass.centered = false
 	grass.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(grass)
+	var ground_dressing := PAINTERLY_LANDSCAPE.new()
+	ground_dressing.name = "PainterlyLandscape"
+	add_child(ground_dressing)
 	decoration = DECOR.new()
 	add_child(decoration)
 	foliage = FOLIAGE.new()
