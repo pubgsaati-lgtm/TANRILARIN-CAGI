@@ -513,6 +513,7 @@ func _hourly_simulation(clock_hour: int, fast_forward: bool = false) -> void:
 
 func _update_routines() -> void:
 	var h: int = int(minute / 60.0)
+	var inns: Array[Dictionary] = preload("res://scripts/life/WorldEditor.gd").public_inns(str(life_state.data.region_id)) if life!=null and h>=20 and h<23 else []
 	for npc in villagers:
 		if life!=null and (life.leadership.represented(npc.data) or life.leadership.reserved(str(npc.data.get("uid","")))): continue
 		if bool(npc.data.get("dead",false)) or npc.move_mode in ["attack","flee","defend","down"]:
@@ -543,7 +544,14 @@ func _update_routines() -> void:
 		var i: int = int(npc.data["id"])
 		var duty: String = str(npc.data["task"])
 		var storm_force: float = float(climate.get("wind")) * maxf(float(climate.get("rain")),float(climate.get("snowfall")))
-		if h >= 20 or h < 7 or storm_force >= 0.62:
+		if h>=20 and h<23 and storm_force<0.62 and not inns.is_empty() and bool(npc.data.get("likes_alcohol",npc.data.get("likes_tavern",posmod(i,4)==0))):
+			var destination_inn: Dictionary = inns[posmod(i,inns.size())]
+			var place := Vector2(float(destination_inn.x)+(i%3-1)*24.0,float(destination_inn.y)+65.0)
+			var cell := Vector2i(int(place.x/32.0),int(place.y/32.0))
+			if world.nav_grid!=null and world.nav_grid.is_in_boundsv(cell) and not world.nav_grid.is_point_solid(cell):
+				npc.go_to(place,"tavern")
+				continue
+		if h >= 23 or h < 7 or (h >= 20 and storm_force >= 0.62) or h >= 20:
 			npc.go_to(home, "home")
 		elif h < 8 + i % 3:
 			npc.go_to(home + Vector2(8 + i % 4 * 8, 58), "morning")
@@ -578,11 +586,11 @@ func _simulate_social_life() -> void:
 	# NPCs have real conversations in the market and spread remembered sermon words.
 	for i in range(villagers.size()):
 		var speaker: CagiVillager = villagers[i]
-		if not speaker.visible or bool(speaker.data.get("dead",false)) or speaker.move_mode != "market":
+		if not speaker.visible or bool(speaker.data.get("dead",false)) or speaker.move_mode not in ["market","tavern"]:
 			continue
 		for j in range(i+1,villagers.size()):
 			var listener: CagiVillager = villagers[j]
-			if not listener.visible or bool(listener.data.get("dead",false)) or listener.move_mode != "market":
+			if not listener.visible or bool(listener.data.get("dead",false)) or listener.move_mode not in ["market","tavern"]:
 				continue
 			if speaker.position.distance_to(listener.position) > 90.0:
 				continue
