@@ -13,7 +13,9 @@ func availability(region: String, starts_at: float, duration: float = 120, exclu
 		if not meeting.has("worship"):
 			active_count += 1
 			if floorf(float(meeting.starts_at)/1440)==floorf(starts_at/1440): daily_count += 1
-		if worship and meeting.region!=region: continue
+		# Public worship is a village schedule, not a player booking.
+		# A personal lesson cannot erase one of the five daily prayer sessions.
+		if worship and (meeting.region!=region or not meeting.has("worship")): continue
 		if starts_at<float(meeting.starts_at)+float(meeting.get("duration",120)) and float(meeting.starts_at)<starts_at+duration:
 			return result(false,"Bu saat başka bir toplantı, ders veya ibadetle çakışıyor.")
 	if not worship and (active_count>=6 or daily_count>=3): return result(false,"En fazla 6 bekleyen etkinlik ve aynı güne 3 toplantı planlayabilirsin. Önce mevcut planı tamamla veya iptal et.")
