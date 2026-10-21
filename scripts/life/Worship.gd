@@ -80,7 +80,8 @@ func eligible(record: Dictionary) -> bool:
 	if gender.is_empty() and identifier>=0 and identifier<10:
 		gender = "male" if identifier%2==0 else "female"
 	if gender!="male": return false
-	return bool(record.get("believes_in_creator",str(record.get("belief_stance",""))=="geleneksel"))
+	var default_belief: bool = identifier>=0 and identifier<10 and identifier%2==0 or str(record.get("belief_stance",""))=="geleneksel"
+	return bool(record.get("believes_in_creator",default_belief))
 
 func enable(venue: String) -> Dictionary:
 	var valid: bool = life.zones.allowed(state.data.region_id,"worship") if venue=="square" else life.gatherings.venue_valid(venue)
