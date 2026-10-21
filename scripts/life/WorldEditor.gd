@@ -27,12 +27,13 @@ static func valid(value: Variant) -> bool:
 			if not item is Dictionary or not item.get("id") is String or item.id.is_empty() or item.id.length()>120 or item.id in ids: return false
 			ids.append(item.id)
 			if item.get("kind","")=="road": road_count += 1
-			if item.get("kind") not in ["building","prop","vegetation","road","spawn"] or not item.get("solid") is bool: return false
+			if item.get("kind") not in ["building","prop","vegetation","road","spawn","door"] or not item.get("solid") is bool: return false
 			for key in ["x","y","width","height","angle"]:
 				if not (item.get(key) is int or item.get(key) is float) or not is_finite(item[key]): return false
 			if item.x<32 or item.x>2464 or item.y<32 or item.y>1632 or item.width<8 or item.width>800 or item.height<8 or item.height>800 or absf(item.angle)>180: return false
 			if item.kind=="spawn" and item.get("role") not in ["player","visitor"]: return false
 			if item.kind=="road" and item.solid: return false
+			if item.kind=="door" and (item.solid or not item.get("building_id") is String or str(item.building_id).is_empty()): return false
 			if item.has("service"):
 				if item.kind!="building" or item.service not in ["decor","house","shop"]: return false
 				if item.service=="house" and (not bool(item.solid) or not item.get("name","") is String or str(item.name).strip_edges().is_empty() or str(item.name).length()>64 or not SCHEMA.integer(item.get("price",25),1,1000)):
@@ -43,12 +44,34 @@ static func valid(value: Variant) -> bool:
 			if item.kind in ["building","prop","vegetation"]:
 				var asset = item.get("asset","")
 				if not asset is String or not asset.begins_with("res://assets/") or not asset.ends_with(".png") or ".." in asset or "\\" in asset: return false
-			if value.get("road_mode",{}).get(region,"legacy")=="custom" and road_count<3:
+			var linked: Array[String] = []
+		for item in items:
+			if item.kind!="door": continue
+			if str(item.building_id) in linked: return false
+			linked.append(str(item.building_id))
+			var matched: bool = false
+			for building in items:
+				if building.kind=="building" and str(building.id)==str(item.building_id) and building.get("service","decor")=="house":
+					matched = Vector2(float(building.x),float(building.y)).distance_to(Vector2(float(item.x),float(item.y)))<=190.0
+					break
+			if not matched: return false
+		if value.get("road_mode",{}).get(region,"legacy")=="custom" and road_count<3:
 			return false
 	return true
 
 # Only explicitly marked house sprites become property records, without cloning
 # NPCs, shops, owners or inventing new workers. Older deeds remain authoritative.
+static func linked_doors(region: String, candidate: Dictionary = {}) -> Array[Dictionary]:
+	var document: Dictionary = read_document() if candidate.is_empty() else candidate
+	var result: Array[Dictionary] = []
+	if not valid(document): return result
+	for entry in document.regions.get(region,[]):
+		if entry.get("kind","") != "door": continue
+		result.append({"id":region+".toolkit_"+str(entry.building_id),
+			"position":Vector2(float(entry.x),float(entry.y)),
+			"room_id":region+".toolkit_"+str(entry.building_id)})
+	return result
+
 static func use_custom_roads(region: String) -> bool:
 	var document: Dictionary = read_document()
 	return document.get("road_mode",{}).get(region,"legacy")=="custom"
@@ -101,9 +124,10 @@ static func apply_world(world: Node2D, candidate: Dictionary = {}) -> int:
 	group.y_sort_enabled = true
 	world.depth_root.add_child(group)
 	var footprints: Array[Rect2] = []
+	var hotspots: Array[Dictionary] = linked_doors(world.region_id,data)
 	var count := 0
 	for item in data.regions.get(world.region_id,[]):
-		if item.kind=="spawn": continue
+		if item.kind in ["spawn","door"]: continue
 		var node := Node2D.new()
 		node.name = "Map_"+str(count)
 		node.set_meta("map_id",item.id)
@@ -154,6 +178,7 @@ static func apply_world(world: Node2D, candidate: Dictionary = {}) -> int:
 			VISUALS.occluder(node,Rect2(rect.position-node.position,rect.size))
 		count += 1
 	world.set_meta("toolkit_footprints",footprints)
+	world.set_meta("toolkit_doors",hotspots)
 	world._build_navigation()
 	return count
 

@@ -30,6 +30,14 @@ static func target(life) -> Dictionary:
 			if not own_property.is_empty():
 				door = {"id":own_property,"kind":"property","position":door.position,"label":"Evin · İçeri gir / mülk işlemleri"}
 			if game.player.position.distance_to(door.position)<=65 and clear_path(game,door.position): found.append(door)
+	for hotspot in game.world.get_meta("toolkit_doors",[]):
+		var identifier: String = str(hotspot.id)
+		var point: Vector2 = hotspot.position
+		if not life.state.data.properties.has(identifier): continue
+		if game.player.position.distance_to(point)<=70 and clear_path(game,point):
+			var enterable: bool = life.properties.can_enter(identifier)
+			found.append({"kind":"toolkit_door","id":identifier,"position":point,
+				"label":"E · Eve gir" if enterable else "E · Evi incele / satın al"})
 	if game._near_home_door(): found.append({"kind":"own_home","id":"home","position":game.home_pos+Vector2(0,30),"label":"Evine gir"})
 	var grave: String = life.burials.nearby_grave()
 	if not grave.is_empty(): found.append({"kind":"grave","id":grave,"position":game.player.position,"label":"Mezarı incele"})
@@ -43,6 +51,9 @@ static func target(life) -> Dictionary:
 		if life.visits != null:
 			for door in life.visits.doors.values():
 				if life.visits.door_point(door).distance_to(at)<=45: has_door=true; break
+		if property.get("visual_from_map",false):
+			for hotspot in game.world.get_meta("toolkit_doors",[]):
+				if str(hotspot.id)==identifier: has_door=true; break
 		if not has_door and game.player.position.distance_to(at)<=60 and clear_path(game,at):
 			found.append({"kind":"property","id":identifier,"position":at,"label":"Mülkü incele"})
 	found.sort_custom(func(a,b):

@@ -398,6 +398,12 @@ func interact() -> bool:
 	match selected_target.kind:
 		"person": quick.person(int(selected_target.id))
 		"door": game._toast(visits.interact(str(selected_target.id)).reason)
+		"toolkit_door":
+			var destination: String = str(selected_target.id)
+			if properties.can_enter(destination):
+				game._toast(enter(destination).reason)
+			else:
+				open("properties",{"property":destination})
 		"own_home": game._v07_enter_home()
 		"grave": open("grave",{"uid":selected_target.id})
 		"property": open("properties",{"property":selected_target.id})

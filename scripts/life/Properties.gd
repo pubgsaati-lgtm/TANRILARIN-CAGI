@@ -35,7 +35,12 @@ func can_enter(identifier: String) -> bool:
 func at_property(identifier: String) -> bool:
 	var property: Dictionary = state.data.properties.get(identifier,{})
 	if property.has("secret_parent"): return false
-	return not property.is_empty() and property.region == state.data.region_id and not game.inside_home and point(property).distance_to(game.player.position) <= 85 and not busy()
+	if property.is_empty() or property.region != state.data.region_id or game.inside_home or busy(): return false
+	if point(property).distance_to(game.player.position) <= 85: return true
+	for hotspot in game.world.get_meta("toolkit_doors",[]):
+		if str(hotspot.id)==identifier and game.player.position.distance_to(hotspot.position)<=70:
+			return true
+	return false
 
 func purchase(identifier: String, furnished: bool = true) -> Dictionary:
 	if not at_property(identifier): return result(false,"Mülkün kapısına yaklaş.")
