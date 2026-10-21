@@ -411,7 +411,14 @@ func _refresh_environment() -> void:
 		return
 	var state: Dictionary = climate.call("snapshot")
 	var hour_float: float = minute / 60.0
-	world.apply_environment(hour_float,day,_season(),state)
+	var visible_state: Dictionary = state.duplicate()
+	if not bool(visual_settings.get("enabled",true)):
+		# Switch off presentation effects without mutating the real climate,
+		# survival, clock or the persisted weather state.
+		visible_state["wetness"] = 0.0
+		visible_state["snow_cover"] = 0.0
+		visible_state["fog"] = 0.0
+	world.apply_environment(hour_float,day,_season(),visible_state)
 	if weather_overlay != null:
 		var presentation: Dictionary = state.duplicate()
 		match str(visual_settings.get("fog","normal")):
