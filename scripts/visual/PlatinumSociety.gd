@@ -7,6 +7,7 @@ var panel
 var canvas: Control
 var doctrine: Control
 var detail: Label
+var detail_scroll: ScrollContainer
 var card_descriptions: Array[Label] = []
 var indicators: Array[Label] = []
 var nav: Array[Button] = []
@@ -30,7 +31,9 @@ func text_at(message: String, rect: Rect2, heading := false, font_size := 24) ->
 
 func style_button(control: Button) -> void:
 	control.add_theme_font_override("font",BODY)
-	control.add_theme_font_size_override("font_size",21)
+	control.add_theme_font_size_override("font_size",20)
+	control.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	if control.tooltip_text.is_empty(): control.tooltip_text = control.text
 	control.add_theme_color_override("font_color",Color("e9e4d6"))
 	control.add_theme_color_override("font_disabled_color",Color("aaa99f"))
 	for state in ["normal","disabled"]:
@@ -123,13 +126,23 @@ func setup(owner_panel, old_layout: Control, _heading: Label) -> void:
 	declare.text = "İLKELERİ İLAN ET"
 	place(declare,Rect2(555,877,420,52))
 	style_button(declare)
-	detail = text_at("",Rect2(1252,390,230,515),false,24)
+	detail_scroll = ScrollContainer.new()
+	detail_scroll.name = "CouncilDetailScroll"
+	detail_scroll.mouse_filter = Control.MOUSE_FILTER_STOP
+	canvas.add_child(detail_scroll)
+	place(detail_scroll,Rect2(1243,373,255,553))
+	detail = text_at("",Rect2(0,0,240,510),false,22)
+	detail.reparent(detail_scroll)
+	detail.custom_minimum_size.x = 235
+	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	detail.clip_text = false
 	panel.notice.reparent(canvas)
 	place(panel.notice,Rect2(355,954,820,62))
 	panel.notice.add_theme_font_override("font",BODY)
 	panel.notice.add_theme_font_size_override("font_size",18)
 	panel.notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	panel.notice.clip_text = false
+	panel.notice.tooltip_text = panel.notice.text
 	panel.tabs.tab_changed.connect(select_page)
 	resized.connect(fit_canvas)
 	fit_canvas()
@@ -138,7 +151,16 @@ func setup(owner_panel, old_layout: Control, _heading: Label) -> void:
 func apply_fonts(node: Node) -> void:
 	if node is Control:
 		node.add_theme_font_override("font",BODY)
-		node.add_theme_font_size_override("font_size",20)
+		if node is Button:
+			node.add_theme_font_size_override("font_size",19)
+			node.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			if node.tooltip_text.is_empty(): node.tooltip_text = node.text
+		elif node is Label:
+			node.add_theme_font_size_override("font_size",20)
+			node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			node.clip_text = false
+		else:
+			node.add_theme_font_size_override("font_size",20)
 	for child in node.get_children(): apply_fonts(child)
 
 func fit_canvas() -> void:
@@ -164,6 +186,8 @@ func select_page(index: int) -> void:
 
 func refresh() -> void:
 	if not is_instance_valid(declare): return
+	if panel.notice != null:
+		panel.notice.tooltip_text = panel.notice.text
 	var selected: Array[int] = []
 	for i in range(3):
 		var choice: OptionButton = panel.doctrine_choices[i]
