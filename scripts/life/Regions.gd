@@ -71,7 +71,8 @@ func load_region(region: String) -> void:
 	var saved: Dictionary = state.data.regions.get(region,{})
 	var records: Array = saved.get("people",[])
 	if records.is_empty():
-		for index in range(int(catalog.entries[region].population)):
+		var desired_population: int = 30 if region=="karakuyu" else int(catalog.entries[region].population)
+		for index in range(mini(desired_population,templates.size())):
 			var record: Dictionary = templates[index].duplicate(true)
 			record.uid = region+":"+str(index)
 			if region != "karakuyu": record.name = ["Selim","Elif","Tahir","Dilan","Cem","İpek"][index%6]
