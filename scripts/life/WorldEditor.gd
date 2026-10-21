@@ -60,7 +60,7 @@ static func valid_positions(source: Variant, native: bool) -> bool:
    var x: float = float(pos[0])
    var y: float = float(pos[1])
    if x<100 or x>2300 or y<200 or y>1460: return false
-   if (x>=325 and x<=2275 and y>=690 and y<=925) or (x>=1100 and x<=1385 and y>=125 and y<=1575): return false
+   if (x>=325 and x<=2275 and y>=755 and y<=870) or (x>=1160 and x<=1330 and y>=125 and y<=1575): return false
  return true
 
 static func valid(value: Variant) -> bool:
