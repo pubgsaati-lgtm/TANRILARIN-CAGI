@@ -37,7 +37,7 @@
     return images.get(asset);
   }
   function draw(){
-    const items=preview||list(),route=model.routes(items,get("building").value);
+    const items=preview||list(),route=model.routes(items,get("building").value,history.data.collision_paths?.[room]||[]);
     const gameMode=Boolean(get("game-view").checked);
     context.clearRect(0,0,1280,720);
     context.fillStyle=gameMode?"#10151a":"#382d22";context.fillRect(0,0,1280,720);
@@ -360,7 +360,7 @@ get("save").onclick=async()=>{
   if(preview)throw Error("Şablon önizlemesini önce uygula veya kapat.");
   const errors=InteriorSchema.validate(history.data);
   if(errors.length)throw Error(errors.join(" / "));
-  const routes=model.routes(list(),get("building").value);
+  const routes=model.routes(list(),get("building").value,history.data.collision_paths?.[room]||[]);
   if(routes.entryBlocked||routes.blocked.length)throw Error("Giriş veya etkileşim yolu kapalı. Nesneleri düzelt.");
   control.disabled=true;notice("Oda kaydediliyor…");
   const savingRoom=room, snapshot=structuredClone(history.data), savedRoomJSON=JSON.stringify(snapshot.rooms[savingRoom]);
@@ -373,7 +373,7 @@ get("save").onclick=async()=>{
 };
 get("export").onclick=()=>{
     const revision=Number(get("revision").value),packet={bridge_version:2,parent_revision:revision,revision:revision+1,documents:{interiors:history.data}},errors=ToolkitBridge.validate(packet,revision);if(errors.length)return notice(errors.join("\n"));
-    const route=model.routes(list(),get("building").value);if((route.entryBlocked||route.blocked.length)&&!window.confirm("Geçiş yolu kapalı. Uyarıya rağmen dışa aktarılsın mı?"))return;
+    const route=model.routes(list(),get("building").value,history.data.collision_paths?.[room]||[]);if((route.entryBlocked||route.blocked.length)&&!window.confirm("Geçiş yolu kapalı. Uyarıya rağmen dışa aktarılsın mı?"))return;
     const blob=new Blob([JSON.stringify(packet,null,2)],{type:"application/json"});if(blob.size>2000000)return notice("Paket 2 MB sınırını aşıyor.");const url=URL.createObjectURL(blob),anchor=document.createElement("a");anchor.href=url;anchor.download="interiors-bridge.json";anchor.click();URL.revokeObjectURL(url);
   };
   Promise.all([StudioSave.load("interiors"),fetch("/content/living/bridge-revision.json").then(response=>response.json()).catch(()=>({revision:0}))]).then(([data,revision])=>{if(!edited&&!InteriorSchema.validate(data).length)history.data=data;get("revision").value=revision.revision;sync();}).catch(()=>{});
