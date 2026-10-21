@@ -4,6 +4,7 @@ const SURFACE = preload("res://shaders/visual/surface.gdshader")
 const ART := "res://assets/visual/materials/"
 var materials: Dictionary = {}
 var extent := Vector2(2496,1664)
+var replace_legacy_roads: bool = false
 
 class ExpansionPlots extends Node2D:
 	func _draw() -> void:
@@ -22,6 +23,25 @@ func _ready() -> void:
 		mat.set_shader_parameter("normal_strength",0.75)
 		materials[kind] = mat
 	patch(rect_points(Rect2(Vector2.ZERO,extent)), "grass", 160.0)
+	if not replace_legacy_roads:
+		_paint_original_roads()
+	if extent.x > 2496:
+		patch(rect_points(Rect2(2496,950,extent.x-2496,75)),"mud",128.0)
+		for column in 3:
+			patch(rect_points(Rect2(2665+column*230,330,45,1170)),"mud",128.0)
+		var markers := ExpansionPlots.new()
+		markers.name = "ExpansionPlotMarkers"
+		add_child(markers)
+		for index in 35:
+			var tree := Sprite2D.new()
+			tree.texture = preload("res://assets/visual/props/tree.png")
+			tree.position = Vector2(2530+(index*97)%720,80+(index*41)%200)
+			tree.offset.y = -tree.texture.get_height()*0.5
+			tree.scale = Vector2.ONE*(44.0/tree.texture.get_height())
+			tree.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			add_child(tree)
+
+func _paint_original_roads() -> void:
 	# Original baked ground's trunk roads and central elliptical square.
 	patch(rect_points(Rect2(0,773,extent.x,98)), "stone",128.0)
 	patch(rect_points(Rect2(1205,0,90,extent.y)), "stone",128.0)
@@ -41,21 +61,6 @@ func _ready() -> void:
 			for i in 20: cap.append(point+Vector2.from_angle(i*TAU/20)*42)
 			patch(cap,"mud",128.0)
 	patch(rect_points(Rect2(1115,750,330,360)),"stone",128.0)
-	if extent.x > 2496:
-		patch(rect_points(Rect2(2496,950,extent.x-2496,75)),"mud",128.0)
-		for column in 3:
-			patch(rect_points(Rect2(2665+column*230,330,45,1170)),"mud",128.0)
-		var markers := ExpansionPlots.new()
-		markers.name = "ExpansionPlotMarkers"
-		add_child(markers)
-		for index in 35:
-			var tree := Sprite2D.new()
-			tree.texture = preload("res://assets/visual/props/tree.png")
-			tree.position = Vector2(2530+(index*97)%720,80+(index*41)%200)
-			tree.offset.y = -tree.texture.get_height()*0.5
-			tree.scale = Vector2.ONE*(44.0/tree.texture.get_height())
-			tree.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-			add_child(tree)
 
 func rect_points(area: Rect2) -> PackedVector2Array:
 	return PackedVector2Array([area.position,Vector2(area.end.x,area.position.y),area.end,Vector2(area.position.x,area.end.y)])

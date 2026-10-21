@@ -98,6 +98,7 @@ func _ready() -> void:
 	painterly_ground = MAIN_GROUND.new()
 	painterly_ground.name = "PainterlyGround"
 	painterly_ground.extent = world_size
+	painterly_ground.replace_legacy_roads = preload("res://scripts/life/WorldEditor.gd").use_custom_roads(region_id)
 	painterly_ground.modulate = Color(blueprint.region(region_id).get("ground","#ffffff"))
 	add_child(painterly_ground)
 	surface_sun = DirectionalLight2D.new()

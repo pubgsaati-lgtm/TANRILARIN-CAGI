@@ -12,13 +12,19 @@ static func read_document() -> Dictionary:
 
 static func valid(value: Variant) -> bool:
 	if not value is Dictionary or value.get("schema_version")!=1 or not value.get("regions") is Dictionary: return false
+	if value.has("road_mode"):
+		if not value.road_mode is Dictionary: return false
+		for region_id in value.road_mode:
+			if region_id not in ["karakuyu","sile"] or value.road_mode[region_id] not in ["legacy","custom"]: return false
 	for region in value.regions:
 		if region not in ["karakuyu","sile"]: return false
 	for region in ["karakuyu","sile"]:
 		var items = value.regions.get(region)
 		if not items is Array or items.size()>500: return false
 		var ids: Array = []
+		var road_count: int = 0
 		for item in items:
+			if item.get("kind","")=="road": road_count += 1
 			if not item is Dictionary or not item.get("id") is String or item.id.is_empty() or item.id.length()>120 or item.id in ids: return false
 			ids.append(item.id)
 			if item.get("kind") not in ["building","prop","vegetation","road","spawn"] or not item.get("solid") is bool: return false
@@ -26,6 +32,7 @@ static func valid(value: Variant) -> bool:
 				if not (item.get(key) is int or item.get(key) is float) or not is_finite(item[key]): return false
 			if item.x<32 or item.x>2464 or item.y<32 or item.y>1632 or item.width<8 or item.width>800 or item.height<8 or item.height>800 or absf(item.angle)>180: return false
 			if item.kind=="spawn" and item.get("role") not in ["player","visitor"]: return false
+			if item.kind=="road" and item.solid: return false
 			if item.has("service"):
 				if item.kind!="building" or item.service not in ["decor","house","shop"]: return false
 				if item.service=="house" and (not bool(item.solid) or not item.get("name","") is String or str(item.name).strip_edges().is_empty() or str(item.name).length()>64 or not SCHEMA.integer(item.get("price",25),1,1000)):
@@ -36,10 +43,16 @@ static func valid(value: Variant) -> bool:
 			if item.kind in ["building","prop","vegetation"]:
 				var asset = item.get("asset","")
 				if not asset is String or not asset.begins_with("res://assets/") or not asset.ends_with(".png") or ".." in asset or "\\" in asset: return false
+	if value.get("road_mode",{}).get(region,"legacy")=="custom" and road_count<3:
+			return false
 	return true
 
 # Only explicitly marked house sprites become property records, without cloning
 # NPCs, shops, owners or inventing new workers. Older deeds remain authoritative.
+static func use_custom_roads(region: String) -> bool:
+	var document: Dictionary = read_document()
+	return document.get("road_mode",{}).get(region,"legacy")=="custom"
+
 static func property_record(region: String, entry: Dictionary) -> Dictionary:
 	if entry.get("kind")!="building" or entry.get("service","decor")!="house": return {}
 	return {"name":str(entry.get("name","Yeni köy evi")),"region":region,
@@ -99,8 +112,17 @@ static func apply_world(world: Node2D, candidate: Dictionary = {}) -> int:
 			var polygon := Polygon2D.new()
 			var half := Vector2(item.width,item.height)*0.5
 			polygon.polygon = PackedVector2Array([Vector2(-half.x,-half.y),Vector2(half.x,-half.y),half,Vector2(-half.x,half.y)])
-			polygon.color = Color("9b845f")
+			polygon.color = Color.WHITE
 			polygon.rotation_degrees = item.angle
+			polygon.texture = load("res://assets/visual/materials/stone.png")
+			polygon.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+			polygon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			var coords := PackedVector2Array()
+			for vertex in polygon.polygon:
+				coords.append((vertex+node.position)*4.0)
+			polygon.uv = coords
+			if world.painterly_ground != null and world.painterly_ground.materials.has("stone"):
+				polygon.material = world.painterly_ground.materials["stone"]
 			node.add_child(polygon)
 			roads.add_child(node)
 		else:
