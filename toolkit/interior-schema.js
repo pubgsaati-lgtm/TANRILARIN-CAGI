@@ -2,12 +2,13 @@
   "use strict";
   const behaviors=["decor","bookshelf","seat","fireplace","door","altar","bed"];
   const layers=["floor","wall","object","ceiling"];
+  const paint=typeof module!=="undefined"?require("./collision-paint.js"):root.CollisionPaint;
   const mesh=typeof module!=="undefined"?require("./interior-warp.js"):root.InteriorWarp;
   const object=value=>value&&typeof value==="object"&&!Array.isArray(value);
   const number=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max;
   function validate(data) {
     if(!object(data)||data.schema_version!==1||!object(data.rooms)||Object.keys(data.rooms).length>100) return ["İç mekân şeması geçersiz."];
-    const errors=[];
+    const errors=[...paint.validate(data.collision_paths,1280,720,name=>/^[a-zA-Z0-9_.-]{1,120}$/.test(name)&&!["__proto__","constructor","prototype"].includes(name))];
     for(const [room,items] of Object.entries(data.rooms)) {
       if(["__proto__","constructor","prototype"].includes(room)||!/^[a-zA-Z0-9_.-]{1,120}$/.test(room)||!Array.isArray(items)||items.length>100) {errors.push("Oda kimliği veya nesne sayısı geçersiz.");continue;}
       const seen=new Set();
