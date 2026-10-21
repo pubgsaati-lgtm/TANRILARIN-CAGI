@@ -11,7 +11,7 @@ func _initialize() -> void:
 		return
 	var expected: Array = [300,720,870,1065,1230]
 	var config: Dictionary = worship.config
-	if config.get("times",[]) != expected or int(config.get("duration",0))!=30:
+	if config.get("times",[]) != expected or int(config.get("duration",0))!=30 or int(config.get("ceremony_minutes",0))!=60:
 		push_error("FAIL: five prayers must start 05:00,12:00,14:30,17:45,20:30 and last 30 min")
 		quit(1)
 		return
@@ -20,5 +20,10 @@ func _initialize() -> void:
 			push_error("FAIL: exact times must not shift by season")
 			quit(1)
 			return
-	print("WORSHIP GODOT CONFIG SMOKE PASS: 05:00 12:00 14:30 17:45 20:30 / 30 min")
+	var meeting: Dictionary = {"starts_at":0.0,"duration":30,"ceremony_minutes":60}
+	if not is_equal_approx(worship.ceremony_clock(meeting,15.0),30.0) or not is_equal_approx(worship.ceremony_clock(meeting,30.0),60.0):
+		push_error("FAIL: local 60-minute clock must correspond to 30 world minutes")
+		quit(1)
+		return
+	print("WORSHIP GODOT CONFIG SMOKE PASS: five daily times / 60 local within 30 world minutes")
 	quit(0)
