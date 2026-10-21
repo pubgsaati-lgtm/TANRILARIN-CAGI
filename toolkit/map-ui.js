@@ -114,7 +114,7 @@ Promise.all(['world','zones','maplayout'].map(async kind=>{
 	if(!selectedAsset){get('map-status').textContent='Önce PNG kütüphanesinden bir EV görseli seç.';return;}
 	const id='test_ev_'+(++serial),entry={id,kind:'building',service:'house',name:'Toolkit test evi',price:5,
 		asset:selectedAsset,x:1830,y:1060,width:174,height:165,angle:0,solid:true};
-	const door={id:'kapı_'+serial,kind:'door',building_id:id,x:1830,y:1116,width:40,height:40,angle:0,solid:false};
+	const door={id:'kapi_'+serial,kind:'door',building_id:id,x:1830,y:1116,width:40,height:40,angle:0,solid:false};
 	mutate(doc=>{doc.maplayout??={schema_version:1,regions:{karakuyu:[],sile:[]}};doc.maplayout.regions[region()].push(entry,door);});
 	selected='extra.'+id;sync();
 	get('map-status').textContent='Test evi ve bağlı E kapısı çizildi! Satın alma: 5 altın (+9 döşeme). İç mekân için bağlantıya tıkla.';
@@ -122,13 +122,24 @@ Promise.all(['world','zones','maplayout'].map(async kind=>{
 get('map-save').onclick=async()=>{
  const control=get('map-save');
  try{
-  const layout=history.data.maplayout;
+  const layout=structuredClone(history.data.maplayout);
   if(!layout)throw Error('Harita henüz açılmadı.');
+  // Fix old Toolkit door IDs generated with Turkish dotless ı.
+  let repaired=0;
+  for(const region of ['karakuyu','sile']){
+    for(const object of layout.regions[region]){
+      if(object.kind==='door'&&object.id.startsWith('kapı_')){
+        object.id='kapi_'+object.id.slice('kapı_'.length);
+        repaired++;
+      }
+    }
+  }
   const errors=MapModel.validate(layout);
   if(errors.length)throw Error(errors.slice(0,5).join(' / '));
   control.disabled=true;
   get('map-status').textContent='Harita kaydediliyor…';
   const result=await StudioSave.save('maplayout',layout);
+  if(repaired){history.data.maplayout=layout;publish();}
   dirty=false;
   get('map-status').textContent='KAYDEDİLDİ ✓ '+result.path+' · Yedekli olarak projeye yazıldı. Oyunu yeniden aç.';
  }catch(error){get('map-status').textContent='KAYDEDİLEMEDİ: '+error.message;}

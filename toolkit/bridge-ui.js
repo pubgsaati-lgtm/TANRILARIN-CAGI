@@ -63,7 +63,7 @@
   };
   get("export").onclick = () => {
     const packet = inspect();
-    if (!packet) return;
+    if (!packet) {window.alert("Paket doğrulanmadı: "+get("notice").textContent);return;}
     const url = URL.createObjectURL(new Blob([JSON.stringify(packet,null,2)],{type:"application/json"}));
     const link = document.createElement("a"); link.href = url; link.download = `world-bridge-r${packet.revision}.json`; link.click();
     setTimeout(() => URL.revokeObjectURL(url),1000);
