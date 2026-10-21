@@ -26,6 +26,21 @@ static func valid(item: Variant) -> bool:
 	if item.has("effect") and not preload("res://scripts/life/InteriorEffects.gd").valid(item.effect): return false
 	if not item.get("id") is String or item.id.is_empty() or item.id.length()>80 or item.get("behavior") not in BEHAVIORS: return false
 	if item.has("layer") and item.layer not in RENDER_LAYERS: return false
+	if item.has("warp"):
+		if not item.warp is Array or item.warp.size()!=9: return false
+		for point in item.warp:
+			if not point is Array or point.size()!=2: return false
+			for coordinate in point:
+				if not (coordinate is int or coordinate is float) or not is_finite(float(coordinate)) or absf(float(coordinate))>600.0: return false
+		for row in range(2):
+			for column in range(2):
+				var tl: int = row*3+column
+				var triangles: Array = [[tl,tl+1,tl+4],[tl,tl+4,tl+3]]
+				for triangle in triangles:
+					var a: Vector2 = Vector2(item.warp[triangle[0]][0],item.warp[triangle[0]][1])
+					var b: Vector2 = Vector2(item.warp[triangle[1]][0],item.warp[triangle[1]][1])
+					var c: Vector2 = Vector2(item.warp[triangle[2]][0],item.warp[triangle[2]][1])
+					if (b-a).cross(c-a)<=5.0: return false
 	if not item.get("asset") is String or not item.asset.begins_with("res://assets/") or not item.asset.to_lower().ends_with(".png") or ".." in item.asset or "\\" in item.asset: return false
 	for spec in [["x",120,1160],["y",55,620],["width",16,400],["height",16,400],["angle",-180,180],["z",-20,20]]:
 		var value = item.get(spec[0])
