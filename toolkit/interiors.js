@@ -111,7 +111,8 @@
  }catch(error){notice(error.message);}
  get("import").value="";
 };
-  get("save").onclick=async()=>{
+  get("save-bottom").onclick=()=>get("save").click();
+get("save").onclick=async()=>{
  const control=get("save");
  try{
   if(preview)throw Error("Şablon önizlemesini önce uygula veya kapat.");
@@ -120,7 +121,7 @@
   const routes=model.routes(list(),get("building").value);
   if(routes.entryBlocked||routes.blocked.length)throw Error("Giriş veya etkileşim yolu kapalı. Nesneleri düzelt.");
   control.disabled=true;notice("Oda kaydediliyor…");
-  const result=await StudioSave.save("interiors",history.data);
+  const result=await StudioSave.save("interiors",history.data,room);
   edited=false;
   notice("KAYDEDİLDİ ✓ "+result.path+" · Oda eşyaları projeye yazıldı; yedek alındı.");
  }catch(error){notice("KAYDEDİLEMEDİ: "+error.message);}

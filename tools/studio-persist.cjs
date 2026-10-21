@@ -37,12 +37,20 @@ function atomic(target,data){
  const temp=target+".studio-"+crypto.randomBytes(8).toString("hex");
  try{fs.writeFileSync(temp,data,{flag:"wx"});fs.renameSync(temp,target);}finally{if(fs.existsSync(temp))fs.unlinkSync(temp);}
 }
-function save(root,kind,doc,baseline){
+function save(root,kind,doc,baseline,selectedRoom=""){
  if(!validators[kind]||!Object.hasOwn(validators,kind))fail("Bu belge kaydedilemez.");
  if(typeof baseline!=="string"||!/^[a-f0-9]{64}$/.test(baseline))fail("Eski kayıt kimliği eksik.",409);
- validate(kind,doc);
  const current=get(root,kind);
  if(current.sha!==baseline)fail("Başka sekme dosyayı değiştirdi; üzerine yazılmadı.",409);
+ if(kind==="interiors"){
+  // Save one room without removing furniture in other rooms.
+  if(typeof selectedRoom!=="string"||!/^[a-zA-Z0-9_.-]{1,120}$/.test(selectedRoom)||["__proto__","constructor","prototype"].includes(selectedRoom))fail("Oda kimliği geçersiz.");
+  if(!doc||!doc.rooms||!Array.isArray(doc.rooms[selectedRoom]))fail("Seçili oda taslakta bulunamadı.");
+  const merged=JSON.parse(JSON.stringify(current.document));
+  merged.rooms[selectedRoom]=doc.rooms[selectedRoom];
+  doc=merged;
+ }
+ validate(kind,doc);
  if(count(kind,current.document)>0&&count(kind,doc)===0)fail("Dolu harita boş JSON ile silinemez.",409);
  const content=Buffer.from(JSON.stringify(doc,null,2)+"\n");
  if(content.length>2400000)fail("Belge çok büyük (2.4 MB sınırı).");

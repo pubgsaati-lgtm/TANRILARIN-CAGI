@@ -18,3 +18,6 @@ Desktop.ini
 # Preserve project.godot, source .gd files, .tscn scenes, art, and committed saves/examples
 
 .test-profile/
+
+# Local Toolkit Save backups
+content/living/studio-backups/

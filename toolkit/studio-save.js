@@ -8,10 +8,10 @@ async function load(kind){
  sessions[kind]={baseline:result.sha,token:result.token};
  return result.document;
 }
-async function save(kind,document){
+async function save(kind,document,room=""){
  const session=sessions[kind];
  if(!session)throw Error("Önce proje yüklenmesini bekle.");
- const response=await fetch("/studio-save",{method:"POST",headers:{"Content-Type":"application/json","X-Studio-Token":session.token},body:JSON.stringify({kind,document,baseline:session.baseline})});
+ const response=await fetch("/studio-save",{method:"POST",headers:{"Content-Type":"application/json","X-Studio-Token":session.token},body:JSON.stringify({kind,document,room,baseline:session.baseline})});
  const result=await response.json();
  if(!response.ok||!result.ok)throw Error(result.error||"Kayıt başarısız. Önceki tasarım korunuyor.");
  session.baseline=result.sha;
