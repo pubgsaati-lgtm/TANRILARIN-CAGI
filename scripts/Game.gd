@@ -1638,6 +1638,7 @@ func _load_game() -> void:
 		life.saved_founder.clear()
 		inside_home = false
 		life_state.restore(life_data)
+		preload("res://scripts/life/WorldEditor.gd").sync_authored_home_positions(life)
 		if world.region_id != life_state.data.region_id or (not life_state.data.population.is_empty() and life_state.data.regions.get(life_state.data.region_id,{}).get("people",[]).size() != villagers.size()):
 			life.regions.load_region(life_state.data.region_id)
 	day = int(obj.get("day",12))
