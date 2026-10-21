@@ -2,7 +2,7 @@
   "use strict";
   const get=id=>document.getElementById(id),canvas=get("canvas"),context=canvas.getContext("2d"),model=StudioModel,mesh=InteriorWarp;
   const history=new model.History({schema_version:1,rooms:{}});
-  let room=get("room").value,selected=[],drag=null,meshDrag=null,warpMode=false,preview=null,edited=false;
+  let room=get("room").value,selected=[],drag=null,meshDrag=null,warpMode=false,preview=null,edited=false,collisionDrag=null,collisionSerial=0;
   if(window.location&&typeof URLSearchParams!=="undefined"){
     const requested=new URLSearchParams(window.location.search).get("room");
     if(requested&&/^[a-zA-Z0-9_.-]{1,120}$/.test(requested)){
@@ -109,6 +109,7 @@
     }
     if(!actorDrawn)drawActor();
     type("ceiling").forEach(drawItem);
+    if(get("collision-view").checked||get("collision-tool").value!=="off")CollisionPaint.draw(context,history.data.collision_paths?.[room]||[],"",collisionDrag?.stroke||null);
     // Nine draggable 2D handles: corners, edges and centre.
     if(warpMode&&selected.length===1){
       const active=current();
@@ -227,6 +228,7 @@
       }
     });
   }
+  get("collision-tool").onchange=draw;get("collision-view").onchange=draw;
   for(const [key,side] of [["snap-top","top"],["snap-left","left"],["snap-right","right"],["snap-wall-center","middle"]]){
     get(key).onclick=()=>snapToWall(side);
   }
@@ -247,6 +249,18 @@
     if(event.altKey){
       avatar.x=Math.max(190,Math.min(1085,at.x));
       avatar.y=Math.max(220,Math.min(575,at.y));draw();return;
+    }
+    const collisionTool=get("collision-tool").value;
+    if(collisionTool==="erase"){
+      const strokes=history.data.collision_paths?.[room]||[];
+      const found=[...strokes].reverse().find(s=>CollisionPaint.hit(s,[at.x,at.y],10));
+      if(found){history.checkpoint();history.data.collision_paths[room]=strokes.filter(s=>s.id!==found.id);edited=true;sync();notice("Çarpışma çizgisi silindi · Ctrl+Z geri al.");}return;
+    }
+    if(collisionTool==="draw"){
+      const width=Number(get("collision-width").value);
+      if(!Number.isFinite(width)||width<2||width>16)return notice("Fırça kalınlığı 2–16 olmalı.");
+      collisionDrag={stroke:{id:"stroke_"+Date.now()+"_"+(++collisionSerial),width,points:[[Math.round(at.x),Math.round(at.y)]]},room};
+      canvas.setPointerCapture(event.pointerId);draw();return;
     }
     if(warpMode&&selected.length===1){
       const active=current();
@@ -275,6 +289,10 @@
     if(hit)selectIdentical(hit.asset);
   };
   canvas.onpointermove=event=>{
+    if(collisionDrag){
+      const at=point(event),p=collisionDrag.stroke.points,q=[Math.round(Math.max(0,Math.min(1280,at.x))),Math.round(Math.max(0,Math.min(720,at.y)))];
+      if(p.length<CollisionPaint.MAX_POINTS&&Math.hypot(q[0]-p.at(-1)[0],q[1]-p.at(-1)[1])>=3){p.push(q);draw();}return;
+    }
     if(meshDrag){
       const active=list().find(i=>i.id===meshDrag.id);
       if(!active)return;
@@ -292,7 +310,16 @@
     dy=Math.max(...drag.original.map(item=>55-item.y),Math.min(dy,...drag.original.map(item=>620-item.y)));
     for(const original of drag.original){const item=list().find(entry=>entry.id===original.id);item.x=original.x+dx;item.y=original.y+dy;}draw();
   };
-  canvas.onpointerup=canvas.onpointercancel=()=>{drag=null;meshDrag=null;sync();};
+  canvas.onpointerup=()=>{if(collisionDrag){
+    const {stroke,room:target}=collisionDrag;collisionDrag=null;
+    if(CollisionPaint.validStroke(stroke,1280,720)){
+      const strokes=history.data.collision_paths?.[target]||[];
+      if(strokes.length<CollisionPaint.LIMIT){history.checkpoint();history.data.collision_paths??={};history.data.collision_paths[target]??=[];history.data.collision_paths[target].push(stroke);edited=true;}
+      else notice("En fazla 128 çarpışma çizgisi.");
+    }
+    drag=null;meshDrag=null;sync();return;
+  }drag=null;meshDrag=null;sync();};
+  canvas.onpointercancel=()=>{collisionDrag=null;drag=null;meshDrag=null;sync();};
   function undo(){history.undo();preview=null;selected=[];edited=true;sync();}
   function redo(){history.redo();preview=null;selected=[];edited=true;sync();}
   function duplicate(){const additions=model.duplicate(list(),selected,()=> "object_"+crypto.randomUUID());if(!additions.length)return;if(list().length+additions.length>100)return notice("En fazla 100 nesne.");change(items=>items.push(...additions));selected=additions.map(item=>item.id);sync();}
