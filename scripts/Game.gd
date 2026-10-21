@@ -1750,6 +1750,7 @@ func _load_game() -> void:
 		life.needs.initialize()
 		life.requests.initialize_people()
 		life.properties.initialize_region()
+		preload("res://scripts/life/WorldEditor.gd").sync_authored_home_positions(life)
 		life.community.initialize()
 		life.settlement.initialize()
 		life.economy.restock(day)
