@@ -169,7 +169,7 @@ func attendance_reason(record: Dictionary, meeting: Dictionary) -> String:
 		if int(entry.id)==int(record.id) and entry.need=="health": invited_for_health = true
 	if life.requests.has_status(record,"illness") and not invited_for_health: return "Hastayım."
 	var hour := int(float(meeting.starts_at)/60)%24
-	if record.get("employment","employed") == "employed" and hour >= 8 and hour < 17 and not record.get("follower",false): return "Çalışıyorum."
+	if not meeting.has("worship") and record.get("employment","employed") == "employed" and hour >= 8 and hour < 17 and not record.get("follower",false): return "Çalışıyorum."
 	var threshold := 35 if life.community.has_role("host",meeting.region) else 40
 	threshold-=life.doctrine.site_bonus(str(meeting.region),str(meeting.venue))
 	if not meeting.has("worship") and int(record.get("trust",0))+int(record.get("interest",0))/2 < threshold and not record.get("follower",false): return "İlgimi çekmiyor."
