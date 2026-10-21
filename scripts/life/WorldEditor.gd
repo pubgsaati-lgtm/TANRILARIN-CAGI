@@ -2,6 +2,7 @@ extends RefCounted
 ## Optional map additions. Default worlds and persistent resident identities are untouched.
 const SCHEMA = preload("res://scripts/life/LivingSchema.gd")
 const VISUALS = preload("res://scripts/visual/MainVisuals.gd")
+const STROKES = preload("res://scripts/life/CollisionStrokes.gd")
 const SHOP_KINDS := ["greengrocer","bakery","grocer","fisher","woodcutter","miner","tailor","smith","butcher","farmer","rancher","carpenter","herbalist"]
 
 static func read_document() -> Dictionary:
@@ -12,6 +13,7 @@ static func read_document() -> Dictionary:
 
 static func valid(value: Variant) -> bool:
 	if not value is Dictionary or value.get("schema_version")!=1 or not value.get("regions") is Dictionary: return false
+	if not STROKES.valid_paths(value.get("collision_paths",null),2496,1664,true): return false
 	if value.has("road_mode"):
 		if not value.road_mode is Dictionary: return false
 		for region_id in value.road_mode:
@@ -29,6 +31,7 @@ static func valid(value: Variant) -> bool:
 			ids.append(item.id)
 			if item.get("kind","")=="road": road_count += 1
 			if item.get("kind") not in ["building","prop","vegetation","road","spawn","door"] or not item.get("solid") is bool: return false
+			if item.has("collision_custom") and not item.collision_custom is bool: return false
 			for key in ["x","y","width","height","angle"]:
 				if not (item.get(key) is int or item.get(key) is float) or not is_finite(item[key]): return false
 			if item.x<32 or item.x>2464 or item.y<32 or item.y>1632 or item.width<8 or item.width>800 or item.height<8 or item.height>800 or absf(item.angle)>180: return false
@@ -124,7 +127,7 @@ static func apply_world(world: Node2D, candidate: Dictionary = {}) -> int:
 	var data := read_document() if candidate.is_empty() else candidate
 	if not valid(data): return 0
 	for old_rect in world.get_meta("toolkit_footprints",[]): world.prop_footprints.erase(old_rect)
-	for old in [world.get_node_or_null("ToolkitRoads"),world.depth_root.get_node_or_null("ToolkitMap")]:
+	for old in [world.get_node_or_null("ToolkitRoads"),world.depth_root.get_node_or_null("ToolkitMap"),world.get_node_or_null("ToolkitCollisions")]:
 		if old!=null:
 			old.get_parent().remove_child(old)
 			old.queue_free()
@@ -139,6 +142,7 @@ static func apply_world(world: Node2D, candidate: Dictionary = {}) -> int:
 	var footprints: Array[Rect2] = []
 	var hotspots: Array[Dictionary] = linked_doors(world.region_id,data)
 	var count := 0
+	var lines: Array = data.get("collision_paths",{}).get(world.region_id,[])
 	for item in data.regions.get(world.region_id,[]):
 		if item.kind in ["spawn","door"]: continue
 		var node := Node2D.new()
@@ -174,7 +178,7 @@ static func apply_world(world: Node2D, candidate: Dictionary = {}) -> int:
 			image.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			node.add_child(image)
 			group.add_child(node)
-		if item.solid:
+		if item.solid and not (item.get("collision_custom",false) and lines.any(func(line): return line.get("owner_id","")==item.id)):
 			var rect := footprint(item)
 			footprints.append(rect)
 			world.prop_footprints.append(rect)
@@ -193,6 +197,12 @@ static func apply_world(world: Node2D, candidate: Dictionary = {}) -> int:
 	world.set_meta("toolkit_footprints",footprints)
 	world.set_meta("toolkit_doors",hotspots)
 	world._build_navigation()
+	if not lines.is_empty():
+		var barriers := Node2D.new()
+		barriers.name = "ToolkitCollisions"
+		world.add_child(barriers)
+		STROKES.add_map_shapes(barriers,lines)
+		STROKES.mark_navigation(world.nav_grid,lines)
 	return count
 
 static func spawn_point(region: String, role: String, fallback: Vector2) -> Vector2:
