@@ -39,7 +39,10 @@ func available() -> Dictionary:
 		var cushion: bool = seat_enabled and (item.get("layer","")=="floor" or int(item.get("type",-1))==7)
 		# One stool keeps its legacy seat ID. Wider floor carpets may hold up to
 		# six separate citizens, each with an exclusive stable suffix.
-		var requested: int = clampi(int(item.get("seat_count",1)),1,6) if seat_enabled else 1
+		var prayer_room: bool = room.life!=null and room.life.worship.data().venues.get(room.life.state.data.region_id,"")==room.life.home_id
+		# Cami: one person at the exact center of each individual seccade.
+		# Other venues still support previously authored multi-seat rugs.
+		var requested: int = 1 if cushion and prayer_room else (clampi(int(item.get("seat_count",1)),1,6) if seat_enabled else 1)
 		var count: int = mini(requested,maxi(1,int(area.size.x/38.0))) if cushion else 1
 		for index in range(count):
 			var offsets: Array[Vector2] = []
@@ -58,7 +61,7 @@ func available() -> Dictionary:
 						break
 				if overlaps: continue
 				var key: String = str(item.seat_id) if index==0 else str(item.seat_id)+":"+str(index)
-				found[key] = {"x":approach.x,"y":approach.y,"draw_x":approach.x,"draw_y":approach.y+8,"facing":0 if cushion else preload("res://scripts/CharacterVisual.gd").direction(offset)}
+				found[key] = {"x":approach.x,"y":approach.y,"draw_x":approach.x,"draw_y":approach.y,"facing":3 if cushion and prayer_room else (0 if cushion else preload("res://scripts/CharacterVisual.gd").direction(offset))}
 				break
 	cached = found
 	return found
