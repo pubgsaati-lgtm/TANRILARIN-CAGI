@@ -32,14 +32,16 @@ func available() -> Dictionary:
 	room.guest_routes.clear()
 	var found: Dictionary = {}
 	for item in room.furniture:
-		if int(item.type) not in [1,2,9]: continue
+		var seat_enabled: bool = bool(item.get("seatable",false))
+		if int(item.type) not in [1,2,9] and not seat_enabled: continue
 		var area: Rect2 = room._item_rect(item)
 		var center := area.get_center()
-		var offsets := [Vector2(0,area.size.y/2+26),Vector2(area.size.x/2+26,0),Vector2(0,-area.size.y/2-26),Vector2(-area.size.x/2-26,0)]
+		var cushion: bool = seat_enabled and (item.get("layer","")=="floor" or int(item.get("type",-1))==7)
+		var offsets: Array[Vector2] = [Vector2.ZERO,Vector2(-area.size.x*0.2,0),Vector2(area.size.x*0.2,0)] if cushion else [Vector2(0,area.size.y/2+26),Vector2(area.size.x/2+26,0),Vector2(0,-area.size.y/2-26),Vector2(-area.size.x/2-26,0)]
 		for offset in offsets:
 			var approach: Vector2 = center+offset
 			if not room.walkable(approach) or room.guest_route(room.ENTRY,approach).is_empty(): continue
-			found[str(item.seat_id)] = {"x":approach.x,"y":approach.y,"draw_x":center.x,"draw_y":center.y+8,"facing":preload("res://scripts/CharacterVisual.gd").direction(offset)}
+			found[str(item.seat_id)] = {"x":approach.x,"y":approach.y,"draw_x":center.x,"draw_y":center.y+8,"facing":0 if cushion else preload("res://scripts/CharacterVisual.gd").direction(offset)}
 			break
 	cached = found
 	return found
