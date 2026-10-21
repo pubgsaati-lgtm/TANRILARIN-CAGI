@@ -1,0 +1,48 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const root=path.resolve(__dirname,'..');
+const model=require('../toolkit/map-model.js'),studio=require('../toolkit/studio-model.js'),paint=require('../toolkit/collision-paint.js');
+const native=JSON.parse(fs.readFileSync(path.join(root,'content/living/native-world-buildings.json'),'utf8'));
+const anchors=JSON.parse(fs.readFileSync(path.join(root,'assets/visual/buildings/anchors.json'),'utf8'));
+const clone=x=>JSON.parse(JSON.stringify(x));
+const empty={schema_version:1,regions:{karakuyu:[],sile:[]}},world={regions:{karakuyu:{homes:[],npcs:[]},sile:{homes:[],npcs:[]}}},zones={regions:{karakuyu:{},sile:{}}};
+const nodes=new Map(),drawn=[];let saved=null;
+const context=new Proxy({fillText:value=>drawn.push(String(value))},{get:(target,key)=>target[key]||(()=>{}),set:(target,key,value)=>(target[key]=value,true)});
+class Element{
+ constructor(id){this.id=id;this.value=({'map-region':'karakuyu','map-tool':'select','map-grid':'16','map-roads':'legacy','map-collision-tool':'off','map-collision-width':'4'})[id]||'';this.checked=false;this.options=[];this.style={};this.tagName='DIV';this.textContent='';this.hidden=false;}
+ getContext(){return context;}getBoundingClientRect(){return {left:0,top:0,width:1248,height:832};}
+ setPointerCapture(){}replaceChildren(){this.options=[];}add(x){this.options.push(x);}append(){}click(){this.onclick?.();}
+}
+const get=id=>{if(!nodes.has(id))nodes.set(id,new Element(id));return nodes.get(id)};
+const document={getElementById:get,createElement:tag=>new Element(tag),createTextNode:text=>({textContent:text})};
+const Option=function(text,value){this.text=text;this.value=value;};
+class Image{constructor(){this.complete=true;this.naturalWidth=474;this.naturalHeight=459;}set src(value){this._src=value;}}
+const window={addEventListener:()=>{}};
+const fetch=async url=>({ok:true,json:async()=>url.includes('native-world')?clone(native):url.includes('anchors.json')?clone(anchors):url.includes('world.json')?clone(world):url.includes('zones.json')?clone(zones):url.includes('asset-index')?[]:{}});
+const StudioSave={load:async()=>clone(empty),save:async(kind,value)=>{saved=clone(value);return {path:'content/living/maplayout.json'}}};
+const ToolkitEditor={setDocuments(){},getDocuments(){return clone({maplayout:empty,world,zones})}};
+const code=fs.readFileSync(path.join(root,'toolkit/map-ui.js'),'utf8');
+vm.runInNewContext(code,{document,window,Image,Option,StudioSave,StudioModel:studio,MapModel:model,CollisionPaint:paint,ToolkitEditor,LivingSchema:{defaults:{zones}},crypto:{randomUUID:()=>String(Date.now())},structuredClone:clone,fetch,console,Date,Math});
+(async()=>{
+ await new Promise(resolve=>setImmediate(resolve));
+ const choose=id=>{get('map-selection').value=id;get('map-selection').onchange();};
+ assert.equal(get('map-all-rooms').options.length,18,'all original and NPC house rooms must be selectable');
+ choose('native.legacy_0');
+ assert.equal(get('map-open-room').href,'interiors.html?room=karakuyu.native_legacy_0');
+ get('map-x').value='680';get('map-x').onchange();
+ assert.deepEqual(window.ToolkitMapSnapshot().maplayout.native_positions.karakuyu.legacy_0,[688,512],'grid rounds native house placement');
+ choose('native.legacy_2');
+ assert.equal(get('map-x').disabled,true,'quest-linked Han must not move without full integration');
+ choose('home.0');
+ get('map-x').value='620';get('map-x').onchange();
+ assert.deepEqual(window.ToolkitMapSnapshot().maplayout.home_positions.karakuyu['0'],[624,720]);
+ get('map-save').click();await new Promise(resolve=>setImmediate(resolve));
+ assert.deepEqual(model.validate(saved),[],'saved layout retains schema');
+ assert.deepEqual(saved.native_positions.karakuyu.legacy_0,[688,512]);
+ assert.deepEqual(saved.home_positions.karakuyu['0'],[624,720]);
+ get('map-reset-building').click();
+ assert.equal(window.ToolkitMapSnapshot().maplayout.home_positions.karakuyu['0'],undefined,'reset does not delete home or its owner');
+ get('map-undo').click();
+ assert.deepEqual(window.ToolkitMapSnapshot().maplayout.home_positions.karakuyu['0'],[624,720]);
+ assert.equal(saved.regions.karakuyu.length,0,'moves never clone properties/buildings');
+ console.log('HousePlacementEditorTest PASS');
+})().catch(err=>{console.error(err);process.exitCode=1});
