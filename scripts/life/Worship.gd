@@ -60,9 +60,16 @@ func realign_pending() -> void:
   var index: int = config.names.find(str(meeting.worship))
   if index<0: continue
   var date: int = int(floorf(float(meeting.starts_at)/1440.0))
-  meeting.starts_at = float(date*1440+int(config.times[index]))
+  var revised: float = float(date*1440+int(config.times[index]))
+  if revised<=state.now(): continue # Do not turn future legacy events into past events.
+  meeting.starts_at = revised
   meeting.duration = int(config.duration)
   meeting.schedule_revision = 2
+  meeting.notified_ids = []
+  meeting.decisions = {}
+  for person in life.regions.people(str(meeting.region)):
+   if eligible(person) and posmod(int(person.id)+index+date,3)!=1:
+    meeting.notified_ids.append(int(person.id))
 
 # Worship is not the player's cult. Explicit personal belief may change later.
 # Legacy ten villagers use the established alternating fictional character roster.
