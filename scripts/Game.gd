@@ -41,6 +41,10 @@ var sermon_count := 0
 var last_sermon_at := -100000.0
 var sermon_step := -1
 var gathering_time := 0.0
+var sermon_speech_count: int = 0
+var sermon_listening_seconds: float = 0.0
+var sermon_session_gains: Dictionary = {}
+var sermon_finish_button: Button
 var audience: Array[CagiVillager] = []
 var pending_audience: Array[CagiVillager] = []
 var activity := ""
@@ -573,6 +577,9 @@ func _try_sermon() -> void:
 	last_sermon_at = _absolute_minutes()
 	sermon_count += 1
 	sermon_step = -2
+	sermon_speech_count = 0
+	sermon_listening_seconds = 0.0
+	sermon_session_gains.clear()
 	gathering_time = 7.0
 	var stage_position: Vector2 = world.stage_speaker_position()
 	if player.position.distance_to(stage_position)<=110 and preload("res://scripts/life/InteractionResolver.gd").clear_path(self,stage_position):
@@ -615,14 +622,22 @@ func _try_sermon() -> void:
 	_toast("Vaaz başlıyor. Yalnızca kendi sözlerini söyleyeceksin.")
 
 func _show_sermon_choices() -> void:
-	if sermon_step != 0:
+	if sermon_step < 0:
 		return
-	_show_choices("SERBEST VAAZ","Kendi sözlerini yaz. Dinleyen az olabilir, hatta hiç kimse gelmeyebilir.",[])
+	var present: int = audience.size()
+	var waiting: int = pending_audience.size()
+	var message := "Söz %d · %d dinliyor · %d yolda. İstediğin zaman Vaazı Bitir." % [sermon_speech_count,present,waiting]
+	if sermon_speech_count >= 10:
+		message = "Bu oturumun konuşma sınırına ulaştın. Vaazı Bitir."
+	_show_choices("SERBEST VAAZ",message,[])
 	_set_free_sermon_visible(true)
+	free_sermon_button.disabled = sermon_speech_count >= 10
 
 func _v07_arrivals(delta: float) -> void:
 	if sermon_step == -1:
 		return
+	if sermon_step >= 0:
+		sermon_listening_seconds += delta
 	for i in range(pending_audience.size()-1,-1,-1):
 		var npc: CagiVillager = pending_audience[i]
 		if not is_instance_valid(npc) or bool(npc.data.get("dead",false)) or not npc.visible:
@@ -649,6 +664,17 @@ func _v07_arrivals(delta: float) -> void:
 			audience.append(npc)
 			pending_audience.remove_at(i)
 			npc.say("Dinleyelim bakalım...",3.0)
+	# A long sermon can bore real listeners; never teleport anyone away.
+	if sermon_step >= 0 and (sermon_listening_seconds > 48.0 or sermon_speech_count >= 6):
+		for i in range(audience.size()-1,-1,-1):
+			var listener: CagiVillager = audience[i]
+			if bool(listener.data.get("follower",false)):
+				continue
+			var patience: int = int(listener.data.get("interest",0)) + int(listener.data.get("trust",0))/2
+			if patience < 75 and posmod(int(listener.data.get("id",0))+sermon_speech_count+int(sermon_listening_seconds/15.0),4)==0:
+				listener.say("Biraz uzun sürdü...",2.5)
+				listener.go_to(Vector2(float(listener.data["home_x"]),float(listener.data["home_y"])),"leaving")
+				audience.remove_at(i)
 	# NPCs can leave if rain intensifies after a sermon has begun.
 	var current_rain: float = float(climate.get("rain"))
 	var current_snow: float = float(climate.get("snowfall"))
@@ -706,6 +732,8 @@ func _choose_sermon(index: int) -> void:
 		_finish_sermon()
 
 func _finish_sermon() -> void:
+	if sermon_step == -1:
+		return
 	if life!=null: life.doctrine.after_sermon(audience)
 	if life!=null and not audience.is_empty():
 		life.social_groups.initialize()
@@ -720,6 +748,9 @@ func _finish_sermon() -> void:
 	respect = clampi(respect+(1 if not audience.is_empty() else 0),0,100)
 	pending_audience.clear()
 	sermon_step = -1
+	sermon_session_gains.clear()
+	sermon_speech_count = 0
+	sermon_listening_seconds = 0.0
 	player.sermon_locked = false
 	choice_panel.visible = false
 	_set_free_sermon_visible(false)
@@ -1226,8 +1257,9 @@ func _build_ui() -> void:
 	V08_SKIN.edit(free_sermon_input,true)
 	free_sermon_button=_button(root,"SÖZLERİMİ SÖYLE",Vector2(336,547),Vector2(388,39),_choose_free_sermon)
 	voice_button=_button(root,"SES: AÇIK",Vector2(740,547),Vector2(206,39),_toggle_voice)
-	announcement_button=_button(root,"TOPLANTI / ZİKİR DUYUR",Vector2(336,590),Vector2(610,30),func():
+	announcement_button=_button(root,"TOPLANTI / ZİKİR DUYUR",Vector2(336,590),Vector2(295,30),func():
 		if life != null: life.open("gatherings"))
+	sermon_finish_button=_button(root,"VAAZI BİTİR",Vector2(647,590),Vector2(299,30),_end_sermon_by_player)
 	_set_free_sermon_visible(false)
 	for i in range(3):
 		var option: Button=_button(root,"",Vector2(336,380+i*53),Vector2(609,45),_choice_pressed.bind(i))
@@ -1570,6 +1602,18 @@ func _set_free_sermon_visible(enabled: bool) -> void:
 	free_sermon_button.visible = enabled
 	voice_button.visible = enabled
 	announcement_button.visible = enabled
+	if sermon_finish_button != null:
+		sermon_finish_button.visible = enabled
+
+func _end_sermon_by_player() -> void:
+	if sermon_step < 0:
+		return
+	if sermon_speech_count == 0:
+		# Summoning an audience without a speech never yields free rewards.
+		_abort_sermon()
+		_toast("Bir söz söylemeden vaazı kapattın; ödül yok.")
+		return
+	_finish_sermon()
 
 func _toggle_voice() -> void:
 	voice_enabled = not voice_enabled
@@ -1586,12 +1630,12 @@ func _speak_sermon(text: String) -> void:
 	DisplayServer.tts_speak(text, voices[0], 70, 1.0, 0.92, 0, true)
 
 func _choose_free_sermon() -> void:
-	if sermon_step < 0 or sermon_step >= 3:
+	if sermon_step < 0 or sermon_speech_count >= 10:
 		return
 	var text: String = free_sermon_input.text.strip_edges().substr(0, 450)
 	var result: Dictionary = SERMON_ANALYZER.analyze(text)
-	if int(result["words"]) < 5 and (life == null or life.calls.match_calls(text).is_empty()):
-		_toast("En az 5 kelimelik anlamlı bir vaaz yaz.")
+	if int(result["words"]) < 2 and (life == null or life.calls.match_calls(text).is_empty()):
+		_toast("En az iki kelimelik anlamlı bir söz yaz.")
 		return
 	var strong: int = 0
 	var leaving: int = 0
@@ -1610,8 +1654,15 @@ func _choose_free_sermon() -> void:
 		var sacred_reaction: Dictionary = _apply_sacred_language(npc,mentions)
 		var gain: int = int(reaction["gain"]) + int(sacred_reaction["interest"]) + int(sacred_reaction["curiosity"]) / 2
 		gain += society.sermon_bonus(npc,result["tags"],repeated)
+		if int(result["words"]) < 5:
+			gain = int(roundf(float(gain)*0.45))
 		if repeated:
 			gain = mini(0,gain)
+		var person_key: String = str(npc.data.get("uid",npc.data.get("id",0)))
+		var already: int = int(sermon_session_gains.get(person_key,0))
+		if gain > 0:
+			gain = mini(gain,maxi(0,12-already))
+			sermon_session_gains[person_key] = already+gain
 		npc.data["interest"] = clampi(int(npc.data["interest"]) + gain,0,100)
 		var reason: String = "kişilik ve meslek tepkisi"
 		if repeated:
@@ -1652,11 +1703,13 @@ func _choose_free_sermon() -> void:
 		_event("VAAZ HAFIZASI: " + ", ".join(words))
 	_set_free_sermon_visible(false)
 	free_sermon_input.text = ""
+	sermon_speech_count += 1
+	sermon_step += 1
 	if life != null:
 		var listener_ids: Array = []
 		for person in audience: listener_ids.append(int(person.data.id))
 		life.calls.proclaim(text,listener_ids)
-	_finish_sermon()
+	_show_sermon_choices()
 
 func _maybe_world_event() -> void:
 	if day < 16 or day % 4 != 0 or last_event_day == day:
@@ -2582,6 +2635,9 @@ func _abort_sermon() -> void:
 	if sermon_step == -1:
 		return
 	sermon_step = -1
+	sermon_session_gains.clear()
+	sermon_speech_count = 0
+	sermon_listening_seconds = 0.0
 	audience.clear()
 	pending_audience.clear()
 	_set_free_sermon_visible(false)

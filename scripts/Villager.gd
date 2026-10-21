@@ -11,6 +11,7 @@ var route_index: int = 0
 var path_solver: Callable
 var move_mode: String = "routine"
 var walk_speed: float = 65.0
+const VILLAGE_WALK_MULTIPLIER := 0.78 # The same limit applies to older save profiles.
 var walking: bool = false
 var travel_scale: float = 1.0
 var facing: int = 0
@@ -188,7 +189,7 @@ func _process(delta: float) -> void:
 	walking = dv.length() > 5.0 or route_index < route.size()
 	if walking:
 		var condition_speed: float = status_speed
-		var step: Vector2 = dv.normalized() * walk_speed * condition_speed * travel_scale * delta
+		var step: Vector2 = dv.normalized() * walk_speed * VILLAGE_WALK_MULTIPLIER * condition_speed * travel_scale * delta
 		position += step if step.length() < dv.length() else dv
 		if absf(dv.x) > absf(dv.y):
 			facing = 2 if dv.x > 0.0 else 1

@@ -10,7 +10,15 @@ func invite(job: String, family_size: int = 1) -> Dictionary:
 	data().serial += 1
 	var serial := int(data().serial)
 	var identifier := "visitor_"+str(serial)
-	data().visitors[identifier] = {"name":["Deniz","Aysel","Orhan","Narin","Kemal","Sevda"][serial%6]+" "+str(serial),"job":job,"region":state.data.region_id,"money":25,"expires":state.now()+4320,"status":"visiting","family_size":family_size,"purpose":"iş arayan" if job != "Tüccar" else "tüccar","x":1250.0,"y":1460.0}
+	var fallback := Vector2(1250.0,1460.0)
+	var configured: Vector2 = preload("res://scripts/life/WorldEditor.gd").spawn_point(str(state.data.region_id),"visitor",fallback)
+	# Apply the authored arrival point only when it is navigable in the live world.
+	var arrival: Vector2 = fallback
+	if game != null and game.world != null and game.world.nav_grid != null:
+		var cell := Vector2i(int(configured.x/32.0),int(configured.y/32.0))
+		if game.world.nav_grid.is_in_boundsv(cell) and not game.world.nav_grid.is_point_solid(cell):
+			arrival = configured
+	data().visitors[identifier] = {"name":["Deniz","Aysel","Orhan","Narin","Kemal","Sevda"][serial%6]+" "+str(serial),"job":job,"region":state.data.region_id,"money":25,"expires":state.now()+4320,"status":"visiting","family_size":family_size,"purpose":"iş arayan" if job != "Tüccar" else "tüccar","x":arrival.x,"y":arrival.y}
 	return {"ok":true,"id":identifier,"reason":"İş arayan ziyaretçi handa konut bekliyor."}
 
 func admit(identifier: String, home: String) -> Dictionary:
