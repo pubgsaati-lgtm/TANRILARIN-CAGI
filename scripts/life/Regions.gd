@@ -111,8 +111,8 @@ func load_region(region: String) -> void:
 			newcomer.home_id = original_home
 			newcomer.home_x = door.x
 			newcomer.home_y = door.y
-			newcomer.x = door.x+float((index%3-1)*14)
-			newcomer.y = door.y+24.0
+			newcomer.x = door.x+(-48.0 if index%2==0 else 48.0)
+			newcomer.y = door.y+48.0+44.0*float(int((index-10)/10))
 			newcomer.inside = false
 			records.append(newcomer)
 	game.initial_profiles.clear()
