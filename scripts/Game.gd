@@ -27,6 +27,8 @@ const SAVE_SLOTS := preload("res://scripts/ui/SaveSlots.gd")
 const VISUAL_OPTIONS := preload("res://scripts/ui/VisualOptions.gd")
 const LEGACY_SAVE_PATH := "user://tanrilarin_cagi_godot_v01.json"
 const SEASONS := ["İlkbahar", "Yaz", "Sonbahar", "Kış"]
+const PRAYER_STRESS_VILLAGERS := 30
+const ORIGINAL_HOUSE_COUNT := 10
 const PROFS := ["Oduncu", "Çiftçi", "Demirci", "Dokumacı", "Tüccar", "Şifacı", "Marangoz", "Avcı", "Fırıncı", "Balıkçı"]
 const TRAITS := ["meraklı", "gelenekçi", "yardımsever", "şüpheci", "cesur", "utangaç", "cömert", "pragmatik"]
 const NAMES := ["Ahmet", "Leyla", "İlyas", "Meryem", "Hasan", "Zehra", "Davut", "Suna", "Emre", "Ayla", "Yusuf", "Narin", "Hüseyin", "Gül", "Salih", "Melis", "Faruk", "İnci", "Kadir", "Esra", "Harun", "Asya", "Kerem", "Derya", "Bora", "Sibel", "Orhan", "Lale", "Mahir", "Nisa"]
@@ -240,16 +242,17 @@ func _founder_age() -> int:
 	return maxi(1,int(floorf(float(day-1-founder_birth_day)/360.0)))
 
 func _create_villagers() -> void:
-	# Ten handcrafted villagers with unique addresses and workplaces.
-	for i in range(10):
-		var profession: String = str(PROFS[i])
+	# Preserve the ten original villagers and add twenty residents to existing homes.
+	# No new house objects or deeds are created by the congregation stress test.
+	for i in range(PRAYER_STRESS_VILLAGERS):
+		var profession: String = str(PROFS[posmod(i,PROFS.size())])
 		var door: Vector2 = world.home_door(i)
 		var workplace: Vector2 = world.work_site(profession)
 		var start: Vector2 = door + Vector2((i % 3 - 1) * 9, 10)
 		var profile: Dictionary = {
 			"id":i,"name":NAMES[i],"job":profession,"age":22 + (i * 7) % 44,
 			"income":4 + (i * 11) % 29,"money":3 + (i * 13) % 45,
-			"family":"Kendi evi %02d" % (i + 1),"home_id":i,
+			"family":"Kendi evi %02d" % (posmod(i,ORIGINAL_HOUSE_COUNT) + 1),"home_id":posmod(i,ORIGINAL_HOUSE_COUNT),
 			"trait":TRAITS[i % TRAITS.size()],
 			"interest":9 + (i * 17) % 27,"trust":6 + (i * 7) % 26,
 			"doubt":8 + (i * 13) % 25,"sermons":0,"follower":false,
@@ -266,6 +269,9 @@ func _create_villagers() -> void:
 			"book_inventory":[],"read_books":{},"reading_book":-1,"reading_due":-1,
 			"attack_target":-1,"assault_day":-1,"wardrobe":0
 		}
+		if i>=ORIGINAL_HOUSE_COUNT:
+			profile.residence = "karakuyu.home_"+str(posmod(i,ORIGINAL_HOUSE_COUNT))
+			profile.household_id = "karakuyu.family_"+str(int(posmod(i,ORIGINAL_HOUSE_COUNT)/2))
 		var npc: CagiVillager = VILLAGER.new()
 		world.blueprint.apply_profile("karakuyu",profile)
 		profile.home_x = door.x
@@ -278,7 +284,7 @@ func _create_villagers() -> void:
 		npc.set_path_solver(Callable(world,"find_route"))
 		npc.worked.connect(_on_villager_worked)
 		world.depth_root.add_child(npc)
-		world.label_home(i,str(profile["name"]))
+		if i<ORIGINAL_HOUSE_COUNT: world.label_home(i,str(profile["name"]))
 		villagers.append(npc)
 
 func _on_villager_worked(npc: CagiVillager) -> void:
