@@ -50,6 +50,7 @@ var sermon_left_count: int = 0
 var sermon_status_refresh: float = 0.0
 var sermon_listening_seconds: float = 0.0
 var sermon_session_gains: Dictionary = {}
+var sermon_trust_baselines: Dictionary = {}
 var sermon_finish_button: Button
 var audience: Array[CagiVillager] = []
 var pending_audience: Array[CagiVillager] = []
@@ -649,6 +650,7 @@ func _try_sermon() -> void:
 	sermon_left_count = 0
 	sermon_status_refresh = 0.0
 	sermon_session_gains.clear()
+	sermon_trust_baselines.clear()
 	gathering_time = 7.0
 	var stage_position: Vector2 = world.stage_speaker_position()
 	if player.position.distance_to(stage_position)<=110 and preload("res://scripts/life/InteractionResolver.gd").clear_path(self,stage_position):
@@ -668,6 +670,9 @@ func _try_sermon() -> void:
 			continue
 		if not npc.visible or npc.move_mode == "down":
 			society.feedback.append("%s: evinde veya dinleniyor." % npc.data["name"])
+			continue
+		if _sermon_person_busy(npc):
+			society.feedback.append("%s: işi, görevi veya randevusu nedeniyle gelemiyor." % npc.data["name"])
 			continue
 		if npc.position.distance_to(player.position) > reach:
 			society.feedback.append("%s: vaazı duyacak kadar yakın değil." % npc.data["name"])
@@ -689,6 +694,31 @@ func _try_sermon() -> void:
 	_event("%d. vaaz başladı. %d kişi uzaktan ilgilendi; dinleyenler zamanla gelecek." % [sermon_count,pending_audience.size()])
 	_show_choices("VAZ BAŞLIYOR","İnsanlar işini bırakmak zorunda değil. Merak edenler yavaş yavaş yaklaşabilir.",[])
 	_toast("Vaaz başlıyor. Yalnızca kendi sözlerini söyleyeceksin.")
+
+func _sermon_person_busy(npc: CagiVillager) -> bool:
+	if not is_instance_valid(npc) or bool(npc.data.get("dead",false)):
+		return true
+	if npc == visitor or npc.move_mode in ["attack","defend","flee","down","life_call","life_meeting","life_operation","construction"]:
+		return true
+	if omens != null and omens.reserved(npc):
+		return true
+	if life == null:
+		return false
+	var uid: String = str(npc.data.get("uid",str(life_state.data.region_id)+":"+str(npc.data.get("id",-1))))
+	return life.operations.reserved(uid) or life.gatherings.reserved(int(npc.data.id)) or life.escort.reserved(npc.data) or life.funerals.reserved(npc.data) or life.home_visitors.reserved(npc.data) or life.property_links.reserved(npc.data)
+
+func _sermon_goal(npc: CagiVillager, ordinal: int) -> Vector2:
+	for attempt in range(12):
+		var number := ordinal+attempt
+		var angle: float = float(number)*2.39996
+		var radius: float = 67.0 + float(number%3)*16.0
+		var target := player.position+Vector2(cos(angle)*radius,sin(angle)*radius*0.75+17.0)
+		var cell := Vector2i(int(target.x/32.0),int(target.y/32.0))
+		if world.nav_grid==null or not world.nav_grid.is_in_boundsv(cell) or world.nav_grid.is_point_solid(cell):
+			continue
+		if npc.position.distance_to(target)<24.0 or not world.find_route(npc.position,target).is_empty():
+			return target
+	return Vector2(-1,-1)
 
 func _sermon_status() -> String:
 	var travelling: int = 0
@@ -720,6 +750,11 @@ func _v07_arrivals(delta: float) -> void:
 		var npc: CagiVillager = pending_audience[i]
 		if not is_instance_valid(npc) or bool(npc.data.get("dead",false)) or not npc.visible:
 			pending_audience.remove_at(i)
+			sermon_left_count += 1
+			continue
+		if _sermon_person_busy(npc):
+			pending_audience.remove_at(i)
+			sermon_left_count += 1
 			continue
 		var rain: float = float(climate.get("rain"))
 		var snow: float = float(climate.get("snowfall"))
@@ -727,19 +762,21 @@ func _v07_arrivals(delta: float) -> void:
 			if not bool(npc.data.get("follower",false)):
 				pending_audience.remove_at(i)
 				sermon_left_count += 1
+				if npc.move_mode == "listening": npc.go_to(npc.position,"routine")
 				continue
 		var delay: float = float(npc.data.get("sermon_delay",0.0))-delta
 		npc.data["sermon_delay"] = delay
 		if delay > 0.0:
 			continue
 		if npc.move_mode != "listening":
-			var number: int = audience.size()+i
-			var angle: float = float(number)*2.39996
-			var destination_pos: Vector2 = player.position+Vector2(cos(angle)*70.0,sin(angle)*43.0+38.0)
-			if player.position.distance_to(world.stage_speaker_position())<5:
-				destination_pos = world.STAGE_POSITION+Vector2(cos(angle)*95.0,35.0+absf(sin(angle))*65.0)
+			var destination_pos: Vector2 = _sermon_goal(npc,audience.size()+i)
+			if destination_pos.x < 0.0:
+				pending_audience.remove_at(i)
+				sermon_left_count += 1
+				society.feedback.append("%s: uygun yürünebilir dinleme noktası yok." % npc.data["name"])
+				continue
 			npc.go_to(destination_pos,"listening")
-		if npc.position.distance_to(player.position) < 115.0:
+		if npc.position.distance_to(npc.destination) < 25.0 and npc.position.distance_to(player.position) < 130.0:
 			audience.append(npc)
 			pending_audience.remove_at(i)
 			npc.say("Dinleyelim bakalım...",3.0)
@@ -830,6 +867,7 @@ func _finish_sermon() -> void:
 	pending_audience.clear()
 	sermon_step = -1
 	sermon_session_gains.clear()
+	sermon_trust_baselines.clear()
 	sermon_speech_count = 0
 	sermon_listening_seconds = 0.0
 	player.sermon_locked = false
@@ -1788,6 +1826,9 @@ func _choose_free_sermon() -> void:
 		if bool(npc.data.get("dead",false)) or npc.move_mode == "down":
 			continue
 		var reaction: Dictionary = SERMON_ANALYZER.reaction(result, npc.data, seed_value)
+		var person_key: String = str(npc.data.get("uid",npc.data.get("id",0)))
+		if not sermon_trust_baselines.has(person_key):
+			sermon_trust_baselines[person_key] = int(npc.data.get("trust",0))
 		var sacred_reaction: Dictionary = _apply_sacred_language(npc,mentions)
 		var custom: Dictionary = SERMON_LEXICON.evaluate(text,npc.data)
 		var gain: int = int(reaction["gain"]) + int(sacred_reaction["interest"]) + int(sacred_reaction["curiosity"]) / 2
@@ -1797,7 +1838,6 @@ func _choose_free_sermon() -> void:
 			gain = int(roundf(float(gain)*0.45))
 		if repeated:
 			gain = mini(0,gain)
-		var person_key: String = str(npc.data.get("uid",npc.data.get("id",0)))
 		var already: int = int(sermon_session_gains.get(person_key,0))
 		if gain > 0:
 			gain = mini(gain,maxi(0,12-already))
@@ -1809,7 +1849,8 @@ func _choose_free_sermon() -> void:
 		elif int(npc.data.get("promise_due",-1)) >= 0 and not bool(npc.data.get("promise_kept",false)):
 			reason = "yardım sözünün yerine getirilmesini bekliyor"
 		society.feedback.append("%s: %+d ilgi · %s (%s)" % [npc.data["name"],gain,reason,npc.data["trait"]])
-		npc.data["trust"] = clampi(int(npc.data["trust"]) + int(gain / 2) + int(custom["love"]),0,100)
+		var capped_trust: int = int(sermon_trust_baselines[person_key])+12
+		npc.data["trust"] = clampi(mini(int(npc.data["trust"])+int(gain/2)+int(custom["love"]),capped_trust),0,100)
 		npc.data["doubt"] = clampi(int(npc.data["doubt"]) + int(reaction["doubt"]) + int(custom["doubt"]) + (4 if gain < 0 else 0),0,100)
 		npc.data["anger"] = clampi(int(npc.data.get("anger", 0)) + int(reaction["doubt"]) + int(custom["anger"]) + (3 if gain < -3 else -1), 0, 100)
 		if (gain < -3 or int(npc.data.get("anger",0)) >= 35) and (int(npc.data["id"]) + seed_value) % 3 != 0:
@@ -2780,6 +2821,7 @@ func _abort_sermon() -> void:
 		return
 	sermon_step = -1
 	sermon_session_gains.clear()
+	sermon_trust_baselines.clear()
 	sermon_speech_count = 0
 	sermon_listening_seconds = 0.0
 	audience.clear()
