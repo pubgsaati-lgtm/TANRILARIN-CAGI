@@ -258,7 +258,7 @@ func advance(now: float) -> void:
 					if actor == null or actor.move_mode in ["attack","flee","defend","down","construction","life_call"]: continue
 					var spot: Vector2 = worship_queue_spot(doorway,queue_index)
 					queue_index += 1
-					spot = worship_safe_spot(spot,doorway+Vector2(0,72))
+					spot = worship_safe_spot(spot,spot+Vector2(0,32))
 					actor.go_to(spot,"life_gathering")
 			continue
 		meeting.status = "gathering"
