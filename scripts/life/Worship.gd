@@ -12,7 +12,7 @@ func load_config(path: String) -> bool:
 	if not FileAccess.file_exists(path) or parser.parse(FileAccess.get_file_as_string(path))!=OK or not parser.data is Dictionary: return false
 	var candidate: Dictionary = parser.data
 	if candidate.get("schema_version")!=1 or not candidate.get("times") is Array or candidate.times.size()!=5 or not candidate.get("names") is Array or candidate.names.size()!=5 or not candidate.get("season_offsets") is Array or candidate.season_offsets.size()!=4: return false
-	if not catalog.integer(candidate.get("duration"),15,45) or not catalog.integer(candidate.get("wage"),1,10): return false
+	if not catalog.integer(candidate.get("duration"),15,60) or not catalog.integer(candidate.get("ceremony_minutes",60),30,120) or not catalog.integer(candidate.get("wage"),1,10): return false
 	var previous := -120
 	for time in candidate.times:
 		if not catalog.integer(time,60,1379) or int(time)-previous<60: return false
@@ -64,6 +64,7 @@ func realign_pending() -> void:
 		if revised<=state.now(): continue # Do not turn future legacy events into past events.
 		meeting.starts_at = revised
 		meeting.duration = int(config.duration)
+		meeting.ceremony_minutes = int(config.ceremony_minutes)
 		meeting.schedule_revision = 2
 		meeting.notified_ids = []
 		meeting.decisions = {}
@@ -107,7 +108,7 @@ func advance(from: float, to: float) -> void:
 				var outcome: Dictionary = life.messages.schedule(region,starts,float(config.duration),true)
 				if not outcome.ok: continue
 				var meeting: Dictionary = state.data.meetings[outcome.id]
-				meeting.merge({"custom":true,"venue":data().venues[region],"kind":"zikir","repeat":false,"decisions":{},"positions":{},"leader_present":false,"rewarded":false,"worship":config.names[index],"duration":int(config.duration),"worship_wage":int(config.wage),"worship_minutes":0.0,"worship_applied":false,"schedule_revision":2})
+				meeting.merge({"custom":true,"venue":data().venues[region],"kind":"zikir","repeat":false,"decisions":{},"positions":{},"leader_present":false,"rewarded":false,"worship":config.names[index],"duration":int(config.duration),"worship_wage":int(config.wage),"worship_minutes":0.0,"worship_applied":false,"ceremony_minutes":int(config.ceremony_minutes),"schedule_revision":2})
 				for person in life.regions.people(region):
 					if eligible(person) and posmod(int(person.id)+index+date,3)!=1: meeting.notified_ids.append(int(person.id))
 	for identifier in state.data.meetings:
@@ -133,6 +134,14 @@ func advance(from: float, to: float) -> void:
 		var completed: bool = not meeting.has("cancel_reason") and float(meeting.worship_minutes)>=float(meeting.duration)*0.8
 		if completed: life.powers.reward("prayer","worship:"+identifier)
 		life.career.duty(meeting,completed)
+
+# Presentation-only: one world minute covers two local ritual minutes.
+# Do not accelerate the global simulation, NPC work, or save timestamps.
+func ceremony_clock(meeting: Dictionary, now: float) -> float:
+	var start: float = float(meeting.get("starts_at",now))
+	var world_minutes: float = maxf(1.0,float(meeting.get("duration",config.get("duration",30))))
+	var local_minutes: float = float(meeting.get("ceremony_minutes",config.get("ceremony_minutes",60)))
+	return clampf((now-start)/world_minutes*local_minutes,0.0,local_minutes)
 
 func leader_position(venue: String, region: String) -> Vector2:
 	return life.zones.center(region,"worship")+Vector2(0,-65) if venue=="square" else Vector2(640,220)
