@@ -86,6 +86,7 @@ func active() -> bool:
 	if not data.broadcast.is_empty() and float(data.broadcast.until) > state.now(): return true
 	for meeting in state.data.meetings.values():
 		if meeting.get("custom",false) and meeting.status in ["scheduled","gathering"]: return true
+		if meeting.has("worship") and meeting.get("status","")=="finished" and not meeting.get("exiting_ids",[]).is_empty() and game.inside_home and life.home_id==str(meeting.get("venue","")): return true
 	return false
 
 func reserved(identifier: int) -> bool:
@@ -225,6 +226,10 @@ func advance(now: float) -> void:
 	var additions: Array = []
 	for identifier in state.data.meetings:
 		var meeting: Dictionary = state.data.meetings[identifier]
+		if meeting.has("worship") and meeting.get("status","")=="finished" and not meeting.get("exiting_ids",[]).is_empty():
+			if not game.inside_home or life.home_id!=str(meeting.get("venue","")):
+				complete_worship_exit(int(meeting.exiting_ids[0]))
+			continue
 		if not meeting.get("custom",false) or meeting.status == "finished": continue
 		var property: Dictionary = state.data.properties.get(meeting.venue,{})
 		if meeting.venue=="square" and not life.zones.allowed(meeting.region,zone_kind(meeting)):
