@@ -241,12 +241,8 @@ func advance(now: float) -> void:
 			# Residents really walk toward the door before the 30-minute prayer.
 			# Never teleport them into the mosque; entry is checked at the threshold.
 			if meeting.has("worship") and now>=float(meeting.starts_at)-90.0 and meeting.region==state.data.region_id:
-				var approach: Vector2 = point(property) if meeting.venue!="square" else anchor(meeting)
-				if meeting.venue!="square":
-					for hotspot in game.world.get_meta("toolkit_doors",[]):
-						if str(hotspot.get("id",""))==str(meeting.venue):
-							approach = hotspot.position
-							break
+				var doorway: Vector2 = worship_door(meeting)
+				var queue_index: int = 0
 				for person_id in meeting.notified_ids:
 					var record: Dictionary = life.regions.profile(meeting.region,int(person_id))
 					if record.is_empty(): continue
@@ -255,7 +251,10 @@ func advance(now: float) -> void:
 					if meeting.decisions[key]!="Katılıyorum." or not life.worship.eligible(record): continue
 					var actor = npc(int(person_id))
 					if actor == null or actor.move_mode in ["attack","flee","defend","down","construction","life_call"]: continue
-					actor.go_to(approach,"life_gathering")
+					var spot: Vector2 = worship_queue_spot(doorway,queue_index)
+					queue_index += 1
+					spot = worship_safe_spot(spot,doorway+Vector2(0,72))
+					actor.go_to(spot,"life_gathering")
 			continue
 		meeting.status = "gathering"
 		var available := slots(meeting)
