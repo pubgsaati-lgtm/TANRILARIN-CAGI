@@ -93,6 +93,51 @@ func reserved(identifier: int) -> bool:
 		if meeting.get("custom",false) and meeting.region == state.data.region_id and meeting.notified_ids.has(identifier) and (meeting.status=="gathering" or meeting.has("worship") and meeting.status=="scheduled" and state.now()>=float(meeting.starts_at)-90.0 and state.now()<float(meeting.starts_at)) and meeting.decisions.get(str(identifier),"Katılıyorum.")=="Katılıyorum.": return true
 	return false
 
+# Worship uses the E hotspot, rather than a fabricated building center.
+func worship_door(meeting: Dictionary) -> Vector2:
+	var property: Dictionary = state.data.properties.get(str(meeting.get("venue","")),{})
+	var at: Vector2 = point(property)
+	if str(meeting.get("venue",""))=="square": return anchor(meeting)
+	if str(meeting.get("region",""))!=str(state.data.region_id): return at
+	for hotspot in game.world.get_meta("toolkit_doors",[]):
+		if str(hotspot.get("id",""))==str(meeting.get("venue","")): return hotspot.position
+	return at
+
+func worship_queue_spot(door: Vector2, order: int) -> Vector2:
+	var column: int = posmod(order,5)
+	var row: int = int(order/5)
+	return door+Vector2((float(column)-2.0)*46.0,82.0+float(row)*48.0)
+
+func worship_safe_spot(desired: Vector2, fallback: Vector2) -> Vector2:
+	if game.world.nav_grid==null: return fallback
+	var cell := Vector2i(int(desired.x/32.0),int(desired.y/32.0))
+	if not game.world.nav_grid.is_in_boundsv(cell) or game.world.nav_grid.is_point_solid(cell): return fallback
+	return desired
+
+# Room travel to ENTRY precedes exit. Outside, walkers emerge through the E door in order.
+func complete_worship_exit(identifier: int) -> bool:
+	for meeting in state.data.meetings.values():
+		if not meeting is Dictionary or not meeting.has("worship") or meeting.get("status","")!="finished": continue
+		var leaving: Array = meeting.get("exiting_ids",[])
+		if not leaving.has(identifier) or str(meeting.get("region",""))!=str(state.data.region_id): continue
+		if state.now()<float(meeting.get("next_exit_at",0.0)): return false
+		var actor = npc(identifier)
+		if actor == null: return false
+		var doorway: Vector2 = worship_door(meeting)
+		var ordinal: int = int(meeting.get("departed_count",0))
+		var goal: Vector2 = worship_safe_spot(doorway+Vector2(-40.0 if ordinal%2==0 else 40.0,72.0),doorway+Vector2(0,66))
+		actor.position = doorway
+		actor.data.erase("gathering_venue")
+		actor.data.erase("worship_departing")
+		actor.visible = not actor.data.get("dead",false)
+		actor.go_to(goal,"worship_depart")
+		leaving.erase(identifier)
+		meeting.exiting_ids = leaving
+		meeting.departed_count = ordinal+1
+		meeting.next_exit_at = state.now()+2.0
+		return true
+	return false
+
 func slots(meeting: Dictionary) -> Array:
 	var positions: Array = []
 	if meeting.venue=="square":
