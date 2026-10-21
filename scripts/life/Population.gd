@@ -59,7 +59,7 @@ func _begin_resident_home(visitor_id: String, visitor: Dictionary) -> bool:
 		"build_stage":0,
 		"construction":{"stage":0,"wood":0,"stone":0,"escrow":8,"next":state.now()+360,"owner":-2,"visitor_id":visitor_id,"status":"İşçi ve malzeme bekliyor"}
 	}
-	visitor.reason = "House parselinde kendi evimi inşa ettiriyorum."
+	visitor.reason = "Living bölgesinde kendi evimi inşa ettiriyorum."
 	life.refresh_markers()
 	return true
 
