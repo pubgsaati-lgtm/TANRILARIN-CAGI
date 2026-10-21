@@ -15,6 +15,21 @@ func initialize_region() -> void:
 		if not state.data.households.has(person.data.household_id): state.data.households[person.data.household_id] = {"region":region,"members":[]}
 		var members: Array = state.data.households[person.data.household_id].members
 		if not members.has(int(person.data.id)): members.append(int(person.data.id))
+	# Additional citizens are occupants of existing, already-owned homes.
+	# Never clone a house, overwrite a title, or transfer ownership.
+	for person in game.villagers:
+		var identifier: int = int(person.data.get("id",-1))
+		if identifier<10 or not person.data.has("residence"): continue
+		var home: String = str(person.data.residence)
+		var record: Dictionary = state.data.properties.get(home,{})
+		if record.is_empty() or str(record.get("region",""))!=region: continue
+		if not record.get("residents",[]).has(identifier): record.residents.append(identifier)
+		var household: String = str(person.data.get("household_id",""))
+		if household.is_empty(): continue
+		if not state.data.households.has(household):
+			state.data.households[household] = {"region":region,"members":[]}
+		var members: Array = state.data.households[household].members
+		if not members.has(identifier): members.append(identifier)
 	var shared: String = region+".home_2"
 	if state.data.properties.has(shared) and state.data.properties[shared].history.is_empty(): state.data.properties[shared].owners = [2,3]
 	var plot := region+".plot"
