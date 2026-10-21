@@ -555,6 +555,13 @@ func _draw() -> void:
 		var imam: Vector2 = life.worship.leader_position(life.home_id,life.state.data.region_id)
 		draw_circle(imam,28,Color(0.8,0.65,0.3,0.3))
 		draw_string(ThemeDB.fallback_font,imam+Vector2(-35,-35),"İMAM YERİ",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("dec993"))
+		for meeting in life.state.data.meetings.values():
+			if not meeting is Dictionary or not meeting.has("worship"): continue
+			if str(meeting.get("venue",""))!=life.home_id or str(meeting.get("status",""))!="gathering": continue
+			var local_elapsed: float = life.worship.ceremony_clock(meeting,life.state.now())
+			var total: float = float(meeting.get("ceremony_minutes",60))
+			draw_string(ThemeDB.fallback_font,Vector2(420,102),"İBADET: %d / %d DK (DÜNYADA 30 DK)" % [int(local_elapsed),int(total)],HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color("e8d29c"))
+			break
 	var background_items: Array[Dictionary] = []
 	for item in furniture:
 		if item.has("studio_id"):
