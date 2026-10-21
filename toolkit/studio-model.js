@@ -12,7 +12,7 @@
   const snap=(value,grid)=>grid>0?Math.round(value/grid)*grid:value;
   function duplicate(items,selected,makeId){
     return items.filter(item=>selected.includes(item.id)).map(item=>{
-      const cloned=copy(item);cloned.id=makeId();cloned.x=clamp(item.x+24,200,1080);cloned.y=clamp(item.y+24,220,560);
+      const cloned=copy(item);cloned.id=makeId();cloned.x=clamp(item.x+24,120,1160);cloned.y=clamp(item.y+24,55,620);
       for(const key of ["studio_id","shelf_id","books","copies","occupant","reservation"])delete cloned[key];
       return cloned;
     });

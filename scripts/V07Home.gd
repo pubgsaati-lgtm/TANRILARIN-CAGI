@@ -141,8 +141,12 @@ func configure(items: Array, start_furnished: bool = true) -> void:
 			if raw is Dictionary:
 				var item: Dictionary = raw.duplicate(true)
 				item.type = clampi(int(item.get("type",0)),0,NAMES.size()-1)
-				item.x = clampf(float(item.get("x",400)),ROOM.position.x+28,ROOM.end.x-28)
-				item.y = clampf(float(item.get("y",300)),ROOM.position.y+28,ROOM.end.y-28)
+				if item.has("studio_id"):
+					item.x = clampf(float(item.get("x",400)),120.0,1160.0)
+					item.y = clampf(float(item.get("y",300)),55.0,620.0)
+				else:
+					item.x = clampf(float(item.get("x",400)),ROOM.position.x+28,ROOM.end.x-28)
+					item.y = clampf(float(item.get("y",300)),ROOM.position.y+28,ROOM.end.y-28)
 				item.rotation = posmod(int(item.get("rotation",0)),4)
 				furniture.append(item)
 	selected = -1

@@ -27,7 +27,7 @@ static func valid(item: Variant) -> bool:
 	if not item.get("id") is String or item.id.is_empty() or item.id.length()>80 or item.get("behavior") not in BEHAVIORS: return false
 	if item.has("layer") and item.layer not in RENDER_LAYERS: return false
 	if not item.get("asset") is String or not item.asset.begins_with("res://assets/") or not item.asset.to_lower().ends_with(".png") or ".." in item.asset or "\\" in item.asset: return false
-	for spec in [["x",200,1080],["y",220,560],["width",16,400],["height",16,400],["angle",-180,180],["z",-20,20]]:
+	for spec in [["x",120,1160],["y",55,620],["width",16,400],["height",16,400],["angle",-180,180],["z",-20,20]]:
 		var value = item.get(spec[0])
 		if not (value is int or value is float) or not is_finite(value) or value<spec[1] or value>spec[2]: return false
 	for field in ["flip_x","flip_y","solid"]:
