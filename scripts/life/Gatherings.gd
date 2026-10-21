@@ -230,6 +230,8 @@ func advance(now: float) -> void:
 		meeting.leader_here = present
 		meeting.leader_present = float(meeting.get("leader_minutes",0)) >= float(meeting.get("duration",120))*0.5
 		for person_id in meeting.notified_ids:
+			# No last-second arrival can join an already completed 30-minute prayer.
+			if meeting.has("worship") and now>=end: break
 			var record: Dictionary = life.regions.profile(meeting.region,int(person_id))
 			if record.is_empty(): continue
 			var key := str(int(person_id))
@@ -265,7 +267,7 @@ func advance(now: float) -> void:
 		if now >= end:
 			if not meeting.rewarded:
 				meeting.rewarded = true
-				# Prayer continues under the village imam even when the player is absent.
+				# The scheduled prayer proceeds independently of the player's presence.
 				# Never punish NPC worshippers for a missing player leader.
 				if not meeting.has("worship"):
 					life.doctrine.sacred(meeting,identifier)
