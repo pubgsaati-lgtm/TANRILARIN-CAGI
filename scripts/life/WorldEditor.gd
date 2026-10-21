@@ -239,6 +239,13 @@ static func sync_authored_home_positions(life) -> void:
     if str(person.get("residence",property_id))!=property_id: continue
     person.home_x = position.x
     person.home_y = position.y+30.0
+   # Live NPCs keep walking naturally; only their home destination changes.
+   if life.game.world != null and str(life.game.world.region_id)==region:
+    for actor in life.game.villagers:
+     if int(actor.data.get("id",-1))!=int(key): continue
+     if str(actor.data.get("residence",property_id))!=property_id: continue
+     actor.data.home_x = position.x
+     actor.data.home_y = position.y+30.0
 
 static func footprint(item: Dictionary) -> Rect2:
 	# A conservative rotated foot rectangle is shared by physics and AStar.
