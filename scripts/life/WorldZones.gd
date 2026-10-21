@@ -31,7 +31,7 @@ func install(candidate: Variant) -> bool:
 	if not candidate is Dictionary or candidate.get("schema_version")!=1 or not candidate.get("regions") is Dictionary: return false
 	for region in ["karakuyu","sile"]:
 		if not candidate.regions.get(region) is Dictionary: return false
-		for required in ["cemetery","water","hunting","forest","stone","worship","meeting"]:
+		for required in ["cemetery","water","hunting","forest","stone","field","worship","meeting"]:
 			if not candidate.regions[region].has(required): return false
 		for kind in candidate.regions[region]:
 			var zone = candidate.regions[region][kind]
@@ -83,7 +83,9 @@ func permits_building(region: String, position: Vector2, residential := false, e
 			var permitted := false
 			for plot in allowed_plots:
 				var area := Rect2(float(plot.x),float(plot.y),float(plot.width),float(plot.height)).grow(-65)
-				if area.has_point(position): permitted = true; break
+				if area.has_point(position):
+					permitted = true
+					break
 			if not permitted: return false
 	for kind in ["cemetery","water","fish","hunting","forest","stone","worship","meeting"]:
 		if bounds(region,kind).grow(60).has_point(position): return false
