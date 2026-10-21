@@ -2,6 +2,7 @@ extends Control
 ## Standalone launcher. Core Game.gd remains directly instantiable by regression tests.
 const BOOT := preload("res://scripts/ui/BootState.gd")
 const SAVE_STORE := preload("res://scripts/life/SaveStore.gd")
+const SLOTS := preload("res://scripts/ui/SaveSlots.gd")
 const BG := preload("res://assets/visual/title/homecoming.png")
 const GOLD := Color("dfba7b")
 const CREAM := Color("f3e4cb")
@@ -10,6 +11,8 @@ const LEGACY := "user://tanrilarin_cagi_godot_v01.json"
 var name_input: LineEdit
 var notice: Label
 var details: VBoxContainer
+var load_picker: OptionButton
+var available_saves: Array[Dictionary] = []
 
 func _ready() -> void:
 	# Keep headless main-scene smoke tests exercising the real Game scene.
@@ -32,8 +35,8 @@ func _ready() -> void:
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(shade)
 	var left := PanelContainer.new()
-	left.position = Vector2(42,77)
-	left.size = Vector2(466,568)
+	left.position = Vector2(42,36)
+	left.size = Vector2(466,650)
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("11181de9")
 	style.border_color = Color("bd9255")
@@ -55,6 +58,11 @@ func _ready() -> void:
 	name_input.custom_minimum_size.y = 42
 	column.add_child(name_input)
 	_button(column,"YENİ OYUN",_start_new)
+	load_picker = OptionButton.new()
+	load_picker.custom_minimum_size.y = 38
+	load_picker.tooltip_text = "Kayıt yuvasını seç. Yeni Oyun her zaman ayrı bir yuva oluşturur."
+	column.add_child(load_picker)
+	_refresh_save_choices()
 	_button(column,"OYUN YÜKLE",_start_load)
 	_button(column,"AYARLAR",_toggle_settings)
 	_button(column,"ÇIKIŞ",func(): get_tree().quit())
@@ -97,17 +105,38 @@ func _open_material_room() -> void:
 	add_child(room)
 	room.closed.connect(func(): notice.text="Malzeme testi kapandı; kayıtlar değiştirilmedi.")
 
+func _refresh_save_choices() -> void:
+	available_saves = SLOTS.list_entries()
+	load_picker.clear()
+	for entry in available_saves:
+		load_picker.add_item(str(entry.label))
+	if available_saves.is_empty():
+		load_picker.add_item("Henüz kayıt yok")
+		load_picker.disabled = true
+	else:
+		load_picker.disabled = false
+
 func _start_new() -> void:
+	var fresh_path := SLOTS.new_path()
+	if fresh_path.is_empty():
+		notice.text = "Yeni kayıt yuvası ayrılamadı. Kayıtların korunuyor."
+		return
 	BOOT.player_name = BOOT.clean_name(name_input.text)
+	BOOT.save_path = fresh_path
 	BOOT.action = "new"
 	_enter_game()
 
 func _start_load() -> void:
-	var location := SAVE if FileAccess.file_exists(SAVE) or FileAccess.file_exists(SAVE+".bak") else LEGACY
-	var record: Dictionary = SAVE_STORE.read(location)
-	if record.is_empty() or not SAVE_STORE.valid_game(record):
+	if available_saves.is_empty() or load_picker.selected<0:
 		notice.text = "Geçerli kayıt bulunamadı. Yeni Oyun ile başlayabilirsin."
 		return
+	var location: String = str(available_saves[load_picker.selected].path)
+	var record: Dictionary = SAVE_STORE.read(location)
+	if not SLOTS.safe_path(location) or record.is_empty() or not SAVE_STORE.valid_game(record):
+		notice.text = "Kayıt doğrulanamadı. Diğer kayıtların korunuyor."
+		_refresh_save_choices()
+		return
+	BOOT.save_path = location
 	BOOT.action = "load"
 	_enter_game()
 

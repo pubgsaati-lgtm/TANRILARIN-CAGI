@@ -23,6 +23,7 @@ const V08_SKIN := preload("res://scripts/V08Skin.gd")
 const SAVE_PATH := "user://tanrilarin_cagi_godot_v04.json"
 const SAVE_STORE := preload("res://scripts/life/SaveStore.gd")
 const BOOT_STATE := preload("res://scripts/ui/BootState.gd")
+const SAVE_SLOTS := preload("res://scripts/ui/SaveSlots.gd")
 const VISUAL_OPTIONS := preload("res://scripts/ui/VisualOptions.gd")
 const LEGACY_SAVE_PATH := "user://tanrilarin_cagi_godot_v01.json"
 const SEASONS := ["İlkbahar", "Yaz", "Sonbahar", "Kış"]
@@ -125,6 +126,7 @@ var fame: int = 0
 var fear: int = 0
 var player_age: int = 18
 var founder_display_name: String = "Kurucu"
+var active_save_path: String = SAVE_PATH
 var inherited_key_pending: bool = false
 var inherited_key_on_ring: bool = false
 var material_room: Node2D
@@ -203,7 +205,11 @@ func _ready() -> void:
 	_event("18 yaşındasın. Babandan kalan ev artık senin; Karakuyu'da kendi yolunu kuracaksın.")
 	_update_all_ui()
 	var boot_action: String = BOOT_STATE.action
+	var boot_path: String = BOOT_STATE.save_path
 	BOOT_STATE.action = ""
+	BOOT_STATE.save_path = ""
+	if boot_action in ["new","load"] and SAVE_SLOTS.safe_path(boot_path):
+		active_save_path = boot_path
 	if boot_action == "new":
 		founder_display_name = BOOT_STATE.clean_name(BOOT_STATE.player_name)
 		inherited_key_pending = true
@@ -1546,7 +1552,7 @@ func _save_game() -> void:
 		"sermon_history":sermon_history,"meeting_built":meeting_built,
 		"climate_v06":climate.call("snapshot"),"v07":_v07_snapshot(),
 		"v08":society.snapshot(),"conflict_v08":conflict.snapshot(),"omens":omens.snapshot(),"life":life_state.snapshot()}
-	if SAVE_STORE.write(SAVE_PATH,save) != OK:
+	if not SAVE_SLOTS.safe_path(active_save_path) or SAVE_STORE.write(active_save_path,save) != OK:
 		_toast("Kayıt başarısız; önceki kayıt korundu.")
 		return
 	_toast("Oyun kaydedildi: Godot user://")
@@ -1554,7 +1560,9 @@ func _save_game() -> void:
 
 func _load_game() -> void:
 	if life != null and life.visits != null: life.visits.close()
-	var read_path: String = SAVE_PATH if FileAccess.file_exists(SAVE_PATH) or FileAccess.file_exists(SAVE_PATH+".bak") else LEGACY_SAVE_PATH
+	var read_path: String = active_save_path
+	if active_save_path == SAVE_PATH and not SAVE_SLOTS.present(SAVE_PATH):
+		read_path = LEGACY_SAVE_PATH
 	if not FileAccess.file_exists(read_path) and not FileAccess.file_exists(read_path+".bak"):
 		_toast("Henüz kaydedilmiş Godot oyunu yok.")
 		return
@@ -1717,6 +1725,9 @@ func _load_game() -> void:
 	if not archived_v03_residents.is_empty():
 		_event("%d eski köylünün kaydı arşivde (henüz aktif değil)." % archived_v03_residents.size())
 	if life!=null: life.activities.restore_context()
+	if read_path == LEGACY_SAVE_PATH:
+		# Preserve the original V0.1 file when the migrated session is saved.
+		active_save_path = SAVE_SLOTS.new_path()
 	_toast("Kayıt yüklendi. HTML kayıtları ayrı korunur.")
 
 ## V0.3: Claude fikrinden uyarlanmis serbest vaaz, Turkce TTS ve dunya olaylari.
