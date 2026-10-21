@@ -23,6 +23,7 @@ static func valid(value: Variant) -> bool:
 		if not items is Array or items.size()>500: return false
 		var ids: Array = []
 		var road_count: int = 0
+		var linked: Array[String] = []
 		for item in items:
 			if not item is Dictionary or not item.get("id") is String or item.id.is_empty() or item.id.length()>120 or item.id in ids: return false
 			ids.append(item.id)
@@ -44,7 +45,6 @@ static func valid(value: Variant) -> bool:
 			if item.kind in ["building","prop","vegetation"]:
 				var asset = item.get("asset","")
 				if not asset is String or not asset.begins_with("res://assets/") or not asset.ends_with(".png") or ".." in asset or "\\" in asset: return false
-			var linked: Array[String] = []
 		for item in items:
 			if item.kind!="door": continue
 			if str(item.building_id) in linked: return false
