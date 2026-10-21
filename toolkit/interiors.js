@@ -59,7 +59,7 @@
     context.fillStyle="#8c7c69";for(const wall of route.walls)context.fillRect(...wall);
     const seatLocations=item=>{
       if(!item.seatable)return [];
-      const floor=layerModel.infer(item)==="floor",requested=Math.max(1,Math.min(6,Number(item.seat_count)||1));
+      const floor=layerModel.infer(item)==="floor",requested=get("building").value==="mescit"?1:Math.max(1,Math.min(6,Number(item.seat_count)||1));
       const count=floor?Math.min(requested,Math.max(1,Math.floor(item.width/38))):1;
       const rotation=(Number(item.angle)||0)*Math.PI/180;
       const stride=Math.min(56,item.width/count);
@@ -195,7 +195,7 @@
         const basename=String(item.asset||"").split("/").pop().toLocaleLowerCase("tr-TR");
         if(!["minder","cushion","seccade","kilim","rug","carpet","hali","halı"].some(t=>basename.includes(t)))continue;
         item.seatable=true;item.layer="floor";item.solid=false;
-        item.seat_count=Math.max(1,Math.min(6,Math.floor(item.width/55)));
+        item.seat_count=1; // Each authored rug / seccade has its own single worship position.
         count++;
       }
     });
