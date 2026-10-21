@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "rules": [
+    {
+      "phrase": "birlikte çalışalım",
+      "axis": "love",
+      "strength": 2
+    },
+    {
+      "phrase": "sizden korkuyorum",
+      "axis": "doubt",
+      "strength": 2
+    },
+    {
+      "phrase": "sorular sorun",
+      "axis": "attention",
+      "strength": 2
+    },
+    {
+      "phrase": "itaat etmezseniz",
+      "axis": "anger",
+      "strength": 3
+    },
+    {
+      "phrase": "yardım edelim",
+      "axis": "interest",
+      "strength": 2
+    }
+  ]
+}

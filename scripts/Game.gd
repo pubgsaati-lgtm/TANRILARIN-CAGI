@@ -4,6 +4,7 @@ const WORLD := preload("res://scripts/World.gd")
 const PLAYER := preload("res://scripts/Player.gd")
 const VILLAGER := preload("res://scripts/Villager.gd")
 const SERMON_ANALYZER := preload("res://scripts/SermonAnalyzer.gd")
+const SERMON_LEXICON := preload("res://scripts/life/SermonLexicon.gd")
 const FANTASY_EVENTS := preload("res://scripts/FantasyEvents.gd")
 const WEATHER_FX := preload("res://scripts/WeatherFX.gd")
 const CLIMATE := preload("res://scripts/ClimateController.gd")
@@ -1752,7 +1753,9 @@ func _choose_free_sermon() -> void:
 			continue
 		var reaction: Dictionary = SERMON_ANALYZER.reaction(result, npc.data, seed_value)
 		var sacred_reaction: Dictionary = _apply_sacred_language(npc,mentions)
+		var custom: Dictionary = SERMON_LEXICON.evaluate(text,npc.data)
 		var gain: int = int(reaction["gain"]) + int(sacred_reaction["interest"]) + int(sacred_reaction["curiosity"]) / 2
+		gain += int(custom["interest"]) + int(custom["attention"]) / 2
 		gain += society.sermon_bonus(npc,result["tags"],repeated)
 		if int(result["words"]) < 5:
 			gain = int(roundf(float(gain)*0.45))
@@ -1770,9 +1773,9 @@ func _choose_free_sermon() -> void:
 		elif int(npc.data.get("promise_due",-1)) >= 0 and not bool(npc.data.get("promise_kept",false)):
 			reason = "yardım sözünün yerine getirilmesini bekliyor"
 		society.feedback.append("%s: %+d ilgi · %s (%s)" % [npc.data["name"],gain,reason,npc.data["trait"]])
-		npc.data["trust"] = clampi(int(npc.data["trust"]) + int(gain / 2),0,100)
-		npc.data["doubt"] = clampi(int(npc.data["doubt"]) + int(reaction["doubt"]) + (4 if gain < 0 else 0),0,100)
-		npc.data["anger"] = clampi(int(npc.data.get("anger", 0)) + int(reaction["doubt"]) + (3 if gain < -3 else -1), 0, 100)
+		npc.data["trust"] = clampi(int(npc.data["trust"]) + int(gain / 2) + int(custom["love"]),0,100)
+		npc.data["doubt"] = clampi(int(npc.data["doubt"]) + int(reaction["doubt"]) + int(custom["doubt"]) + (4 if gain < 0 else 0),0,100)
+		npc.data["anger"] = clampi(int(npc.data.get("anger", 0)) + int(reaction["doubt"]) + int(custom["anger"]) + (3 if gain < -3 else -1), 0, 100)
 		if (gain < -3 or int(npc.data.get("anger",0)) >= 35) and (int(npc.data["id"]) + seed_value) % 3 != 0:
 			npc.say("YUH! Katılmıyorum!" if int(npc.data.get("anger",0)) >= 35 else "Buna katılmıyorum!")
 			npc.go_to(Vector2(float(npc.data["home_x"]),float(npc.data["home_y"])),"leaving")
