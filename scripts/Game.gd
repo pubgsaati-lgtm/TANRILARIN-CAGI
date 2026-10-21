@@ -551,7 +551,7 @@ func _update_routines() -> void:
 			if world.nav_grid!=null and world.nav_grid.is_in_boundsv(cell) and not world.nav_grid.is_point_solid(cell):
 				npc.go_to(place,"tavern")
 				continue
-		if h >= 23 or h < 7 or (h >= 20 and storm_force >= 0.62) or h >= 20:
+		if h >= 20 or h < 7 or storm_force >= 0.62:
 			npc.go_to(home, "home")
 		elif h < 8 + i % 3:
 			npc.go_to(home + Vector2(8 + i % 4 * 8, 58), "morning")
