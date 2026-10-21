@@ -18,6 +18,20 @@ static func valid(value: Variant) -> bool:
 		if not value.road_mode is Dictionary: return false
 		for region_id in value.road_mode:
 			if region_id not in ["karakuyu","sile"] or value.road_mode[region_id] not in ["legacy","custom"]: return false
+	if value.has("housing_zones"):
+		if not value.housing_zones is Dictionary: return false
+		for region in value.housing_zones:
+			if region not in ["karakuyu","sile"]: return false
+			var plots = value.housing_zones[region]
+			if not plots is Array or plots.size()>24: return false
+			var assigned: Array = []
+			for plot in plots:
+				if not plot is Dictionary: return false
+				if not plot.get("id") is String or plot.id.is_empty() or plot.id.length()>120 or plot.id in assigned: return false
+				assigned.append(plot.id)
+				for field in ["x","y","width","height"]:
+					if not (plot.get(field) is int or plot.get(field) is float) or not is_finite(plot[field]): return false
+				if plot.x<0 or plot.y<0 or plot.width<96 or plot.height<96 or plot.width>1000 or plot.height>1000 or plot.x+plot.width>2496 or plot.y+plot.height>1664: return false
 	for region in value.regions:
 		if region not in ["karakuyu","sile"]: return false
 	for region in ["karakuyu","sile"]:
