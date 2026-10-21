@@ -11,6 +11,10 @@ function validate(data){
  if(!['building','prop','vegetation','road','spawn'].includes(item.kind)||!num(item.x,32,2464)||!num(item.y,32,1632)||!num(item.width,8,800)||!num(item.height,8,800)||!num(item.angle,-180,180)||typeof item.solid!=='boolean')errors.push(item.id+': sınır veya tür geçersiz.');
  if(['building','prop','vegetation'].includes(item.kind)&&!asset(item.asset))errors.push(item.id+': PNG yolu geçersiz.');
  if(item.kind==='spawn'&&!['player','visitor'].includes(item.role))errors.push('Başlangıç rolü player / visitor olmalı.');
+ if(item.service!==undefined){
+   if(item.kind!=='building'||!['decor','house'].includes(item.service))errors.push(item.id+': bilinmeyen hizmet türü.');
+   if(item.service==='house'&&(typeof item.name!=='string'||!item.name.trim()||item.name.length>64||!Number.isInteger(item.price)||item.price<1||item.price>1000))errors.push(item.id+': ev adı/fiyatı geçersiz.');
+ }
  }}return errors;
 }
 function move(data,region,id,x,y,grid){const result=structuredClone(data),item=result.regions[region].find(v=>v.id===id);if(item){item.x=Math.max(32,Math.min(2464,grid?Math.round(x/grid)*grid:x));item.y=Math.max(32,Math.min(1632,grid?Math.round(y/grid)*grid:y));}return result;}
