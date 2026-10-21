@@ -428,7 +428,11 @@ func target_name() -> String:
 	if selected_target.has("property"):
 		var property: Dictionary = life.state.data.properties.get(selected_target.property,{})
 		return preload("res://scripts/life/PropertyView.gd").new().title(life,property)
-	var person: Dictionary = life.regions.profile(selected_target.get("region",""),int(selected_target.get("npc",-1)))
+	var region: String = str(selected_target.get("region",""))
+	var person: Dictionary = life.regions.profile(region,int(selected_target.get("npc",-1)))
+	var uid: String = str(person.get("uid",region+":"+str(selected_target.get("npc",-1))))
+	if not life.state.data.known_people.get(uid,false):
+		return "Tanınmayan kişi"
 	return str(person.get("name","Seçilmedi"))
 
 func spells_page() -> void:
@@ -490,7 +494,8 @@ func targets_page() -> void:
 		text(row,entry.name+" · "+life.catalog.entries[entry.region].name+" · "+{"unknown":"İlişki bilinmiyor","friendly":"Dost","hostile":"Düşman","neutral":"Tarafsız","follower":"Mürit"}[entry.relation])
 		button(row,"Hedef seç",func(): selected_target = {"region":entry.region,"npc":entry.id}; render())
 		if entry.relation == "follower": button(row,"Görevli seç",func(): selected_actor = entry.uid; render())
-	text(body,"Hedef: "+target_name()+" · Görevli: "+str(life.operations.profile(selected_actor).get("name","Seçilmedi")))
+	var actor_name: String = str(life.operations.profile(selected_actor).get("name","Seçilmedi")) if life.state.data.known_people.get(selected_actor,false) else "Seçilmedi"
+	text(body,"Hedef: "+target_name()+" · Görevli: "+actor_name)
 	if selected_target.is_empty(): return
 	var region: String = selected_target.region
 	for property_id in life.state.data.properties:

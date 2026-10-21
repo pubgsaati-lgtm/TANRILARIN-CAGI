@@ -178,7 +178,9 @@ func sync(society, villagers: Array) -> void:
 	if society.game.life!=null:
 		var office = society.game.life.activities.representative("council")
 		var rival_person = society.game.life.activities.representative("debate")
-		quest_text.text += "\nKonsey: %s · Muhtarlık 09:00–17:00 · 30 dk\nRakip görüşmesi: %s · Yüz yüze · 60 dk; barış için güven gerekir." % [str(office.data.name) if office!=null else "Temsilci yok",str(rival_person.data.name) if rival_person!=null else "Temsilci yok"]
+		var office_known: bool = office != null and society.game.life.requests.known(office)
+		var rival_known: bool = rival_person != null and society.game.life.requests.known(rival_person)
+		quest_text.text += "\nKonsey: %s · Muhtarlık 09:00–17:00 · 30 dk\nRakip görüşmesi: %s · Yüz yüze · 60 dk; barış için güven gerekir." % [str(office.data.name) if office_known else "Henüz tanışmadın",str(rival_person.data.name) if rival_known else "Henüz tanışmadın"]
 	if int(society.quest["due"]) >= 0:
 		quest_text.text += "\nSonuç günü: %d" % society.quest["due"]
 	for index in range(quest_buttons.size()):

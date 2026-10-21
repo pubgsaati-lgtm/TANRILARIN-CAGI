@@ -124,7 +124,7 @@ func settlement() -> void:
 	if kinds.is_empty(): return
 	choice(row(),"business",kinds)
 	for person in life.game.villagers:
-		if person.data.get("dead",false): continue
+		if person.data.get("dead",false) or not life.requests.known(person): continue
 		var identifier := int(person.data.id)
 		panel.text(panel.body,"%s · %s · %d altın" % [person.data.name,person.data.get("employment",""),person.data.money])
 		var actions := row()
@@ -165,7 +165,7 @@ func housing() -> void:
 	var shown: Array = []
 	for person in life.game.villagers:
 		var family: String = person.data.get("household_id","")
-		if family.is_empty() or family in shown or person.data.get("dead",false): continue
+		if family.is_empty() or family in shown or person.data.get("dead",false) or not life.requests.known(person): continue
 		shown.append(family)
 		var source: String = life.state.data.region_id
 		var destination := "sile" if source == "karakuyu" else "karakuyu"

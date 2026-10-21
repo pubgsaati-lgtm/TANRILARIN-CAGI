@@ -27,11 +27,14 @@ static func render(panel) -> void:
 	for order in leadership.data().orders.values():
 		var actor: Dictionary=panel.life.operations.profile(str(order.actor))
 		var target: Dictionary=panel.life.operations.profile(str(order.target))
-		panel.text(body,"Kurye: "+str(actor.get("name","Ayrılan köylü"))+" → "+str(target.get("name","Ayrılan köylü"))+" · "+str({"pending":"Yolda","delivered":"Teslim edildi","failed":"Teslim edilemedi"}.get(order.status,order.status))).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		var actor_name: String = str(actor.get("name","Ayrılan köylü")) if panel.life.state.data.known_people.get(str(order.actor),false) else "Tanışılmamış kişi"
+		var target_name: String = str(target.get("name","Ayrılan köylü")) if panel.life.state.data.known_people.get(str(order.target),false) else "Tanışılmamış kişi"
+		panel.text(body,"Kurye: "+actor_name+" → "+target_name+" · "+str({"pending":"Yolda","delivered":"Teslim edildi","failed":"Teslim edilemedi"}.get(order.status,order.status))).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(HSeparator.new())
 	panel.text(body,"Meclis liderliği ve halef mücadelesi")
 	panel.text(body,"Halef: görevli yetişkin mürit; güven ve sadakat 60+. Yüz yüze belirlenir. Destek = güven + sadakat + görev nüfuzu. Daha güçlü rakip varken devir olmaz.").autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	for person in leadership.candidates():
+		if not leadership.known(person): continue
 		var row:=HFlowContainer.new(); body.add_child(row)
 		panel.text(row,str(person.data.name)+" · Destek "+str(leadership.support(person))+(" · HALEF" if str(person.data.uid)==leadership.data().heir else " · Rakip aday"))
 		panel.button(row,"Yüz yüze halef göster",func(): panel.perform(func(): return leadership.nominate(int(person.data.id))))

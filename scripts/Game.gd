@@ -539,7 +539,20 @@ func _update_routines() -> void:
 			else: npc.go_to(workplace, "work")
 		elif h < 20:
 			var gathering: Vector2 = life.social_groups.destination(npc.data) if life != null and life.community.data().enabled else Vector2.ZERO
-			npc.go_to(gathering if gathering != Vector2.ZERO else world.market_spot(i), "market")
+			# Free evenings now distribute residents across the public square and
+			# village benches. Jobs, ceremonies, escorts and all reservations won
+			# priority checks above; this does not teleport or change ownership.
+			if gathering == Vector2.ZERO:
+				var rest_spots: Array[Vector2] = [
+					Vector2(1090,1070), Vector2(1188,1144),
+					Vector2(1435,1055), Vector2(1570,980),
+					Vector2(1050,807), Vector2(1530,806)
+				]
+				gathering = rest_spots[posmod(i+int(day/2),rest_spots.size())]
+				var cell := Vector2i(int(gathering.x/32.0),int(gathering.y/32.0))
+				if not world.nav_grid.is_in_boundsv(cell) or world.nav_grid.is_point_solid(cell):
+					gathering = world.market_spot(i)
+			npc.go_to(gathering,"market")
 
 
 func _simulate_social_life() -> void:
