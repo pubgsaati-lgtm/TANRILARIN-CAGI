@@ -35,6 +35,8 @@ get('map-name').disabled=!actualHouse;get('map-name').value=actualHouse?(item.na
 get('map-price').disabled=!actualHouse;get('map-price').value=actualHouse?(item.price||25):25;
 get('map-shop-kind').disabled=!actualHouse||item?.service!=='shop';get('map-shop-kind').value=actualHouse?(item.shop_kind||'greengrocer'):'greengrocer';
 get('map-owner-id').disabled=!actualHouse||item?.service!=='shop';get('map-owner-id').value=actualHouse?(item.owner_id??0):0;get('map-undo').disabled=!history.past.length;get('map-redo').disabled=!history.future.length;get('map-status').textContent=preview?'Önizleme: seçim ve ızgara gizli. Tekrar tıklayarak düzenle.':`${list.length} nesne · Sürükle / Delete · Ctrl+Z / Ctrl+Y · Paket indirilene kadar bu sekmede.`;
+get('map-native-count').textContent=nativeBuildings.length+' orijinal bina · '+homes[region()].length+' NPC evi · aynı oyun koordinatları';
+get('map-open-native-han').href='interiors.html?room='+encodeURIComponent(region()+'.native_han');
 const livingCount=(history.data.maplayout?.housing_zones?.[region()]||[]).length,active=get('map-tool').value==='housing';
 get('map-living-draw').textContent=active?'✓ LIVING ÇİZİMİ AÇIK':'▣ LIVING BÖLGESİ ÇİZ';
 get('map-living-help').textContent=active?'Haritada basılı tutup sürükle: Living '+(livingCount+1)+' çiziyorsun. En az 200×200 çiz; ardından KAYDET.':'Living: '+livingCount+' bölge · Basılı tut-sürükle ile çiz, Seç / taşı ile düzenle.';
