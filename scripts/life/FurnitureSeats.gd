@@ -51,6 +51,12 @@ func available() -> Dictionary:
 			for offset in offsets:
 				var approach: Vector2 = center+offset
 				if not room.walkable(approach) or room.guest_route(room.ENTRY,approach).is_empty(): continue
+				var overlaps: bool = false
+				for existing in found.values():
+					if Vector2(float(existing.x),float(existing.y)).distance_to(approach)<36.0:
+						overlaps = true
+						break
+				if overlaps: continue
 				var key: String = str(item.seat_id) if index==0 else str(item.seat_id)+":"+str(index)
 				found[key] = {"x":approach.x,"y":approach.y,"draw_x":approach.x,"draw_y":approach.y+8,"facing":0 if cushion else preload("res://scripts/CharacterVisual.gd").direction(offset)}
 				break
