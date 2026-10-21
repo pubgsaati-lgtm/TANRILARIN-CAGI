@@ -79,6 +79,9 @@ func permits_building(region: String, position: Vector2, residential := false, e
 	var layout: Dictionary = preload("res://scripts/life/WorldEditor.gd").read_document()
 	if residential:
 		var allowed_plots: Array = layout.get("housing_zones",{}).get(region,[])
+		# Newly arriving households need an explicitly drawn Living area.
+		# This branch does not affect existing property construction (residential=false).
+		if allowed_plots.is_empty(): return false
 		if not allowed_plots.is_empty():
 			var permitted := false
 			for plot in allowed_plots:
