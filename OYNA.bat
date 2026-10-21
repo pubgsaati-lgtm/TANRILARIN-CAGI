@@ -81,7 +81,10 @@ exit /b 0
 echo.
 echo [HATA] Godot derleme kontrolu basarisiz. Oyun kayitlari degistirilmedi.
 echo Hatalar:
-findstr /I /C:"SCRIPT ERROR:" /C:"Parse Error:" /C:"Could not resolve script" /C:"Failed to load script" "%CHECK_LOG%"
+findstr /N /I /C:"SCRIPT ERROR:" /C:"Parse Error:" /C:"Could not resolve script" /C:"Failed to load script" "%CHECK_LOG%"
+echo.
+echo [AYRINTI] Son 80 derleme gunlugu satiri:
+powershell.exe -NoProfile -Command "Get-Content -LiteralPath '%CHECK_LOG%' -Tail 80"
 echo.
 echo Tam hata kaydi: "%CHECK_LOG%"
 echo Bu log dosyasini gonder. Mevcut .godot ve user:// kayitlarini SILME.
