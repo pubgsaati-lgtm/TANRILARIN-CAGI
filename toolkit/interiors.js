@@ -10,6 +10,16 @@
     }
   }
   const images=new Map();
+  const layerModel={
+    infer(item){
+      if(["floor","wall","object","ceiling"].includes(item.layer))return item.layer;
+      const name=(item.asset||"").split("/").pop().toLowerCase();
+      if(["hali","kilim","seccade","carpet","rug","floor","zemin","tile"].some(v=>name.includes(v)))return "floor";
+      if(["avize","chandelier","sarkit","asma_kandil","pendant"].some(v=>name.includes(v)))return "ceiling";
+      if(["mihrap","duvar","vitray","pencere","window","hat_levha","wall_","sconce","mumluk"].some(v=>name.includes(v)))return "wall";
+      return "object";
+    }
+  };
   const fields={x:[200,1080,"Yatay konum"],y:[220,560,"Dikey konum"],width:[16,400,"Genişlik"],height:[16,400,"Yükseklik"],angle:[-180,180,"Açı"],z:[-20,20,"Çizim sırası"],collision_width:[1,400,"Çarpışma eni"],collision_height:[1,400,"Çarpışma boyu"],effect_x:[-200,200,"Efekt X"],effect_y:[-200,200,"Efekt Y"],effect_scale:[0.1,4,"Efekt ölçeği"]};
   const list=()=>history.data.rooms[room]||[];
   const current=()=>list().find(item=>selected.includes(item.id));
@@ -43,6 +53,8 @@
     for(const entry of list()){const option=new Option(entry.asset.split("/").pop()+" · "+entry.behavior,entry.id);option.selected=selected.includes(entry.id);get("objects").add(option);}
     for(const field of Object.keys(fields)){get(field).disabled=!item;if(item)get(field).value=field.startsWith("collision_")?item.collision[field.slice(10)]:field.startsWith("effect_")?(item.effect||{x:0,y:0,scale:1})[field.slice(7)]:item[field];}
     for(const field of ["flip_x","flip_y","solid"]){get(field).disabled=!item;get(field).checked=Boolean(item?.[field]);}
+    get("render-layer").disabled=!item;
+    get("render-layer").value=item?layerModel.infer(item):"object";
     get("behavior").value=item?.behavior||"decor";get("effect").value=item?.effect?.kind||"none";get("effect-enabled").checked=item?.effect?.enabled!==false;
     get("undo").disabled=!history.past.length;get("redo").disabled=!history.future.length;get("apply-template").disabled=!preview;draw();
   }
@@ -54,6 +66,16 @@
   const captions={decor:"Dekor",bookshelf:"Kitaplık",seat:"Oturak",fireplace:"Şömine",door:"Gizli geçit",altar:"Ayin masası",bed:"Yatak"};
   for(const behavior of InteriorSchema.behaviors)get("behavior").add(new Option(captions[behavior]||behavior,behavior));
   for(const field of ["behavior","flip_x","flip_y","solid"])get(field).onchange=()=>{if(current()){const id=current().id,value=field==="behavior"?get(field).value:get(field).checked;change(items=>items.find(item=>item.id===id)[field]=value);}};
+  get("render-layer").onchange=()=>{
+    const target=current();if(!target)return;
+    const id=target.id,layer=get("render-layer").value;
+    change(items=>{const element=items.find(x=>x.id===id);element.layer=layer;if(layer!=="object")element.solid=false;});
+  };
+  get("fix-layers").onclick=()=>{
+    if(!list().length)return notice("Odada nesne bulunamadı.");
+    change(items=>{for(const item of items){item.layer=layerModel.infer(item);if(item.layer!=="object")item.solid=false;}});
+    notice("Katmanlar düzenlendi. Halı/duvar/tavan nesnelerinin çarpışması kapatıldı. Kaydet'e bas.");
+  };
   get("effect").onchange=()=>{if(current()){const id=current().id,value=get("effect").value;change(items=>effect(items.find(item=>item.id===id)).kind=value);}};
   get("effect-enabled").onchange=()=>{if(current()){const id=current().id,value=get("effect-enabled").checked;change(items=>effect(items.find(item=>item.id===id)).enabled=value);}};
   get("objects").onchange=()=>{selected=Array.from(get("objects").selectedOptions,option=>option.value);sync();};
@@ -63,7 +85,7 @@
       const assets=await response.json();get("assets").replaceChildren();const query=get("search").value.toLowerCase();
       for(const asset of assets.filter(entry=>entry.name.toLowerCase().includes(query))){
         const button=document.createElement("button"),picture=document.createElement("img");picture.src=asset.url;picture.loading="lazy";button.append(picture,document.createTextNode(asset.name));
-        button.onclick=()=>{if(list().length>=100)return notice("En fazla 100 nesne.");const id="object_"+crypto.randomUUID();change(items=>items.push({id,asset:asset.path,x:640,y:380,width:100,height:80,angle:0,z:0,flip_x:false,flip_y:false,solid:false,collision:{width:80,height:40},behavior:"decor"}));selected=[id];sync();};get("assets").append(button);
+        button.onclick=()=>{if(list().length>=100)return notice("En fazla 100 nesne.");const id="object_"+crypto.randomUUID();change(items=>items.push({id,asset:asset.path,x:640,y:380,width:100,height:80,angle:0,z:0,layer:layerModel.infer({asset:asset.path}),flip_x:false,flip_y:false,solid:false,collision:{width:80,height:40},behavior:"decor"}));selected=[id];sync();};get("assets").append(button);
       }notice(assets.length+" PNG tarandı.");
     }catch{notice("node tools/asset-studio.cjs çalıştır; http://127.0.0.1:8765 adresini aç.");}
   }

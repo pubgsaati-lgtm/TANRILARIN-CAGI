@@ -1,5 +1,19 @@
 extends "res://scripts/life/LifeService.gd"
 const BEHAVIORS := ["decor","bookshelf","seat","fireplace","door","altar","bed"]
+const RENDER_LAYERS := ["floor","wall","object","ceiling"]
+
+# Legacy imported rooms have no layer: infer without rewriting the player's JSON.
+static func render_layer(item: Dictionary) -> String:
+	var defined: String = str(item.get("layer",""))
+	if defined in RENDER_LAYERS: return defined
+	var file: String = str(item.get("asset","")).get_file().to_lower()
+	for hint in ["hali","kilim","seccade","carpet","rug","floor","zemin","tile"]:
+		if hint in file: return "floor"
+	for hint in ["avize","chandelier","sarkit","asma_kandil","pendant"]:
+		if hint in file: return "ceiling"
+	for hint in ["mihrap","duvar","vitray","pencere","window","hat_levha","wall_","sconce","mumluk"]:
+		if hint in file: return "wall"
+	return "object"
 var rooms: Dictionary = {}
 var error := ""
 
@@ -11,6 +25,7 @@ static func valid(item: Variant) -> bool:
 	if not item is Dictionary: return false
 	if item.has("effect") and not preload("res://scripts/life/InteriorEffects.gd").valid(item.effect): return false
 	if not item.get("id") is String or item.id.is_empty() or item.id.length()>80 or item.get("behavior") not in BEHAVIORS: return false
+	if item.has("layer") and item.layer not in RENDER_LAYERS: return false
 	if not item.get("asset") is String or not item.asset.begins_with("res://assets/") or not item.asset.to_lower().ends_with(".png") or ".." in item.asset or "\\" in item.asset: return false
 	for spec in [["x",200,1080],["y",220,560],["width",16,400],["height",16,400],["angle",-180,180],["z",-20,20]]:
 		var value = item.get(spec[0])
