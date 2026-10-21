@@ -1,4 +1,4 @@
-TANRILARIN ÇAĞI — DEVİR / EKSİKLER — 21.10.2026
+﻿TANRILARIN ÇAĞI — DEVİR / EKSİKLER — 21.10.2026
 Repo: pubgsaati-lgtm/TANRILARIN-CAGI
 Dal: main
 Kullanıcının kredi sınırı nedeniyle çalışma burada durduruldu. Bütün istekler tamamlanmadı.
@@ -46,4 +46,4 @@ Kullanıcının kayıtlarını silme, force push/reset/clean kullanma; diğer ç
 GÖRSEL ÜRETİM
 Yerleşik image_gen kullanıldı. Prompt özeti: Anadolu köyüne dönüş, sağda babadan kalan sıcak ışıklı ev, ön planda eski anahtar ve kitap, solda canlı menü yazıları için koyu boşluk; painterly pixel-art, alacakaranlık, yazısız geniş arka plan.
 
-SON DOĞRULAMA: credit-final tekrar koşusunda 14/14 görev geçti (import + 12 test + açılış); WorldConsequences dahil yukarıdaki eski fixture sorunu doğrulandı ve geçti. Önceki turdaki diğer 18 odaklı test de geçti. Toplam 31 farklı Godot testi ve 9 Node testi başarılı; tam paket/GPU kontrolü halen bekliyor.
+SON DOĞRULAMA: credit-final tekrar koşusunda 14/14 görev geçti (import + 12 test + açılış); WorldConsequences dahil yukarıdaki eski fixture sorunu doğrulandı ve geçti. Önceki turdaki diğer 18 odaklı test de geçti. Toplam 30 farklı Godot testi ve 9 Node testi başarılı; tam paket/GPU kontrolü halen bekliyor.
