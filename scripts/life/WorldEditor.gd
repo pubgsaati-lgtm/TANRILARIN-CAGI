@@ -204,7 +204,7 @@ static func ensure_properties(life, candidate: Dictionary = {}) -> int:
 	for region in ["karakuyu","sile"]:
 		var original_han: Dictionary = native_inn(region)
 		if original_han.is_empty(): continue
-		var identifier := region+".native_han"
+		var identifier: String = str(region)+".native_han"
 		if life.state.data.properties.has(identifier): continue
 		life.state.data.properties[identifier] = {
 			"name":"Han","region":region,"x":float(original_han.x),"y":float(original_han.y)+34.0,
