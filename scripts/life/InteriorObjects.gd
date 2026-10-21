@@ -28,6 +28,7 @@ static func valid(item: Variant) -> bool:
 	if item.has("effect") and not preload("res://scripts/life/InteriorEffects.gd").valid(item.effect): return false
 	if not item.get("id") is String or item.id.is_empty() or item.id.length()>80 or item.get("behavior") not in BEHAVIORS: return false
 	if item.has("layer") and item.layer not in RENDER_LAYERS: return false
+	if item.has("seatable") and not item.seatable is bool: return false
 	if item.has("warp"):
 		if not item.warp is Array or item.warp.size()!=9: return false
 		for point in item.warp:
