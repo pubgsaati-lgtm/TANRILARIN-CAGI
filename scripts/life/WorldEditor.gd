@@ -24,9 +24,9 @@ static func valid(value: Variant) -> bool:
 		var ids: Array = []
 		var road_count: int = 0
 		for item in items:
-			if item.get("kind","")=="road": road_count += 1
 			if not item is Dictionary or not item.get("id") is String or item.id.is_empty() or item.id.length()>120 or item.id in ids: return false
 			ids.append(item.id)
+			if item.get("kind","")=="road": road_count += 1
 			if item.get("kind") not in ["building","prop","vegetation","road","spawn"] or not item.get("solid") is bool: return false
 			for key in ["x","y","width","height","angle"]:
 				if not (item.get(key) is int or item.get(key) is float) or not is_finite(item[key]): return false
@@ -43,7 +43,7 @@ static func valid(value: Variant) -> bool:
 			if item.kind in ["building","prop","vegetation"]:
 				var asset = item.get("asset","")
 				if not asset is String or not asset.begins_with("res://assets/") or not asset.ends_with(".png") or ".." in asset or "\\" in asset: return false
-	if value.get("road_mode",{}).get(region,"legacy")=="custom" and road_count<3:
+			if value.get("road_mode",{}).get(region,"legacy")=="custom" and road_count<3:
 			return false
 	return true
 
