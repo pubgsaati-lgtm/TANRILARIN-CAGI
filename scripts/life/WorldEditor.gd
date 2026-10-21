@@ -7,8 +7,8 @@ const SHOP_KINDS := ["greengrocer","bakery","grocer","fisher","woodcutter","mine
 
 # Original world buildings are drawn by World.gd; this catalogue only adds
 # editor discovery, their door destinations and a public Han property.
-static func native_world_buildings() -> Array[Dictionary]:
-	var result: Array[Dictionary] = []
+static func native_world_buildings() -> Array:
+	var result: Array = []
 	var path := "res://content/living/native-world-buildings.json"
 	if not FileAccess.file_exists(path): return result
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
