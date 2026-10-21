@@ -35,7 +35,7 @@ let saved;
 const StudioSave={load:async kind=>kind==="interiors"?candidate:{schema_version:1,regions:{karakuyu:[],sile:[]}},save:async(kind,value,activeRoom)=>{saved={kind,value,activeRoom};return {path:"content/living/interiors.json"};}};
 const Option=function(label,value){this.text=label;this.value=value};
 const source=fs.readFileSync(path.join(__dirname,"../toolkit/interiors.js"),"utf8");
-const context={document:doc,window:win,Image:FakeImage,Option,StudioModel:Model,InteriorSchema:Schema,StudioSave,ToolkitBridge:{validate:()=>[]},crypto:{randomUUID:()=>"123"},fetch:fakeFetch,structuredClone,console};
+const context={document:doc,window:win,Image:FakeImage,Option,StudioModel:Model,InteriorSchema:Schema,InteriorWarp:require("../toolkit/interior-warp.js"),StudioSave,ToolkitBridge:{validate:()=>[]},crypto:{randomUUID:()=>"123"},fetch:fakeFetch,structuredClone,console};
 vm.runInNewContext(source,context);
 (async()=>{
  await new Promise(r=>setImmediate(r)); 

@@ -101,7 +101,23 @@ func draw(canvas: CanvasItem, item: Dictionary) -> void:
 	var texture: Texture2D = life.visuals.texture_for(identifier)
 	if texture==null: return
 	canvas.draw_set_transform(Vector2(item.x,item.y),deg_to_rad(float(item.angle)),Vector2(-1 if item.flip_x else 1,-1 if item.flip_y else 1))
-	canvas.draw_texture_rect(texture,Rect2(-Vector2(item.width,item.height)/2,Vector2(item.width,item.height)),false)
+	if item.has("warp") and item.warp is Array and item.warp.size()==9:
+		# Render the same four quads/eight textured triangles used by Toolkit.
+		# Local coordinates are centred on the asset; UV coordinates use pixels.
+		var texture_size: Vector2 = texture.get_size()
+		for row in range(2):
+			for column in range(2):
+				var tl: int = row*3+column
+				var triangles: Array = [[tl,tl+1,tl+4],[tl,tl+4,tl+3]]
+				for triangle in triangles:
+					var corners := PackedVector2Array()
+					var uvs := PackedVector2Array()
+					for index in triangle:
+						corners.append(Vector2(float(item.warp[index][0]),float(item.warp[index][1])))
+						uvs.append(Vector2(float(index%3)*texture_size.x/2.0,float(floori(float(index)/3.0))*texture_size.y/2.0))
+					canvas.draw_polygon(corners,PackedColorArray([Color.WHITE,Color.WHITE,Color.WHITE]),uvs,texture)
+	else:
+		canvas.draw_texture_rect(texture,Rect2(-Vector2(item.width,item.height)/2,Vector2(item.width,item.height)),false)
 	preload("res://scripts/life/InteriorEffects.gd").draw(canvas,item,canvas.effect_time,canvas.fire_lit)
 	canvas.draw_set_transform(Vector2.ZERO)
 
