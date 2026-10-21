@@ -211,6 +211,7 @@ func _item_rect(item: Dictionary) -> Rect2:
 	return Rect2(Vector2(float(item.x),float(item.y))-dimensions*0.5,dimensions)
 
 func walkable(point: Vector2) -> bool:
+	if life!=null and life.interiors.stroke_blocked(str(life.home_id),point): return false
 	if not Rect2(ROOM.position+Vector2(15,66),ROOM.size-Vector2(30,78)).has_point(point): return false
 	for wall in BUILDINGS.walls(building_kind()):
 		if wall.grow(10).has_point(point): return false
