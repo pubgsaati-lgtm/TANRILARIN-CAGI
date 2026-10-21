@@ -299,7 +299,8 @@ func _process(delta: float) -> void:
 				guest_routes.clear()
 		for guest in guests:
 			var key := str(guest.id)
-			var current: Vector2 = guest_positions.get(key,ENTRY)
+			var initial: Vector2 = Vector2(float(guest.get("from_x",ENTRY.x)),float(guest.get("from_y",ENTRY.y))) if guest.get("leaving_worship",false) else ENTRY
+			var current: Vector2 = guest_positions.get(key,initial)
 			current = seats.free_origin(current)
 			var target := Vector2(guest.x,guest.y)
 			var path_key := key+":"+str(target)
