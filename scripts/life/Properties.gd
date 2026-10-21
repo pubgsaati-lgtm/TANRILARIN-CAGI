@@ -30,7 +30,7 @@ func can_enter(identifier: String) -> bool:
 	if identifier == "karakuyu.founder_home" and game.home_owned and state.data.region_id == "karakuyu":
 		return int(state.data.properties.get(identifier,{}).get("damage",0)) == 0
 	var property: Dictionary = state.data.properties.get(identifier,{})
-	return property.get("region") == state.data.region_id and property.get("built",false) and -1 in property.get("owners",[]) and int(property.get("damage",0)) == 0
+	return property.get("region") == state.data.region_id and property.get("built",false) and (property.get("public_access",false) or -1 in property.get("owners",[])) and int(property.get("damage",0)) == 0
 
 func at_property(identifier: String) -> bool:
 	var property: Dictionary = state.data.properties.get(identifier,{})
@@ -45,6 +45,7 @@ func at_property(identifier: String) -> bool:
 func purchase(identifier: String, furnished: bool = true) -> Dictionary:
 	if not at_property(identifier): return result(false,"Mülkün kapısına yaklaş.")
 	var property: Dictionary = state.data.properties[identifier]
+	if property.get("public_access",false): return result(false,"Burası halka açık ibadethanedir; satılık değil.")
 	if property.has("estate_uid"): return result(false,"Sahipsiz tereke muhtarlıkta korunuyor; satılık değil.")
 	var price := int(property.get("price",0))
 	var furnishing_cost := 9 if furnished and property.layout.is_empty() else 0
