@@ -1,5 +1,8 @@
 extends RefCounted
 static func render(panel) -> void:
+	var access: Dictionary = panel.life.career.capability("politics")
+	if not access.ok:
+		panel.text(panel.body,"İNANÇ SİYASETİ KİLİTLİ · "+str(access.reason)).add_theme_color_override("font_color",Color("edbc85"))
 	var service=panel.life.politics
 	var body=panel.body
 	panel.text(body,"İnanç yorumları ve bağımsız topluluklar")
@@ -32,5 +35,5 @@ static func render(panel) -> void:
 		var row:=HFlowContainer.new(); body.add_child(row)
 		for choice in [["donate","Bağış yap · 5 altın"],["meeting","Ortak sohbet · 3 altın"],["reconcile","Uzlaş"],["join","Katıl"],["leave","Ayrıl"]]:
 			var button=panel.button(row,choice[1],func(): panel.perform(func(): return service.negotiate(key,choice[0])))
-			button.disabled=not service.nearby(leader)
+			button.disabled=not access.ok or not service.nearby(leader)
 	if count==0: panel.text(body,"Lideriyle tanıştığın bağımsız bir topluluk yok. Ayrışmalar, müritlerin düşük sadakati ve yüksek kuşkusuyla oluşur.").autowrap_mode=TextServer.AUTOWRAP_WORD_SMART

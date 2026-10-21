@@ -30,7 +30,7 @@ func text_at(message: String, rect: Rect2, heading := false, font_size := 24) ->
 
 func style_button(control: Button) -> void:
 	control.add_theme_font_override("font",BODY)
-	control.add_theme_font_size_override("font_size",25)
+	control.add_theme_font_size_override("font_size",21)
 	control.add_theme_color_override("font_color",Color("e9e4d6"))
 	control.add_theme_color_override("font_disabled_color",Color("aaa99f"))
 	for state in ["normal","disabled"]:
@@ -88,7 +88,7 @@ func setup(owner_panel, old_layout: Control, _heading: Label) -> void:
 	place(panel.tabs,Rect2(328,223,880,724))
 	var theme := Theme.new()
 	theme.default_font = BODY
-	theme.default_font_size = 24
+	theme.default_font_size = 21
 	panel.tabs.theme = theme
 	apply_fonts(panel.tabs)
 	# Preserve original OptionButtons and action connections, only move their presentation.
@@ -125,10 +125,11 @@ func setup(owner_panel, old_layout: Control, _heading: Label) -> void:
 	style_button(declare)
 	detail = text_at("",Rect2(1252,390,230,515),false,24)
 	panel.notice.reparent(canvas)
-	place(panel.notice,Rect2(355,971,820,28))
+	place(panel.notice,Rect2(355,954,820,62))
 	panel.notice.add_theme_font_override("font",BODY)
 	panel.notice.add_theme_font_size_override("font_size",18)
-	panel.notice.clip_text = true
+	panel.notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	panel.notice.clip_text = false
 	panel.tabs.tab_changed.connect(select_page)
 	resized.connect(fit_canvas)
 	fit_canvas()
@@ -137,7 +138,7 @@ func setup(owner_panel, old_layout: Control, _heading: Label) -> void:
 func apply_fonts(node: Node) -> void:
 	if node is Control:
 		node.add_theme_font_override("font",BODY)
-		node.add_theme_font_size_override("font_size",24)
+		node.add_theme_font_size_override("font_size",20)
 	for child in node.get_children(): apply_fonts(child)
 
 func fit_canvas() -> void:

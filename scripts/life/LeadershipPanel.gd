@@ -2,6 +2,9 @@ extends RefCounted
 static func render(panel) -> void:
 	var leadership=panel.life.leadership
 	var body=panel.body
+	var access: Dictionary = panel.life.career.capability("leadership")
+	if not access.ok:
+		panel.text(body,"KİLİTLİ · "+str(access.reason)).add_theme_color_override("font_color",Color("e6b58a"))
 	panel.text(body,"LİDERLİK • YETENEKLER • HALEFLİK").add_theme_font_size_override("font_size",22)
 	panel.text(body,"Oynadığın kişi: "+str(leadership.data().name)+" · Kuşak "+str(int(leadership.data().generation)+1))
 	panel.text(body,"Deneyim: %d • Bu kuşağın gerçek olayları: %d/8" % [leadership.data().xp,leadership.data().earned])
@@ -22,8 +25,11 @@ static func render(panel) -> void:
 		row.add_theme_constant_override("h_separation",16)
 		panel.text(row,str(leadership.SCHEMA.BRANCHES[branch])).custom_minimum_size.x=150
 		if leadership.data().abilities.has(branch):
-			panel.button(row,str(captions[branch]),func(): panel.perform(func(): return leadership.action(branch,int(ids[picker.selected]) if picker.selected>=0 and picker.selected<ids.size() else -1)))
-		else: panel.button(row,"Aç · 3 deneyim",func(): panel.perform(func(): return leadership.unlock(branch)))
+			var action_button = panel.button(row,str(captions[branch]),func(): panel.perform(func(): return leadership.action(branch,int(ids[picker.selected]) if picker.selected>=0 and picker.selected<ids.size() else -1)))
+			action_button.disabled = not access.ok
+		else:
+			var unlock_button = panel.button(row,"Aç · 3 deneyim",func(): panel.perform(func(): return leadership.unlock(branch)))
+			unlock_button.disabled = not access.ok or int(leadership.data().xp)<3
 	for order in leadership.data().orders.values():
 		var actor: Dictionary=panel.life.operations.profile(str(order.actor))
 		var target: Dictionary=panel.life.operations.profile(str(order.target))
@@ -37,9 +43,11 @@ static func render(panel) -> void:
 		if not leadership.known(person): continue
 		var row:=HFlowContainer.new(); body.add_child(row)
 		panel.text(row,str(person.data.name)+" · Destek "+str(leadership.support(person))+(" · HALEF" if str(person.data.uid)==leadership.data().heir else " · Rakip aday"))
-		panel.button(row,"Yüz yüze halef göster",func(): panel.perform(func(): return leadership.nominate(int(person.data.id))))
+		var heir_button = panel.button(row,"Yüz yüze halef göster",func(): panel.perform(func(): return leadership.nominate(int(person.data.id))))
+		heir_button.disabled = not access.ok or not leadership.nearby(person)
 	panel.text(body,str(leadership.eligibility().reason)).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	panel.text(body,"Devirde seçtiğin halef yeni oynanabilir lider olur. Köylü kimliği ve dünyadaki geçmişi korunur. Eski karakter ölür veya emekli olur; yetenekler sıfırlanır. Aynı halef tekrar kullanılamaz; sonraki kuşak için 7 gün ve 8 yeni olay gerekir.").autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	panel.button(body,"Gönüllü emeklilik ve halef olarak devam",func(): panel.perform(func(): return leadership.retire()))
+	var retire_button = panel.button(body,"Gönüllü emeklilik ve halef olarak devam",func(): panel.perform(func(): return leadership.retire()))
+	retire_button.disabled = not access.ok or not leadership.eligibility().ok
 	for previous in leadership.data().past:
 		panel.text(body,str(previous.name)+(" · Hayatını kaybetti" if previous.fate=="dead" else " · Emekli"))
