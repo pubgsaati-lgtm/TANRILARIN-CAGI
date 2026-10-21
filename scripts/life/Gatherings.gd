@@ -325,7 +325,14 @@ func advance(now: float) -> void:
 					for person_id in meeting.attendee_ids:
 						var record: Dictionary = life.regions.profile(meeting.region,int(person_id))
 						if not record.is_empty(): life.community.remember(record,"meeting_"+identifier,"Sohbete katıldım." if meeting.leader_present else "Lider yeterince kalmadı; bekleyip ayrıldım.",2 if meeting.leader_present else -3)
-			release(meeting)
+			if meeting.has("worship") and meeting.venue!="square" and meeting.region==state.data.region_id:
+				# Keep indoor guests until they physically reach the south ENTRY.
+				meeting.exiting_ids = meeting.attendee_ids.duplicate()
+				meeting.next_exit_at = now
+				meeting.departed_count = 0
+				meeting.exit_started_at = now
+			else:
+				release(meeting)
 			meeting.status = "finished"
 			if meeting.get("repeat",false): additions.append(meeting.duplicate(true))
 	for previous in additions:
