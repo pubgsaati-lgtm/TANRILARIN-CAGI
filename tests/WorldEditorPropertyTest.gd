@@ -8,6 +8,11 @@ func run() -> void:
 	if not EDITOR.valid(document) or EDITOR.property_record("karakuyu",record).get("owners",[3]).is_empty()==false:
 		push_error("NEW TOOLKIT PROPERTY FAILED VALIDATION")
 		quit(1);return
+	record.solid=false
+	if EDITOR.valid(document):
+		push_error("WALK-THROUGH FUNCTIONAL HOUSE ACCEPTED")
+		quit(1);return
+	record.solid=true
 	record.service="shop"
 	if EDITOR.valid(document):
 		push_error("UNSTAFFED SHOP WAS ACCEPTED WITHOUT ECONOMY CONTRACT")

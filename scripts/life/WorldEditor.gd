@@ -27,7 +27,7 @@ static func valid(value: Variant) -> bool:
 			if item.kind=="spawn" and item.get("role") not in ["player","visitor"]: return false
 			if item.has("service"):
 				if item.kind!="building" or item.service not in ["decor","house"]: return false
-				if item.service=="house" and (not item.get("name","") is String or str(item.name).strip_edges().is_empty() or str(item.name).length()>64 or not SCHEMA.integer(item.get("price",25),1,1000)):
+				if item.service=="house" and (not bool(item.solid) or not item.get("name","") is String or str(item.name).strip_edges().is_empty() or str(item.name).length()>64 or not SCHEMA.integer(item.get("price",25),1,1000)):
 					return false
 			if item.kind in ["building","prop","vegetation"]:
 				var asset = item.get("asset","")

@@ -554,12 +554,15 @@ func _update_routines() -> void:
 			# priority checks above; this does not teleport or change ownership.
 			var is_public_seat: bool = false
 			if gathering == Vector2.ZERO:
-				gathering = world.PUBLIC_SEATS[posmod(i+int(day/2),world.PUBLIC_SEATS.size())]
-				var cell := Vector2i(int(gathering.x/32.0),int(gathering.y/32.0))
-				if not world.nav_grid.is_in_boundsv(cell) or world.nav_grid.is_point_solid(cell):
-					gathering = world.market_spot(i)
+				if i < world.PUBLIC_SEATS.size():
+					gathering = world.PUBLIC_SEATS[posmod(i+int(day/2),world.PUBLIC_SEATS.size())]
+					var cell := Vector2i(int(gathering.x/32.0),int(gathering.y/32.0))
+					if not world.nav_grid.is_in_boundsv(cell) or world.nav_grid.is_point_solid(cell):
+						gathering = world.market_spot(i)
+					else:
+						is_public_seat = true
 				else:
-					is_public_seat = true
+					gathering = world.market_spot(i)
 			npc.go_to(gathering,"market")
 			npc.public_seat_requested = is_public_seat
 

@@ -13,7 +13,7 @@ function validate(data){
  if(item.kind==='spawn'&&!['player','visitor'].includes(item.role))errors.push('Başlangıç rolü player / visitor olmalı.');
  if(item.service!==undefined){
    if(item.kind!=='building'||!['decor','house'].includes(item.service))errors.push(item.id+': bilinmeyen hizmet türü.');
-   if(item.service==='house'&&(typeof item.name!=='string'||!item.name.trim()||item.name.length>64||!Number.isInteger(item.price)||item.price<1||item.price>1000))errors.push(item.id+': ev adı/fiyatı geçersiz.');
+   if(item.service==='house'&&(!item.solid||typeof item.name!=='string'||!item.name.trim()||item.name.length>64||!Number.isInteger(item.price)||item.price<1||item.price>1000))errors.push(item.id+': ev adı/fiyatı geçersiz.');
  }
  }}return errors;
 }
