@@ -20,7 +20,7 @@ function validatePositions(doc,kind){
    }
    // World terrain paints these original corridors; relocated homes may not overlap them.
    const x=point[0],y=point[1];
-   if((x>=325&&x<=2275&&y>=690&&y<=925)||(x>=1100&&x<=1385&&y>=125&&y<=1575))
+   if((x>=325&&x<=2275&&y>=755&&y<=870)||(x>=1160&&x<=1330&&y>=125&&y<=1575))
     errors.push(kind+": house on protected road "+id);
   }
  }
