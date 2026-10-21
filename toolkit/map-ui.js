@@ -1,4 +1,4 @@
-(()=>{'use strict';const get=id=>document.getElementById(id),canvas=get('map-canvas'),ctx=canvas.getContext('2d'),history=new StudioModel.History({});let selected='',drag=null,preview=false,serial=Date.now(),dirty=false;const images=new Map(),region=()=>get('map-region').value;
+(()=>{'use strict';const get=id=>document.getElementById(id),canvas=get('map-canvas'),ctx=canvas.getContext('2d'),history=new StudioModel.History({});let selected='',drag=null,preview=false,serial=Date.now(),dirty=false,selectedAsset='',assetEntries=[];const images=new Map(),region=()=>get('map-region').value;
 const palettes={building:['house_0','house_1','house_2','house_3','house_4'],prop:['well','lantern'],vegetation:['tree_0','tree_1','tree_2','tree_3','tree_4'],road:['earth'],spawn:['player','visitor']};
 const homes={karakuyu:[[550,722],[752,711],[958,711],[1665,742],[1880,832],[518,1392],[757,1422],[1004,1430],[1760,1425],[2015,1432]],sile:[[630,820],[840,820],[1060,720],[1640,920],[1830,1320],[970,1320]]};
 function items(){const doc=history.data,r=region(),result=[];for(const [i,point]of homes[r].entries()){const v=doc.world?.regions[r]?.homes.find(v=>v.id===i)||{id:i,x:point[0],y:point[1],style:(i+(r==='sile'?2:0))%5};result.push({...v,key:'home.'+i,kind:'home',width:112,height:104,asset:'res://assets/objects/house_'+v.style+'.png'});}for(const v of doc.world?.regions[r]?.npcs||[])result.push({...v,key:'npc.'+v.id,kind:'npc',width:24,height:36});for(const [id,v]of Object.entries(doc.zones?.regions[r]||{}))result.push({...v,id,key:'zone.'+id,kind:'zone'});for(const v of doc.maplayout?.regions[r]||[])result.push({...v,key:'extra.'+v.id});return result;}
@@ -12,11 +12,43 @@ get('map-name').disabled=!actualHouse;get('map-name').value=actualHouse?(item.na
 get('map-price').disabled=!actualHouse;get('map-price').value=actualHouse?(item.price||25):25;
 get('map-shop-kind').disabled=!actualHouse||item?.service!=='shop';get('map-shop-kind').value=actualHouse?(item.shop_kind||'greengrocer'):'greengrocer';
 get('map-owner-id').disabled=!actualHouse||item?.service!=='shop';get('map-owner-id').value=actualHouse?(item.owner_id??0):0;get('map-undo').disabled=!history.past.length;get('map-redo').disabled=!history.future.length;get('map-status').textContent=preview?'Önizleme: seçim ve ızgara gizli. Tekrar tıklayarak düzenle.':`${list.length} nesne · Sürükle / Delete · Ctrl+Z / Ctrl+Y · Paket indirilene kadar bu sekmede.`;draw();}
-function image(asset){if(!images.has(asset)){const img=new Image();img.onload=draw;img.src='/'+asset.slice(6);images.set(asset,img);}return images.get(asset);}
+function image(asset){if(!images.has(asset)){const img=new Image();img.onload=draw;img.onerror=()=>{get('map-status').textContent='PNG bulunamadı: '+asset;};img.src='/'+asset.slice(6).split('/').map(encodeURIComponent).join('/');images.set(asset,img);}return images.get(asset);}
+function renderAssetLibrary(){
+ const query=get('map-asset-query').value.trim().toLocaleLowerCase('tr-TR');
+ const container=get('map-assets');container.replaceChildren();
+ for(const item of assetEntries.filter(entry=>entry.name.toLocaleLowerCase('tr-TR').includes(query)).slice(0,450)){
+  const button=document.createElement('button'),thumbnail=document.createElement('img');
+  thumbnail.loading='lazy';thumbnail.src=item.url;thumbnail.alt=item.name;button.title=item.path;button.type='button';
+  button.className=item.path===selectedAsset?'selected':'';
+  const caption=document.createElement('span');caption.textContent=item.name.split('/').pop();
+  button.append(thumbnail,caption);
+  button.onclick=()=>{
+    selectedAsset=item.path;
+    get('map-assets-help').textContent='Seçilen PNG: '+item.path+' — ardından haritaya tıkla. Bina veya eşya araçlarından birini seç.';
+    renderAssetLibrary();
+  };
+  container.append(button);
+ }
+ get('map-asset-count').textContent=assetEntries.length+' PNG · filtre: '+assetEntries.filter(entry=>entry.name.toLocaleLowerCase('tr-TR').includes(query)).length;
+}
+async function refreshAssetLibrary(){
+ try{
+  const response=await fetch('/asset-index',{cache:'no-store'});
+  if(!response.ok)throw Error('Asset sunucusu bulunamadı');
+  const data=await response.json();
+  if(!Array.isArray(data))throw Error('Asset index geçersiz');
+  assetEntries=data.filter(x=>x&&typeof x.path==='string'&&x.path.startsWith('res://assets/')&&x.path.endsWith('.png')&&typeof x.url==='string');
+  assetEntries.sort((a,b)=>a.name.localeCompare(b.name,'tr'));
+  renderAssetLibrary();
+ }catch(error){
+  get('map-asset-count').textContent='PNG taranamadı';
+  get('map-assets-help').textContent='Toolkiti Node sunucusundan aç: node tools/asset-studio.cjs, ardından http://127.0.0.1:8765/toolkit/bridge.html';
+ }
+}
 function draw(){ctx.setTransform(.5,0,0,.5,0,0);ctx.fillStyle='#405344';ctx.fillRect(0,0,2496,1664);if(get('map-roads').value!=='custom'){ctx.fillStyle='#8a7954';ctx.fillRect(400,780,1800,65);ctx.fillRect(1200,200,85,1300);}if(!preview&&Number(get('map-grid').value)){const step=Number(get('map-grid').value);ctx.strokeStyle='#ffffff0c';ctx.lineWidth=1;ctx.beginPath();for(let x=0;x<2496;x+=step){ctx.moveTo(x,0);ctx.lineTo(x,1664);}for(let y=0;y<1664;y+=step){ctx.moveTo(0,y);ctx.lineTo(2496,y);}ctx.stroke();}for(const item of items().sort((a,b)=>(a.kind==='zone'?-1:0)-(b.kind==='zone'?-1:0)||a.y-b.y)){if(item.kind==='zone'){ctx.strokeStyle='#8ee0ce';ctx.strokeRect(item.x,item.y,item.width,item.height);ctx.fillStyle='#e1f3df';ctx.font='22px Source,sans-serif';ctx.fillText(item.id,item.x+5,item.y+25);continue;}ctx.save();ctx.translate(item.x,item.y);ctx.rotate((item.angle||0)*Math.PI/180);if(item.asset){const img=image(item.asset);if(img.complete&&img.naturalWidth)ctx.drawImage(img,-item.width/2,-item.height,item.width,item.height);}else if(item.kind==='road'){ctx.fillStyle='#a48b5d';ctx.fillRect(-item.width/2,-item.height/2,item.width,item.height);}else{ctx.fillStyle=item.kind==='spawn'?'#7cc9ff':'#f1dc88';ctx.beginPath();ctx.arc(0,0,12,0,Math.PI*2);ctx.fill();}if(!preview&&item.key===selected){ctx.strokeStyle='#fff1a0';ctx.lineWidth=4;ctx.strokeRect(-item.width/2,-item.height,item.width,item.height);}ctx.restore();}}
 function locate(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*2496/r.width,(e.clientY-r.top)*1664/r.height];}
 function updatePosition(doc,item,x,y){const r=region(),grid=Number(get('map-grid').value);x=Math.round(Math.max(100,Math.min(2300,StudioModel.snap(x,grid))));y=Math.round(Math.max(200,Math.min(1460,StudioModel.snap(y,grid))));if(item.kind==='home'){const entries=doc.world.regions[r].homes;let v=entries.find(v=>v.id===item.id);if(!v){v={id:item.id,style:item.style,x,y};entries.push(v);}Object.assign(v,{x,y});}else if(item.kind==='npc'){Object.assign(doc.world.regions[r].npcs.find(v=>v.id===item.id),{x,y});}else if(item.kind==='zone'){const v=doc.zones.regions[r][item.id];v.x=Math.min(x,2400-v.width);v.y=Math.min(y,1560-v.height);}else Object.assign(doc.maplayout.regions[r].find(v=>v.id===item.id),{x,y});}
-canvas.onpointerdown=e=>{if(preview)return;const [x,y]=locate(e),tool=get('map-tool').value;if(tool!=='select'){const id='map_'+(++serial),entry={id,kind:tool,x:Math.round(x),y:Math.round(y),width:tool==='road'?200:100,height:tool==='road'?48:120,angle:0,solid:false};if(tool==='spawn')entry.role=get('map-palette').value;else if(tool!=='road')entry.asset='res://assets/objects/'+get('map-palette').value+'.png';
+canvas.onpointerdown=e=>{if(preview)return;const [x,y]=locate(e),tool=get('map-tool').value;if(tool!=='select'){const id='map_'+(++serial),entry={id,kind:tool,x:Math.round(x),y:Math.round(y),width:tool==='road'?200:100,height:tool==='road'?48:120,angle:0,solid:false};if(tool==='spawn')entry.role=get('map-palette').value;else if(tool!=='road')entry.asset=selectedAsset||'res://assets/objects/'+get('map-palette').value+'.png';
 if(tool==='building'){entry.service='decor';entry.name='Yeni köy evi';entry.price=25;}mutate(doc=>{doc.maplayout??={schema_version:1,regions:{karakuyu:[],sile:[]}};doc.maplayout.regions[region()].push(entry);updatePosition(doc,entry,x,y);});selected='extra.'+id;sync();return;}const hit=items().reverse().find(v=>v.kind==='zone'?x>=v.x&&x<=v.x+v.width&&y>=v.y&&y<=v.y+v.height:Math.abs(x-v.x)<=v.width/2+12&&y>=v.y-v.height&&y<=v.y+15);selected=hit?.key||'';if(hit){history.checkpoint();drag={item:hit,dx:x-hit.x,dy:y-hit.y};canvas.setPointerCapture(e.pointerId);}sync();};
 canvas.onpointermove=e=>{if(!drag)return;const [x,y]=locate(e);updatePosition(history.data,drag.item,x-drag.dx,y-drag.dy);draw();};canvas.onpointerup=()=>{if(drag){drag=null;dirty=true;publish();}};canvas.onpointercancel=()=>{if(drag){drag=null;history.undo();publish();}};
 get('map-tool').onchange=()=>{get('map-palette').replaceChildren();for(const name of palettes[get('map-tool').value]||[])get('map-palette').add(new Option(name,name));};get('map-region').onchange=()=>{selected='';sync();};get('map-grid').onchange=draw;get('map-roads').onchange=()=>{
@@ -37,7 +69,7 @@ for(const key of ['service','name','price'])get('map-'+key).onchange=()=>{
 	const record=items().find(v=>v.key===selected);
 	if(!record||record.kind!=='building')return;
 	const value=key==='price'?Number(get('map-price').value):get('map-'+key).value;
-	if(key==='service'&&!['decor','house'].includes(value))return;
+	if(key==='service'&&!['decor','house','shop'].includes(value))return;
 	if(key==='price'&&(!Number.isInteger(value)||value<1||value>1000))return;
 	if(key==='name'&&(!value.trim()||value.length>64))return;
 	mutate(doc=>{
@@ -48,6 +80,6 @@ for(const key of ['service','name','price'])get('map-'+key).onchange=()=>{
 	});
 };
 for(const key of ['width','height','angle','solid'])get('map-'+key).onchange=()=>{if(!selected.startsWith('extra.'))return;const value=key==='solid'?get('map-solid').checked:Number(get('map-'+key).value);if(key!=='solid'&&(!Number.isFinite(value)||value<(key==='angle'?-180:8)||value>(key==='angle'?180:800)))return;mutate(doc=>{doc.maplayout.regions[region()].find(v=>'extra.'+v.id===selected)[key]=value;});};get('map-undo').onclick=()=>{history.undo();publish();};get('map-redo').onclick=()=>{history.redo();publish();};window.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;if(e.ctrlKey&&['z','y'].includes(e.key.toLowerCase())){e.preventDefault();get(e.key.toLowerCase()==='z'?'map-undo':'map-redo').click();}else if(e.key==='Delete')get('map-delete').click();});window.addEventListener('toolkit-documents',()=>{history.change(()=>{});history.data=ToolkitEditor.getDocuments();sync();});
-Promise.all(['world','zones','maplayout'].map(async kind=>{try{const response=await fetch('/content/living/'+kind+'.json');if(response.ok)return [kind,await response.json()];}catch{}return null;})).then(results=>{if(dirty)return;const data=Object.fromEntries(results.filter(Boolean));data.world??={schema_version:1,regions:Object.fromEntries(['karakuyu','sile'].map(r=>[r,{culture:r,prayer_offset:0,roof:'#b39168',ground:'#ffffff',homes:[],npcs:[]}]))};data.zones??=structuredClone(LivingSchema.defaults.zones);data.maplayout??={schema_version:1,regions:{karakuyu:[],sile:[]}};history.data=data;publish();});get('map-tool').onchange();
+Promise.all(['world','zones','maplayout'].map(async kind=>{try{const response=await fetch('/content/living/'+kind+'.json');if(response.ok)return [kind,await response.json()];}catch{}return null;})).then(results=>{if(dirty)return;const data=Object.fromEntries(results.filter(Boolean));data.world??={schema_version:1,regions:Object.fromEntries(['karakuyu','sile'].map(r=>[r,{culture:r,prayer_offset:0,roof:'#b39168',ground:'#ffffff',homes:[],npcs:[]}]))};data.zones??=structuredClone(LivingSchema.defaults.zones);data.maplayout??={schema_version:1,regions:{karakuyu:[],sile:[]}};history.data=data;publish();});get('map-tool').onchange();get('map-refresh-assets').onclick=refreshAssetLibrary;get('map-asset-query').oninput=renderAssetLibrary;refreshAssetLibrary();
 })();
 
