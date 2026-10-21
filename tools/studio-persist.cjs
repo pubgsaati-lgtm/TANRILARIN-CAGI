@@ -48,6 +48,12 @@ function save(root,kind,doc,baseline,selectedRoom=""){
   if(!doc||!doc.rooms||!Array.isArray(doc.rooms[selectedRoom]))fail("Seçili oda taslakta bulunamadı.");
   const merged=JSON.parse(JSON.stringify(current.document));
   merged.rooms[selectedRoom]=doc.rooms[selectedRoom];
+  // A room owns its custom collision lines. Merge only this room; other rooms,
+  // including their collision paths, are never overwritten by this editor.
+  if(doc.collision_paths&&Object.hasOwn(doc.collision_paths,selectedRoom)){
+   merged.collision_paths??={};
+   merged.collision_paths[selectedRoom]=doc.collision_paths[selectedRoom];
+  }
   doc=merged;
  }
  validate(kind,doc);
