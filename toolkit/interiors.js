@@ -20,7 +20,7 @@
     infer(item){
       if(["floor","wall","object","ceiling"].includes(item.layer))return item.layer;
       const name=(item.asset||"").split("/").pop().toLowerCase();
-      if(["hali","kilim","seccade","carpet","rug","floor","zemin","tile"].some(v=>name.includes(v)))return "floor";
+      if(["hali","halı","kilim","seccade","minder","cushion","carpet","rug","floor","zemin","tile"].some(v=>name.includes(v)))return "floor";
       if(["avize","chandelier","sarkit","asma_kandil","pendant"].some(v=>name.includes(v)))return "ceiling";
       if(["mihrap","duvar","vitray","pencere","window","hat_levha","wall_","sconce","mumluk"].some(v=>name.includes(v)))return "wall";
       return "object";
@@ -57,6 +57,17 @@
       if(!gameMode||!gameRoom.naturalWidth)context.fillRect(area.x,area.y,area.w,area.h);
     }
     context.fillStyle="#8c7c69";for(const wall of route.walls)context.fillRect(...wall);
+    const seatLocations=item=>{
+      if(!item.seatable)return [];
+      const floor=layerModel.infer(item)==="floor",requested=Math.max(1,Math.min(6,Number(item.seat_count)||1));
+      const count=floor?Math.min(requested,Math.max(1,Math.floor(item.width/38))):1;
+      const rotation=(Number(item.angle)||0)*Math.PI/180;
+      const stride=Math.min(56,item.width/count);
+      return Array.from({length:count},(_,i)=>{
+        const dx=floor?(i-(count-1)/2)*stride:0;
+        return {x:item.x+dx*Math.cos(rotation),y:item.y+dx*Math.sin(rotation)};
+      });
+    };
     const drawItem=item=>{
       context.save();
       context.translate(item.x,item.y);
@@ -109,6 +120,18 @@
     }
     if(!actorDrawn)drawActor();
     type("ceiling").forEach(drawItem);
+    if(get("show-seats").checked&&!preview){
+      context.save();context.font="bold 13px system-ui";context.textAlign="center";
+      for(const item of items){
+        for(const [i,p] of seatLocations(item).entries()){
+          context.beginPath();context.arc(p.x,p.y,11,0,Math.PI*2);
+          context.fillStyle="rgba(29,107,96,.82)";context.fill();
+          context.strokeStyle="#e8d88d";context.lineWidth=1.5;context.stroke();
+          context.fillStyle="#fff";context.fillText(String(i+1),p.x,p.y+4);
+        }
+      }
+      context.restore();
+    }
     if(typeof CollisionPaint!=="undefined"&&(get("collision-view").checked||["draw","erase"].includes(get("collision-tool").value)))CollisionPaint.draw(context,history.data.collision_paths?.[room]||[],"",collisionDrag?.stroke||null);
     // Nine draggable 2D handles: corners, edges and centre.
     if(warpMode&&selected.length===1){
@@ -144,6 +167,7 @@
     for(const entry of list()){const option=new Option(entry.asset.split("/").pop()+" · "+entry.behavior,entry.id);option.selected=selected.includes(entry.id);get("objects").add(option);}
     for(const field of Object.keys(fields)){get(field).disabled=!item;if(item)get(field).value=field.startsWith("collision_")?item.collision[field.slice(10)]:field.startsWith("effect_")?(item.effect||{x:0,y:0,scale:1})[field.slice(7)]:item[field];}
     for(const field of ["flip_x","flip_y","solid","seatable"]){get(field).disabled=!item;get(field).checked=Boolean(item?.[field]);}
+    get("seat-count").disabled=!item||!item.seatable;get("seat-count").value=item?.seat_count||1;
     get("render-layer").disabled=!item;
     get("render-layer").value=item?layerModel.infer(item):"object";
     get("behavior").value=item?.behavior||"decor";get("effect").value=item?.effect?.kind||"none";get("effect-enabled").checked=item?.effect?.enabled!==false;
@@ -159,6 +183,25 @@
   const captions={decor:"Dekor",bookshelf:"Kitaplık",seat:"Oturak",fireplace:"Şömine",door:"Gizli geçit",altar:"Ayin masası",bed:"Yatak"};
   for(const behavior of InteriorSchema.behaviors)get("behavior").add(new Option(captions[behavior]||behavior,behavior));
   for(const field of ["behavior","flip_x","flip_y","solid","seatable"])get(field).onchange=()=>{if(current()){const id=current().id,value=field==="behavior"?get(field).value:get(field).checked;change(items=>items.find(item=>item.id===id)[field]=value);}};
+  get("seat-count").onchange=()=>{
+    const active=current(),count=Number(get("seat-count").value);
+    if(!active||!active.seatable||!Number.isInteger(count)||count<1||count>6){sync();return;}
+    const id=active.id;change(items=>items.find(item=>item.id===id).seat_count=count);
+  };
+  get("auto-seats").onclick=()=>{
+    let count=0;
+    change(items=>{
+      for(const item of items){
+        const basename=String(item.asset||"").split("/").pop().toLocaleLowerCase("tr-TR");
+        if(!["minder","cushion","seccade","kilim","rug","carpet","hali","halı"].some(t=>basename.includes(t)))continue;
+        item.seatable=true;item.layer="floor";item.solid=false;
+        item.seat_count=Math.max(1,Math.min(6,Math.floor(item.width/55)));
+        count++;
+      }
+    });
+    notice(count+" minder / halı oturulabilir yapıldı. Oturma noktalarını kontrol edip KAYDET'e bas.");
+  };
+  get("show-seats").onchange=draw;
   function shapePreset(kind){
     const active=current();if(!active)return notice("Önce bir eşya seç.");
     const id=active.id;
