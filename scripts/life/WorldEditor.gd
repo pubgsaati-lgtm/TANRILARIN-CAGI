@@ -196,6 +196,7 @@ static func apply_world(world: Node2D, candidate: Dictionary = {}) -> int:
 		count += 1
 	world.set_meta("toolkit_footprints",footprints)
 	world.set_meta("toolkit_doors",hotspots)
+	world.set_meta("toolkit_collision_paths",lines.duplicate(true))
 	world._build_navigation()
 	if not lines.is_empty():
 		var barriers := Node2D.new()
