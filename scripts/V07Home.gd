@@ -533,7 +533,8 @@ func _draw() -> void:
 		IMPORTED.surface(self,material_room,"wall",Rect2(155,83,970,82),holes)
 		for wall in BUILDINGS.walls(building_kind()):
 			var wall_imported := IMPORTED.surface(self,material_room,"wall",wall)
-			draw_rect(wall.grow(2),Color("382a20"),not wall_imported,2)
+			if wall_imported: draw_rect(wall.grow(2),Color("382a20"),false,2)
+			else: draw_rect(wall.grow(2),Color("382a20"))
 			if not wall_imported: draw_rect(wall,Color("927653"))
 	else:
 		ART.room(self,ROOM,material_room,BUILDINGS.walls(building_kind()))
