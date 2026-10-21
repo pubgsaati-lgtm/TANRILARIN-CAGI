@@ -93,6 +93,27 @@ func load_region(region: String) -> void:
 			record.work_x = work.x
 			record.work_y = work.y
 			records.append(record)
+	# Old saves may contain only the original 10 Karakuyu residents.
+	# Append only missing stress-test IDs; never overwrite saved NPCs.
+	if region=="karakuyu":
+		var known: Dictionary = {}
+		for record in records:
+			if record is Dictionary: known[str(int(record.get("id",-1)))]=true
+		for index in range(10,mini(30,templates.size())):
+			if known.has(str(index)): continue
+			var newcomer: Dictionary = templates[index].duplicate(true)
+			var original_home: int = posmod(index,10)
+			var door: Vector2 = game.world.home_door(original_home)
+			newcomer.uid = region+":"+str(index)
+			newcomer.residence = region+".home_"+str(original_home)
+			newcomer.household_id = region+".family_"+str(int(original_home/2))
+			newcomer.home_id = original_home
+			newcomer.home_x = door.x
+			newcomer.home_y = door.y
+			newcomer.x = door.x+float((index%3-1)*14)
+			newcomer.y = door.y+24.0
+			newcomer.inside = false
+			records.append(newcomer)
 	game.initial_profiles.clear()
 	for record in records:
 		record.id = int(record.id)
