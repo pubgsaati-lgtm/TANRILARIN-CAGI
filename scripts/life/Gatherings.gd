@@ -259,12 +259,7 @@ func advance(now: float) -> void:
 		meeting.status = "gathering"
 		var available := slots(meeting)
 		var active_region: bool = meeting.region == state.data.region_id
-		var entrance: Vector2 = point(property) if meeting.venue != "square" else anchor(meeting)
-		if meeting.has("worship") and meeting.venue!="square":
-			for hotspot in game.world.get_meta("toolkit_doors",[]):
-				if str(hotspot.get("id",""))==str(meeting.venue):
-					entrance = hotspot.position
-					break
+		var entrance: Vector2 = worship_door(meeting) if meeting.has("worship") else (point(property) if meeting.venue != "square" else anchor(meeting))
 		var present: bool = active_region and not life.sleeping.active and ((game.inside_home and life.home_id == meeting.venue) or (meeting.venue == "square" and not game.inside_home and game.player.position.distance_to(entrance)<100))
 		var end: float = float(meeting.starts_at)+float(meeting.get("duration",120))
 		var checked_at: float = minf(now,end)
@@ -300,9 +295,17 @@ func advance(now: float) -> void:
 				continue
 			if active_region:
 				var person = npc(int(person_id))
-				if person.move_mode in ["attack","flee","down"]: continue
-				person.go_to(entrance,"life_gathering")
-				if person.position.distance_to(entrance) > 60: continue
+				if person == null or person.move_mode in ["attack","flee","defend","down"]: continue
+				if meeting.has("worship") and meeting.venue!="square":
+					# Only one citizen walks the last few steps through the E doorway.
+					# Other people keep their exterior queue spots.
+					if now<float(meeting.get("next_entry_at",float(meeting.starts_at))): continue
+					person.go_to(entrance,"life_gathering")
+					if person.position.distance_to(entrance)>22.0: continue
+					meeting.next_entry_at = now+2.0
+				else:
+					person.go_to(entrance,"life_gathering")
+					if person.position.distance_to(entrance)>60.0: continue
 			meeting.positions[key] = available[meeting.attendee_ids.size()]
 			meeting.attendee_ids.append(int(person_id))
 			if active_region and meeting.venue != "square":
