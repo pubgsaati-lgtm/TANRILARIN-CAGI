@@ -90,7 +90,7 @@ func active() -> bool:
 
 func reserved(identifier: int) -> bool:
 	for meeting in state.data.meetings.values():
-		if meeting.get("custom",false) and meeting.region == state.data.region_id and meeting.status == "gathering" and meeting.notified_ids.has(identifier): return true
+		if meeting.get("custom",false) and meeting.region == state.data.region_id and meeting.notified_ids.has(identifier) and (meeting.status=="gathering" or meeting.has("worship") and meeting.status=="scheduled" and state.now()>=float(meeting.starts_at)-90.0 and state.now()<float(meeting.starts_at)): return true
 	return false
 
 func slots(meeting: Dictionary) -> Array:
@@ -158,6 +158,7 @@ func attendance_reason(record: Dictionary, meeting: Dictionary) -> String:
 	if property.has("secret_parent") and str(record.get("uid","")) not in property.get("secret_access",[]): return "Bu odaya erişim iznim yok."
 	if life.personality.reluctant(record): return "Tutulmayan sözün ardından biraz mesafe istiyorum."
 	if int(record.get("age",26))<15: return "Yaşım bu etkinlik için uygun değil."
+	if meeting.has("worship") and not life.worship.eligible(record): return "Bu vakitte ibadet için uygun değilim."
 	if life.escort.reserved(record): return "Şu anda refakat görevindeyim."
 	if life.property_links.reserved(record): return "Depolar arasında malzeme taşıyorum."
 	if meeting.venue=="square" and not life.zones.allowed(meeting.region,zone_kind(meeting),record): return "Bu alana erişimim yok."
@@ -171,7 +172,7 @@ func attendance_reason(record: Dictionary, meeting: Dictionary) -> String:
 	if record.get("employment","employed") == "employed" and hour >= 8 and hour < 17 and not record.get("follower",false): return "Çalışıyorum."
 	var threshold := 35 if life.community.has_role("host",meeting.region) else 40
 	threshold-=life.doctrine.site_bonus(str(meeting.region),str(meeting.venue))
-	if int(record.get("trust",0))+int(record.get("interest",0))/2 < threshold and not record.get("follower",false): return "İlgimi çekmiyor."
+	if not meeting.has("worship") and int(record.get("trust",0))+int(record.get("interest",0))/2 < threshold and not record.get("follower",false): return "İlgimi çekmiyor."
 	return "Katılıyorum."
 
 func advance(now: float) -> void:
@@ -190,11 +191,35 @@ func advance(now: float) -> void:
 			meeting.status = "finished"
 			meeting.cancel_reason = "Mekân kullanılamıyor; yeniden duyuru gerekli."
 			continue
-		if now < float(meeting.starts_at): continue
+		if now < float(meeting.starts_at):
+			# Residents really walk toward the door before the 30-minute prayer.
+			# Never teleport them into the mosque; entry is checked at the threshold.
+			if meeting.has("worship") and now>=float(meeting.starts_at)-90.0 and meeting.region==state.data.region_id:
+				var approach: Vector2 = point(property) if meeting.venue!="square" else anchor(meeting)
+				if meeting.venue!="square":
+					for hotspot in game.world.get_meta("toolkit_doors",[]):
+						if str(hotspot.get("id",""))==str(meeting.venue):
+							approach = hotspot.position
+							break
+				for person_id in meeting.notified_ids:
+					var record: Dictionary = life.regions.profile(meeting.region,int(person_id))
+					if record.is_empty(): continue
+					var key: String = str(int(person_id))
+					if not meeting.decisions.has(key): meeting.decisions[key] = attendance_reason(record,meeting)
+					if meeting.decisions[key]!="Katılıyorum." or not life.worship.eligible(record): continue
+					var actor = npc(int(person_id))
+					if actor == null or actor.move_mode in ["attack","flee","defend","down","construction","life_call"]: continue
+					actor.go_to(approach,"life_gathering")
+			continue
 		meeting.status = "gathering"
 		var available := slots(meeting)
 		var active_region: bool = meeting.region == state.data.region_id
 		var entrance: Vector2 = point(property) if meeting.venue != "square" else anchor(meeting)
+		if meeting.has("worship") and meeting.venue!="square":
+			for hotspot in game.world.get_meta("toolkit_doors",[]):
+				if str(hotspot.get("id",""))==str(meeting.venue):
+					entrance = hotspot.position
+					break
 		var present: bool = active_region and not life.sleeping.active and ((game.inside_home and life.home_id == meeting.venue) or (meeting.venue == "square" and not game.inside_home and game.player.position.distance_to(entrance)<100))
 		var end: float = float(meeting.starts_at)+float(meeting.get("duration",120))
 		var checked_at: float = minf(now,end)
