@@ -143,7 +143,7 @@
     const item=current();get("objects").replaceChildren();
     for(const entry of list()){const option=new Option(entry.asset.split("/").pop()+" · "+entry.behavior,entry.id);option.selected=selected.includes(entry.id);get("objects").add(option);}
     for(const field of Object.keys(fields)){get(field).disabled=!item;if(item)get(field).value=field.startsWith("collision_")?item.collision[field.slice(10)]:field.startsWith("effect_")?(item.effect||{x:0,y:0,scale:1})[field.slice(7)]:item[field];}
-    for(const field of ["flip_x","flip_y","solid"]){get(field).disabled=!item;get(field).checked=Boolean(item?.[field]);}
+    for(const field of ["flip_x","flip_y","solid","seatable"]){get(field).disabled=!item;get(field).checked=Boolean(item?.[field]);}
     get("render-layer").disabled=!item;
     get("render-layer").value=item?layerModel.infer(item):"object";
     get("behavior").value=item?.behavior||"decor";get("effect").value=item?.effect?.kind||"none";get("effect-enabled").checked=item?.effect?.enabled!==false;
@@ -158,7 +158,7 @@
   }
   const captions={decor:"Dekor",bookshelf:"Kitaplık",seat:"Oturak",fireplace:"Şömine",door:"Gizli geçit",altar:"Ayin masası",bed:"Yatak"};
   for(const behavior of InteriorSchema.behaviors)get("behavior").add(new Option(captions[behavior]||behavior,behavior));
-  for(const field of ["behavior","flip_x","flip_y","solid"])get(field).onchange=()=>{if(current()){const id=current().id,value=field==="behavior"?get(field).value:get(field).checked;change(items=>items.find(item=>item.id===id)[field]=value);}};
+  for(const field of ["behavior","flip_x","flip_y","solid","seatable"])get(field).onchange=()=>{if(current()){const id=current().id,value=field==="behavior"?get(field).value:get(field).checked;change(items=>items.find(item=>item.id===id)[field]=value);}};
   function shapePreset(kind){
     const active=current();if(!active)return notice("Önce bir eşya seç.");
     const id=active.id;
