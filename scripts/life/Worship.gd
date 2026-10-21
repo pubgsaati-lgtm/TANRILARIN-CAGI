@@ -116,7 +116,7 @@ func advance(from: float, to: float) -> void:
 		if not meeting.has("worship") or meeting.get("worship_applied",false): continue
 		# Re-evaluate beliefs shortly before departure. Old save slots or new
 		# conversions must be able to join the next prayer, not only tomorrow.
-		if meeting.status=="scheduled" and float(meeting.starts_at)>to and float(meeting.starts_at)-to<=100.0 and not meeting.get("attendance_locked",false):
+		if meeting.status=="scheduled" and float(meeting.starts_at)>to and float(meeting.starts_at)-to<=100.0 and (not meeting.get("attendance_locked",false) or int(meeting.get("attendance_revision",0))<3):
 			var index: int = config.names.find(str(meeting.worship))
 			var date: int = int(floorf(float(meeting.starts_at)/1440.0))
 			if index>=0:
@@ -125,6 +125,7 @@ func advance(from: float, to: float) -> void:
 					if eligible(person) and posmod(int(person.id)+index+date,3)!=1:
 						meeting.notified_ids.append(int(person.id))
 				meeting.attendance_locked = true
+				meeting.attendance_revision = 3
 		if meeting.status=="gathering" and present(meeting):
 			var duration := float(meeting.duration)
 			var overlap := maxf(0,minf(to,float(meeting.starts_at)+duration)-maxf(from,float(meeting.starts_at)))
