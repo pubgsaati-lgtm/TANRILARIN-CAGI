@@ -25,10 +25,39 @@ static func valid(value: Variant) -> bool:
 				if not (item.get(key) is int or item.get(key) is float) or not is_finite(item[key]): return false
 			if item.x<32 or item.x>2464 or item.y<32 or item.y>1632 or item.width<8 or item.width>800 or item.height<8 or item.height>800 or absf(item.angle)>180: return false
 			if item.kind=="spawn" and item.get("role") not in ["player","visitor"]: return false
+			if item.has("service"):
+				if item.kind!="building" or item.service not in ["decor","house"]: return false
+				if item.service=="house" and (not item.get("name","") is String or str(item.name).strip_edges().is_empty() or str(item.name).length()>64 or not SCHEMA.integer(item.get("price",25),1,1000)):
+					return false
 			if item.kind in ["building","prop","vegetation"]:
 				var asset = item.get("asset","")
 				if not asset is String or not asset.begins_with("res://assets/") or not asset.ends_with(".png") or ".." in asset or "\\" in asset: return false
 	return true
+
+# Only explicitly marked house sprites become property records, without cloning
+# NPCs, shops, owners or inventing new workers. Older deeds remain authoritative.
+static func property_record(region: String, entry: Dictionary) -> Dictionary:
+	if entry.get("kind")!="building" or entry.get("service","decor")!="house": return {}
+	return {"name":str(entry.get("name","Yeni köy evi")),"region":region,
+		"x":float(entry.get("x",0)),"y":float(entry.get("y",0)),
+		"owners":[],"residents":[],"layout":[],"furnished":false,
+		"damage":0,"history":[],"price":int(entry.get("price",25)),
+		"fire_lit":false,"built":true,"extra":true,
+		"building_kind":"house","visual_from_map":true}
+
+static func ensure_properties(life, candidate: Dictionary = {}) -> int:
+	var document: Dictionary = read_document() if candidate.is_empty() else candidate
+	if not valid(document): return 0
+	var total: int = 0
+	for region in ["karakuyu","sile"]:
+		for item in document.regions[region]:
+			var record: Dictionary = property_record(region,item)
+			if record.is_empty(): continue
+			var identifier: String = region+".toolkit_"+str(item.id)
+			if life.state.data.properties.has(identifier): continue
+			life.state.data.properties[identifier] = record
+			total += 1
+	return total
 
 static func footprint(item: Dictionary) -> Rect2:
 	# A conservative rotated foot rectangle is shared by physics and AStar.

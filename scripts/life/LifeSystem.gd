@@ -115,6 +115,7 @@ func setup(owner_game) -> void:
 	needs.initialize()
 	requests.initialize_people()
 	properties.initialize_region()
+	preload("res://scripts/life/WorldEditor.gd").ensure_properties(self)
 	economy.restock(game.day)
 	regions.templates = game.initial_profiles.duplicate(true)
 	community.initialize()
@@ -441,6 +442,8 @@ func exit_home() -> void:
 	home_id = str(state.data.region_id)+".founder_home"
 
 func refresh_markers() -> void:
+	# New editor properties are installed once; older deeds and layouts are never rewritten.
+	preload("res://scripts/life/WorldEditor.gd").ensure_properties(self)
 	districts.apply()
 	storage.initialize()
 	if is_instance_valid(markers): markers.queue_free()
@@ -484,7 +487,7 @@ func refresh_markers() -> void:
 		var visual = preload("res://scripts/life/PropertyVisual.gd").new()
 		visual.property = property
 		visual.position = Vector2(property.x,property.y-30)
-		if property.get("extra",false) and property.built:
+		if property.get("extra",false) and property.built and not property.get("visual_from_map",false):
 			var cottage = preload("res://scripts/CottageExterior.gd").new()
 			cottage.building_kind = property.get("building_kind","house")
 			cottage.position = visual.position
