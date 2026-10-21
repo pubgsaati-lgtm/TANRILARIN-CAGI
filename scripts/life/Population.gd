@@ -21,15 +21,58 @@ func invite(job: String, family_size: int = 1) -> Dictionary:
 	data().visitors[identifier] = {"name":["Deniz","Aysel","Orhan","Narin","Kemal","Sevda"][serial%6]+" "+str(serial),"job":job,"region":state.data.region_id,"money":25,"expires":state.now()+4320,"status":"visiting","family_size":family_size,"purpose":"iş arayan" if job != "Tüccar" else "tüccar","x":arrival.x,"y":arrival.y}
 	return {"ok":true,"id":identifier,"reason":"İş arayan ziyaretçi handa konut bekliyor."}
 
+func _find_residential_plot(region: String) -> Vector2:
+	var layout: Dictionary = preload("res://scripts/life/WorldEditor.gd").read_document()
+	var zones: Array = layout.get("housing_zones",{}).get(region,[])
+	for zone in zones:
+		var left: int = int(zone.x)+90
+		var right: int = int(zone.x+zone.width)-90
+		var top: int = int(zone.y)+90
+		var bottom: int = int(zone.y+zone.height)-90
+		for y in range(top,bottom+1,190):
+			for x in range(left,right+1,190):
+				var position := Vector2(x,y)
+				if not life.zones.permits_building(region,position,true): continue
+				# New house footprint and its entrance must lie on navigable ground.
+				if game != null and game.world != null and game.world.nav_grid != null and region == state.data.region_id:
+					var cell := Vector2i(int(x/32.0),int(y/32.0))
+					if not game.world.nav_grid.is_in_boundsv(cell) or game.world.nav_grid.is_point_solid(cell): continue
+				return position
+	return Vector2(-1,-1)
+
+func _begin_resident_home(visitor_id: String, visitor: Dictionary) -> bool:
+	if visitor.get("building_site","")!="" or int(visitor.get("money",0)) < 20 or game.villagers.size()+int(visitor.get("family_size",1))>32: return false
+	var region: String = str(visitor.region)
+	var site := _find_residential_plot(region)
+	if site.x<0: return false
+	var identifier: String = region+".immigrant_house_"+visitor_id
+	if state.data.properties.has(identifier): return false
+	visitor.money = int(visitor.money)-8
+	visitor.building_site = identifier
+	visitor.expires = maxf(float(visitor.expires),state.now()+20160)
+	# Uses the real four-stage Construction.advance worker/material lifecycle.
+	state.data.properties[identifier] = {
+		"name":str(visitor.name)+" evi","region":region,"x":site.x,"y":site.y,
+		"owners":[],"residents":[],"layout":[],"furnished":false,"damage":0,"history":[],
+		"price":0,"fire_lit":false,"built":false,"extra":true,"visual_from_map":false,
+		"building_kind":"house","capacity":8,"auto_house_for_visitor":visitor_id,
+		"build_stage":0,
+		"construction":{"stage":0,"wood":0,"stone":0,"escrow":8,"next":state.now()+360,"owner":-2,"visitor_id":visitor_id,"status":"İşçi ve malzeme bekliyor"}
+	}
+	visitor.reason = "House parselinde kendi evimi inşa ettiriyorum."
+	life.refresh_markers()
+	return true
+
 func admit(identifier: String, home: String) -> Dictionary:
 	var visitor: Dictionary = data().visitors.get(identifier,{})
 	var property: Dictionary = state.data.properties.get(home,{})
 	if visitor.get("status") != "visiting" or float(visitor.get("expires",0)) <= state.now() or visitor.get("region") != state.data.region_id: return result(false,"Ziyaretçi burada değil.")
 	if property.get("region") != state.data.region_id or not property.get("built",false) or int(property.get("damage",0))>0 or not property.get("residents",[]).is_empty(): return result(false,"Boş ve yaşanabilir konut yok.")
-	if game.villagers.size()+int(visitor.get("family_size",1)) > 32 or int(visitor.money) < 5 or not life.property_links.has_owner(property): return result(false,"Nüfus, kira veya mülk sınırı.")
+	var owns_new_home: bool = str(property.get("auto_house_for_visitor",""))==identifier
+	if game.villagers.size()+int(visitor.get("family_size",1)) > 32 or int(visitor.money) < (0 if owns_new_home else 5) or (not owns_new_home and not life.property_links.has_owner(property)): return result(false,"Nüfus, kira veya mülk sınırı.")
 	var local_id: int = game.villagers.size()
 	var record: Dictionary = life.regions.templates[0].duplicate(true)
-	record.merge({"id":local_id,"uid":str(state.data.region_id)+":"+str(local_id),"name":visitor.name,"job":visitor.job,"employment":"unemployed","money":int(visitor.money)-5,"follower":false,"loyalty":0,"trust":40,"interest":20,"dead":false,"inside":false,"x":float(property.x),"y":float(property.y),"home_x":float(property.x),"home_y":float(property.y),"residence":home,"household_id":str(state.data.region_id)+".family_new_"+str(local_id),"life_statuses":{},"life_hunger":0,"life_aid":0,"community_memories":[],"community_role":"","attack_target":-1},true)
+	record.merge({"id":local_id,"uid":str(state.data.region_id)+":"+str(local_id),"name":visitor.name,"job":visitor.job,"employment":"unemployed","money":int(visitor.money)-(0 if owns_new_home else 5),"follower":false,"loyalty":0,"trust":40,"interest":20,"dead":false,"inside":false,"x":float(property.x),"y":float(property.y),"home_x":float(property.x),"home_y":float(property.y),"residence":home,"household_id":str(state.data.region_id)+".family_new_"+str(local_id),"life_statuses":{},"life_hunger":0,"life_aid":0,"community_memories":[],"community_role":"","attack_target":-1},true)
 	var person = load("res://scripts/Villager.gd").new()
 	person.setup(record,local_id)
 	person.set_path_solver(Callable(game.world,"find_route"))
@@ -39,8 +82,15 @@ func admit(identifier: String, home: String) -> Dictionary:
 	game.initial_profiles.append(record.duplicate(true))
 	game.society.ensure(person.data)
 	property.residents.append(local_id)
-	property.rent = 5
-	property.lease = {"tenant":local_id,"amount":5,"next":state.now()+43200,"arrears":0}
+	if owns_new_home:
+		property.owners = [local_id]
+		property.erase("auto_house_for_visitor")
+		property.builder_visitor = identifier
+		property.rent = 0
+		property.erase("lease")
+	else:
+		property.rent = 5
+		property.lease = {"tenant":local_id,"amount":5,"next":state.now()+43200,"arrears":0}
 	visitor.status = "settled"
 	visitor.resident_id = local_id
 	if int(visitor.get("family_size",1)) == 2:
@@ -67,9 +117,9 @@ func admit(identifier: String, home: String) -> Dictionary:
 			adult.data.age = 26
 			adult.data.birth_day = int(state.now()/1440)-26*360
 	state.data.households[str(record.household_id)] = {"region":state.data.region_id,"members":property.residents.duplicate()}
-	life.households.pay_owner(property,5)
+	if not owns_new_home: life.households.pay_owner(property,5)
 	life.regions.capture_current()
-	return result(true,visitor.name+" eve yerleşti; 5 altın ilk kira ödendi.")
+	return result(true,visitor.name+(" kendi inşa ettirdiği eve taşındı." if owns_new_home else " eve yerleşti; 5 altın ilk kira ödendi."))
 
 func advance(now: float) -> void:
 	var today := int(floorf(now/1440))
@@ -94,10 +144,17 @@ func advance(now: float) -> void:
 		if visitor.get("purpose","") == "tüccar":
 			life.settlement.supply_shop()
 			continue
+		if visitor.get("building_site","")!="":
+			var own_plot: String = str(visitor.building_site)
+			if state.data.properties.get(own_plot,{}).get("built",false):
+				admit(identifier,own_plot)
+			continue
 		if life.settlement.config.get("resources",{}).get(state.data.region_id,[]).is_empty(): continue
 		for home in state.data.properties:
 			var property: Dictionary = state.data.properties[home]
 			if property.region == state.data.region_id and property.built and int(property.damage)==0 and property.residents.is_empty() and life.property_links.has_owner(property) and property.get("for_rent",-1 not in property.owners):
 				if admit(identifier,home).ok: break
+		if visitor.get("status","")=="visiting" and visitor.get("building_site","")=="":
+			_begin_resident_home(identifier,visitor)
 	if life.regions.people(state.data.region_id).size()<32 and data().visitors.size()<3:
 		invite(["Terzi","Çiftçi","Marangoz","Tüccar"][today%4],2 if today%3 == 0 else 1)
