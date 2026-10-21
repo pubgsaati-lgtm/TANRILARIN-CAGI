@@ -10,8 +10,30 @@ if ($RunName -notmatch '^[a-zA-Z0-9_-]+$') { throw 'RunName must be a simple dir
 $runRoot = Join-Path $gameRoot ".test-runs/$RunName"
 $profileRoot = Join-Path $gameRoot ".test-profile/$RunName"
 New-Item -ItemType Directory -Force -Path $runRoot,$profileRoot | Out-Null
-$baseCommit = (& git -c "safe.directory=$($gameRoot.Replace('\','/'))" -C $gameRoot rev-parse HEAD | Out-String).Trim()
-$initialStatus = (& git -c "safe.directory=$($gameRoot.Replace('\','/'))" -C $gameRoot status --short --untracked-files=no | Out-String).Trim()
+# GitHub Desktop users frequently do not have git.exe on PATH.
+# Metadata is useful but must not prevent Godot tests from starting.
+$gitExe = $null
+$command = Get-Command git -ErrorAction SilentlyContinue
+if ($command) { $gitExe = $command.Source }
+if (-not $gitExe) {
+    $githubDesktop = Join-Path $env:LOCALAPPDATA 'GitHubDesktop'
+    if (Test-Path $githubDesktop) {
+        $installs = @(Get-ChildItem $githubDesktop -Directory -Filter 'app-*' -ErrorAction SilentlyContinue | Sort-Object Name -Descending)
+        foreach ($install in $installs) {
+            foreach ($candidate in @((Join-Path $install.FullName 'resources/app/git/cmd/git.exe'),(Join-Path $install.FullName 'resources/app/git/bin/git.exe'))) {
+                if (Test-Path $candidate) { $gitExe = $candidate; break }
+            }
+            if ($gitExe) { break }
+        }
+    }
+}
+$baseCommit = '(git not installed)'
+$initialStatus = '(unavailable; working files preserved)'
+if ($gitExe) {
+    $baseCommit = (& $gitExe -c "safe.directory=$($gameRoot.Replace('\','/'))" -C $gameRoot rev-parse HEAD | Out-String).Trim()
+    $initialStatus = (& $gitExe -c "safe.directory=$($gameRoot.Replace('\','/'))" -C $gameRoot status --short --untracked-files=no | Out-String).Trim()
+}
+
 $started = [DateTime]::UtcNow
 $results = @()
 $selected = @(Get-ChildItem (Join-Path $gameRoot 'tests/*.gd') | Where-Object {
