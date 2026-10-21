@@ -116,6 +116,7 @@ func setup(owner_game) -> void:
 	requests.initialize_people()
 	properties.initialize_region()
 	preload("res://scripts/life/WorldEditor.gd").ensure_properties(self)
+	preload("res://scripts/life/WorldEditor.gd").sync_authored_home_positions(self)
 	economy.restock(game.day)
 	regions.templates = game.initial_profiles.duplicate(true)
 	community.initialize()
