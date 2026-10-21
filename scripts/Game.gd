@@ -2844,6 +2844,15 @@ func _open_v08() -> void:
 	utility_popup.visible = false
 	player.sermon_locked = true
 
+func _v08_access(action_name: String) -> Dictionary:
+	if life == null:
+		return {"ok":true,"reason":""}
+	if action_name == "role":
+		return life.career.capability("leadership")
+	if action_name in ["debate","rival_peace"]:
+		return life.career.capability("politics")
+	return {"ok":true,"reason":""}
+
 func _v08_action(action_name: String, payload: Dictionary) -> void:
 	if action_name == "close":
 		v08_panel.visible = false
@@ -2853,6 +2862,10 @@ func _v08_action(action_name: String, payload: Dictionary) -> void:
 		player.sermon_locked = inside_home or sermon_step != -1 or game_over
 		return
 	if action_name == "noop" or game_over:
+		return
+	var access: Dictionary = _v08_access(action_name)
+	if not access.ok:
+		_toast(str(access.reason))
 		return
 	if action_name.begins_with("omen_"):
 		_omen_action(action_name.trim_prefix("omen_"),payload)

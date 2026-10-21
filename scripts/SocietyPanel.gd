@@ -20,6 +20,7 @@ var omen_view
 var content_view
 var current_society
 var person_buttons: Dictionary = {}
+var rival_buttons: Dictionary = {}
 var platinum_view: Control
 
 func label(parent: Node, message: String) -> Label:
@@ -119,8 +120,8 @@ func _ready() -> void:
 	for spec in [["KUYUYU ARAŞTIR","investigate"],["BULGULARI DÜRÜSTÇE AÇIKLA","evidence"],["İLAHİ İŞARET İLAN ET","omen"],["KANALI ONAR · 3 ODUN + 2 TAŞ","repair"],["ONARIMI REDDET","ignore"]]:
 		quest_buttons.append(button(village,str(spec[0]),"quest",{"choice":str(spec[1])}))
 	button(village,"KONSEYDEN TOPLANTI İZNİ İSTE","council")
-	button(village,"RAKİP VAİZLE TARTIŞ · GÜNDE BİR","debate")
-	button(village,"RAKİP İNANÇLA BARIŞ BİLDİRİSİ · GÜNDE BİR","rival_peace")
+	rival_buttons["debate"] = button(village,"RAKİP VAİZLE TARTIŞ · GÜNDE BİR","debate")
+	rival_buttons["rival_peace"] = button(village,"RAKİP İNANÇLA BARIŞ BİLDİRİSİ · GÜNDE BİR","rival_peace")
 	var history: VBoxContainer = page("GÜNLÜK / VAAZ")
 	report = label(history,"")
 	journal = label(history,"")
@@ -147,6 +148,18 @@ func _ready() -> void:
 func _person_action(action_name: String) -> void:
 	action_requested.emit(action_name,{"npc":npc_choice.get_selected_id()})
 
+func privacy_text(society, message: String) -> String:
+	var safe: String = message
+	if society == null or society.game.life == null:
+		return safe
+	for npc in society.game.villagers:
+		if society.game.life.requests.known(npc):
+			continue
+		var name_text := str(npc.data.get("name",""))
+		if not name_text.is_empty():
+			safe = safe.replace(name_text,"Tanımadığın köylü")
+	return safe
+
 func sync(society, villagers: Array) -> void:
 	current_society = society
 	omen_view.sync(society.game.omens)
@@ -166,6 +179,11 @@ func sync(society, villagers: Array) -> void:
 		if int(npc.data["id"]) == previous:
 			npc_choice.select(npc_choice.item_count-1)
 	show_npc()
+	var politics_access: Dictionary = society.game._v08_access("debate")
+	for action_name in rival_buttons:
+		var action_button: Button = rival_buttons[action_name]
+		action_button.disabled = not politics_access.ok
+		action_button.tooltip_text = str(politics_access.reason) if not politics_access.ok else "Yüz yüze görüşme ve oyun içi süre koşulları geçerlidir."
 	for index in range(doctrine_choices.size()):
 		if society.doctrine.size() == 3:
 			doctrine_choices[index].select(SOCIETY.PRINCIPLES.keys().find(society.doctrine[index]))
@@ -185,9 +203,9 @@ func sync(society, villagers: Array) -> void:
 		quest_text.text += "\nSonuç günü: %d" % society.quest["due"]
 	for index in range(quest_buttons.size()):
 		quest_buttons[index].visible = (index == 0 and stage == 0 and int(society.quest["due"]) < 0) or (index in [1,2] and stage == 1) or (index in [3,4] and stage == 2)
-	report.text = "SON VAAZ VE KATILIM\n" + "\n".join(society.feedback)
-	journal.text = "KÖY GÜNLÜĞÜ\n" + "\n".join(society.civic_log)
-	journal.text += "\n\nSON OLAYLAR\n" + "\n".join(society.game.event_log)
+	report.text = privacy_text(society,"SON VAAZ VE KATILIM\n" + "\n".join(society.feedback))
+	journal.text = privacy_text(society,"KÖY GÜNLÜĞÜ\n" + "\n".join(society.civic_log))
+	journal.text += privacy_text(society,"\n\nSON OLAYLAR\n" + "\n".join(society.game.event_log))
 
 	if platinum_view != null: platinum_view.refresh()
 
@@ -199,8 +217,10 @@ func show_npc() -> void:
 		return
 	var profile: Dictionary = npc_data[npc_choice.selected]
 	var can_speak: bool = current_society != null and current_society.game.life.requests.nearby(current_society.game.life.requests.npc(int(profile.id)))
+	var rank_access: Dictionary = current_society.game._v08_access("role")
 	for action_name in person_buttons:
-		person_buttons[action_name].disabled = not can_speak or (action_name in ["role","expel","reconcile"] and not profile.get("follower",false))
+		person_buttons[action_name].disabled = not can_speak or (action_name in ["role","expel","reconcile"] and not profile.get("follower",false)) or (action_name=="role" and not rank_access.ok)
+	person_buttons.role.tooltip_text = str(rank_access.reason) if not rank_access.ok else "Müride yüz yüze görev ata."
 	role_choice.disabled = person_buttons.role.disabled
 	npc_report.text = "%s · Aile %d · %s\nGörev: %s · Sadakat %d · Şüphe %d · İtiraz aşaması %d/3\nHizip: %s" % [profile["name"],int(profile["family_id"])+1,"Mürit" if profile.get("follower",false) else "Bağımsız",SOCIETY.ROLES.get(profile["role"],"Serbest"),int(profile.get("loyalty",0)),int(profile.get("doubt",0)),int(profile["dissent_stage"]),profile["faction"]]
 	if int(profile["promise_due"]) >= 0:

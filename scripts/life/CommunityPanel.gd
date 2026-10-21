@@ -131,7 +131,13 @@ func settlement() -> void:
 		panel.button(actions,"Sermaye yardımı (üstteki miktar)",func(): panel.perform(func(): return life.settlement.fund(identifier,int(panel.amount.value))))
 		panel.button(actions,"İş kurmayı teklif et",func(): panel.perform(func(): return life.settlement.propose(life.state.data.region_id,identifier,selections.business)))
 		for memory in person.data.get("community_memories",[]): panel.text(panel.body,"  "+memory.text)
-	for business in life.state.data.businesses.values(): panel.text(panel.body,business.definition.name+" · "+business.status)
+	for business in life.state.data.businesses.values():
+		if str(business.get("region",""))!=str(life.state.data.region_id): continue
+		var owner: Dictionary = life.regions.profile(str(business.region),int(business.get("owner",-1)))
+		var uid: String = str(owner.get("uid",""))
+		var knows_owner: bool = not uid.is_empty() and life.state.data.known_people.get(uid,false)
+		var label: String = str(business.definition.name) if knows_owner else "Tanımadığın işletmecinin dükkânı"
+		panel.text(panel.body,label+" · "+str(business.status))
 
 func housing() -> void:
 	panel.button(panel.body,"Dış mahalle parsellerini aç · 30 altın",func(): panel.perform(life.housing.expand))
