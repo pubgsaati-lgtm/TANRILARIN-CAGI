@@ -14,7 +14,7 @@ function validatePositions(doc,kind){
   if(!["karakuyu","sile"].includes(region)||!records||typeof records!=="object"||Array.isArray(records)){errors.push(kind+": unknown region");continue;}
   if(Object.keys(records).length>32){errors.push(kind+": too many houses");continue;}
   for(const [id,point] of Object.entries(records)){
-   const known=kind==="native_positions"?/^legacy_[0-7]$/.test(id):/^(?:[0-9]|[12][0-9]|3[01])$/.test(id);
+   const known=kind==="native_positions"?/^legacy_(0|5|7)$/.test(id):/^(?:[0-9]|[12][0-9]|3[01])$/.test(id);
    if(!known||!Array.isArray(point)||point.length!==2||!num(point[0],100,2300)||!num(point[1],200,1460)){
     errors.push(kind+": invalid house location "+id);continue;
    }
