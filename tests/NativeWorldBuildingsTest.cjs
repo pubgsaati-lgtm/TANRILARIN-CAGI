@@ -29,7 +29,7 @@ assert.match(runtime,/region\+"\.native_han"/,"Godot must use stable room ID");
 assert.match(runtime,/"visual_from_map":true,"native_world":true/,"property must not duplicate the building");
 assert.match(editor,/nativeBuildings\.length/,"Toolkit must report originals");
 assert.match(editor,/drawNativeSprite\(item\)/,"Toolkit must render painterly originals");
-assert.match(editor,/item\.kind==='native'\&\&item\.room_id/,"native Han must have direct room link");
+assert.match(editor,/kind==='native'&&item\.room_id/,"native Han must have direct room link");
 assert.match(markup,/id="map-open-native-han"/,"visible Han link required");
 assert.match(game,/var inns: Array\[Dictionary\] = \[\]/,"typed-array NPC routine hotfix");
 console.log("NativeWorldBuildingsTest PASS: 8 original buildings + 10 existing NPC homes (preview), native Han room and no duplicate building");
