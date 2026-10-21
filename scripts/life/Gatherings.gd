@@ -314,8 +314,11 @@ func guests() -> Array:
 			var seat: Dictionary = meeting.positions.get(str(int(person_id)),{}).duplicate()
 			if seat.is_empty(): continue
 			seat.id = int(person_id)
-			seat.can_sit = not meeting.has("worship") or str(seat.get("seat_id",""))!=""
+			# Live FurnitureSeats.assign picks the actual unoccupied rug/cushion spot.
+			# A meeting created before the player entered has no seat_id yet.
+			seat.can_sit = true
 			seat.action = "worship" if meeting.has("worship") else ""
+			seat.worship_seated = meeting.has("worship")
 			seat.uniform = profile.get("uniform",{})
 			if not life.calls.queue.is_empty() and int(life.calls.queue[0].id) == int(person_id):
 				seat.x = 640.0
