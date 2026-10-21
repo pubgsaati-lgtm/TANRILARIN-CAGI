@@ -53,13 +53,13 @@ static func valid(value: Variant) -> bool:
 			if item.kind=="road" and item.solid: return false
 			if item.kind=="door" and (item.solid or not item.get("building_id") is String or str(item.building_id).is_empty()): return false
 			if item.has("service"):
-				if item.kind!="building" or item.service not in ["decor","house","shop","worship"]: return false
+				if item.kind!="building" or item.service not in ["decor","house","shop","worship","inn"]: return false
 				if item.service=="house" and (not bool(item.solid) or not item.get("name","") is String or str(item.name).strip_edges().is_empty() or str(item.name).length()>64 or not SCHEMA.integer(item.get("price",25),1,1000)):
 					return false
 				if item.service=="shop":
 					if not item.solid or item.get("shop_kind","") not in SHOP_KINDS or not SCHEMA.integer(item.get("owner_id",-1),0,31):
 						return false
-				if item.service=="worship" and (not item.solid or not item.get("name","") is String or str(item.name).strip_edges().is_empty() or str(item.name).length()>64):
+				if item.service in ["worship","inn"] and (not item.solid or not item.get("name","") is String or str(item.name).strip_edges().is_empty() or str(item.name).length()>64):
 					return false
 			if item.kind in ["building","prop","vegetation"]:
 				var asset = item.get("asset","")
@@ -70,7 +70,7 @@ static func valid(value: Variant) -> bool:
 			linked.append(str(item.building_id))
 			var matched: bool = false
 			for building in items:
-				if building.kind=="building" and str(building.id)==str(item.building_id) and building.get("service","decor") in ["house","worship"]:
+				if building.kind=="building" and str(building.id)==str(item.building_id) and building.get("service","decor") in ["house","worship","inn"]:
 					matched = Vector2(float(building.x),float(building.y)).distance_to(Vector2(float(item.x),float(item.y)))<=190.0
 					break
 			if not matched: return false
@@ -91,19 +91,32 @@ static func linked_doors(region: String, candidate: Dictionary = {}) -> Array[Di
 			"room_id":region+".toolkit_"+str(entry.building_id)})
 	return result
 
+static func public_inns(region: String, candidate: Dictionary = {}) -> Array[Dictionary]:
+	var doc: Dictionary = read_document() if candidate.is_empty() else candidate
+	var result: Array[Dictionary] = []
+	if not valid(doc): return result
+	for entry in doc.regions.get(region,[]):
+		if entry.get("kind","") != "building" or entry.get("service","") != "inn": continue
+		for door in doc.regions[region]:
+			if door.get("kind","")=="door" and door.get("building_id","")==entry.id:
+				result.append({"property":region+".toolkit_"+str(entry.id),"x":float(door.x),"y":float(door.y)})
+				break
+	return result
+
 static func use_custom_roads(region: String) -> bool:
 	var document: Dictionary = read_document()
 	return document.get("road_mode",{}).get(region,"legacy")=="custom"
 
 static func property_record(region: String, entry: Dictionary) -> Dictionary:
-	if entry.get("kind")!="building" or entry.get("service","decor") not in ["house","worship"]: return {}
-	var public_place: bool = entry.get("service","decor")=="worship"
+	if entry.get("kind")!="building" or entry.get("service","decor") not in ["house","worship","inn"]: return {}
+	var inn: bool = entry.get("service","decor")=="inn"
+	var public_place: bool = entry.get("service","decor") in ["worship","inn"]
 	return {"name":str(entry.get("name","Yeni köy evi")),"region":region,
 		"x":float(entry.get("x",0)),"y":float(entry.get("y",0)),
 		"owners":[],"residents":[],"layout":[],"furnished":false,
 		"damage":0,"history":[],"price":0 if public_place else int(entry.get("price",25)),
 		"fire_lit":false,"built":true,"extra":true,
-		"building_kind":"mescit" if public_place else "house","capacity":18 if public_place else 8,
+		"building_kind":"han" if inn else ("mescit" if public_place else "house"),"capacity":20 if inn else (18 if public_place else 8),
 		"public_access":public_place,"visual_from_map":true}
 
 static func ensure_properties(life, candidate: Dictionary = {}) -> int:
@@ -120,9 +133,9 @@ static func ensure_properties(life, candidate: Dictionary = {}) -> int:
 				# Convert only an unsold untouched test home; preserve purchased deeds.
 				if record.get("public_access",false) and existing.get("visual_from_map",false) and existing.get("owners",[]).is_empty() and existing.get("history",[]).is_empty():
 					existing["public_access"] = true
-					existing["building_kind"] = "mescit"
+					existing["building_kind"] = record.building_kind
 					existing["price"] = 0
-					existing["capacity"] = 18
+					existing["capacity"] = record.capacity
 					existing["name"] = record.name
 				continue
 			life.state.data.properties[identifier] = record
