@@ -1,6 +1,6 @@
 extends "res://scripts/life/LifeService.gd"
 
-const TYPES := {"house":{"name":"Normal ev","capacity":8,"cost":0},"village_house":{"name":"Köy evi","capacity":12,"cost":20},"mescit":{"name":"Mescit","capacity":16,"cost":30},"dergah":{"name":"Dergâh","capacity":20,"cost":40},"tekke":{"name":"Tekke","capacity":24,"cost":60}}
+const TYPES := {"house":{"name":"Normal ev","capacity":8,"cost":0},"village_house":{"name":"Köy evi","capacity":12,"cost":20},"mescit":{"name":"Mescit","capacity":16,"cost":30},"han":{"name":"Han","capacity":20,"cost":40},"dergah":{"name":"Dergâh","capacity":20,"cost":40},"tekke":{"name":"Tekke","capacity":24,"cost":60}}
 
 func expand() -> Dictionary:
 	return life.districts.unlock()
