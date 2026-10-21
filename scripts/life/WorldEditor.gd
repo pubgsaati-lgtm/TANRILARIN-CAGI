@@ -51,7 +51,7 @@ static func valid_positions(source: Variant, native: bool) -> bool:
   for identifier in source[region]:
    var key: String = str(identifier)
    if native:
-    if not key.begins_with("legacy_") or not key.substr(7).is_valid_int() or int(key.substr(7))<0 or int(key.substr(7))>7: return false
+    if key not in ["legacy_0","legacy_5","legacy_7"]: return false
    elif not key.is_valid_int() or int(key)<0 or int(key)>31 or str(int(key))!=key: return false
    var pos = source[region][identifier]
    if not pos is Array or pos.size()!=2: return false
