@@ -137,6 +137,19 @@ func advance(from: float, to: float) -> void:
 
 # Presentation-only: one world minute covers two local ritual minutes.
 # Do not accelerate the global simulation, NPC work, or save timestamps.
+# A mosque prayer plays at half the normal world-clock rate while the
+# player is inside. The 60-minute local ceremony still consumes 30 world minutes.
+func interior_time_scale() -> float:
+	if not game.inside_home or life.home_id.is_empty(): return 1.0
+	var now: float = state.now()
+	for meeting in state.data.meetings.values():
+		if not meeting is Dictionary or not meeting.has("worship"): continue
+		if str(meeting.get("status",""))!="gathering" or str(meeting.get("venue",""))!=life.home_id: continue
+		var starts: float = float(meeting.get("starts_at",-1.0))
+		var ends: float = starts+float(meeting.get("duration",30))
+		if now>=starts and now<ends: return 0.5
+	return 1.0
+
 func ceremony_clock(meeting: Dictionary, now: float) -> float:
 	var start: float = float(meeting.get("starts_at",now))
 	var world_minutes: float = maxf(1.0,float(meeting.get("duration",config.get("duration",30))))
