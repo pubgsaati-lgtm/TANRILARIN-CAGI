@@ -11,6 +11,15 @@ function drawNativeSprite(item){
  ctx.drawImage(pic,-anchor.door[0]*scale,-anchor.door[1]*scale,pic.naturalWidth*scale,pic.naturalHeight*scale);
  return true;
 }
+function editableBuilding(item){return !!item&&(item.kind==='home'||item.kind==='native'&&item.name==='Ev'||String(item.key||'').startsWith('extra.')&&!['door','spawn'].includes(item.kind));}
+function roomFor(item){
+ if(!item)return '';
+ if(item.kind==='home')return region()+'.home_'+item.id;
+ if(item.kind==='native')return item.room_id?region()+'.'+item.room_id:'';
+ if(item.kind==='door')return region()+'.toolkit_'+item.building_id;
+ if(item.kind==='building'&&['house','worship','inn'].includes(item.service))return region()+'.toolkit_'+item.id;
+ return '';
+}
 const homes={karakuyu:[[550,722],[752,711],[958,711],[1665,742],[1880,832],[518,1392],[757,1422],[1004,1430],[1760,1425],[2015,1432]],sile:[[630,820],[840,820],[1060,720],[1640,920],[1830,1320],[970,1320]]};
 function items(){const doc=history.data,r=region(),result=[];for(const [i,point]of homes[r].entries()){const v=doc.world?.regions[r]?.homes.find(v=>v.id===i)||{id:i,x:point[0],y:point[1],style:(i+(r==='sile'?2:0))%5};const saved=doc.maplayout?.home_positions?.[r]?.[String(i)];result.push({...v,x:Array.isArray(saved)?saved[0]:v.x,y:Array.isArray(saved)?saved[1]:v.y,key:'home.'+i,kind:'home',width:144,height:160,asset:'res://assets/objects/house_'+v.style+'.png'});}for(const v of doc.world?.regions[r]?.npcs||[])result.push({...v,key:'npc.'+v.id,kind:'npc',width:24,height:36});for(const [id,v]of Object.entries(doc.zones?.regions[r]||{}))result.push({...v,id,key:'zone.'+id,kind:'zone'});for(const v of doc.maplayout?.regions[r]||[])result.push({...v,key:'extra.'+v.id});for(const [i,v] of (doc.maplayout?.housing_zones?.[r]||[]).entries())result.push({...v,key:'housing.'+v.id,kind:'housing',name:'Living '+(i+1)});for(const native of nativeBuildings)result.push(nativeItem(native));return result;}
 function mutate(action){dirty=true;history.change(action);publish();}
@@ -29,6 +38,17 @@ const roomId=item?.kind==='home'?region()+'.home_'+item.id:item?.kind==='native'
 const canEditRoom=Boolean(item?.kind==='home'||(item?.kind==='native'&&item.room_id)||(item?.kind==='door')||(item?.kind==='building'&&['house','worship','inn'].includes(item.service)));
 get('map-open-room').hidden=!canEditRoom;
 get('map-open-room').href='interiors.html?room='+encodeURIComponent(roomId);
+const allRooms=list.filter(x=>roomFor(x));
+const picker=get('map-all-rooms'),previous=picker.value;
+picker.replaceChildren();
+for(const entry of allRooms)picker.add(new Option((entry.kind==='native'?'Orijinal ':entry.kind==='home'?'NPC evi ':'Toolkit ')+(entry.name||entry.id)+' · '+roomFor(entry),roomFor(entry)));
+const activeRoom=roomFor(item)|| (allRooms.some(x=>roomFor(x)===previous)?previous:roomFor(allRooms[0]));
+picker.value=activeRoom;
+get('map-open-any-room').href='interiors.html?room='+encodeURIComponent(activeRoom||'karakuyu.founder_home');
+get('map-open-any-room').hidden=!activeRoom;
+const movable=editableBuilding(item);
+for(const field of ['x','y']){get('map-'+field).disabled=!movable;get('map-'+field).value=item?.[field]??'';}
+get('map-reset-building').disabled=!item||!['native','home'].includes(item.kind)||item.kind==='native'&&item.name!=='Ev';
 const actualHouse=Boolean(item&&item.kind==='building'&&selected.startsWith('extra.'));
 get('map-service').disabled=!actualHouse;get('map-service').value=actualHouse?(item.service||'decor'):'decor';
 get('map-name').disabled=!actualHouse;get('map-name').value=actualHouse?(item.name||'Yeni köy evi'):'Yeni köy evi';
@@ -131,6 +151,29 @@ get('map-collision-tool').onchange=draw;get('map-collision-view').onchange=draw;
 get('map-tool').onchange=()=>{get('map-palette').replaceChildren();for(const name of palettes[get('map-tool').value]||[])get('map-palette').add(new Option(name,name));sync();};
 get('map-living-draw').onclick=()=>{get('map-tool').value='housing';get('map-collision-tool').value='off';preview=false;get('map-tool').onchange();get('map-status').textContent='LIVING: Haritada basılı tutup bir kutu çiz. Yollar, evler ve özel bölgeler yine inşaata kapalı. Ardından KAYDET.';};
 get('map-living-select').onclick=()=>{get('map-tool').value='select';get('map-collision-tool').value='off';get('map-tool').onchange();};
+get('map-all-rooms').onchange=()=>{
+ const wanted=get('map-all-rooms').value;
+ const roomItem=items().find(x=>roomFor(x)===wanted);
+ if(roomItem){selected=roomItem.key;sync();}
+};
+get('map-reset-building').onclick=()=>{
+ const item=items().find(x=>x.key===selected);
+ if(!item||!['home','native'].includes(item.kind)||item.kind==='native'&&item.name!=='Ev')return;
+ const path=item.kind==='home'?'home_positions':'native_positions';
+ mutate(doc=>{if(doc.maplayout?.[path]?.[region()])delete doc.maplayout[path][region()][String(item.id)];});
+ get('map-status').textContent='Bina başlangıç koordinatlarına döndürüldü. Ctrl+Z ile geri al; KAYDET ile uygula.';
+};
+for(const axis of ['x','y'])get('map-'+axis).onchange=()=>{
+ const item=items().find(x=>x.key===selected);
+ if(!editableBuilding(item))return;
+ const value=Number(get('map-'+axis).value),bounds=axis==='x'?[100,2300]:[200,1460];
+ if(!Number.isFinite(value)||value<bounds[0]||value>bounds[1]){sync();return;}
+ const nextX=axis==='x'?value:item.x,nextY=axis==='y'?value:item.y;
+ if(['home','native'].includes(item.kind)&&((nextX>=325&&nextX<=2275&&nextY>=755&&nextY<=870)||(nextX>=1160&&nextX<=1330&&nextY>=125&&nextY<=1575))){
+  sync();get('map-status').textContent='Yol üzerinde ev konumu reddedildi.';return;
+ }
+ mutate(doc=>updatePosition(doc,item,nextX,nextY));
+};
 get('map-living-save').onclick=()=>get('map-save').click();get('map-region').onchange=()=>{selected='';sync();};get('map-grid').onchange=draw;get('map-roads').onchange=()=>{
 	mutate(doc=>{doc.maplayout??={schema_version:1,regions:{karakuyu:[],sile:[]}};doc.maplayout.road_mode??={};doc.maplayout.road_mode[region()]=get('map-roads').value;});
 };get('map-preview').onclick=()=>{preview=!preview;sync();};get('map-selection').onchange=()=>{selected=get('map-selection').value;sync();};
