@@ -248,7 +248,10 @@ func _create_villagers() -> void:
 		var profession: String = str(PROFS[posmod(i,PROFS.size())])
 		var door: Vector2 = world.home_door(i)
 		var workplace: Vector2 = world.work_site(profession)
+		# The added residents share homes, not an exact identical spawn point.
 		var start: Vector2 = door + Vector2((i % 3 - 1) * 9, 10)
+		if i>=ORIGINAL_HOUSE_COUNT:
+			start = door+Vector2(-48.0 if i%2==0 else 48.0,48.0+44.0*float(int((i-ORIGINAL_HOUSE_COUNT)/ORIGINAL_HOUSE_COUNT)))
 		var profile: Dictionary = {
 			"id":i,"name":NAMES[i],"job":profession,"age":22 + (i * 7) % 44,
 			"income":4 + (i * 11) % 29,"money":3 + (i * 13) % 45,
