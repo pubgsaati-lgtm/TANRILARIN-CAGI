@@ -205,6 +205,8 @@ func _process(delta: float) -> void:
 			frame_idx = (frame_idx + 1) % 4
 		working_timer = 0.0
 	else:
+		if move_mode == "worship_depart":
+			move_mode = "routine"
 		if move_mode == "home":
 			position = destination
 			_set_inside_home()
