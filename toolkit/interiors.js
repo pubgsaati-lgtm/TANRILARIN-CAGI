@@ -3,6 +3,12 @@
   const get=id=>document.getElementById(id),canvas=get("canvas"),context=canvas.getContext("2d"),model=StudioModel;
   const history=new model.History({schema_version:1,rooms:{}});
   let room=get("room").value,selected=[],drag=null,preview=null,edited=false;
+  if(window.location&&typeof URLSearchParams!=="undefined"){
+    const requested=new URLSearchParams(window.location.search).get("room");
+    if(requested&&/^[a-zA-Z0-9_.-]{1,120}$/.test(requested)){
+      room=requested;get("room").value=requested;
+    }
+  }
   const images=new Map();
   const fields={x:[200,1080,"Yatay konum"],y:[220,560,"Dikey konum"],width:[16,400,"Genişlik"],height:[16,400,"Yükseklik"],angle:[-180,180,"Açı"],z:[-20,20,"Çizim sırası"],collision_width:[1,400,"Çarpışma eni"],collision_height:[1,400,"Çarpışma boyu"],effect_x:[-200,200,"Efekt X"],effect_y:[-200,200,"Efekt Y"],effect_scale:[0.1,4,"Efekt ölçeği"]};
   const list=()=>history.data.rooms[room]||[];
