@@ -391,6 +391,8 @@ func _build_navigation() -> void:
 				if block.has_point(probe):
 					nav_grid.set_point_solid(Vector2i(xx,yy),true)
 					break
+	# Reapply authored narrow barriers whenever another service rebuilds AStar.
+	preload("res://scripts/life/CollisionStrokes.gd").mark_navigation(nav_grid,get_meta("toolkit_collision_paths",[]))
 
 func find_route(from: Vector2, to: Vector2) -> PackedVector2Array:
 	var a: Vector2i = Vector2i(clampi(int(from.x/32),0,int(world_size.x/32)-1),clampi(int(from.y/32),0,int(world_size.y/32)-1))
