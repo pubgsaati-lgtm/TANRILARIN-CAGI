@@ -262,16 +262,19 @@ func advance(now: float) -> void:
 				var person = npc(int(person_id))
 				person.data.gathering_venue = meeting.venue
 				person.visible = false
-		if now >= float(meeting.starts_at)+float(meeting.get("duration",120)):
+		if now >= end:
 			if not meeting.rewarded:
 				meeting.rewarded = true
-				life.doctrine.sacred(meeting,identifier)
-				if meeting.leader_present and not meeting.attendee_ids.is_empty():
-					life.leadership.event("meeting:"+str(identifier),"meeting")
-					life.history.record("meeting:"+str(identifier),"Ortak toplantı",str(meeting.attendee_ids.size())+" katılımcıyla toplantı tamamlandı.","belief")
-				for person_id in meeting.attendee_ids:
-					var record: Dictionary = life.regions.profile(meeting.region,int(person_id))
-					if not record.is_empty(): life.community.remember(record,"meeting_"+identifier,"Sohbete katıldım." if meeting.leader_present else "Lider yeterince kalmadı; bekleyip ayrıldım.",2 if meeting.leader_present else -3)
+				# Prayer continues under the village imam even when the player is absent.
+				# Never punish NPC worshippers for a missing player leader.
+				if not meeting.has("worship"):
+					life.doctrine.sacred(meeting,identifier)
+					if meeting.leader_present and not meeting.attendee_ids.is_empty():
+						life.leadership.event("meeting:"+str(identifier),"meeting")
+						life.history.record("meeting:"+str(identifier),"Ortak toplantı",str(meeting.attendee_ids.size())+" katılımcıyla toplantı tamamlandı.","belief")
+					for person_id in meeting.attendee_ids:
+						var record: Dictionary = life.regions.profile(meeting.region,int(person_id))
+						if not record.is_empty(): life.community.remember(record,"meeting_"+identifier,"Sohbete katıldım." if meeting.leader_present else "Lider yeterince kalmadı; bekleyip ayrıldım.",2 if meeting.leader_present else -3)
 			release(meeting)
 			meeting.status = "finished"
 			if meeting.get("repeat",false): additions.append(meeting.duplicate(true))
