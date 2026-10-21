@@ -1,5 +1,6 @@
 (function(root){
   "use strict";
+  const paint=typeof module!=="undefined"?require("./collision-paint.js"):root.CollisionPaint;
   const copy=value=>JSON.parse(JSON.stringify(value));
   const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
   class History {
@@ -32,12 +33,12 @@
     if(["mescit","tekke"].includes(kind))for(const column of [340,940])for(const row of [265,465])result.push([column,row,18,18]);
     return result;
   }
-  function routes(items,kind="house"){
+  function routes(items,kind="house",collision_paths=[]){
     const rectangles=items.filter(item=>item.solid).map(item=>{
       const angle=item.angle*Math.PI/180,width=Math.abs(Math.cos(angle))*item.collision.width+Math.abs(Math.sin(angle))*item.collision.height,height=Math.abs(Math.sin(angle))*item.collision.width+Math.abs(Math.cos(angle))*item.collision.height;
       return [item.x-width/2,item.y-height/2,width,height];
     }).concat(walls(kind));
-    const walkable=(x,y)=>x>=180&&x<1100&&y>=181&&y<603&&!rectangles.some(([left,top,width,height])=>x>=left-10&&x<left+width+10&&y>=top-10&&y<top+height+10);
+    const walkable=(x,y)=>x>=180&&x<1100&&y>=181&&y<603&&!rectangles.some(([left,top,width,height])=>x>=left-10&&x<left+width+10&&y>=top-10&&y<top+height+10)&&!collision_paths.some(stroke=>paint.hit(stroke,[x,y],10));
     const start=[23,19],queue=[],visited=new Set(),points=[];
     const entryBlocked=!walkable(640,565)||!walkable(640,570);
     if(!entryBlocked){queue.push(start);visited.add(start.join(","));}
