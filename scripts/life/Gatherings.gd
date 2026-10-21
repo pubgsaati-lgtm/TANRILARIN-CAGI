@@ -374,7 +374,8 @@ func guests() -> Array:
 			for person_id in line:
 				if life.regions.profile(meeting.region,int(person_id)).get("dead",false): continue
 				if person_id==line[0]:
-					found.append({"id":int(person_id),"x":game.v07_home.ENTRY.x,"y":game.v07_home.ENTRY.y,"seated":false,"can_sit":false,"worship_seated":false,"action":"","leaving_worship":true})
+					var start: Dictionary = meeting.positions.get(str(int(person_id)),{})
+					found.append({"id":int(person_id),"x":game.v07_home.ENTRY.x,"y":game.v07_home.ENTRY.y,"from_x":float(start.get("x",640.0)),"from_y":float(start.get("y",420.0)),"seated":false,"can_sit":false,"worship_seated":false,"action":"","leaving_worship":true})
 				else:
 					var seat: Dictionary = meeting.positions.get(str(int(person_id)),{}).duplicate(true)
 					if seat.is_empty(): continue
