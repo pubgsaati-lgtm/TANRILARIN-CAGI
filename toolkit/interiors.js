@@ -262,7 +262,7 @@
         return;
       }
     }
-    const item=[...list()].sort((left,right)=>right.z-left.z||right.y-left.y).find(entry=>{const angle=-entry.angle*Math.PI/180,dx=at.x-entry.x,dy=at.y-entry.y;return Math.abs(dx*Math.cos(angle)-dy*Math.sin(angle))<=entry.width/2&&Math.abs(dx*Math.sin(angle)+dy*Math.cos(angle))<=entry.height/2;});
+    const item=[...list()].sort((left,right)=>right.z-left.z||right.y-left.y).find(entry=>mesh.hit(entry,at));
     if(!item){selected=[];sync();return;}
     if(event.shiftKey||event.ctrlKey){selected=selected.includes(item.id)?selected.filter(id=>id!==item.id):[...selected,item.id];sync();return;}
     if(!selected.includes(item.id))selected=[item.id];
@@ -271,10 +271,7 @@
   canvas.ondblclick=event=>{
     if(preview||event.altKey)return;
     const at=point(event);
-    const hit=[...list()].sort((a,b)=>b.z-a.z||b.y-a.y).find(entry=>{
-      const a=-entry.angle*Math.PI/180,dx=at.x-entry.x,dy=at.y-entry.y;
-      return Math.abs(dx*Math.cos(a)-dy*Math.sin(a))<=entry.width/2&&Math.abs(dx*Math.sin(a)+dy*Math.cos(a))<=entry.height/2;
-    });
+    const hit=[...list()].sort((a,b)=>b.z-a.z||b.y-a.y).find(entry=>mesh.hit(entry,at));
     if(hit)selectIdentical(hit.asset);
   };
   canvas.onpointermove=event=>{
@@ -339,9 +336,11 @@ get("save").onclick=async()=>{
   const routes=model.routes(list(),get("building").value);
   if(routes.entryBlocked||routes.blocked.length)throw Error("Giriş veya etkileşim yolu kapalı. Nesneleri düzelt.");
   control.disabled=true;notice("Oda kaydediliyor…");
-  const result=await StudioSave.save("interiors",history.data,room);
-  edited=false;
-  notice("KAYDEDİLDİ ✓ "+result.path+" · Oda eşyaları projeye yazıldı; yedek alındı.");
+  const savingRoom=room, snapshot=structuredClone(history.data), savedRoomJSON=JSON.stringify(snapshot.rooms[savingRoom]);
+  const result=await StudioSave.save("interiors",snapshot,savingRoom);
+  const unchanged=room===savingRoom&&JSON.stringify(history.data.rooms[savingRoom])===savedRoomJSON;
+  edited=!unchanged;
+  notice(unchanged?"KAYDEDİLDİ ✓ "+result.path+" · Oda eşyaları projeye yazıldı.":"Oda kaydedildi, ancak açık odada yeni değişiklikler var. Yeniden KAYDET.");
  }catch(error){notice("KAYDEDİLEMEDİ: "+error.message);}
  finally{control.disabled=false;}
 };
