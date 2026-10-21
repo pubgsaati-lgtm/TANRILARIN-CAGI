@@ -19,4 +19,13 @@ assert.ok(Math.abs(inverse[1]-defaultMesh[0][1])<0.001);
 const calls=[];const ctx=new Proxy({drawImage:()=>calls.push("draw"),save:()=>{},restore:()=>{}},{get:(obj,key)=>obj[key]||(()=>{})});
 Warp.draw(ctx,{naturalWidth:256,naturalHeight:256},item);
 assert.equal(calls.length,8,"must draw eight subtriangles");
+// The clickable area follows the warped silhouette, including rotation and flips.
+const tilted={...item,warp:Warp.preset(item,"trapezoid"),angle:30,flip_x:true};
+const inside=Warp.project(tilted,[0,0]);
+assert.equal(Warp.hit(tilted,{x:inside[0],y:inside[1]}),true);
+const outside=Warp.project(tilted,[tilted.width/2,-tilted.height/2]);
+assert.equal(Warp.hit(tilted,{x:outside[0],y:outside[1]}),false,"warped-away corner must not be selectable");
+const rectangle={...item,angle:45,flip_y:true};
+const side=Warp.project(rectangle,[rectangle.width/2-1,0]);
+assert.equal(Warp.hit(rectangle,{x:side[0],y:side[1]}),true,"rotated flipped artwork must be selectable");
 console.log("InteriorWarpTest PASS");
