@@ -89,6 +89,10 @@ func permits_building(region: String, position: Vector2, residential := false, e
 		if bounds(region,kind).grow(60).has_point(position): return false
 	for death in life.powers.data().deaths.values():
 		if death.region==region and life.burials.position_for(death).distance_to(position)<90: return false
+	# The legacy village road paint also counts as a no-building corridor.
+	if layout.get("road_mode",{}).get(region,"legacy")!="custom":
+		for road in [Rect2(400,780,1800,65),Rect2(1200,200,85,1300)]:
+			if road.grow(78).has_point(position): return false
 	for site in layout.get("regions",{}).get(region,[]):
 		if site.kind=="road":
 			var offset: Vector2 = position-Vector2(float(site.x),float(site.y))
