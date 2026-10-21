@@ -294,5 +294,19 @@ func guests() -> Array:
 				seat.can_sit = false
 			found.append(seat)
 	found.append_array(life.escort.guests(found))
+	# An authored public inn hosts optional evening visitors, even without
+	# a scheduled sermon. A scheduled meeting still takes priority by NPC ID.
+	if game.inside_home and state.data.properties.get(life.home_id,{}).get("building_kind","")=="han":
+		var hour: int = int(game.minute/60.0)
+		if hour>=20 and hour<23:
+			var count := 0
+			for resident in game.villagers:
+				if count>=12: break
+				if resident.move_mode!="tavern" or resident.data.get("dead",false) or int(resident.data.get("age",0))<18: continue
+				if resident.position.distance_to(game.player.position)>210: continue
+				var identifier: int = int(resident.data.id)
+				if found.any(func(guest): return int(guest.id)==identifier): continue
+				found.append({"id":identifier,"x":300.0+float(count%5)*140.0,"y":325.0+float(count/5)*65.0,"seated":false,"can_sit":true,"action":""})
+				count += 1
 	if game.inside_home: return game.v07_home.seats.assign(found)
 	return found
