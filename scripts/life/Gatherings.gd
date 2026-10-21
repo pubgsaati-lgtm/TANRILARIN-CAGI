@@ -106,11 +106,23 @@ func slots(meeting: Dictionary) -> Array:
 		return positions
 	if meeting.has("worship"):
 		var limit: int = mini(18,int(state.data.properties.get(meeting.venue,{}).get("capacity",18)))
+		var local_room: bool = game.inside_home and life.home_id==meeting.venue
+		if local_room:
+			var sit_spots: Dictionary = game.v07_home.seats.available()
+			for identifier in sit_spots:
+				if identifier == game.v07_home.seats.player_seat: continue
+				var slot: Dictionary = sit_spots[identifier].duplicate(true)
+				slot.seat_id = identifier
+				slot.seated = true
+				positions.append(slot)
+				if positions.size()>=limit: return positions
 		for row in range(3):
 			for column in range(6):
 				if positions.size()>=limit: return positions
 				var location := Vector2(390+column*100,340+row*65)
-				if game.inside_home and life.home_id==meeting.venue and not game.v07_home.walkable(location): continue
+				if local_room:
+					if not game.v07_home.walkable(location): continue
+					if positions.any(func(slot): return Vector2(slot.x,slot.y).distance_to(location)<42): continue
 				positions.append({"x":location.x,"y":location.y,"seated":false})
 		return positions
 	var capacity := 12
