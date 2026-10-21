@@ -1,8 +1,8 @@
 (()=>{
   "use strict";
-  const get=id=>document.getElementById(id),canvas=get("canvas"),context=canvas.getContext("2d"),model=StudioModel;
+  const get=id=>document.getElementById(id),canvas=get("canvas"),context=canvas.getContext("2d"),model=StudioModel,mesh=InteriorWarp;
   const history=new model.History({schema_version:1,rooms:{}});
-  let room=get("room").value,selected=[],drag=null,preview=null,edited=false;
+  let room=get("room").value,selected=[],drag=null,meshDrag=null,warpMode=false,preview=null,edited=false;
   if(window.location&&typeof URLSearchParams!=="undefined"){
     const requested=new URLSearchParams(window.location.search).get("room");
     if(requested&&/^[a-zA-Z0-9_.-]{1,120}$/.test(requested)){
@@ -64,7 +64,10 @@
       context.scale(item.flip_x?-1:1,item.flip_y?-1:1);
       const pic=image(item.asset),layer=layerModel.infer(item);
       if(get("ceiling-fade").checked&&layer==="ceiling")context.globalAlpha=0.38;
-      if(pic.complete&&pic.naturalWidth)context.drawImage(pic,-item.width/2,-item.height/2,item.width,item.height);
+      if(pic.complete&&pic.naturalWidth){
+        if(Array.isArray(item.warp)&&mesh.valid(item.warp))mesh.draw(context,pic,item);
+        else context.drawImage(pic,-item.width/2,-item.height/2,item.width,item.height);
+      }
       if(selected.includes(item.id)||route.blocked.includes(item.id)){
         context.strokeStyle=route.blocked.includes(item.id)?"#ff4f4f":"#fff2a1";
         context.lineWidth=2;
@@ -106,6 +109,18 @@
     }
     if(!actorDrawn)drawActor();
     type("ceiling").forEach(drawItem);
+    // Nine draggable 2D handles: corners, edges and centre.
+    if(warpMode&&selected.length===1){
+      const active=current();
+      if(active){
+        const points=mesh.input(active).map(p=>mesh.project(active,p));
+        context.save();context.lineWidth=1.5;context.strokeStyle="#66f2df";
+        for(let y=0;y<3;y++){context.beginPath();for(let x=0;x<3;x++){const p=points[y*3+x];if(x===0)context.moveTo(...p);else context.lineTo(...p);}context.stroke();}
+        for(let x=0;x<3;x++){context.beginPath();for(let y=0;y<3;y++){const p=points[y*3+x];if(y===0)context.moveTo(...p);else context.lineTo(...p);}context.stroke();}
+        points.forEach((p,i)=>{context.fillStyle=i===4?"#ffda78":"#5de0d4";context.fillRect(p[0]-6,p[1]-6,12,12);context.strokeStyle="#152125";context.strokeRect(p[0]-6,p[1]-6,12,12);});
+        context.restore();
+      }
+    }
     // Technical overlays are always on top; turn them off for a clean scene.
     context.strokeStyle=gameMode?"#d8ba7955":"#967b51";
     context.strokeRect(180,181,920,422);
@@ -136,11 +151,29 @@
   for(const [field,range] of Object.entries(fields)){
     const label=document.createElement("label");label.textContent=range[2]+" ";
     const input=document.createElement("input");input.id=field;input.type="number";input.min=range[0];input.max=range[1];input.step=field==="effect_scale"?"0.1":"1";label.append(input);get("fields").append(label);
-    input.onchange=()=>{if(!current())return;const id=current().id,value=Math.max(range[0],Math.min(range[1],Number(input.value)||0));change(items=>{const item=items.find(entry=>entry.id===id);if(field.startsWith("collision_"))item.collision[field.slice(10)]=value;else if(field.startsWith("effect_"))effect(item)[field.slice(7)]=value;else item[field]=value;});};
+    input.onchange=()=>{if(!current())return;const id=current().id,value=Math.max(range[0],Math.min(range[1],Number(input.value)||0));change(items=>{const item=items.find(entry=>entry.id===id);if(field.startsWith("collision_"))item.collision[field.slice(10)]=value;else if(field.startsWith("effect_"))effect(item)[field.slice(7)]=value;else if(["width","height"].includes(field)&&Array.isArray(item.warp)){
+      const original=item[field];item.warp=mesh.scaled(item.warp,field==="width"?value/original:1,field==="height"?value/original:1);item[field]=value;
+    }else item[field]=value;});};
   }
   const captions={decor:"Dekor",bookshelf:"Kitaplık",seat:"Oturak",fireplace:"Şömine",door:"Gizli geçit",altar:"Ayin masası",bed:"Yatak"};
   for(const behavior of InteriorSchema.behaviors)get("behavior").add(new Option(captions[behavior]||behavior,behavior));
   for(const field of ["behavior","flip_x","flip_y","solid"])get(field).onchange=()=>{if(current()){const id=current().id,value=field==="behavior"?get(field).value:get(field).checked;change(items=>items.find(item=>item.id===id)[field]=value);}};
+  function shapePreset(kind){
+    const active=current();if(!active)return notice("Önce bir eşya seç.");
+    const id=active.id;
+    change(items=>{const entry=items.find(i=>i.id===id);if(kind==="reset")delete entry.warp;else entry.warp=mesh.preset(entry,kind);});
+    warpMode=true;get("warp-mode").textContent="Şekli bük: AÇIK (9 nokta)";
+    draw();
+  }
+  get("warp-mode").onclick=()=>{
+    if(selected.length!==1)return notice("Şekli bükmek için tek PNG seç.");
+    warpMode=!warpMode;
+    get("warp-mode").textContent=warpMode?"Şekli bük: AÇIK (9 nokta)":"Şekli bük: KAPALI";
+    draw();
+  };
+  get("warp-reset").onclick=()=>shapePreset("reset");
+  get("warp-trapezoid").onclick=()=>shapePreset("trapezoid");
+  get("warp-arch").onclick=()=>shapePreset("arch");
   get("render-layer").onchange=()=>{
     const target=current();if(!target)return;
     const id=target.id,layer=get("render-layer").value;
@@ -214,6 +247,20 @@
       avatar.x=Math.max(190,Math.min(1085,at.x));
       avatar.y=Math.max(220,Math.min(575,at.y));draw();return;
     }
+    if(warpMode&&selected.length===1){
+      const active=current();
+      const handle=mesh.input(active).findIndex(p=>{
+        const projected=mesh.project(active,p);
+        return Math.hypot(projected[0]-at.x,projected[1]-at.y)<=16;
+      });
+      if(handle>=0){
+        history.checkpoint();edited=true;preview=null;
+        if(!active.warp)active.warp=mesh.fresh(active.width,active.height);
+        meshDrag={id:active.id,handle};
+        canvas.setPointerCapture(event.pointerId);
+        return;
+      }
+    }
     const item=[...list()].sort((left,right)=>right.z-left.z||right.y-left.y).find(entry=>{const angle=-entry.angle*Math.PI/180,dx=at.x-entry.x,dy=at.y-entry.y;return Math.abs(dx*Math.cos(angle)-dy*Math.sin(angle))<=entry.width/2&&Math.abs(dx*Math.sin(angle)+dy*Math.cos(angle))<=entry.height/2;});
     if(!item){selected=[];sync();return;}
     if(event.shiftKey||event.ctrlKey){selected=selected.includes(item.id)?selected.filter(id=>id!==item.id):[...selected,item.id];sync();return;}
@@ -230,6 +277,15 @@
     if(hit)selectIdentical(hit.asset);
   };
   canvas.onpointermove=event=>{
+    if(meshDrag){
+      const active=list().find(i=>i.id===meshDrag.id);
+      if(!active)return;
+      const where=mesh.unproject(active,point(event));
+      const candidate=mesh.input(active).map(p=>p.slice());
+      candidate[meshDrag.handle]=where.map(n=>Math.max(-600,Math.min(600,Math.round(n*10)/10)));
+      if(mesh.valid(candidate)){active.warp=candidate;edited=true;draw();}
+      return;
+    }
     if(!drag)return;const at=point(event),first=drag.original[0];if(!first)return;
     if(!drag.checkpoint){history.checkpoint();drag.checkpoint=true;edited=true;}
     const step=get("grid").checked?Number(get("grid-size").value):0;
@@ -238,7 +294,7 @@
     dy=Math.max(...drag.original.map(item=>55-item.y),Math.min(dy,...drag.original.map(item=>620-item.y)));
     for(const original of drag.original){const item=list().find(entry=>entry.id===original.id);item.x=original.x+dx;item.y=original.y+dy;}draw();
   };
-  canvas.onpointerup=canvas.onpointercancel=()=>{drag=null;sync();};
+  canvas.onpointerup=canvas.onpointercancel=()=>{drag=null;meshDrag=null;sync();};
   function undo(){history.undo();preview=null;selected=[];edited=true;sync();}
   function redo(){history.redo();preview=null;selected=[];edited=true;sync();}
   function duplicate(){const additions=model.duplicate(list(),selected,()=> "object_"+crypto.randomUUID());if(!additions.length)return;if(list().length+additions.length>100)return notice("En fazla 100 nesne.");change(items=>items.push(...additions));selected=additions.map(item=>item.id);sync();}
