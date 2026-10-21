@@ -14,4 +14,8 @@ const bat=fs.readFileSync(path.join(root,"OYNA.bat"),"utf8");
 assert.match(bat,/--headless --editor --path "%GAME_DIR%" --quit/);
 assert.match(bat,/GODOT_DERLEME_KONTROL\.log/);
 assert.match(bat,/:CODE_FAILED/);
+assert.match(bat,/Get-Content -LiteralPath/,"Compiler failure must display actual error lines");
+const editor=fs.readFileSync(path.join(root,"scripts/life/WorldEditor.gd"),"utf8");
+assert.match(editor,/var identifier: String = str\(region\)\+"\.native_han"/,"Native Han property ID must be explicitly typed for Godot");
+assert.doesNotMatch(editor,/var identifier := region\+"\.native_han"/,"Untyped dynamic inferred identifiers must not regress");
 console.log("GodotBootParseAudit PASS: indentation and OYNA.bat preflight");
