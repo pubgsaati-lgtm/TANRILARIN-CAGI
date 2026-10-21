@@ -26,7 +26,7 @@
       return "object";
     }
   };
-  const fields={x:[200,1080,"Yatay konum"],y:[220,560,"Dikey konum"],width:[16,400,"Genişlik"],height:[16,400,"Yükseklik"],angle:[-180,180,"Açı"],z:[-20,20,"Çizim sırası"],collision_width:[1,400,"Çarpışma eni"],collision_height:[1,400,"Çarpışma boyu"],effect_x:[-200,200,"Efekt X"],effect_y:[-200,200,"Efekt Y"],effect_scale:[0.1,4,"Efekt ölçeği"]};
+  const fields={x:[120,1160,"Yatay konum"],y:[55,620,"Dikey konum"],width:[16,400,"Genişlik"],height:[16,400,"Yükseklik"],angle:[-180,180,"Açı"],z:[-20,20,"Çizim sırası"],collision_width:[1,400,"Çarpışma eni"],collision_height:[1,400,"Çarpışma boyu"],effect_x:[-200,200,"Efekt X"],effect_y:[-200,200,"Efekt Y"],effect_scale:[0.1,4,"Efekt ölçeği"]};
   const list=()=>history.data.rooms[room]||[];
   const current=()=>list().find(item=>selected.includes(item.id));
   const notice=text=>get("notice").textContent=text;
@@ -154,6 +154,48 @@
   get("effect").onchange=()=>{if(current()){const id=current().id,value=get("effect").value;change(items=>effect(items.find(item=>item.id===id)).kind=value);}};
   get("effect-enabled").onchange=()=>{if(current()){const id=current().id,value=get("effect-enabled").checked;change(items=>effect(items.find(item=>item.id===id)).enabled=value);}};
   get("objects").onchange=()=>{selected=Array.from(get("objects").selectedOptions,option=>option.value);sync();};
+  function selectIdentical(asset){
+    if(!asset)return;
+    selected=list().filter(item=>item.asset===asset).map(item=>item.id);
+    sync();notice(selected.length+" kopya seçildi. Delete ile sil, Ctrl+Z ile geri al.");
+  }
+  get("select-identical").onclick=()=>{
+    const item=current();if(!item)return notice("Önce bir eşya seç.");
+    selectIdentical(item.asset);
+  };
+  get("objects").ondblclick=event=>{
+    const item=list().find(i=>i.id===event.target?.value);
+    if(item)selectIdentical(item.asset);
+  };
+  function removeSelected(){
+    if(!selected.length)return;
+    const amount=selected.length;
+    change((items,data)=>{
+      data.rooms[room]=items.filter(item=>!selected.includes(item.id));
+      selected=[];
+    });
+    notice(amount+" eşya silindi. Ctrl+Z geri getirir.");
+  }
+  get("delete-identical").onclick=removeSelected;
+  function snapToWall(side){
+    if(!selected.length)return notice("Önce duvar eşyası seç.");
+    const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+    change(items=>{
+      for(const entry of items.filter(i=>selected.includes(i.id))){
+        const a=entry.angle*Math.PI/180;
+        const hx=(Math.abs(Math.cos(a))*entry.width+Math.abs(Math.sin(a))*entry.height)/2;
+        const hy=(Math.abs(Math.sin(a))*entry.width+Math.abs(Math.cos(a))*entry.height)/2;
+        if(side==="top")entry.y=clamp(185-hy,55,620);
+        if(side==="middle")entry.y=125;
+        if(side==="left")entry.x=clamp(180+hx,120,1160);
+        if(side==="right")entry.x=clamp(1100-hx,120,1160);
+        if(layerModel.infer(entry)!=="object")entry.solid=false;
+      }
+    });
+  }
+  for(const [key,side] of [["snap-top","top"],["snap-left","left"],["snap-right","right"],["snap-wall-center","middle"]]){
+    get(key).onclick=()=>snapToWall(side);
+  }
   async function refresh(){
     try{
       const response=await fetch("/asset-index");if(!response.ok)throw Error();
@@ -178,13 +220,22 @@
     if(!selected.includes(item.id))selected=[item.id];
     drag={at,original:list().filter(entry=>selected.includes(entry.id)).map(entry=>({id:entry.id,x:entry.x,y:entry.y})),checkpoint:false};canvas.setPointerCapture(event.pointerId);sync();
   };
+  canvas.ondblclick=event=>{
+    if(preview||event.altKey)return;
+    const at=point(event);
+    const hit=[...list()].sort((a,b)=>b.z-a.z||b.y-a.y).find(entry=>{
+      const a=-entry.angle*Math.PI/180,dx=at.x-entry.x,dy=at.y-entry.y;
+      return Math.abs(dx*Math.cos(a)-dy*Math.sin(a))<=entry.width/2&&Math.abs(dx*Math.sin(a)+dy*Math.cos(a))<=entry.height/2;
+    });
+    if(hit)selectIdentical(hit.asset);
+  };
   canvas.onpointermove=event=>{
     if(!drag)return;const at=point(event),first=drag.original[0];if(!first)return;
     if(!drag.checkpoint){history.checkpoint();drag.checkpoint=true;edited=true;}
     const step=get("grid").checked?Number(get("grid-size").value):0;
     let dx=model.snap(first.x+at.x-drag.at.x,step)-first.x,dy=model.snap(first.y+at.y-drag.at.y,step)-first.y;
-    dx=Math.max(...drag.original.map(item=>200-item.x),Math.min(dx,...drag.original.map(item=>1080-item.x)));
-    dy=Math.max(...drag.original.map(item=>220-item.y),Math.min(dy,...drag.original.map(item=>560-item.y)));
+    dx=Math.max(...drag.original.map(item=>120-item.x),Math.min(dx,...drag.original.map(item=>1160-item.x)));
+    dy=Math.max(...drag.original.map(item=>55-item.y),Math.min(dy,...drag.original.map(item=>620-item.y)));
     for(const original of drag.original){const item=list().find(entry=>entry.id===original.id);item.x=original.x+dx;item.y=original.y+dy;}draw();
   };
   canvas.onpointerup=canvas.onpointercancel=()=>{drag=null;sync();};
@@ -193,14 +244,22 @@
   function duplicate(){const additions=model.duplicate(list(),selected,()=> "object_"+crypto.randomUUID());if(!additions.length)return;if(list().length+additions.length>100)return notice("En fazla 100 nesne.");change(items=>items.push(...additions));selected=additions.map(item=>item.id);sync();}
   get("undo").onclick=undo;get("redo").onclick=redo;get("duplicate").onclick=duplicate;
   get("align").onchange=()=>{if(get("align").value){const mode=get("align").value;change((items,data)=>data.rooms[room]=model.align(items,selected,mode));get("align").value="";}};
-  get("remove").onclick=()=>change((items,data)=>{data.rooms[room]=items.filter(item=>!selected.includes(item.id));selected=[];});
+  get("remove").onclick=removeSelected;
   get("load-room").onclick=()=>{const next=get("room").value.trim();if(!/^[a-zA-Z0-9_.-]{1,120}$/.test(next)||["__proto__","constructor","prototype"].includes(next))return notice("Geçersiz oda kimliği.");room=next;selected=[];preview=null;sync();};
   for(const item of model.templates)get("template").add(new Option(item.name,item.id));
   get("preview-template").onclick=()=>{preview=model.instantiate(get("template").value,()=>crypto.randomUUID());sync();};
   get("cancel-preview").onclick=()=>{preview=null;sync();};
   get("apply-template").onclick=()=>{if(!preview)return;if(list().length&&!window.confirm("Bu odanın stüdyo döşemesi değiştirilecek. Geri alabilirsin. Devam?"))return;const additions=preview;change((items,data)=>data.rooms[room]=additions);selected=[];sync();};
   for(const key of ["grid","grid-size","building","game-view","actor-preview","ceiling-fade"])get(key).onchange=draw;
-  window.addEventListener("keydown",event=>{if(!(event.ctrlKey||event.metaKey)||["INPUT","TEXTAREA","SELECT"].includes(event.target.tagName))return;const key=event.key.toLowerCase();if(!["z","y","d"].includes(key))return;event.preventDefault();if(key==="d")duplicate();else if(key==="y"||event.shiftKey)redo();else undo();});
+  window.addEventListener("keydown",event=>{if(["INPUT","TEXTAREA","SELECT"].includes(event.target.tagName))return;
+    const key=event.key.toLowerCase();
+    if(!event.ctrlKey&&!event.metaKey&&["delete","backspace"].includes(key)){
+      if(selected.length){event.preventDefault();removeSelected();}
+      return;
+    }
+    if(!(event.ctrlKey||event.metaKey)||!["z","y","d"].includes(key))return;
+    event.preventDefault();
+    if(key==="d")duplicate();else if(key==="y"||event.shiftKey)redo();else undo();});
   get("refresh").onclick=refresh;get("search").onchange=refresh;
   get("import").onchange=async()=>{
  try{
