@@ -37,31 +37,31 @@ static func read_document() -> Dictionary:
 
 # Saved positions are map authoring data, never a destructive world/save migration.
 static func authored_position(document: Dictionary, region: String, kind: String, identifier: String, fallback: Vector2) -> Vector2:
- var region_data: Variant = document.get(kind,{}).get(region,{})
- if not region_data is Dictionary: return fallback
- var point: Variant = region_data.get(identifier,[])
- if not point is Array or point.size()!=2: return fallback
- return Vector2(float(point[0]),float(point[1]))
+	var region_data: Variant = document.get(kind,{}).get(region,{})
+	if not region_data is Dictionary: return fallback
+	var point: Variant = region_data.get(identifier,[])
+	if not point is Array or point.size()!=2: return fallback
+	return Vector2(float(point[0]),float(point[1]))
 
 static func valid_positions(source: Variant, native: bool) -> bool:
- if source == null: return true
- if not source is Dictionary: return false
- for region in source:
-  if region not in ["karakuyu","sile"] or not source[region] is Dictionary or source[region].size()>32: return false
-  for identifier in source[region]:
-   var key: String = str(identifier)
-   if native:
-    if key not in ["legacy_0","legacy_5","legacy_7"]: return false
-   elif not key.is_valid_int() or int(key)<0 or int(key)>31 or str(int(key))!=key: return false
-   var pos = source[region][identifier]
-   if not pos is Array or pos.size()!=2: return false
-   for coord in pos:
-    if not (coord is int or coord is float) or not is_finite(float(coord)): return false
-   var x: float = float(pos[0])
-   var y: float = float(pos[1])
-   if x<100 or x>2300 or y<200 or y>1460: return false
-   if (x>=325 and x<=2275 and y>=755 and y<=870) or (x>=1160 and x<=1330 and y>=125 and y<=1575): return false
- return true
+	if source == null: return true
+	if not source is Dictionary: return false
+	for region in source:
+		if region not in ["karakuyu","sile"] or not source[region] is Dictionary or source[region].size()>32: return false
+		for identifier in source[region]:
+			var key: String = str(identifier)
+			if native:
+				if key not in ["legacy_0","legacy_5","legacy_7"]: return false
+			elif not key.is_valid_int() or int(key)<0 or int(key)>31 or str(int(key))!=key: return false
+			var pos = source[region][identifier]
+			if not pos is Array or pos.size()!=2: return false
+			for coord in pos:
+				if not (coord is int or coord is float) or not is_finite(float(coord)): return false
+			var x: float = float(pos[0])
+			var y: float = float(pos[1])
+			if x<100 or x>2300 or y<200 or y>1460: return false
+			if (x>=325 and x<=2275 and y>=755 and y<=870) or (x>=1160 and x<=1330 and y>=125 and y<=1575): return false
+	return true
 
 static func valid(value: Variant) -> bool:
 	if not value is Dictionary or value.get("schema_version")!=1 or not value.get("regions") is Dictionary: return false
@@ -219,33 +219,33 @@ static func ensure_properties(life, candidate: Dictionary = {}) -> int:
 # Apply only opt-in house relocation to existing deeds and resident addresses.
 # No identities, ownership, inventory, furniture, histories or save slots are replaced.
 static func sync_authored_home_positions(life) -> void:
- var document: Dictionary = read_document()
- if document.is_empty(): return
- for region in ["karakuyu","sile"]:
-  var homes: Dictionary = document.get("home_positions",{}).get(region,{})
-  for key in homes:
-   var position: Vector2 = authored_position(document,region,"home_positions",str(key),Vector2(-1,-1))
-   if position.x<0: continue
-   var property_id: String = region+".home_"+str(key)
-   var properties: Dictionary = life.state.data.properties
-   if properties.has(property_id) and properties[property_id] is Dictionary:
-    var property: Dictionary = properties[property_id]
-    if not property.has("secret_parent"):
-     property.x = position.x
-     property.y = position.y+30.0
-   var region_data: Dictionary = life.state.data.regions.get(region,{})
-   for person in region_data.get("people",[]):
-    if not person is Dictionary or int(person.get("id",-1))!=int(key): continue
-    if str(person.get("residence",property_id))!=property_id: continue
-    person.home_x = position.x
-    person.home_y = position.y+30.0
-   # Live NPCs keep walking naturally; only their home destination changes.
-   if life.game.world != null and str(life.game.world.region_id)==region:
-    for actor in life.game.villagers:
-     if int(actor.data.get("id",-1))!=int(key): continue
-     if str(actor.data.get("residence",property_id))!=property_id: continue
-     actor.data.home_x = position.x
-     actor.data.home_y = position.y+30.0
+	var document: Dictionary = read_document()
+	if document.is_empty(): return
+	for region in ["karakuyu","sile"]:
+		var homes: Dictionary = document.get("home_positions",{}).get(region,{})
+		for key in homes:
+			var position: Vector2 = authored_position(document,region,"home_positions",str(key),Vector2(-1,-1))
+			if position.x<0: continue
+			var property_id: String = region+".home_"+str(key)
+			var properties: Dictionary = life.state.data.properties
+			if properties.has(property_id) and properties[property_id] is Dictionary:
+				var property: Dictionary = properties[property_id]
+				if not property.has("secret_parent"):
+					property.x = position.x
+					property.y = position.y+30.0
+			var region_data: Dictionary = life.state.data.regions.get(region,{})
+			for person in region_data.get("people",[]):
+				if not person is Dictionary or int(person.get("id",-1))!=int(key): continue
+				if str(person.get("residence",property_id))!=property_id: continue
+				person.home_x = position.x
+				person.home_y = position.y+30.0
+			# Live NPCs keep walking naturally; only their home destination changes.
+			if life.game.world != null and str(life.game.world.region_id)==region:
+				for actor in life.game.villagers:
+					if int(actor.data.get("id",-1))!=int(key): continue
+					if str(actor.data.get("residence",property_id))!=property_id: continue
+					actor.data.home_x = position.x
+					actor.data.home_y = position.y+30.0
 
 static func footprint(item: Dictionary) -> Rect2:
 	# A conservative rotated foot rectangle is shared by physics and AStar.
