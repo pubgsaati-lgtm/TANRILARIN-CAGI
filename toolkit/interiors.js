@@ -109,7 +109,7 @@
     }
     if(!actorDrawn)drawActor();
     type("ceiling").forEach(drawItem);
-    if(get("collision-view").checked||get("collision-tool").value!=="off")CollisionPaint.draw(context,history.data.collision_paths?.[room]||[],"",collisionDrag?.stroke||null);
+    if(typeof CollisionPaint!=="undefined"&&(get("collision-view").checked||["draw","erase"].includes(get("collision-tool").value)))CollisionPaint.draw(context,history.data.collision_paths?.[room]||[],"",collisionDrag?.stroke||null);
     // Nine draggable 2D handles: corners, edges and centre.
     if(warpMode&&selected.length===1){
       const active=current();
