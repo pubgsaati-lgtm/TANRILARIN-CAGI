@@ -75,7 +75,7 @@ func grave_location(region: String, slot: int) -> Vector2:
 		if position.distance_to(Vector2(record.grave_x,record.grave_y))<35: return grave_location(region,slot+1)
 	return position
 
-func permits_building(region: String, position: Vector2, residential := false) -> bool:
+func permits_building(region: String, position: Vector2, residential := false, exclude_property: String = "") -> bool:
 	var layout: Dictionary = preload("res://scripts/life/WorldEditor.gd").read_document()
 	if residential:
 		var allowed_plots: Array = layout.get("housing_zones",{}).get(region,[])
@@ -96,7 +96,9 @@ func permits_building(region: String, position: Vector2, residential := false) -
 			if absf(local.x)<float(site.width)*0.5+75 and absf(local.y)<float(site.height)*0.5+75: return false
 		elif site.get("solid",false):
 			if preload("res://scripts/life/WorldEditor.gd").footprint(site).grow(80).has_point(position): return false
-	for record in state.data.properties.values():
+	for identifier in state.data.properties:
+		if str(identifier)==exclude_property: continue
+		var record: Dictionary = state.data.properties[identifier]
 		if record.get("region","")!=region: continue
 		if Vector2(float(record.get("x",-999)),float(record.get("y",-999))).distance_to(position)<180: return false
 	return true
