@@ -451,6 +451,7 @@ func exit_home() -> void:
 func refresh_markers() -> void:
 	# New editor properties are installed once; older deeds and layouts are never rewritten.
 	preload("res://scripts/life/WorldEditor.gd").ensure_properties(self)
+	worship.ensure_public_schedule()
 	districts.apply()
 	storage.initialize()
 	if is_instance_valid(markers): markers.queue_free()
