@@ -32,14 +32,14 @@ function validate(data){
  if(item.kind==='door'&&(item.solid||!id(item.building_id)))errors.push(item.id+': kapı için geçerli bina bağlantısı gerekli.');
  if(item.collision_custom!==undefined&&typeof item.collision_custom!=='boolean')errors.push(item.id+': çizimli çarpışma seçimi geçersiz.');
  if(item.service!==undefined){
-   if(item.kind!=='building'||!['decor','house','shop','worship'].includes(item.service))errors.push(item.id+': bilinmeyen hizmet türü.');
+   if(item.kind!=='building'||!['decor','house','shop','worship','inn'].includes(item.service))errors.push(item.id+': bilinmeyen hizmet türü.');
    if(item.service==='house'&&(!item.solid||typeof item.name!=='string'||!item.name.trim()||item.name.length>64||!Number.isInteger(item.price)||item.price<1||item.price>1000))errors.push(item.id+': ev adı/fiyatı geçersiz.');
    if(item.service==='shop'&&(!item.solid||!shopKinds.includes(item.shop_kind)||!Number.isInteger(item.owner_id)||item.owner_id<0||item.owner_id>31))errors.push(item.id+': dükkân türü veya gerçek NPC sahibi geçersiz.');
-   if(item.service==='worship'&&(!item.solid||typeof item.name!=='string'||!item.name.trim()||item.name.length>64))errors.push(item.id+': ibadethane adı ve çarpışması gerekli.');
+   if(['worship','inn'].includes(item.service)&&(!item.solid||typeof item.name!=='string'||!item.name.trim()||item.name.length>64))errors.push(item.id+': ibadethane adı ve çarpışması gerekli.');
  }
  }const linkedDoors=new Set();
  for(const door of items.filter(v=>v?.kind==='door')){
-   const building=items.find(v=>v?.id===door.building_id&&v.kind==='building'&&['house','worship'].includes(v.service));
+   const building=items.find(v=>v?.id===door.building_id&&v.kind==='building'&&['house','worship','inn'].includes(v.service));
    if(!building||Math.hypot(building.x-door.x,building.y-door.y)>190||linkedDoors.has(door.building_id))errors.push(door.id+': kapı gerçek bir eve en fazla 190 birim uzakta bağlanmalı (ev başına 1 kapı).');
    linkedDoors.add(door.building_id);
  }
