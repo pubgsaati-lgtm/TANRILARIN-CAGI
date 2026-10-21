@@ -289,6 +289,7 @@ func _create_villagers() -> void:
 		world.depth_root.add_child(npc)
 		if i<ORIGINAL_HOUSE_COUNT: world.label_home(i,str(profile["name"]))
 		villagers.append(npc)
+	print("KARAKUYU NPC STRES TESTI: %d kisi / 10 mevcut hane." % villagers.size())
 
 func _on_villager_worked(npc: CagiVillager) -> void:
 	if npc == null or not npc.visible or bool(npc.data.get("dead",false)):
