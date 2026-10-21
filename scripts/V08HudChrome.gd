@@ -242,7 +242,7 @@ func update_view(info: Dictionary, selected: Dictionary, position: Vector2, peop
 	weather_label.text = "%s  ·  Yağmur %d%%  ·  Rüzgâr %d%%" % [state.get("weather",""),state.get("rain",0),state.get("wind",0)]
 	for index in range(resources.size()):
 		resources[index].text = str(state.get(["coins","wood","stone","followers"][index],0))
-	founder_name.text = str(state.get("belief","Kurucu"))
+	founder_name.text = str(state.get("player_name",state.get("belief","Kurucu")))
 	founder_detail.text = "%d yaş · Mana %d" % [state.get("age",26),state.get("mana",0)]
 	health.value = state.get("hp",100)
 	fatigue.value = 100-clampf(float(state.get("stamina",100)),0,100)

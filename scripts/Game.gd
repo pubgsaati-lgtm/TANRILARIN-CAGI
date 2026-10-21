@@ -21,6 +21,7 @@ const V08_CHROME := preload("res://scripts/V08HudChrome.gd")
 const V08_SKIN := preload("res://scripts/V08Skin.gd")
 const SAVE_PATH := "user://tanrilarin_cagi_godot_v04.json"
 const SAVE_STORE := preload("res://scripts/life/SaveStore.gd")
+const BOOT_STATE := preload("res://scripts/ui/BootState.gd")
 const LEGACY_SAVE_PATH := "user://tanrilarin_cagi_godot_v01.json"
 const SEASONS := ["İlkbahar", "Yaz", "Sonbahar", "Kış"]
 const PROFS := ["Oduncu", "Çiftçi", "Demirci", "Dokumacı", "Tüccar", "Şifacı", "Marangoz", "Avcı", "Fırıncı", "Balıkçı"]
@@ -119,6 +120,11 @@ var respect: int = 12
 var fame: int = 0
 var fear: int = 0
 var player_age: int = 18
+var founder_display_name: String = "Kurucu"
+var inherited_key_pending: bool = false
+var inherited_key_on_ring: bool = false
+var material_room: Node2D
+var material_hidden_items: Dictionary = {}
 var founder_birth_day: int = 11-18*360
 var player_hp: int = 100
 var mana: int = 100
@@ -188,6 +194,16 @@ func _ready() -> void:
 	_update_routines()
 	_refresh_environment()
 	_event("18 yaşındasın. Babandan kalan ev artık senin; Karakuyu'da kendi yolunu kuracaksın.")
+	_update_all_ui()
+	var boot_action: String = BOOT_STATE.action
+	BOOT_STATE.action = ""
+	if boot_action == "new":
+		founder_display_name = BOOT_STATE.clean_name(BOOT_STATE.player_name)
+		inherited_key_pending = true
+		inherited_key_on_ring = false
+		_event(founder_display_name+": Babandan kalan anahtarla güneydoğudaki eve git ve E ile kapıyı aç.")
+	elif boot_action == "load":
+		_load_game()
 	_update_all_ui()
 
 func _start_inherited_home() -> void:
@@ -272,6 +288,9 @@ func _on_villager_worked(npc: CagiVillager) -> void:
 	world.announce_work(job,npc.position)
 
 func _process(delta: float) -> void:
+	if material_room != null:
+		for npc in villagers: npc.simulation_paused = true
+		return
 	if life!=null: life.leadership.sync_actor()
 	var home_paused: bool = inside_home and (life == null or life.visits.active_id.is_empty()) and (life == null or (not life.home_visitors.active() and not life.activities.active() and not life.operations.has_active() and not life.gatherings.active() and not life.escort.active() and life.property_links.jobs().is_empty()))
 	var paused: bool = game_over or v08_panel.visible or v07_hub.visible or home_paused or _dialog_active() or (life != null and (life.panel.visible or life.quick.visible or life.village_map.visible or life.journey.data().active))
@@ -983,6 +1002,8 @@ func _cycle_weather_preview() -> void:
 	_update_routines()
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	if material_room != null:
+		return
 	if not (event is InputEventKey):
 		return
 	var key_event: InputEventKey = event as InputEventKey
@@ -1051,6 +1072,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if material_room != null:
+		return
 	if game_over or inside_home or v07_hub.visible or v08_panel.visible or _dialog_active(): return
 	if life != null and (life.panel.visible or life.quick.visible or life.village_map.visible or life.journey.data().active): return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
@@ -1155,6 +1178,8 @@ func _hud_action(action: String) -> void:
 	if v07_hub.visible or v08_panel.visible: utility_popup.visible = false
 
 func _hud_objective() -> Dictionary:
+	if inherited_key_pending:
+		return {"kind":"İLK GÖREV","title":"Baba yadigârı anahtar","detail":"Köy meydanının güneydoğusundaki eve git ve E ile anahtarı kullan.","ritual":false}
 	var result: Dictionary = {"kind":"ANA GÖREV","title":story_label.text.trim_prefix("ANA GÖREV • "),"detail":story_info.text,"ritual":false}
 	if omens == null: return result
 	if omens.runner.active():
@@ -1241,7 +1266,8 @@ func _build_ui() -> void:
 	left_stats.add_theme_font_size_override("font_size",11)
 	left_stats.visible = true
 	_button(utility_popup,"KAPAT",Vector2(542,365),Vector2(114,30),_toggle_hud_settings)
-	_button(utility_popup,"HARİTA · M",Vector2(336,365),Vector2(194,30),func(): life.village_map.show_map(); utility_popup.visible = false)
+	_button(utility_popup,"HARİTA · M",Vector2(336,365),Vector2(95,30),func(): life.village_map.show_map(); utility_popup.visible = false)
+	_button(utility_popup,"MATERYAL",Vector2(439,365),Vector2(96,30),_open_material_room)
 	utility_popup.visible=false
 	buttons["sermon"] = hud_chrome.actions.sermon
 	choice_panel=_make_panel(root,Vector2(309,251),Vector2(661,357))
@@ -1278,6 +1304,28 @@ func _build_ui() -> void:
 	v07_home.connect("home_action",Callable(self,"_v07_home_action"))
 
 
+func _open_material_room() -> void:
+	if material_room != null or _dialog_active() or sermon_step != -1 or conflict.active():
+		_toast("Önce konuşmayı, vaazı veya çatışmayı bitir.")
+		return
+	material_hidden_items.clear()
+	for child in ui.get_children():
+		if child is CanvasItem:
+			material_hidden_items[child] = child.visible
+			child.visible = false
+	material_room = preload("res://scenes/MaterialTestRoom.tscn").instantiate()
+	ui.add_child(material_room)
+	material_room.closed.connect(_close_material_room)
+	player.sermon_locked = true
+
+func _close_material_room() -> void:
+	for child in material_hidden_items:
+		if is_instance_valid(child): child.visible = bool(material_hidden_items[child])
+	material_hidden_items.clear()
+	material_room = null
+	utility_popup.visible = false
+	player.sermon_locked = inside_home or sermon_step != -1 or game_over
+
 func _change_speed() -> void:
 	if speed_multiplier == 1.0: speed_multiplier = 4.0
 	elif speed_multiplier == 4.0: speed_multiplier = 12.0
@@ -1304,6 +1352,8 @@ func _update_all_ui() -> void:
 		elif npc.move_mode == "work": working_count += 1
 		elif npc.move_mode == "market": market_count += 1
 	left_stats.text = "İnanç: %s\nMürit: %d / %d · Yaş: %d\nCan: %d  Mana: %d  Güç: %d\nAltın: %d · Odun: %d · Taş: %d\nSaygınlık: %d · Ün: %d · Korku: %d\nEtki: %d · Şüphe: %d" % [belief_name, follower_count, villagers.size(), player_age, player_hp, mana, stamina, coins, wood, stone, respect, fame, fear, influence, suspicion]
+	if inherited_key_on_ring:
+		left_stats.text += "\nAnahtarlık: Baba yadigârı anahtar"
 	respect_bar.value = respect
 	var cooldown: float = 360.0 - (_absolute_minutes() - last_sermon_at)
 	buttons["sermon"].disabled = cooldown > 0.0 or sermon_step != -1
@@ -1329,6 +1379,7 @@ func _update_all_ui() -> void:
 		var note: String=event_log[event_log.size()-1] if not event_log.is_empty() else "Karakuyu seni bekliyor."
 		var stats: Dictionary={"day":day,"hour":hour,"minute":mins,"season":_season(),"weather":weather,
 			"region":life_catalog.entries.get(life_state.data.region_id,{}).get("name","Karakuyu"),
+			"player_name":founder_display_name,
 			"rain":rain,"wind":wind,"wet":wet,"age":player_age,"belief":belief_name,
 			"hp":player_hp,"mana":mana,"stamina":stamina,"wood":wood,"stone":stone,"coins":coins,
 			"respect":respect,"fame":fame,"fear":fear,"influence":influence,"followers":follower_count,
@@ -1415,7 +1466,9 @@ func _save_game() -> void:
 		"last_sermon_at":last_sermon_at,"sermon_count":sermon_count,
 		"wood":wood,"stone":stone,"coins":coins,"shrine":shrine_built,
 		"player_x":player.position.x,"player_y":player.position.y,
-		"belief":belief_name,"villagers":records,"journal":event_log,
+		"belief":belief_name,"player_display_name":founder_display_name,
+		"inherited_key_pending":inherited_key_pending,"inherited_key_on_ring":inherited_key_on_ring,
+		"villagers":records,"journal":event_log,
 		"archived_v03_residents":archived_v03_residents,
 		"active_world_event":active_world_event,"event_dialog_active":dialog_mode == "world_event",
 		"influence":influence,"suspicion":suspicion,"last_event_day":last_event_day,"voice_enabled":voice_enabled,
@@ -1467,6 +1520,9 @@ func _load_game() -> void:
 	if shrine_built: world.show_altar()
 	else: world.hide_altar()
 	belief_name = str(obj.get("belief","Küllerin Yolu"))
+	founder_display_name = BOOT_STATE.clean_name(str(obj.get("player_display_name","Kurucu")))
+	inherited_key_pending = bool(obj.get("inherited_key_pending",false))
+	inherited_key_on_ring = bool(obj.get("inherited_key_on_ring",not inherited_key_pending))
 	influence = int(obj.get("influence", 0))
 	suspicion = int(obj.get("suspicion", 0))
 	last_event_day = int(obj.get("last_event_day", 0))
@@ -2011,6 +2067,10 @@ func _v07_enter_home() -> void:
 		if not life.properties.can_enter(life.home_id):
 			_toast("Ev hasarlı; önce onar.")
 			return
+	if inherited_key_pending:
+		inherited_key_pending = false
+		inherited_key_on_ring = true
+		_event("Baba yadigârı anahtarı kullandın. Artık anahtarlığında; kayıtta korunacak.")
 	inside_home = true
 	v07_hub.visible = false
 	v07_home.call("configure",home_items,not home_layout_started)
