@@ -279,7 +279,7 @@ func nearest_item() -> int:
 	var distance: float = 52.0
 	for index in range(furniture.size()):
 		var current: float = item_distance(furniture[index])
-		if current < distance and int(furniture[index].type) != 7:
+		if current < distance and (int(furniture[index].type) != 7 or bool(furniture[index].get("seatable",false))):
 			distance = current
 			nearest = index
 	return nearest
@@ -325,10 +325,10 @@ func _process(delta: float) -> void:
 	else: animation_frame = 0
 	if not editing:
 		selected = nearest_item()
-		use_button.text = "E · AYAĞA KALK" if seated else ("E · EVDEN ÇIK" if actor_position.distance_to(ENTRY) < 30 else ("E · "+VERBS[int(furniture[selected].type)] if selected >= 0 else "E · EŞYAYA YAKLAŞ"))
+		use_button.text = "E · AYAĞA KALK" if seated else ("E · EVDEN ÇIK" if actor_position.distance_to(ENTRY) < 30 else ("E · "+("OTUR" if furniture[selected].get("seatable",false) else VERBS[int(furniture[selected].type)]) if selected >= 0 else "E · EŞYAYA YAKLAŞ"))
 		use_button.disabled = not seated and actor_position.distance_to(ENTRY) >= 30 and selected < 0
 		if feedback_seconds <= 0:
-			status.text = NAMES[int(furniture[selected].type)]+" · "+VERBS[int(furniture[selected].type)] if selected >= 0 else "WASD ile yürü · F ile eşya düzenle · Kapıda E ile çık"
+			status.text = NAMES[int(furniture[selected].type)]+" · "+("Otur" if furniture[selected].get("seatable",false) else VERBS[int(furniture[selected].type)]) if selected >= 0 else "WASD ile yürü · F ile eşya düzenle · Kapıda E ile çık"
 		if life != null:
 			for guest in life.gatherings.guests():
 				if life.seat_conversations.can_talk(int(guest.id)):
@@ -369,6 +369,17 @@ func interact() -> void:
 		return
 	var kind := int(furniture[selected].type)
 	if life!=null and life.interiors.interact(furniture[selected]): return
+	if furniture[selected].get("seatable",false):
+		if not seats.claim_player(selected):
+			_set_status("Bu minder / halı oturma noktası dolu veya erişilemiyor.")
+			return
+		var sit_spot: Dictionary = seats.available()[seats.player_seat]
+		seated = true
+		actor_position = Vector2(float(sit_spot.x),float(sit_spot.y))
+		facing = int(sit_spot.get("facing",0))
+		home_action.emit("sit",{})
+		queue_redraw()
+		return
 	match kind:
 		0: home_action.emit("sleep",{})
 		1,2,9:
