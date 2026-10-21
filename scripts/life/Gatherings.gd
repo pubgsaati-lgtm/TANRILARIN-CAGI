@@ -370,9 +370,19 @@ func guests() -> Array:
 		# After the 30-minute ceremony, remain visible in the interior until
 		# each guest walks back to the same south door the player uses.
 		if meeting.has("worship") and meeting.get("status","")=="finished" and meeting.region==state.data.region_id and meeting.venue==life.home_id:
-			for person_id in meeting.get("exiting_ids",[]):
+			var line: Array = meeting.get("exiting_ids",[])
+			for person_id in line:
 				if life.regions.profile(meeting.region,int(person_id)).get("dead",false): continue
-				found.append({"id":int(person_id),"x":game.v07_home.ENTRY.x,"y":game.v07_home.ENTRY.y,"seated":false,"can_sit":false,"worship_seated":false,"action":"","leaving_worship":true})
+				if person_id==line[0]:
+					found.append({"id":int(person_id),"x":game.v07_home.ENTRY.x,"y":game.v07_home.ENTRY.y,"seated":false,"can_sit":false,"worship_seated":false,"action":"","leaving_worship":true})
+				else:
+					var seat: Dictionary = meeting.positions.get(str(int(person_id)),{}).duplicate(true)
+					if seat.is_empty(): continue
+					seat.id = int(person_id)
+					seat.can_sit = true
+					seat.worship_seated = true
+					seat.action = ""
+					found.append(seat)
 			continue
 		if not meeting.get("custom",false) or meeting.status != "gathering" or meeting.region != state.data.region_id or meeting.venue != life.home_id: continue
 		for person_id in meeting.attendee_ids:
