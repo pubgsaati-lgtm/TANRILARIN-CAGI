@@ -12,6 +12,17 @@ function validate(data){
    if(!data.road_mode||typeof data.road_mode!=='object'||Array.isArray(data.road_mode))errors.push('Yol modu nesne olmalı.');
    else for(const [region,mode] of Object.entries(data.road_mode))if(!['karakuyu','sile'].includes(region)||!['legacy','custom'].includes(mode))errors.push('Yol modu geçersiz.');
  }
+ if(data.housing_zones!==undefined){
+  if(!data.housing_zones||typeof data.housing_zones!=="object"||Array.isArray(data.housing_zones)||Object.keys(data.housing_zones).some(r=>!["karakuyu","sile"].includes(r)))errors.push("House alanları geçersiz.");
+  else for(const [r,zones]of Object.entries(data.housing_zones)){
+   if(!Array.isArray(zones)||zones.length>24){errors.push(r+": en fazla 24 House alanı.");continue;}
+   const ids=new Set();
+   for(const z of zones){
+    if(!z||!id(z.id)||ids.has(z.id)||!num(z.x,0,2400)||!num(z.y,0,1560)||!num(z.width,96,1000)||!num(z.height,96,1000)||z.x+z.width>2496||z.y+z.height>1664)errors.push(r+": House parseli geçersiz.");
+    else ids.add(z.id);
+   }
+  }
+ }
  for(const region of ['karakuyu','sile']){const items=data.regions[region];if(!Array.isArray(items)||items.length>500){errors.push('En fazla 500 nesne.');continue;}const seen=new Set();
  for(const item of items){if(!item||!id(item.id)||seen.has(item.id)){errors.push('Benzersiz nesne kimliği gerekli.');continue;}seen.add(item.id);
  if(!['building','prop','vegetation','road','spawn','door'].includes(item.kind)||!num(item.x,32,2464)||!num(item.y,32,1632)||!num(item.width,8,800)||!num(item.height,8,800)||!num(item.angle,-180,180)||typeof item.solid!=='boolean')errors.push(item.id+': sınır veya tür geçersiz.');
