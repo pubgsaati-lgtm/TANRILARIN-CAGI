@@ -90,7 +90,7 @@ func active() -> bool:
 
 func reserved(identifier: int) -> bool:
 	for meeting in state.data.meetings.values():
-		if meeting.get("custom",false) and meeting.region == state.data.region_id and meeting.notified_ids.has(identifier) and (meeting.status=="gathering" or meeting.has("worship") and meeting.status=="scheduled" and state.now()>=float(meeting.starts_at)-90.0 and state.now()<float(meeting.starts_at)): return true
+		if meeting.get("custom",false) and meeting.region == state.data.region_id and meeting.notified_ids.has(identifier) and (meeting.status=="gathering" or meeting.has("worship") and meeting.status=="scheduled" and state.now()>=float(meeting.starts_at)-90.0 and state.now()<float(meeting.starts_at)) and meeting.decisions.get(str(identifier),"Katılıyorum.")=="Katılıyorum.": return true
 	return false
 
 func slots(meeting: Dictionary) -> Array:
