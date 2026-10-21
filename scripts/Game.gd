@@ -513,7 +513,9 @@ func _hourly_simulation(clock_hour: int, fast_forward: bool = false) -> void:
 
 func _update_routines() -> void:
 	var h: int = int(minute / 60.0)
-	var inns: Array[Dictionary] = preload("res://scripts/life/WorldEditor.gd").public_inns(str(life_state.data.region_id)) if life!=null and h>=20 and h<23 else []
+	var inns: Array[Dictionary] = []
+	if life!=null and h>=20 and h<23:
+		inns = preload("res://scripts/life/WorldEditor.gd").public_inns(str(life_state.data.region_id))
 	for npc in villagers:
 		if life!=null and (life.leadership.represented(npc.data) or life.leadership.reserved(str(npc.data.get("uid","")))): continue
 		if bool(npc.data.get("dead",false)) or npc.move_mode in ["attack","flee","defend","down"]:
