@@ -13,12 +13,12 @@ function validate(data){
    else for(const [region,mode] of Object.entries(data.road_mode))if(!['karakuyu','sile'].includes(region)||!['legacy','custom'].includes(mode))errors.push('Yol modu geçersiz.');
  }
  if(data.housing_zones!==undefined){
-  if(!data.housing_zones||typeof data.housing_zones!=="object"||Array.isArray(data.housing_zones)||Object.keys(data.housing_zones).some(r=>!["karakuyu","sile"].includes(r)))errors.push("House alanları geçersiz.");
+  if(!data.housing_zones||typeof data.housing_zones!=="object"||Array.isArray(data.housing_zones)||Object.keys(data.housing_zones).some(r=>!["karakuyu","sile"].includes(r)))errors.push("Living bölgeleri geçersiz.");
   else for(const [r,zones]of Object.entries(data.housing_zones)){
-   if(!Array.isArray(zones)||zones.length>24){errors.push(r+": en fazla 24 House alanı.");continue;}
+   if(!Array.isArray(zones)||zones.length>24){errors.push(r+": en fazla 24 Living bölgesi.");continue;}
    const ids=new Set();
    for(const z of zones){
-    if(!z||!id(z.id)||ids.has(z.id)||!num(z.x,0,2400)||!num(z.y,0,1560)||!num(z.width,96,1000)||!num(z.height,96,1000)||z.x+z.width>2496||z.y+z.height>1664)errors.push(r+": House parseli geçersiz.");
+    if(!z||!id(z.id)||ids.has(z.id)||!num(z.x,0,2400)||!num(z.y,0,1560)||!num(z.width,96,1000)||!num(z.height,96,1000)||z.x+z.width>2496||z.y+z.height>1664)errors.push(r+": Living bölgesi geçersiz.");
     else ids.add(z.id);
    }
   }
