@@ -32,55 +32,55 @@ func data() -> Dictionary:
 # Seed a public mosque's schedule without changing ownership or existing choices.
 # This is idempotent across boot, load, travel and Toolkit refresh.
 func ensure_public_schedule() -> void:
- if config.is_empty(): return
- var venues: Dictionary = data().venues
- for region in ["karakuyu","sile"]:
-  if venues.has(region): continue
-  var candidates: Array[String] = []
-  for identifier in state.data.properties:
-   var property: Dictionary = state.data.properties[identifier]
-   if str(property.get("region",""))!=region: continue
-   if not property.get("built",false) or int(property.get("damage",0))>0: continue
-   if not property.get("public_access",false): continue
-   if property.get("building_kind","") not in ["mescit","dergah","tekke"]: continue
-   candidates.append(str(identifier))
-  candidates.sort()
-  if not candidates.is_empty(): venues[region]=candidates[0]
- realign_pending()
- advance(state.now(),state.now())
+	if config.is_empty(): return
+	var venues: Dictionary = data().venues
+	for region in ["karakuyu","sile"]:
+		if venues.has(region): continue
+		var candidates: Array[String] = []
+		for identifier in state.data.properties:
+			var property: Dictionary = state.data.properties[identifier]
+			if str(property.get("region",""))!=region: continue
+			if not property.get("built",false) or int(property.get("damage",0))>0: continue
+			if not property.get("public_access",false): continue
+			if property.get("building_kind","") not in ["mescit","dergah","tekke"]: continue
+			candidates.append(str(identifier))
+		candidates.sort()
+		if not candidates.is_empty(): venues[region]=candidates[0]
+	realign_pending()
+	advance(state.now(),state.now())
 
 # Older saves may hold scheduled worship meetings using the previous shifted hours.
 # Update only FUTURE, unstarted worship appointments; preserve active/finished history.
 func realign_pending() -> void:
- if config.is_empty(): return
- for meeting in state.data.meetings.values():
-  if not meeting is Dictionary or not meeting.has("worship") or meeting.get("status","")!="scheduled": continue
-  if float(meeting.get("starts_at",-1))<=state.now(): continue
-  if int(meeting.get("schedule_revision",0))>=2: continue
-  var index: int = config.names.find(str(meeting.worship))
-  if index<0: continue
-  var date: int = int(floorf(float(meeting.starts_at)/1440.0))
-  var revised: float = float(date*1440+int(config.times[index]))
-  if revised<=state.now(): continue # Do not turn future legacy events into past events.
-  meeting.starts_at = revised
-  meeting.duration = int(config.duration)
-  meeting.schedule_revision = 2
-  meeting.notified_ids = []
-  meeting.decisions = {}
-  for person in life.regions.people(str(meeting.region)):
-   if eligible(person) and posmod(int(person.id)+index+date,3)!=1:
-    meeting.notified_ids.append(int(person.id))
+	if config.is_empty(): return
+	for meeting in state.data.meetings.values():
+		if not meeting is Dictionary or not meeting.has("worship") or meeting.get("status","")!="scheduled": continue
+		if float(meeting.get("starts_at",-1))<=state.now(): continue
+		if int(meeting.get("schedule_revision",0))>=2: continue
+		var index: int = config.names.find(str(meeting.worship))
+		if index<0: continue
+		var date: int = int(floorf(float(meeting.starts_at)/1440.0))
+		var revised: float = float(date*1440+int(config.times[index]))
+		if revised<=state.now(): continue # Do not turn future legacy events into past events.
+		meeting.starts_at = revised
+		meeting.duration = int(config.duration)
+		meeting.schedule_revision = 2
+		meeting.notified_ids = []
+		meeting.decisions = {}
+		for person in life.regions.people(str(meeting.region)):
+			if eligible(person) and posmod(int(person.id)+index+date,3)!=1:
+				meeting.notified_ids.append(int(person.id))
 
 # Worship is not the player's cult. Explicit personal belief may change later.
 # Legacy ten villagers use the established alternating fictional character roster.
 func eligible(record: Dictionary) -> bool:
- if record.get("dead",false) or int(record.get("age",0))<18: return false
- var gender: String = str(record.get("gender",""))
- var identifier: int = int(record.get("id",-1))
- if gender.is_empty() and identifier>=0 and identifier<10:
-  gender = "male" if identifier%2==0 else "female"
- if gender!="male": return false
- return bool(record.get("believes_in_creator",str(record.get("belief_stance",""))=="geleneksel"))
+	if record.get("dead",false) or int(record.get("age",0))<18: return false
+	var gender: String = str(record.get("gender",""))
+	var identifier: int = int(record.get("id",-1))
+	if gender.is_empty() and identifier>=0 and identifier<10:
+		gender = "male" if identifier%2==0 else "female"
+	if gender!="male": return false
+	return bool(record.get("believes_in_creator",str(record.get("belief_stance",""))=="geleneksel"))
 
 func enable(venue: String) -> Dictionary:
 	var valid: bool = life.zones.allowed(state.data.region_id,"worship") if venue=="square" else life.gatherings.venue_valid(venue)
