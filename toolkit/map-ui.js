@@ -100,8 +100,17 @@ for(const key of ['service','name','price'])get('map-'+key).onchange=()=>{
 		if(key==='service'&&value==='shop'){entry.shop_kind??='greengrocer';entry.owner_id??=0;}
 	});
 };
-for(const key of ['width','height','angle','solid'])get('map-'+key).onchange=()=>{if(!selected.startsWith('extra.'))return;const value=key==='solid'?get('map-solid').checked:Number(get('map-'+key).value);if(key==='solid'&&items().find(v=>v.key===selected)?.kind==='door')return;if(key!=='solid'&&(!Number.isFinite(value)||value<(key==='angle'?-180:8)||value>(key==='angle'?180:800)))return;mutate(doc=>{doc.maplayout.regions[region()].find(v=>'extra.'+v.id===selected)[key]=value;});};get('map-undo').onclick=()=>{history.undo();publish();};get('map-redo').onclick=()=>{history.redo();publish();};window.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;if(e.ctrlKey&&['z','y'].includes(e.key.toLowerCase())){e.preventDefault();get(e.key.toLowerCase()==='z'?'map-undo':'map-redo').click();}else if(e.key==='Delete')get('map-delete').click();});window.addEventListener('toolkit-documents',()=>{history.change(()=>{});history.data=ToolkitEditor.getDocuments();sync();});
-Promise.all(['world','zones','maplayout'].map(async kind=>{try{const response=await fetch('/content/living/'+kind+'.json');if(response.ok)return [kind,await response.json()];}catch{}return null;})).then(results=>{if(dirty)return;const data=Object.fromEntries(results.filter(Boolean));data.world??={schema_version:1,regions:Object.fromEntries(['karakuyu','sile'].map(r=>[r,{culture:r,prayer_offset:0,roof:'#b39168',ground:'#ffffff',homes:[],npcs:[]}]))};data.zones??=structuredClone(LivingSchema.defaults.zones);data.maplayout??={schema_version:1,regions:{karakuyu:[],sile:[]}};history.data=data;publish();});get('map-tool').onchange();get('map-example-house').onclick=()=>{
+for(const key of ['width','height','angle','solid'])get('map-'+key).onchange=()=>{if(!selected.startsWith('extra.'))return;const value=key==='solid'?get('map-solid').checked:Number(get('map-'+key).value);if(key==='solid'&&items().find(v=>v.key===selected)?.kind==='door')return;if(key!=='solid'&&(!Number.isFinite(value)||value<(key==='angle'?-180:8)||value>(key==='angle'?180:800)))return;mutate(doc=>{doc.maplayout.regions[region()].find(v=>'extra.'+v.id===selected)[key]=value;});};get('map-undo').onclick=()=>{history.undo();publish();};get('map-redo').onclick=()=>{history.redo();publish();};window.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;if(e.ctrlKey&&['z','y'].includes(e.key.toLowerCase())){e.preventDefault();get(e.key.toLowerCase()==='z'?'map-undo':'map-redo').click();}else if(e.key==='Delete')get('map-delete').click();});window.ToolkitMapSnapshot=()=>structuredClone(history.data);
+window.addEventListener('toolkit-documents',()=>{history.change(()=>{});history.data=ToolkitEditor.getDocuments();sync();});
+window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
+Promise.all(['world','zones','maplayout'].map(async kind=>{
+ try{
+  if(kind==='maplayout')return [kind,await StudioSave.load('maplayout')];
+  const response=await fetch('/content/living/'+kind+'.json');
+  if(response.ok)return [kind,await response.json()];
+ }catch(error){if(kind==='maplayout')get('map-status').textContent='Kaydetme sunucusu bulunamadı: '+error.message;}
+ return null;
+})).then(results=>{if(dirty)return;const data=Object.fromEntries(results.filter(Boolean));data.world??={schema_version:1,regions:Object.fromEntries(['karakuyu','sile'].map(r=>[r,{culture:r,prayer_offset:0,roof:'#b39168',ground:'#ffffff',homes:[],npcs:[]}]))};data.zones??=structuredClone(LivingSchema.defaults.zones);data.maplayout??={schema_version:1,regions:{karakuyu:[],sile:[]}};history.data=data;publish();});get('map-tool').onchange();get('map-example-house').onclick=()=>{
 	if(!selectedAsset){get('map-status').textContent='Önce PNG kütüphanesinden bir EV görseli seç.';return;}
 	const id='test_ev_'+(++serial),entry={id,kind:'building',service:'house',name:'Toolkit test evi',price:5,
 		asset:selectedAsset,x:1830,y:1060,width:174,height:165,angle:0,solid:true};
@@ -109,6 +118,21 @@ Promise.all(['world','zones','maplayout'].map(async kind=>{try{const response=aw
 	mutate(doc=>{doc.maplayout??={schema_version:1,regions:{karakuyu:[],sile:[]}};doc.maplayout.regions[region()].push(entry,door);});
 	selected='extra.'+id;sync();
 	get('map-status').textContent='Test evi ve bağlı E kapısı çizildi! Satın alma: 5 altın (+9 döşeme). İç mekân için bağlantıya tıkla.';
+};
+get('map-save').onclick=async()=>{
+ const control=get('map-save');
+ try{
+  const layout=history.data.maplayout;
+  if(!layout)throw Error('Harita henüz açılmadı.');
+  const errors=MapModel.validate(layout);
+  if(errors.length)throw Error(errors.slice(0,5).join(' / '));
+  control.disabled=true;
+  get('map-status').textContent='Harita kaydediliyor…';
+  const result=await StudioSave.save('maplayout',layout);
+  dirty=false;
+  get('map-status').textContent='KAYDEDİLDİ ✓ '+result.path+' · Yedekli olarak projeye yazıldı. Oyunu yeniden aç.';
+ }catch(error){get('map-status').textContent='KAYDEDİLEMEDİ: '+error.message;}
+ finally{control.disabled=false;}
 };
 get('map-refresh-assets').onclick=refreshAssetLibrary;get('map-asset-query').oninput=renderAssetLibrary;get('map-door-building').onchange=()=>{
 	if(!selected.startsWith('extra.'))return;

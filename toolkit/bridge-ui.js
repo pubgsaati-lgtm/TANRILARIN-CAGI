@@ -8,6 +8,11 @@
   function bundle() {
     const candidate = structuredClone(documents);
     candidate[get("kind").value] = JSON.parse(get("source").value);
+    // The legacy export MUST include the live map canvas, never a stale blank copy.
+    if(typeof globalThis.ToolkitMapSnapshot==="function"){
+      const live=globalThis.ToolkitMapSnapshot();
+      if(live.maplayout)candidate.maplayout=structuredClone(live.maplayout);
+    }
     const base = Number(get("base").value);
     return {bridge_version:2,revision:base+1,parent_revision:base,documents:candidate};
   }

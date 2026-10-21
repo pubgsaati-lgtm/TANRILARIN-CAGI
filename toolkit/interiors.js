@@ -100,12 +100,38 @@
   for(const key of ["grid","grid-size","building"])get(key).onchange=draw;
   window.addEventListener("keydown",event=>{if(!(event.ctrlKey||event.metaKey)||["INPUT","TEXTAREA","SELECT"].includes(event.target.tagName))return;const key=event.key.toLowerCase();if(!["z","y","d"].includes(key))return;event.preventDefault();if(key==="d")duplicate();else if(key==="y"||event.shiftKey)redo();else undo();});
   get("refresh").onclick=refresh;get("search").onchange=refresh;
-  get("import").onchange=async()=>{try{const file=get("import").files[0];if(!file||file.size>2000000)throw Error("Dosya en fazla 2 MB.");const parsed=JSON.parse(await file.text()),data=parsed.documents?.interiors||parsed,errors=InteriorSchema.validate(data);if(errors.length)throw Error(errors.join("\n"));if(!window.confirm("Stüdyo belgesi içe aktarılsın mı? Mevcut çalışma geri alınabilir."))return;history.checkpoint();history.data=data;selected=[];preview=null;edited=true;sync();}catch(error){notice(error.message);}};
-  get("export").onclick=()=>{
+  get("import").onchange=async()=>{
+ try{
+  const file=get("import").files[0];if(!file||file.size>2000000)throw Error("Dosya en fazla 2 MB.");
+  const parsed=JSON.parse(await file.text()),data=parsed.documents?.interiors||parsed,errors=InteriorSchema.validate(data);
+  if(errors.length)throw Error(errors.join("\n"));
+  if(!window.confirm("Dosyadaki odalar taslağa eklensin mi? Diğer odalar korunacak."))return;
+  history.change(doc=>{doc.rooms??={};for(const [id,items] of Object.entries(data.rooms))doc.rooms[id]=structuredClone(items);});
+  selected=[];preview=null;edited=true;sync();notice("Oda içe aktarıldı. Şimdi KAYDET'e bas.");
+ }catch(error){notice(error.message);}
+ get("import").value="";
+};
+  get("save").onclick=async()=>{
+ const control=get("save");
+ try{
+  if(preview)throw Error("Şablon önizlemesini önce uygula veya kapat.");
+  const errors=InteriorSchema.validate(history.data);
+  if(errors.length)throw Error(errors.join(" / "));
+  const routes=model.routes(list(),get("building").value);
+  if(routes.entryBlocked||routes.blocked.length)throw Error("Giriş veya etkileşim yolu kapalı. Nesneleri düzelt.");
+  control.disabled=true;notice("Oda kaydediliyor…");
+  const result=await StudioSave.save("interiors",history.data);
+  edited=false;
+  notice("KAYDEDİLDİ ✓ "+result.path+" · Oda eşyaları projeye yazıldı; yedek alındı.");
+ }catch(error){notice("KAYDEDİLEMEDİ: "+error.message);}
+ finally{control.disabled=false;}
+};
+get("export").onclick=()=>{
     const revision=Number(get("revision").value),packet={bridge_version:2,parent_revision:revision,revision:revision+1,documents:{interiors:history.data}},errors=ToolkitBridge.validate(packet,revision);if(errors.length)return notice(errors.join("\n"));
     const route=model.routes(list(),get("building").value);if((route.entryBlocked||route.blocked.length)&&!window.confirm("Geçiş yolu kapalı. Uyarıya rağmen dışa aktarılsın mı?"))return;
     const blob=new Blob([JSON.stringify(packet,null,2)],{type:"application/json"});if(blob.size>2000000)return notice("Paket 2 MB sınırını aşıyor.");const url=URL.createObjectURL(blob),anchor=document.createElement("a");anchor.href=url;anchor.download="interiors-bridge.json";anchor.click();URL.revokeObjectURL(url);
   };
-  Promise.all([fetch("/content/living/interiors.json").then(response=>response.json()),fetch("/content/living/bridge-revision.json").then(response=>response.json()).catch(()=>({revision:0}))]).then(([data,revision])=>{if(!edited&&!InteriorSchema.validate(data).length)history.data=data;get("revision").value=revision.revision;sync();}).catch(()=>{});
+  Promise.all([StudioSave.load("interiors"),fetch("/content/living/bridge-revision.json").then(response=>response.json()).catch(()=>({revision:0}))]).then(([data,revision])=>{if(!edited&&!InteriorSchema.validate(data).length)history.data=data;get("revision").value=revision.revision;sync();}).catch(()=>{});
+  window.addEventListener("beforeunload",event=>{if(edited){event.preventDefault();event.returnValue="";}});
   refresh();sync();
 })();
