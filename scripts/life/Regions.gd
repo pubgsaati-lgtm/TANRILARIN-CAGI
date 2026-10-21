@@ -121,6 +121,7 @@ func load_region(region: String) -> void:
 	life.requests.initialize_people()
 	life.community.initialize()
 	life.properties.initialize_region()
+	preload("res://scripts/life/WorldEditor.gd").sync_authored_home_positions(life)
 	life.visits.configure_region()
 	life.refresh_markers()
 	game._v07_show_stand()
