@@ -16,7 +16,7 @@ Tarayıcı: `http://127.0.0.1:8765/toolkit/bridge.html`
 ## İlk evi çizelim
 1. `Karakuyu` seç; PNG kütüphanesinde ev görselini seç.
 2. `Seçili PNG ile test evi + kapı ekle` tuşunu kullan. Haritada **test_ev_...** binası + **kapı_...** E hotspot'u doğar.
-3. Seç/taşı ile evi oynat. Kapının yerini gerektiğinde ayrı taşı. Hotspot'u gerçek eve en fazla 190 dünya birimi yakın tut. Düğmeyle sil, Ctrl+Z/Y ile geri/ileri al.
+3. Seç/taşı ile evi oynat: bağlı hotspot da birlikte hareket eder. Kapıyı istersen ayrı taşı; evi silersen bağlantılı hotspot da editör taslağından çıkar. Kapının yerini gerektiğinde ayrı taşı. Hotspot'u gerçek eve en fazla 190 dünya birimi yakın tut. Düğmeyle sil, Ctrl+Z/Y ile geri/ileri al.
 4. Ev işlevi *Gerçek satılık ev* ve fiyat **5 altın**. İlk oyunda oyuncunun 16 altını var; döşeli satın alma 5 + 9 = 14, döşemesiz 5.
 5. `Seçili evin iç mekânını düzenle` bağlantısından **aynı evin** oda editörünü aç. Kitaplık/halı/masa görsellerini ayrı seçip yerleştir. Oda ID: `karakuyu.toolkit_test_ev_... `. İç mekân dekoru o oda ID ile otomatik yüklenir.
 6. Haritada `V2 paketi indir`, iç mekânda `Bridge paketini indir`. Her iki belgede de “doğrula” hatasız olmalı. **Bunları Windows'taki oyuncu kayıtlarıyla karıştırma.** Toolkit kurucu `tools/install-bridge.cjs` revizyonlu paketleri oyun kapalıyken yedekleyerek uygular; yükleme/kurma sırasında mevcut diğer oda/köy verilerini yanlışlıkla değiştirmemek için içerikleri kontrol et.
