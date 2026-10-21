@@ -538,12 +538,22 @@ func _draw() -> void:
 		var imam: Vector2 = life.worship.leader_position(life.home_id,life.state.data.region_id)
 		draw_circle(imam,28,Color(0.8,0.65,0.3,0.3))
 		draw_string(ThemeDB.fallback_font,imam+Vector2(-35,-35),"İMAM YERİ",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("dec993"))
+	var background_items: Array[Dictionary] = []
 	for item in furniture:
 		if item.has("studio_id"):
-			if INTERIOR_LAYERS.render_layer(item) in ["floor","wall"]: life.interiors.draw(self,item)
+			if life!=null and INTERIOR_LAYERS.render_layer(item) in ["floor","wall"]:
+				background_items.append(item)
 			continue
-		if int(item.type) == 7:
+		if int(item.type)==7:
 			if life==null or not life.visuals.draw_furniture(self,7,_item_rect(item)): ART.furniture(self,7,_item_rect(item),false,false)
+	background_items.sort_custom(func(a: Dictionary,b: Dictionary) -> bool:
+		var left_layer: String = INTERIOR_LAYERS.render_layer(a)
+		var right_layer: String = INTERIOR_LAYERS.render_layer(b)
+		if left_layer!=right_layer: return left_layer=="floor"
+		if float(a.z)!=float(b.z): return float(a.z)<float(b.z)
+		return float(a.y)<float(b.y))
+	if life!=null:
+		for item in background_items: life.interiors.draw(self,item)
 	var ordered: Array[int] = _solid_order()
 	var actor_drawn: bool = false
 	for index in ordered:
@@ -600,10 +610,15 @@ func _draw() -> void:
 		draw_rect(Rect2(seat.position+Vector2(4,seat.size.y-13),Vector2(seat.size.x-8,9)),Color("926343"))
 		draw_rect(Rect2(seat.position+Vector2(4,seat.size.y-13),Vector2(seat.size.x-8,2)),Color("c59866"))
 	if life!=null:
-		# Ceiling ornaments are composited after player/NPCs, never as floor props.
+		# Ceiling ornaments composite after actors and respect editor z-order.
+		var overhead: Array[Dictionary] = []
 		for item in furniture:
 			if item.has("studio_id") and INTERIOR_LAYERS.render_layer(item)=="ceiling":
-				life.interiors.draw(self,item)
+				overhead.append(item)
+		overhead.sort_custom(func(a: Dictionary,b: Dictionary) -> bool:
+			if float(a.z)!=float(b.z): return float(a.z)<float(b.z)
+			return float(a.y)<float(b.y))
+		for item in overhead: life.interiors.draw(self,item)
 	if fire_lit:
 		for item in furniture:
 			if int(item.type) == 4:
