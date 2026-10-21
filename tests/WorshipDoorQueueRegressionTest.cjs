@@ -21,6 +21,9 @@ assert.match(room,/guest\.get\("leaving_worship",false\) and guest_positions\[ke
 assert.match(room,/life\.gatherings\.complete_worship_exit\(int\(guest\.id\)\)/);
 assert.match(gather,/game\.inside_home and life\.home_id==str\(meeting\.get\("venue",""\)\): return true/,"finish walking even after worship event ends");
 assert.match(villager,/if move_mode == "worship_depart":\s+move_mode = "routine"/);
+assert.match(gather,/if meeting\.region != state\.data\.region_id:/,"offscreen village exit must not reserve IDs locally");
+assert.match(gather,/meeting\.exiting_ids = \[\]/,"offscreen ceremonies must flush stale exit records");
+assert.match(gather,/remaining\.pop_front\(\)/,"dead worshippers cannot block an entire exit queue");
 const queued=Array.from({length:12},(_,i)=>({x:(i%5-2)*46,y:82+Math.floor(i/5)*48}));
 assert.equal(new Set(queued.map(p=>p.x+":"+p.y)).size,12,"queue positions must not coincide");
 console.log("WorshipDoorQueueRegressionTest PASS: distinct queue, gate handoff, walk-to-exit, staggered outdoor release");
