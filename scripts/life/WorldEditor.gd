@@ -5,6 +5,30 @@ const VISUALS = preload("res://scripts/visual/MainVisuals.gd")
 const STROKES = preload("res://scripts/life/CollisionStrokes.gd")
 const SHOP_KINDS := ["greengrocer","bakery","grocer","fisher","woodcutter","miner","tailor","smith","butcher","farmer","rancher","carpenter","herbalist"]
 
+# Original world buildings are drawn by World.gd; this catalogue only adds
+# editor discovery, their door destinations and a public Han property.
+static func native_world_buildings() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var path := "res://content/living/native-world-buildings.json"
+	if not FileAccess.file_exists(path): return result
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not parsed is Dictionary or parsed.get("schema_version")!=1: return result
+	var buildings: Variant = parsed.get("native_world_houses",[])
+	if not buildings is Array or buildings.size()!=8: return result
+	for entry in buildings:
+		if not entry is Dictionary: return []
+		if not entry.get("id") is String or not entry.get("name") is String: return []
+		if not entry.get("x") is int or not entry.get("y") is int: return []
+		result.append(entry)
+	return result
+
+static func native_inn(region: String) -> Dictionary:
+	if region not in ["karakuyu","sile"]: return {}
+	for entry in native_world_buildings():
+		if entry.get("id","")=="legacy_2" and entry.get("name","")=="Han" and entry.get("room_id","")=="native_han" and entry.get("service","")=="inn":
+			return entry
+	return {}
+
 static func read_document() -> Dictionary:
 	var path := "res://content/living/maplayout.json"
 	if not FileAccess.file_exists(path): return {}
@@ -89,6 +113,9 @@ static func linked_doors(region: String, candidate: Dictionary = {}) -> Array[Di
 		result.append({"id":region+".toolkit_"+str(entry.building_id),
 			"position":Vector2(float(entry.x),float(entry.y)),
 			"room_id":region+".toolkit_"+str(entry.building_id)})
+	var original_han: Dictionary = native_inn(region)
+	if not original_han.is_empty():
+		result.append({"id":region+".native_han","position":Vector2(float(original_han.x),float(original_han.y)+34.0),"room_id":region+".native_han"})
 	return result
 
 static func public_inns(region: String, candidate: Dictionary = {}) -> Array[Dictionary]:
@@ -101,6 +128,9 @@ static func public_inns(region: String, candidate: Dictionary = {}) -> Array[Dic
 			if door.get("kind","")=="door" and door.get("building_id","")==entry.id:
 				result.append({"property":region+".toolkit_"+str(entry.id),"x":float(door.x),"y":float(door.y)})
 				break
+	var original_han: Dictionary = native_inn(region)
+	if not original_han.is_empty():
+		result.append({"property":region+".native_han","x":float(original_han.x),"y":float(original_han.y)+34.0})
 	return result
 
 static func use_custom_roads(region: String) -> bool:
@@ -140,6 +170,21 @@ static func ensure_properties(life, candidate: Dictionary = {}) -> int:
 				continue
 			life.state.data.properties[identifier] = record
 			total += 1
+	# Existing decorative Han receives exactly one persistent public interior,
+	# without spawning a new building or altering deeds/layouts already in saves.
+	for region in ["karakuyu","sile"]:
+		var original_han: Dictionary = native_inn(region)
+		if original_han.is_empty(): continue
+		var identifier := region+".native_han"
+		if life.state.data.properties.has(identifier): continue
+		life.state.data.properties[identifier] = {
+			"name":"Han","region":region,"x":float(original_han.x),"y":float(original_han.y)+34.0,
+			"owners":[],"residents":[],"layout":[],"furnished":false,
+			"damage":0,"history":[],"price":0,"fire_lit":false,"built":true,
+			"extra":true,"visual_from_map":true,"native_world":true,"public_access":true,
+			"building_kind":"han","capacity":20
+		}
+		total += 1
 	return total
 
 static func footprint(item: Dictionary) -> Rect2:
