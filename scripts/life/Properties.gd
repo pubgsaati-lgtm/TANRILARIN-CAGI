@@ -45,7 +45,7 @@ func at_property(identifier: String) -> bool:
 func purchase(identifier: String, furnished: bool = true) -> Dictionary:
 	if not at_property(identifier): return result(false,"Mülkün kapısına yaklaş.")
 	var property: Dictionary = state.data.properties[identifier]
-	if property.get("public_access",false): return result(false,"Burası halka açık ibadethanedir; satılık değil.")
+	if property.get("public_access",false): return result(false,"Burası halka açık bir mekân; satılık değil.")
 	if property.has("estate_uid"): return result(false,"Sahipsiz tereke muhtarlıkta korunuyor; satılık değil.")
 	var price := int(property.get("price",0))
 	var furnishing_cost := 9 if furnished and property.layout.is_empty() else 0
