@@ -43,7 +43,7 @@ vm.runInNewContext(code,{document,window,Image,Option,StudioSave,StudioModel,Map
  assert.deepEqual(MapModel.validate(data.maplayout),[],"Living region must save without schema errors");
  assert.deepEqual(data.zones,zones,"Existing cemetery/water/meeting schema is untouched");
  assert.ok(drawn.some(label=>label==="Living 1"),"Map renders a zone-like Living label");
- get("map-save").click();
+ get("map-living-save").click();
  await new Promise(resolve=>setImmediate(resolve));
  assert.equal(saved?.kind,"maplayout");
  assert.deepEqual(saved.doc.housing_zones.karakuyu,living,"Living is saved in current maplayout JSON");
