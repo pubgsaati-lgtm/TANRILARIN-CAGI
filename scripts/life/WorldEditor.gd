@@ -35,9 +35,38 @@ static func read_document() -> Dictionary:
 	var value = JSON.parse_string(FileAccess.get_file_as_string(path))
 	return value if valid(value) else {}
 
+# Saved positions are map authoring data, never a destructive world/save migration.
+static func authored_position(document: Dictionary, region: String, kind: String, identifier: String, fallback: Vector2) -> Vector2:
+ var region_data: Variant = document.get(kind,{}).get(region,{})
+ if not region_data is Dictionary: return fallback
+ var point: Variant = region_data.get(identifier,[])
+ if not point is Array or point.size()!=2: return fallback
+ return Vector2(float(point[0]),float(point[1]))
+
+static func valid_positions(source: Variant, native: bool) -> bool:
+ if source == null: return true
+ if not source is Dictionary: return false
+ for region in source:
+  if region not in ["karakuyu","sile"] or not source[region] is Dictionary or source[region].size()>32: return false
+  for identifier in source[region]:
+   var key: String = str(identifier)
+   if native:
+    if not key.begins_with("legacy_") or not key.substr(7).is_valid_int() or int(key.substr(7))<0 or int(key.substr(7))>7: return false
+   elif not key.is_valid_int() or int(key)<0 or int(key)>31 or str(int(key))!=key: return false
+   var pos = source[region][identifier]
+   if not pos is Array or pos.size()!=2: return false
+   for coord in pos:
+    if not (coord is int or coord is float) or not is_finite(float(coord)): return false
+   var x: float = float(pos[0])
+   var y: float = float(pos[1])
+   if x<100 or x>2300 or y<200 or y>1460: return false
+   if (x>=325 and x<=2275 and y>=690 and y<=925) or (x>=1100 and x<=1385 and y>=125 and y<=1575): return false
+ return true
+
 static func valid(value: Variant) -> bool:
 	if not value is Dictionary or value.get("schema_version")!=1 or not value.get("regions") is Dictionary: return false
 	if not STROKES.valid_paths(value.get("collision_paths",null),2496,1664,true): return false
+	if not valid_positions(value.get("native_positions",null),true) or not valid_positions(value.get("home_positions",null),false): return false
 	if value.has("road_mode"):
 		if not value.road_mode is Dictionary: return false
 		for region_id in value.road_mode:
