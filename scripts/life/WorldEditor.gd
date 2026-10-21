@@ -216,6 +216,30 @@ static func ensure_properties(life, candidate: Dictionary = {}) -> int:
 		total += 1
 	return total
 
+# Apply only opt-in house relocation to existing deeds and resident addresses.
+# No identities, ownership, inventory, furniture, histories or save slots are replaced.
+static func sync_authored_home_positions(life) -> void:
+ var document: Dictionary = read_document()
+ if document.is_empty(): return
+ for region in ["karakuyu","sile"]:
+  var homes: Dictionary = document.get("home_positions",{}).get(region,{})
+  for key in homes:
+   var position: Vector2 = authored_position(document,region,"home_positions",str(key),Vector2(-1,-1))
+   if position.x<0: continue
+   var property_id: String = region+".home_"+str(key)
+   var properties: Dictionary = life.state.data.properties
+   if properties.has(property_id) and properties[property_id] is Dictionary:
+    var property: Dictionary = properties[property_id]
+    if not property.has("secret_parent"):
+     property.x = position.x
+     property.y = position.y+30.0
+   var region_data: Dictionary = life.state.data.regions.get(region,{})
+   for person in region_data.get("people",[]):
+    if not person is Dictionary or int(person.get("id",-1))!=int(key): continue
+    if str(person.get("residence",property_id))!=property_id: continue
+    person.home_x = position.x
+    person.home_y = position.y+30.0
+
 static func footprint(item: Dictionary) -> Rect2:
 	# A conservative rotated foot rectangle is shared by physics and AStar.
 	var width := float(item.width)*0.8
