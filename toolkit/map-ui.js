@@ -12,6 +12,11 @@ function drawNativeSprite(item){
  return true;
 }
 function editableBuilding(item){return !!item&&(item.kind==='home'||item.kind==='native'&&item.name==='Ev'||String(item.key||'').startsWith('extra.')&&!['door','spawn'].includes(item.kind));}
+function housePlacementBlocked(item,x,y){
+ if(!item||!['home','native'].includes(item.kind))return false;
+ if((x>=325&&x<=2275&&y>=755&&y<=870)||(x>=1160&&x<=1330&&y>=125&&y<=1575))return true;
+ return items().some(other=>other.key!==item.key&&['home','native','building'].includes(other.kind)&&Math.hypot(x-other.x,y-other.y)<125);
+}
 function roomFor(item){
  if(!item)return '';
  if(item.kind==='home')return region()+'.home_'+item.id;
@@ -137,7 +142,7 @@ if(paintTool==='draw'){
 }if(tool==='housing'){housingDrag={region:region(),id:'housing_'+(++serial),x:Math.round(x),y:Math.round(y),width:0,height:0,startX:x,startY:y};canvas.setPointerCapture(e.pointerId);draw();return;}
 if(tool!=='select'){const id='map_'+(++serial),entry={id,kind:tool,x:Math.round(x),y:Math.round(y),width:tool==='road'?200:tool==='door'?40:100,height:tool==='road'?48:tool==='door'?40:120,angle:0,solid:false};if(tool==='door'){const target=get('map-door-building').value;if(!target){get('map-status').textContent='Önce gerçek ev seçip bina işlevini EV yap; sonra kapı hotspot yerleştir.';return;}entry.building_id=target;}if(tool==='spawn')entry.role=get('map-palette').value;else if(tool!=='road'&&tool!=='door')entry.asset=selectedAsset||'res://assets/objects/'+get('map-palette').value+'.png';
 if(tool==='building'){entry.service='decor';entry.name='Yeni köy evi';entry.price=25;}mutate(doc=>{doc.maplayout??={schema_version:1,regions:{karakuyu:[],sile:[]}};doc.maplayout.regions[region()].push(entry);updatePosition(doc,entry,x,y);});selected='extra.'+id;sync();return;}const hit=items().reverse().sort((a,b)=>(a.kind==='housing'?1:0)-(b.kind==='housing'?1:0)).find(v=>['zone','housing'].includes(v.kind)?x>=v.x&&x<=v.x+v.width&&y>=v.y&&y<=v.y+v.height:Math.abs(x-v.x)<=v.width/2+12&&y>=v.y-v.height&&y<=v.y+15);selected=hit?.key||'';if(hit&&(hit.kind!=='native'||hit.name==='Ev')){history.checkpoint();drag={item:hit,dx:x-hit.x,dy:y-hit.y};canvas.setPointerCapture(e.pointerId);}sync();if(hit?.kind==='native'&&hit.name!=='Ev')get('map-status').textContent='Bu özgün iş yeri/görev binası şimdilik sabit. Ev binalarını taşıyabilirsin; bütün odaları açabilirsin.';};
-canvas.onpointermove=e=>{if(housingDrag){const [x,y]=locate(e),s=housingDrag;const dx=Math.max(-1000,Math.min(1000,Math.max(0,Math.min(2496,x))-s.startX)),dy=Math.max(-1000,Math.min(1000,Math.max(0,Math.min(1664,y))-s.startY));s.x=Math.round(Math.min(s.startX,s.startX+dx));s.y=Math.round(Math.min(s.startY,s.startY+dy));s.width=Math.round(Math.abs(dx));s.height=Math.round(Math.abs(dy));draw();return;}if(paintDrag){const [x,y]=locate(e),p=paintDrag.stroke.points,q=[Math.round(Math.max(0,Math.min(2496,x))),Math.round(Math.max(0,Math.min(1664,y)))];if(p.length<CollisionPaint.MAX_POINTS&&Math.hypot(q[0]-p.at(-1)[0],q[1]-p.at(-1)[1])>=4){p.push(q);draw();}return;}if(!drag)return;const [x,y]=locate(e);const nx=x-drag.dx,ny=y-drag.dy;if(['native','home'].includes(drag.item.kind)&&((nx>=325&&nx<=2275&&ny>=755&&ny<=870)||(nx>=1160&&nx<=1330&&ny>=125&&ny<=1575))){get('map-status').textContent='Yolun üzerine ev taşınamaz.';return;}updatePosition(history.data,drag.item,nx,ny);draw();};canvas.onpointerup=()=>{if(housingDrag){const zone=housingDrag;housingDrag=null;if(zone.width>=200&&zone.height>=200&&zone.x+zone.width<=2496&&zone.y+zone.height<=1664){const zones=history.data.maplayout?.housing_zones?.[zone.region]||[];if(zones.length<24){mutate(doc=>{doc.maplayout.housing_zones??={};doc.maplayout.housing_zones[zone.region]??=[];doc.maplayout.housing_zones[zone.region].push({id:zone.id,x:zone.x,y:zone.y,width:zone.width,height:zone.height});});selected='housing.'+zone.id;sync();}else get('map-status').textContent='En fazla 24 Living bölgesi.';}else{get('map-status').textContent='Living bölgesi en az 200x200 olmalı; yeni ev için kenarlarda güvenlik payı gerekir.';draw();}return;}if(paintDrag){
+canvas.onpointermove=e=>{if(housingDrag){const [x,y]=locate(e),s=housingDrag;const dx=Math.max(-1000,Math.min(1000,Math.max(0,Math.min(2496,x))-s.startX)),dy=Math.max(-1000,Math.min(1000,Math.max(0,Math.min(1664,y))-s.startY));s.x=Math.round(Math.min(s.startX,s.startX+dx));s.y=Math.round(Math.min(s.startY,s.startY+dy));s.width=Math.round(Math.abs(dx));s.height=Math.round(Math.abs(dy));draw();return;}if(paintDrag){const [x,y]=locate(e),p=paintDrag.stroke.points,q=[Math.round(Math.max(0,Math.min(2496,x))),Math.round(Math.max(0,Math.min(1664,y)))];if(p.length<CollisionPaint.MAX_POINTS&&Math.hypot(q[0]-p.at(-1)[0],q[1]-p.at(-1)[1])>=4){p.push(q);draw();}return;}if(!drag)return;const [x,y]=locate(e);const nx=x-drag.dx,ny=y-drag.dy;if(housePlacementBlocked(drag.item,nx,ny)){get('map-status').textContent='Ev yolu veya başka bir binayı kapatıyor; konum değiştirilmedi.';return;}updatePosition(history.data,drag.item,nx,ny);draw();};canvas.onpointerup=()=>{if(housingDrag){const zone=housingDrag;housingDrag=null;if(zone.width>=200&&zone.height>=200&&zone.x+zone.width<=2496&&zone.y+zone.height<=1664){const zones=history.data.maplayout?.housing_zones?.[zone.region]||[];if(zones.length<24){mutate(doc=>{doc.maplayout.housing_zones??={};doc.maplayout.housing_zones[zone.region]??=[];doc.maplayout.housing_zones[zone.region].push({id:zone.id,x:zone.x,y:zone.y,width:zone.width,height:zone.height});});selected='housing.'+zone.id;sync();}else get('map-status').textContent='En fazla 24 Living bölgesi.';}else{get('map-status').textContent='Living bölgesi en az 200x200 olmalı; yeni ev için kenarlarda güvenlik payı gerekir.';draw();}return;}if(paintDrag){
  const {stroke,region:target}=paintDrag;paintDrag=null;
  if(CollisionPaint.validStroke(stroke,2496,1664)){
  const existing=history.data.maplayout?.collision_paths?.[target]||[];
@@ -169,8 +174,8 @@ for(const axis of ['x','y'])get('map-'+axis).onchange=()=>{
  const value=Number(get('map-'+axis).value),bounds=axis==='x'?[100,2300]:[200,1460];
  if(!Number.isFinite(value)||value<bounds[0]||value>bounds[1]){sync();return;}
  const nextX=axis==='x'?value:item.x,nextY=axis==='y'?value:item.y;
- if(['home','native'].includes(item.kind)&&((nextX>=325&&nextX<=2275&&nextY>=755&&nextY<=870)||(nextX>=1160&&nextX<=1330&&nextY>=125&&nextY<=1575))){
-  sync();get('map-status').textContent='Yol üzerinde ev konumu reddedildi.';return;
+ if(housePlacementBlocked(item,nextX,nextY)){
+  sync();get('map-status').textContent='Yolun veya başka evin üstüne yerleştirilemez.';return;
  }
  mutate(doc=>updatePosition(doc,item,nextX,nextY));
 };
@@ -226,6 +231,7 @@ get('map-save').onclick=async()=>{
  try{
   const layout=structuredClone(history.data.maplayout);
   if(!layout)throw Error('Harita henüz açılmadı.');
+  const savedDraft=JSON.stringify(history.data.maplayout);
   // Fix old Toolkit door IDs generated with Turkish dotless ı.
   let repaired=0;
   for(const region of ['karakuyu','sile']){
@@ -241,9 +247,10 @@ get('map-save').onclick=async()=>{
   control.disabled=true;
   get('map-status').textContent='Harita kaydediliyor…';
   const result=await StudioSave.save('maplayout',layout);
-  if(repaired){history.data.maplayout=layout;publish();}
-  dirty=false;
-  get('map-status').textContent='KAYDEDİLDİ ✓ '+result.path+' · Yedekli olarak projeye yazıldı. Oyunu yeniden aç.';
+  const unchanged=JSON.stringify(history.data.maplayout)===savedDraft;
+  if(repaired&&unchanged){history.data.maplayout=layout;publish();}
+  dirty=!unchanged;
+  get('map-status').textContent=unchanged?'KAYDEDİLDİ ✓ '+result.path+' · Yedekli olarak projeye yazıldı. Oyunu yeniden aç.':'Kayıt tamamlandı, ancak bu sırada yeni değişiklik yapıldı. Tekrar KAYDET.';
  }catch(error){get('map-status').textContent='KAYDEDİLEMEDİ: '+error.message;}
  finally{control.disabled=false;}
 };
