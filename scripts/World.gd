@@ -58,6 +58,7 @@ var harvest_trees: Array[Node2D] = []
 var roof_objects: Array[Node2D] = []
 var chop_count: int = 0
 var home_positions: Array = HOMES.duplicate()
+var native_house_positions: Array[Vector2] = []
 var region_id: String = "karakuyu"
 var property_footprints: Array[Rect2] = []
 var world_size := Vector2(2496,1664)
@@ -119,9 +120,17 @@ func _ready() -> void:
 	depth_root.name = "YSortedActorsAndProps"
 	depth_root.y_sort_enabled = true
 	add_child(depth_root)
-	for h in HOUSES:
-		add_object("res://assets/objects/house_%d.png" % int(h[3]), Vector2(float(h[1]), float(h[2])), 0.0, str(h[0]))
-		add_collision(Vector2(float(h[1]), float(h[2]) - 17), Vector2(102, 34))
+	var authoring: Dictionary = preload("res://scripts/life/WorldEditor.gd").read_document()
+	for index in range(home_positions.size()):
+		home_positions[index] = preload("res://scripts/life/WorldEditor.gd").authored_position(authoring,region_id,"home_positions",str(index),home_positions[index])
+	native_house_positions.clear()
+	for index in range(HOUSES.size()):
+		var h: Array = HOUSES[index]
+		var original := Vector2(float(h[1]),float(h[2]))
+		var position: Vector2 = preload("res://scripts/life/WorldEditor.gd").authored_position(authoring,region_id,"native_positions","legacy_"+str(index),original)
+		native_house_positions.append(position)
+		add_object("res://assets/objects/house_%d.png" % int(h[3]),position,0.0,str(h[0]))
+		add_collision(position+Vector2(0,-17),Vector2(102,34))
 	# Ten independent residential buildings. Each citizen owns a unique doorway.
 	if region_id=="karakuyu":
 		var mill := Node2D.new()
@@ -159,8 +168,8 @@ func _ready() -> void:
 		if region_id=="karakuyu" and Rect2(1990,1070,250,240).has_point(Vector2(x,y)): continue
 		if pow((x - 1260.0) / 445.0, 2.0) + pow((y - 810.0) / 350.0, 2.0) < 1.0: continue
 		var beside_house := Vector2(x,y).distance_to(COTTAGE_SITE) < 145.0
-		for h in HOUSES:
-			if Vector2(float(h[1]),float(h[2])).distance_to(Vector2(x,y)) < 105.0:
+		for building_at in native_house_positions:
+			if building_at.distance_to(Vector2(x,y)) < 105.0:
 				beside_house = true
 		for home_pos in home_positions:
 			if home_pos.distance_to(Vector2(x, y)) < 125.0:
@@ -379,8 +388,7 @@ func _build_navigation() -> void:
 	blocking.append_array(prop_footprints)
 	if is_instance_valid(player_cottage):
 		blocking.append(Rect2(player_cottage.position+COTTAGE.FOOTPRINT.position,COTTAGE.FOOTPRINT.size))
-	for house_data in HOUSES:
-		var center: Vector2 = Vector2(float(house_data[1]),float(house_data[2]))
+	for center in native_house_positions:
 		blocking.append(Rect2(center + Vector2(-55,-44),Vector2(110,48)))
 	for home_pos in home_positions:
 		blocking.append(Rect2(home_pos + Vector2(-54,-44),Vector2(108,48)))
