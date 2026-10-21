@@ -5,15 +5,15 @@ function items(){const doc=history.data,r=region(),result=[];for(const [i,point]
 function mutate(action){dirty=true;history.change(action);publish();}
 function publish(){ToolkitEditor.setDocuments(history.data);sync();}
 function sync(){const list=items();get('map-selection').replaceChildren(new Option('Seçim yok',''));for(const item of list)get('map-selection').add(new Option(item.kind+' · '+(item.name||item.id),item.key));get('map-selection').value=selected;const item=list.find(v=>v.key===selected);for(const field of ['width','height','angle']){get('map-'+field).value=item?.[field]|| (field==='angle'?0:100);get('map-'+field).disabled=!item||!selected.startsWith('extra.');}get('map-roads').value=history.data.maplayout?.road_mode?.[region()]||'legacy';
-get('map-solid').checked=Boolean(item?.solid);get('map-solid').disabled=!item||!selected.startsWith('extra.')||Boolean(item?.kind==='building'&&['house','shop'].includes(item?.service));
-const houses=list.filter(x=>x.kind==='building'&&x.service==='house'&&x.key.startsWith('extra.'));
+get('map-solid').checked=Boolean(item?.solid);get('map-solid').disabled=!item||!selected.startsWith('extra.')||Boolean(item?.kind==='building'&&['house','shop','worship'].includes(item?.service));
+const houses=list.filter(x=>x.kind==='building'&&['house','worship'].includes(x.service)&&x.key.startsWith('extra.'));
 const previouslyLinked=get('map-door-building').value;
 get('map-door-building').replaceChildren();
 for(const house of houses)get('map-door-building').add(new Option((house.name||house.id)+' · '+house.id,house.id));
-const linked=item?.kind==='door'?item.building_id:item?.kind==='building'&&item.service==='house'?item.id:previouslyLinked;
+const linked=item?.kind==='door'?item.building_id:item?.kind==='building'&&['house','worship'].includes(item.service)?item.id:previouslyLinked;
 if(houses.some(h=>h.id===linked))get('map-door-building').value=linked;
 const roomId=region()+'.toolkit_'+(item?.kind==='door'?item.building_id:item?.kind==='building'?item.id:get('map-door-building').value);
-const canEditRoom=Boolean((item?.kind==='door')||(item?.kind==='building'&&item.service==='house'));
+const canEditRoom=Boolean((item?.kind==='door')||(item?.kind==='building'&&['house','worship'].includes(item.service)));
 get('map-open-room').hidden=!canEditRoom;
 get('map-open-room').href='interiors.html?room='+encodeURIComponent(roomId);
 const actualHouse=Boolean(item&&item.kind==='building'&&selected.startsWith('extra.'));
@@ -90,13 +90,13 @@ for(const key of ['service','name','price'])get('map-'+key).onchange=()=>{
 	const record=items().find(v=>v.key===selected);
 	if(!record||record.kind!=='building')return;
 	const value=key==='price'?Number(get('map-price').value):get('map-'+key).value;
-	if(key==='service'&&!['decor','house','shop'].includes(value))return;
+	if(key==='service'&&!['decor','house','shop','worship'].includes(value))return;
 	if(key==='price'&&(!Number.isInteger(value)||value<1||value>1000))return;
 	if(key==='name'&&(!value.trim()||value.length>64))return;
 	mutate(doc=>{
 		const entry=doc.maplayout.regions[region()].find(v=>'extra.'+v.id===selected);
 		entry[key]=value;
-		if(key==='service'&&['house','shop'].includes(value))entry.solid=true;
+		if(key==='service'&&['house','shop','worship'].includes(value))entry.solid=true;
 		if(key==='service'&&value==='shop'){entry.shop_kind??='greengrocer';entry.owner_id??=0;}
 	});
 };
