@@ -57,6 +57,14 @@ if not exist "%GAME_DIR%\.godot\imported" (
   if errorlevel 1 goto IMPORT_FAILED
 )
 
+rem Compile project scripts before launching. Preserve all game saves and existing logs.
+echo [KONTROL] GDScript dosyalari Godot ile kontrol ediliyor...
+set "CHECK_LOG=%GAME_DIR%\GODOT_DERLEME_KONTROL.log"
+"%GODOT_EXE%" --headless --editor --path "%GAME_DIR%" --quit > "%CHECK_LOG%" 2>&1
+if errorlevel 1 goto CODE_FAILED
+findstr /I /C:"SCRIPT ERROR:" /C:"Parse Error:" /C:"Could not resolve script" /C:"Failed to load script" "%CHECK_LOG%" >nul 2>&1
+if not errorlevel 1 goto CODE_FAILED
+
 echo [BASLATILIYOR] Editor/F5 gerekmiyor.
 echo Oyun acilmazsa bu klasordeki GODOT_OYNA_HATA.log dosyasini gonder.
 if exist "%GAME_DIR%\GODOT_OYNA_HATA.log" del /q "%GAME_DIR%\GODOT_OYNA_HATA.log" >nul 2>&1
@@ -68,6 +76,17 @@ if exist "%GAME_DIR%\GODOT_OYNA_HATA.log" (
   if not errorlevel 1 goto GAME_FAILED
 )
 exit /b 0
+
+:CODE_FAILED
+echo.
+echo [HATA] Godot derleme kontrolu basarisiz. Oyun kayitlari degistirilmedi.
+echo Hatalar:
+findstr /I /C:"SCRIPT ERROR:" /C:"Parse Error:" /C:"Could not resolve script" /C:"Failed to load script" "%CHECK_LOG%"
+echo.
+echo Tam hata kaydi: "%CHECK_LOG%"
+echo Bu log dosyasini gonder. Mevcut .godot ve user:// kayitlarini SILME.
+pause
+exit /b 1
 
 :IMPORT_FAILED
 echo.
