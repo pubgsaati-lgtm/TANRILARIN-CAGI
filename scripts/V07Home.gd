@@ -317,6 +317,8 @@ func _process(delta: float) -> void:
 			var arrived: bool = guest.get("seated",false) and guest_positions[key].distance_to(target)<5
 			if arrived and guest.has("draw_x"): guest_seat_visuals[key] = Vector2(guest.draw_x,guest.draw_y)
 			guest_sitting[key] = move_toward(float(guest_sitting.get(key,0)),1.0 if arrived else 0.0,delta*3)
+			if guest.get("leaving_worship",false) and guest_positions[key].distance_to(ENTRY)<12.0:
+				life.gatherings.complete_worship_exit(int(guest.id))
 	actor_visual = actor_visual.move_toward(actor_position,maxf(180,actor_visual.distance_to(actor_position)*8)*delta)
 	feedback_seconds = maxf(0,feedback_seconds-delta)
 	var direction := Vector2(float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
