@@ -1714,8 +1714,9 @@ func _load_game() -> void:
 				var business: Dictionary = life_state.data.businesses.get(merged.business_id,{})
 				if business.get("status") == "open": workplace = Vector2(business.definition.x,business.definition.y)
 			merged["id"] = i
-			merged["home_id"] = i
-			merged["family"] = "Kendi evi %02d" % (i + 1)
+			merged["home_id"] = i if i<ORIGINAL_HOUSE_COUNT else posmod(i,ORIGINAL_HOUSE_COUNT)
+			if i<ORIGINAL_HOUSE_COUNT or not merged.has("family"):
+				merged["family"] = "Kendi evi %02d" % (int(merged.home_id) + 1)
 			merged["home_x"] = door.x
 			merged["home_y"] = door.y
 			merged["work_x"] = workplace.x
