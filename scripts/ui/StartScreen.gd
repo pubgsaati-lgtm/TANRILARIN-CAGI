@@ -63,6 +63,7 @@ func _ready() -> void:
 	details.visible = false
 	column.add_child(details)
 	_text(details,"Görüntü: F11 tam ekran · Ses: sistem ayarları · Malzeme testi aşağıda.",13,CREAM)
+	_button(details,"GÖRSEL AYARLARI",_open_visual_options)
 	_button(details,"MATERYAL TEST ODASINI AÇ",_open_material_room)
 
 func _text(parent: Node, value: String, font_size: int, tone: Color) -> Label:
@@ -85,6 +86,11 @@ func _button(parent: Node, value: String, callback: Callable) -> void:
 
 func _toggle_settings() -> void:
 	details.visible = not details.visible
+
+func _open_visual_options() -> void:
+	var settings := preload("res://scripts/ui/VisualSettingsPanel.gd").new()
+	add_child(settings)
+	settings.closed.connect(settings.queue_free)
 
 func _open_material_room() -> void:
 	var room: Node2D = preload("res://scenes/MaterialTestRoom.tscn").instantiate()

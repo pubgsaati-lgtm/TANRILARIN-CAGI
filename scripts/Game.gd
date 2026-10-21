@@ -22,6 +22,7 @@ const V08_SKIN := preload("res://scripts/V08Skin.gd")
 const SAVE_PATH := "user://tanrilarin_cagi_godot_v04.json"
 const SAVE_STORE := preload("res://scripts/life/SaveStore.gd")
 const BOOT_STATE := preload("res://scripts/ui/BootState.gd")
+const VISUAL_OPTIONS := preload("res://scripts/ui/VisualOptions.gd")
 const LEGACY_SAVE_PATH := "user://tanrilarin_cagi_godot_v01.json"
 const SEASONS := ["İlkbahar", "Yaz", "Sonbahar", "Kış"]
 const PROFS := ["Oduncu", "Çiftçi", "Demirci", "Dokumacı", "Tüccar", "Şifacı", "Marangoz", "Avcı", "Fırıncı", "Balıkçı"]
@@ -125,6 +126,8 @@ var inherited_key_pending: bool = false
 var inherited_key_on_ring: bool = false
 var material_room: Node2D
 var material_hidden_items: Dictionary = {}
+var visual_settings: Dictionary = VISUAL_OPTIONS.defaults()
+var visual_settings_panel: Control
 var founder_birth_day: int = 11-18*360
 var player_hp: int = 100
 var mana: int = 100
@@ -164,6 +167,7 @@ func _ready() -> void:
 	_create_villagers()
 	v07_fx = V07_FX.new()
 	world.add_child(v07_fx)
+	visual_settings = VISUAL_OPTIONS.read_settings()
 	_build_ui()
 	society = SOCIETY.new()
 	add_child(society)
@@ -408,7 +412,20 @@ func _refresh_environment() -> void:
 	var hour_float: float = minute / 60.0
 	world.apply_environment(hour_float,day,_season(),state)
 	if weather_overlay != null:
-		weather_overlay.call("set_climate",state,hour_float)
+		var presentation: Dictionary = state.duplicate()
+		match str(visual_settings.get("fog","normal")):
+			"off": presentation["fog"] = 0.0
+			"low": presentation["fog"] = minf(float(presentation.get("fog",0.0)),0.20)
+		weather_overlay.modulate.a = float(visual_settings.get("intensity",1.0)) if bool(visual_settings.get("enabled",true)) else 0.0
+		weather_overlay.call("set_climate",presentation,hour_float)
+	var daylight: CanvasModulate = world.get_node_or_null("WorldColor") as CanvasModulate
+	if daylight != null and bool(visual_settings.get("enabled",true)):
+		match str(visual_settings.get("mood","neutral")):
+			"warm": daylight.color *= Color(1.0,0.94,0.85)
+			"fear": daylight.color *= Color(0.82,0.87,1.0)
+	for lamp in world.lights:
+		if lamp is PointLight2D and is_instance_valid(lamp):
+			lamp.energy *= float(visual_settings.get("intensity",1.0)) if bool(visual_settings.get("enabled",true)) else 0.65
 
 func _season() -> String:
 	return SEASONS[int((day - 1) % 360 / 90)]
@@ -1265,9 +1282,10 @@ func _build_ui() -> void:
 	left_stats.size = Vector2(300,112)
 	left_stats.add_theme_font_size_override("font_size",11)
 	left_stats.visible = true
-	_button(utility_popup,"KAPAT",Vector2(542,365),Vector2(114,30),_toggle_hud_settings)
-	_button(utility_popup,"HARİTA · M",Vector2(336,365),Vector2(95,30),func(): life.village_map.show_map(); utility_popup.visible = false)
-	_button(utility_popup,"MATERYAL",Vector2(439,365),Vector2(96,30),_open_material_room)
+	_button(utility_popup,"KAPAT",Vector2(554,365),Vector2(104,30),_toggle_hud_settings)
+	_button(utility_popup,"HARİTA",Vector2(304,365),Vector2(72,30),func(): life.village_map.show_map(); utility_popup.visible = false)
+	_button(utility_popup,"MATERYAL",Vector2(382,365),Vector2(88,30),_open_material_room)
+	_button(utility_popup,"GÖRSEL",Vector2(475,365),Vector2(74,30),_open_visual_settings)
 	utility_popup.visible=false
 	buttons["sermon"] = hud_chrome.actions.sermon
 	choice_panel=_make_panel(root,Vector2(309,251),Vector2(661,357))
@@ -1303,6 +1321,19 @@ func _build_ui() -> void:
 	ui.add_child(v07_home)
 	v07_home.connect("home_action",Callable(self,"_v07_home_action"))
 
+
+func _open_visual_settings() -> void:
+	if visual_settings_panel == null:
+		visual_settings_panel = preload("res://scripts/ui/VisualSettingsPanel.gd").new()
+		ui.add_child(visual_settings_panel)
+		visual_settings_panel.setting_applied.connect(_apply_visual_settings)
+		visual_settings_panel.closed.connect(func(): visual_settings_panel.hide())
+	visual_settings_panel.show()
+	utility_popup.hide()
+
+func _apply_visual_settings(options: Dictionary) -> void:
+	visual_settings = VISUAL_OPTIONS.sanitize(options)
+	_refresh_environment()
 
 func _open_material_room() -> void:
 	if material_room != null or _dialog_active() or sermon_step != -1 or conflict.active():
