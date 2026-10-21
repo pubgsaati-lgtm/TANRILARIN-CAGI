@@ -367,6 +367,13 @@ func release(meeting: Dictionary) -> void:
 func guests() -> Array:
 	var found: Array = []
 	for meeting in state.data.meetings.values():
+		# After the 30-minute ceremony, remain visible in the interior until
+		# each guest walks back to the same south door the player uses.
+		if meeting.has("worship") and meeting.get("status","")=="finished" and meeting.region==state.data.region_id and meeting.venue==life.home_id:
+			for person_id in meeting.get("exiting_ids",[]):
+				if life.regions.profile(meeting.region,int(person_id)).get("dead",false): continue
+				found.append({"id":int(person_id),"x":game.v07_home.ENTRY.x,"y":game.v07_home.ENTRY.y,"seated":false,"can_sit":false,"worship_seated":false,"action":"","leaving_worship":true})
+			continue
 		if not meeting.get("custom",false) or meeting.status != "gathering" or meeting.region != state.data.region_id or meeting.venue != life.home_id: continue
 		for person_id in meeting.attendee_ids:
 			var profile: Dictionary = life.regions.profile(meeting.region,int(person_id))
