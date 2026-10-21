@@ -8,7 +8,7 @@
       "y": 514,
       "style": 0,
       "visual": "cottage",
-      "room_id": null,
+      "room_id": "native_legacy_0",
       "service": "decor"
     },
     {
@@ -18,7 +18,7 @@
       "y": 428,
       "style": 1,
       "visual": "forge",
-      "room_id": null,
+      "room_id": "native_legacy_1",
       "service": "decor"
     },
     {
@@ -38,7 +38,7 @@
       "y": 560,
       "style": 3,
       "visual": "merchant",
-      "room_id": null,
+      "room_id": "native_legacy_3",
       "service": "decor"
     },
     {
@@ -48,7 +48,7 @@
       "y": 1105,
       "style": 4,
       "visual": "farm",
-      "room_id": null,
+      "room_id": "native_legacy_4",
       "service": "decor"
     },
     {
@@ -58,7 +58,7 @@
       "y": 1210,
       "style": 1,
       "visual": "farm",
-      "room_id": null,
+      "room_id": "native_legacy_5",
       "service": "decor"
     },
     {
@@ -68,7 +68,7 @@
       "y": 1182,
       "style": 0,
       "visual": "chapel",
-      "room_id": null,
+      "room_id": "native_legacy_6",
       "service": "decor"
     },
     {
@@ -78,7 +78,7 @@
       "y": 1096,
       "style": 2,
       "visual": "cottage",
-      "room_id": null,
+      "room_id": "native_legacy_7",
       "service": "decor"
     }
   ]
