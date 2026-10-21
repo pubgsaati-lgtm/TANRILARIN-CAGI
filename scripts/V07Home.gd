@@ -591,7 +591,8 @@ func _draw() -> void:
 			var seated_guest: bool = guest.seated and at.distance_to(Vector2(guest.x,guest.y)) < 5
 			var sitting_blend: float = guest_sitting.get(str(guest.id),0.0)
 			at = at.lerp(guest_seat_visuals.get(str(guest.id),at),sitting_blend)
-			if seated_guest: draw_rect(Rect2(at-Vector2(20,6),Vector2(40,15)),Color("8f493e"))
+			# Do not paint a fake bench over a worshipper sitting on a real rug.
+			if seated_guest and not guest.get("worship_seated",false): draw_rect(Rect2(at-Vector2(20,6),Vector2(40,15)),Color("8f493e"))
 			var person = life.requests.npc(int(guest.id))
 			var profile: Dictionary = person.data if person!=null else {}
 			var look: int = int(guest.get("facing",0)) if seated_guest else int(guest_facing.get(str(guest.id),0))
