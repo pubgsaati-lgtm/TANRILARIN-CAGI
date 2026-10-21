@@ -37,12 +37,23 @@ func available() -> Dictionary:
 		var area: Rect2 = room._item_rect(item)
 		var center := area.get_center()
 		var cushion: bool = seat_enabled and (item.get("layer","")=="floor" or int(item.get("type",-1))==7)
-		var offsets: Array[Vector2] = [Vector2.ZERO,Vector2(-area.size.x*0.2,0),Vector2(area.size.x*0.2,0)] if cushion else [Vector2(0,area.size.y/2+26),Vector2(area.size.x/2+26,0),Vector2(0,-area.size.y/2-26),Vector2(-area.size.x/2-26,0)]
-		for offset in offsets:
-			var approach: Vector2 = center+offset
-			if not room.walkable(approach) or room.guest_route(room.ENTRY,approach).is_empty(): continue
-			found[str(item.seat_id)] = {"x":approach.x,"y":approach.y,"draw_x":center.x,"draw_y":center.y+8,"facing":0 if cushion else preload("res://scripts/CharacterVisual.gd").direction(offset)}
-			break
+		# One stool keeps its legacy seat ID. Wider floor carpets may hold up to
+		# six separate citizens, each with an exclusive stable suffix.
+		var requested: int = clampi(int(item.get("seat_count",1)),1,6) if seat_enabled else 1
+		var count: int = mini(requested,maxi(1,int(area.size.x/38.0))) if cushion else 1
+		for index in range(count):
+			var offsets: Array[Vector2] = []
+			if cushion:
+				var shift: float = (float(index)-float(count-1)*0.5)*minf(56.0,area.size.x/float(count))
+				offsets.append(Vector2(shift,0).rotated(deg_to_rad(float(item.get("angle",0)))))
+			else:
+				offsets = [Vector2(0,area.size.y/2+26),Vector2(area.size.x/2+26,0),Vector2(0,-area.size.y/2-26),Vector2(-area.size.x/2-26,0)]
+			for offset in offsets:
+				var approach: Vector2 = center+offset
+				if not room.walkable(approach) or room.guest_route(room.ENTRY,approach).is_empty(): continue
+				var key: String = str(item.seat_id) if index==0 else str(item.seat_id)+":"+str(index)
+				found[key] = {"x":approach.x,"y":approach.y,"draw_x":approach.x,"draw_y":approach.y+8,"facing":0 if cushion else preload("res://scripts/CharacterVisual.gd").direction(offset)}
+				break
 	cached = found
 	return found
 
@@ -52,7 +63,7 @@ func assign(guests: Array) -> Array:
 	for guest in guests:
 		if guest.get("can_sit",true): present.append(int(guest.id))
 	for key in occupants.keys():
-		if not slots.has(key) or int(occupants[key]) not in present or room.editing: occupants.erase(key)
+		if not slots.has(key) or int(occupants[key]) not in present or room.editing or key==player_seat: occupants.erase(key)
 	var result: Array = []
 	var handled: Array = []
 	for raw in guests:
