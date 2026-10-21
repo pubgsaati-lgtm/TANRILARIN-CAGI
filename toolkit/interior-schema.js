@@ -18,6 +18,7 @@
         if(typeof item.asset!=="string"||!/^res:\/\/assets\/[^\\:\u0000-\u001f]+\.png$/i.test(item.asset)||item.asset.includes("..")) errors.push("Asset proje assets klasöründe PNG olmalı.");
         for(const [key,min,max] of [["x",120,1160],["y",55,620],["width",16,400],["height",16,400],["angle",-180,180],["z",-20,20]]) if(!number(item[key],min,max)) errors.push(`${item.id}: ${key} geçersiz.`);
         if(item.layer!==undefined&&!layers.includes(item.layer))errors.push("Katman zemin / duvar / eşya / tavan olmalı.");
+        if(item.seatable!==undefined&&typeof item.seatable!=="boolean")errors.push(item.id+": oturulabilir seçimi geçersiz.");
         if(item.warp!==undefined&&!mesh.valid(item.warp))errors.push(item.id+": dokuz noktalı şekil bozulmuş veya ters dönmüş.");
         if(!behaviors.includes(item.behavior)||typeof item.flip_x!=="boolean"||typeof item.flip_y!=="boolean"||typeof item.solid!=="boolean") errors.push("Davranış veya aynalama geçersiz.");
         if(!object(item.collision)||!number(item.collision.width,1,400)||!number(item.collision.height,1,400)) errors.push("Çarpışma boyutu geçersiz.");
