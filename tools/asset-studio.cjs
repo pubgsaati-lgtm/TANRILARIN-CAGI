@@ -44,7 +44,7 @@ function handler(request,response) {
         if(rejected)return;
         try{
           const data=JSON.parse(Buffer.concat(chunks).toString("utf8"));
-          answer(response,200,{ok:true,...persist.save(root,data.kind,data.document,data.baseline)});
+          answer(response,200,{ok:true,...persist.save(root,data.kind,data.document,data.baseline,data.room)});
         }catch(error){answer(response,error.status||400,{ok:false,error:error.message});}
       });
       return;
