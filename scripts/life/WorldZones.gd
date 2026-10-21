@@ -75,11 +75,30 @@ func grave_location(region: String, slot: int) -> Vector2:
 		if position.distance_to(Vector2(record.grave_x,record.grave_y))<35: return grave_location(region,slot+1)
 	return position
 
-func permits_building(region: String, position: Vector2) -> bool:
+func permits_building(region: String, position: Vector2, residential := false) -> bool:
+	var layout: Dictionary = preload("res://scripts/life/WorldEditor.gd").read_document()
+	if residential:
+		var allowed_plots: Array = layout.get("housing_zones",{}).get(region,[])
+		if not allowed_plots.is_empty():
+			var permitted := false
+			for plot in allowed_plots:
+				var area := Rect2(float(plot.x),float(plot.y),float(plot.width),float(plot.height)).grow(-65)
+				if area.has_point(position): permitted = true; break
+			if not permitted: return false
 	for kind in ["cemetery","water","fish","hunting","forest","stone","worship","meeting"]:
-		if bounds(region,kind).grow(30).has_point(position): return false
+		if bounds(region,kind).grow(60).has_point(position): return false
 	for death in life.powers.data().deaths.values():
-		if death.region==region and life.burials.position_for(death).distance_to(position)<70: return false
+		if death.region==region and life.burials.position_for(death).distance_to(position)<90: return false
+	for site in layout.get("regions",{}).get(region,[]):
+		if site.kind=="road":
+			var offset: Vector2 = position-Vector2(float(site.x),float(site.y))
+			var local: Vector2 = offset.rotated(deg_to_rad(-float(site.angle)))
+			if absf(local.x)<float(site.width)*0.5+75 and absf(local.y)<float(site.height)*0.5+75: return false
+		elif site.get("solid",false):
+			if preload("res://scripts/life/WorldEditor.gd").footprint(site).grow(80).has_point(position): return false
+	for record in state.data.properties.values():
+		if record.get("region","")!=region: continue
+		if Vector2(float(record.get("x",-999)),float(record.get("y",-999))).distance_to(position)<180: return false
 	return true
 
 func resources(region: String) -> Array:
