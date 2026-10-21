@@ -5,9 +5,30 @@ const shopKinds=['greengrocer','bakery','grocer','fisher','woodcutter','miner','
 const id=v=>typeof v==='string'&&/^[a-zA-Z0-9_.-]{1,120}$/.test(v)&&!['__proto__','constructor','prototype'].includes(v);
 const num=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
 const asset=v=>typeof v==='string'&&/^res:\/\/assets\/[^\\:\u0000-\u001f]+\.png$/i.test(v)&&!v.includes('..');
+// Optional house placements live in maplayout, never overwrite world.json or save slots.
+function validatePositions(doc,kind){
+ const errors=[];
+ if(doc===undefined)return errors;
+ if(!doc||typeof doc!=="object"||Array.isArray(doc))return [kind+": invalid placement map"];
+ for(const [region,records] of Object.entries(doc)){
+  if(!["karakuyu","sile"].includes(region)||!records||typeof records!=="object"||Array.isArray(records)){errors.push(kind+": unknown region");continue;}
+  if(Object.keys(records).length>32){errors.push(kind+": too many houses");continue;}
+  for(const [id,point] of Object.entries(records)){
+   const known=kind==="native_positions"?/^legacy_[0-7]$/.test(id):/^(?:[0-9]|[12][0-9]|3[01])$/.test(id);
+   if(!known||!Array.isArray(point)||point.length!==2||!num(point[0],100,2300)||!num(point[1],200,1460)){
+    errors.push(kind+": invalid house location "+id);continue;
+   }
+   // World terrain paints these original corridors; relocated homes may not overlap them.
+   const x=point[0],y=point[1];
+   if((x>=325&&x<=2275&&y>=690&&y<=925)||(x>=1100&&x<=1385&&y>=125&&y<=1575))
+    errors.push(kind+": house on protected road "+id);
+  }
+ }
+ return errors;
+}
 function validate(data){
  if(!data||data.schema_version!==1||!data.regions||Object.keys(data.regions).some(k=>!['karakuyu','sile'].includes(k)))return ['Harita şeması geçersiz.'];
- const errors=[...paint.validate(data.collision_paths,2496,1664,name=>['karakuyu','sile'].includes(name))];
+ const errors=[...paint.validate(data.collision_paths,2496,1664,name=>['karakuyu','sile'].includes(name)),...validatePositions(data.native_positions,'native_positions'),...validatePositions(data.home_positions,'home_positions')];
  if(data.road_mode!==undefined){
    if(!data.road_mode||typeof data.road_mode!=='object'||Array.isArray(data.road_mode))errors.push('Yol modu nesne olmalı.');
    else for(const [region,mode] of Object.entries(data.road_mode))if(!['karakuyu','sile'].includes(region)||!['legacy','custom'].includes(mode))errors.push('Yol modu geçersiz.');
