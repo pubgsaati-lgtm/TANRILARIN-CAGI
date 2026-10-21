@@ -22,7 +22,7 @@ function answer(response,status,payload){
 function handler(request,response) {
   try {
     const host=String(request.headers.host||"");
-    if(!/^(127\\.0\\.0\\.1|localhost):\\d{1,5}$/.test(host)){answer(response,403,{ok:false,error:"Yerel sunucu gerekli."});return;}
+    if(!/^(127\.0\.0\.1|localhost):\d{1,5}$/.test(host)){answer(response,403,{ok:false,error:"Yerel sunucu gerekli."});return;}
     const origin=String(request.headers.origin||"");
     if(origin&&origin!=="http://"+host){answer(response,403,{ok:false,error:"Başka sitelerden kayıt yasak."});return;}
     const url=new URL(request.url,"http://"+host);

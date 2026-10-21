@@ -19,10 +19,13 @@ function validate(kind,doc){
 function count(kind,doc){return kind==="maplayout"?["karakuyu","sile"].reduce((n,r)=>n+doc.regions[r].length,0):Object.values(doc.rooms).reduce((n,a)=>n+a.length,0);}
 function checkAssets(root,kind,doc){
  const assets=fs.realpathSync(path.join(root,"assets")),refs=[];
- if(kind==="maplayout")for(const region of ["karakuyu","sile"])for(const item of doc.regions[region])if(["building","prop","vegetation"].includes(item.kind))refs.push(item.asset);
- else if(kind==="interiors")for(const entries of Object.values(doc.rooms))for(const item of entries)refs.push(item.asset);
- // Interior checks live outside the map loop, too.
- if(kind==="interiors")for(const entries of Object.values(doc.rooms))for(const item of entries)refs.push(item.asset);
+ if(kind==="maplayout"){
+  for(const region of ["karakuyu","sile"])for(const item of doc.regions[region]){
+   if(["building","prop","vegetation"].includes(item.kind))refs.push(item.asset);
+  }
+ }else{
+  for(const entries of Object.values(doc.rooms))for(const item of entries)refs.push(item.asset);
+ }
  for(const ref of refs){
   const candidate=path.resolve(root,ref.slice(6));
   if(!fs.existsSync(candidate))fail("PNG bulunamadı: "+ref);
