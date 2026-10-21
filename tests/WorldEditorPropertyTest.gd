@@ -17,5 +17,10 @@ func run() -> void:
 	if EDITOR.valid(document):
 		push_error("UNSTAFFED SHOP WAS ACCEPTED WITHOUT ECONOMY CONTRACT")
 		quit(1);return
+	record.shop_kind="greengrocer"
+	record.owner_id=0
+	if not EDITOR.valid(document):
+		push_error("STAFFED SHOP CONFIGURATION WAS REJECTED")
+		quit(1);return
 	print("WorldEditorPropertyTest PASS")
 	quit(0)

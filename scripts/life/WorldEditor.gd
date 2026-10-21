@@ -2,6 +2,7 @@ extends RefCounted
 ## Optional map additions. Default worlds and persistent resident identities are untouched.
 const SCHEMA = preload("res://scripts/life/LivingSchema.gd")
 const VISUALS = preload("res://scripts/visual/MainVisuals.gd")
+const SHOP_KINDS := ["greengrocer","bakery","grocer","fisher","woodcutter","miner","tailor","smith","butcher","farmer","rancher","carpenter","herbalist"]
 
 static func read_document() -> Dictionary:
 	var path := "res://content/living/maplayout.json"
@@ -26,9 +27,12 @@ static func valid(value: Variant) -> bool:
 			if item.x<32 or item.x>2464 or item.y<32 or item.y>1632 or item.width<8 or item.width>800 or item.height<8 or item.height>800 or absf(item.angle)>180: return false
 			if item.kind=="spawn" and item.get("role") not in ["player","visitor"]: return false
 			if item.has("service"):
-				if item.kind!="building" or item.service not in ["decor","house"]: return false
+				if item.kind!="building" or item.service not in ["decor","house","shop"]: return false
 				if item.service=="house" and (not bool(item.solid) or not item.get("name","") is String or str(item.name).strip_edges().is_empty() or str(item.name).length()>64 or not SCHEMA.integer(item.get("price",25),1,1000)):
 					return false
+				if item.service=="shop":
+					if not item.solid or item.get("shop_kind","") not in SHOP_KINDS or not SCHEMA.integer(item.get("owner_id",-1),0,31):
+						return false
 			if item.kind in ["building","prop","vegetation"]:
 				var asset = item.get("asset","")
 				if not asset is String or not asset.begins_with("res://assets/") or not asset.ends_with(".png") or ".." in asset or "\\" in asset: return false

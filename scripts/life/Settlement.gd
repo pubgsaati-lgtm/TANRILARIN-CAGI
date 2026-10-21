@@ -40,7 +40,7 @@ func fund(identifier: int, quantity: int) -> Dictionary:
 	life.community.remember(person.data,"business_funding","İş kurmam için bana sermaye verdi.",5)
 	return result(true,"İş kurma yardımı verildi; dükkân hemen açılmaz.")
 
-func propose(region: String, owner_id: int, kind: String) -> Dictionary:
+func propose(region: String, owner_id: int, kind: String, authored_site: Dictionary = {}) -> Dictionary:
 	initialize()
 	if config.is_empty() or not config.businesses.has(kind) or not life.community.data().enabled: return result(false,"Yerleşim ekonomisini etkinleştir.")
 	var owner: Dictionary = life.regions.profile(region,owner_id)
@@ -60,24 +60,54 @@ func propose(region: String, owner_id: int, kind: String) -> Dictionary:
 		if business.type == kind: count += 1
 	if count >= limit: return result(false,"Bu dükkân türü için nüfus/talep sınırı dolu.")
 	var plot_index := -1
+	var coordinates: Array = []
 	var plots: Array = life.districts.commercial(region)
-	for index in range(plots.size()):
-		if index not in occupied and life.zones.permits_building(region,Vector2(plots[index][0],plots[index][1])):
-			plot_index = index
-			break
-	if plot_index < 0: return result(false,"Boş ticaret parseli yok.")
+	if not authored_site.is_empty():
+		var intended: Vector2 = Vector2(float(authored_site.get("x",0)),float(authored_site.get("y",0)))
+		if authored_site.get("service")!="shop" or str(authored_site.get("shop_kind",""))!=kind or int(authored_site.get("owner_id",-1))!=owner_id:
+			return result(false,"Dükkân parselinin türü veya sahibi uyuşmuyor.")
+		if not life.zones.permits_building(region,intended):
+			return result(false,"Bu bölgede dükkân kurulamaz.")
+		for business in state.data.businesses.values():
+			var target: Dictionary = business.get("definition",{})
+			if business.get("region","") == region and Vector2(float(target.get("x",-999)),float(target.get("y",-999))).distance_to(intended)<100.0:
+				return result(false,"Bu ticaret parseli zaten dolu.")
+		plot_index = -2 - posmod(str(authored_site.get("id","")).hash(),1000000)
+		coordinates = [intended.x,intended.y]
+	else:
+		for index in range(plots.size()):
+			if index not in occupied and life.zones.permits_building(region,Vector2(plots[index][0],plots[index][1])):
+				plot_index = index
+				break
+		if plot_index < 0: return result(false,"Boş ticaret parseli yok.")
+		coordinates = plots[plot_index]
 	if int(owner.get("money",0)) < int(definition.capital): return result(false,"İşletmecinin sermayesi yetersiz.")
 	owner.money -= maxi(1,int(definition.capital)-10)
 	var identifier := region+".business_"+str(owner_id)
 	owner.business_id = identifier
-	var coordinates: Array = plots[plot_index]
 	var shop := {"id":identifier,"kind":"shop","name":owner.name+" · "+definition.name,"region":region,"x":coordinates[0],"y":coordinates[1],"goods":definition.goods.duplicate(true),"managed":true}
-	state.data.businesses[identifier] = {"region":region,"owner":owner_id,"type":kind,"plot":plot_index,"status":"construction","due":state.now()+1440,"started":state.now(),"definition":shop,"last_day":int(floorf(state.now()/1440))}
+	state.data.businesses[identifier] = {"region":region,"owner":owner_id,"type":kind,"plot":plot_index,"status":"construction","due":state.now()+1440,"started":state.now(),"definition":shop,"last_day":int(floorf(state.now()/1440)),"map_site":str(authored_site.get("id",""))}
 	return result(true,"Dükkân hazırlığı başladı; bir gün sürecek.")
+
+func ensure_authored_shops(candidate: Dictionary = {}) -> int:
+	if not life.community.data().enabled: return 0
+	var layout: Dictionary = preload("res://scripts/life/WorldEditor.gd").read_document() if candidate.is_empty() else candidate
+	if not preload("res://scripts/life/WorldEditor.gd").valid(layout): return 0
+	var opened: int = 0
+	for region in ["karakuyu","sile"]:
+		for entry in layout.regions[region]:
+			if entry.get("kind")!="building" or entry.get("service","decor")!="shop": continue
+			var owner_id: int = int(entry.get("owner_id",-1))
+			var owner: Dictionary = life.regions.profile(region,owner_id)
+			if owner.is_empty() or owner.get("dead",false) or owner.has("business_id"): continue
+			if propose(region,owner_id,str(entry.get("shop_kind","")),entry).ok:
+				opened += 1
+	return opened
 
 func advance(now: float) -> void:
 	initialize()
 	if config.is_empty(): return
+	ensure_authored_shops()
 	var target_day := int(floorf(now/1440))
 	for identifier in state.data.businesses:
 		var business: Dictionary = state.data.businesses[identifier]
@@ -96,7 +126,9 @@ func advance(now: float) -> void:
 			life.community.remember(owner,"business_open",gratitude,5 if int(owner.get("business_aid",0))>0 else 0)
 			game._event(owner.name+": "+gratitude)
 			if int(owner.get("business_aid",0)) > 0: life.community.spread(owner.name+" liderin yardımıyla dükkân açmış.")
-			if business.region == state.data.region_id: life.refresh_markers()
+			if business.region == state.data.region_id:
+				life.refresh_markers()
+				life.visits.register_managed_shops()
 		if business.status != "open": continue
 		var shop: Dictionary = state.data.shops.get(identifier,{"day":-1,"stock":{}})
 		for day in range(int(business.last_day)+1,target_day+1):

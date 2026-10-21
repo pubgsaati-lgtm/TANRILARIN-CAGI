@@ -1,5 +1,6 @@
 (function(root){
 'use strict';
+const shopKinds=['greengrocer','bakery','grocer','fisher','woodcutter','miner','tailor','smith','butcher','farmer','rancher','carpenter','herbalist'];
 const id=v=>typeof v==='string'&&/^[a-zA-Z0-9_.-]{1,120}$/.test(v)&&!['__proto__','constructor','prototype'].includes(v);
 const num=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
 const asset=v=>typeof v==='string'&&/^res:\/\/assets\/[^\\:\u0000-\u001f]+\.png$/i.test(v)&&!v.includes('..');
@@ -12,8 +13,9 @@ function validate(data){
  if(['building','prop','vegetation'].includes(item.kind)&&!asset(item.asset))errors.push(item.id+': PNG yolu geçersiz.');
  if(item.kind==='spawn'&&!['player','visitor'].includes(item.role))errors.push('Başlangıç rolü player / visitor olmalı.');
  if(item.service!==undefined){
-   if(item.kind!=='building'||!['decor','house'].includes(item.service))errors.push(item.id+': bilinmeyen hizmet türü.');
+   if(item.kind!=='building'||!['decor','house','shop'].includes(item.service))errors.push(item.id+': bilinmeyen hizmet türü.');
    if(item.service==='house'&&(!item.solid||typeof item.name!=='string'||!item.name.trim()||item.name.length>64||!Number.isInteger(item.price)||item.price<1||item.price>1000))errors.push(item.id+': ev adı/fiyatı geçersiz.');
+   if(item.service==='shop'&&(!item.solid||!shopKinds.includes(item.shop_kind)||!Number.isInteger(item.owner_id)||item.owner_id<0||item.owner_id>31))errors.push(item.id+': dükkân türü veya gerçek NPC sahibi geçersiz.');
  }
  }}return errors;
 }
