@@ -10,6 +10,7 @@ func basic_layout() -> Array:
 
 func convert(identifier: String, kind: String) -> Dictionary:
 	var property: Dictionary = state.data.properties.get(identifier,{})
+	if kind=="han": return result(false,"Hanı halka açık işletme olarak Toolkit Harita Studio’dan ekle.")
 	if not TYPES.has(kind) or property.is_empty() or -1 not in property.owners or not property.built or int(property.damage)>0 or property.region != state.data.region_id or busy(): return result(false,"Kendi sağlam binanı seç.")
 	if property.get("building_kind","house") == kind: return result(false,"Bina zaten bu türde.")
 	if game.coins < int(TYPES[kind].cost): return result(false,"Altın yetersiz.")
