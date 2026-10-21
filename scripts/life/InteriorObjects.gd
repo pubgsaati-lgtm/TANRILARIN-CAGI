@@ -1,6 +1,7 @@
 extends "res://scripts/life/LifeService.gd"
 const BEHAVIORS := ["decor","bookshelf","seat","fireplace","door","altar","bed"]
 const RENDER_LAYERS := ["floor","wall","object","ceiling"]
+const STROKES = preload("res://scripts/life/CollisionStrokes.gd")
 
 # Legacy imported rooms have no layer: infer without rewriting the player's JSON.
 static func render_layer(item: Dictionary) -> String:
@@ -15,6 +16,7 @@ static func render_layer(item: Dictionary) -> String:
 		if hint in file: return "wall"
 	return "object"
 var rooms: Dictionary = {}
+var collision_paths: Dictionary = {}
 var error := ""
 
 func setup(system) -> void:
@@ -58,6 +60,7 @@ func load_config(path: String) -> bool:
 	if not FileAccess.file_exists(path) or parser.parse(FileAccess.get_file_as_string(path))!=OK or not parser.data is Dictionary: return false
 	var document: Dictionary = parser.data
 	if document.get("schema_version")!=1 or not document.get("rooms") is Dictionary or document.rooms.size()>100: return false
+	if not STROKES.valid_paths(document.get("collision_paths",null),1280,720): return false
 	for room in document.rooms:
 		if not room is String or room.is_empty() or not document.rooms[room] is Array or document.rooms[room].size()>100: return false
 		var identifiers: Array = []
@@ -67,6 +70,7 @@ func load_config(path: String) -> bool:
 				return false
 			identifiers.append(item.id)
 	rooms = document.rooms.duplicate(true)
+	collision_paths = document.get("collision_paths",{}).duplicate(true)
 	error = ""
 	return true
 
@@ -88,6 +92,9 @@ func apply(room) -> void:
 		retained.append(item)
 	room.furniture = retained
 	property.studio_signature = signature
+
+func stroke_blocked(room_id: String, point: Vector2) -> bool:
+	return STROKES.blocks(collision_paths.get(room_id,[]),point,9.0)
 
 func rect(item: Dictionary) -> Rect2:
 	var dimensions := Vector2(item.collision.width,item.collision.height)
