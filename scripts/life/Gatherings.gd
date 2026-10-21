@@ -91,7 +91,7 @@ func active() -> bool:
 
 func reserved(identifier: int) -> bool:
 	for meeting in state.data.meetings.values():
-		if meeting.has("worship") and meeting.get("status","")=="finished" and meeting.get("exiting_ids",[]).has(identifier): return true
+		if meeting.has("worship") and meeting.get("status","")=="finished" and meeting.region==state.data.region_id and meeting.get("exiting_ids",[]).has(identifier): return true
 		if meeting.get("custom",false) and meeting.region == state.data.region_id and meeting.notified_ids.has(identifier) and (meeting.status=="gathering" or meeting.has("worship") and meeting.status=="scheduled" and state.now()>=float(meeting.starts_at)-90.0 and state.now()<float(meeting.starts_at)) and meeting.decisions.get(str(identifier),"Katılıyorum.")=="Katılıyorum.": return true
 	return false
 
@@ -227,8 +227,21 @@ func advance(now: float) -> void:
 	for identifier in state.data.meetings:
 		var meeting: Dictionary = state.data.meetings[identifier]
 		if meeting.has("worship") and meeting.get("status","")=="finished" and not meeting.get("exiting_ids",[]).is_empty():
+			if meeting.region != state.data.region_id:
+				# Unseen other regions simulate departure without moving on-screen actors.
+				for person_id in meeting.exiting_ids:
+					var profile: Dictionary = life.regions.profile(str(meeting.region),int(person_id))
+					if not profile.is_empty(): profile.erase("gathering_venue")
+				meeting.exiting_ids = []
+				continue
+			var first_id: int = int(meeting.exiting_ids[0])
+			if life.regions.profile(str(meeting.region),first_id).get("dead",false) or npc(first_id)==null:
+				var remaining: Array = meeting.exiting_ids
+				remaining.pop_front()
+				meeting.exiting_ids = remaining
+				continue
 			if not game.inside_home or life.home_id!=str(meeting.get("venue","")):
-				complete_worship_exit(int(meeting.exiting_ids[0]))
+				complete_worship_exit(first_id)
 			continue
 		if not meeting.get("custom",false) or meeting.status == "finished": continue
 		var property: Dictionary = state.data.properties.get(meeting.venue,{})
