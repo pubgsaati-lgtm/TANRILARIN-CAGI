@@ -16,6 +16,16 @@ func render(panel) -> void:
 	panel.text(resources,"Odun  %d" % life.game.wood)
 	panel.text(resources,"Taş  %d" % life.game.stone)
 	panel.library_view.inventory(panel)
+	# Quest keys are kept separate from merchant stock; cannot sell or duplicate.
+	if life.game.inherited_key_pending or life.game.inherited_key_on_ring:
+		var key_row := HBoxContainer.new()
+		panel.body.add_child(key_row)
+		var label: String = "ANAHTARLIK · Baba yadigârı anahtar" if life.game.inherited_key_on_ring else "GÖREV EŞYASI · Baba yadigârı anahtar"
+		var entry := panel.button(key_row,label,func():
+			panel.notice.text = "Anahtar yanında. Baba yadigârı eve gidip E ile kullan." if life.game.inherited_key_pending else "Bu anahtar kalıcı anahtarlığında; satılamaz veya depoya konamaz."
+		)
+		entry.icon = ICONS.texture("key")
+		entry.tooltip_text = "Babandan kalan evin anahtarı. Kilidi açınca anahtarlığa geçer."
 	if items.is_empty():
 		panel.text(panel.body,"Çantan boş. Dükkândan aldığın eşyalar burada görünür.")
 		return

@@ -28,6 +28,8 @@ var simulation_paused: bool = false
 var status_speed := 1.0
 var action_visual
 var visual_skin := 0
+var public_seat_requested: bool = false
+var public_seat_active: bool = false
 var work_cycle_active := false
 var work_animation_time := 0.0
 
@@ -120,6 +122,8 @@ func set_path_solver(solver: Callable) -> void:
 	path_solver = solver
 
 func go_to(where: Vector2, mode_name: String) -> void:
+	if move_mode != mode_name or destination.distance_to(where)>=2:
+		public_seat_requested = false
 	# A citizen exits through their OWN door; never teleports to a random map point.
 	if bool(data.get("inside", false)):
 		if mode_name in ["home", "inside"]:
@@ -229,6 +233,21 @@ func _process(delta: float) -> void:
 		var angle: float = sin(Time.get_ticks_msec()/120.0) * 0.65 if fighting else sin(working_timer * 5.0) * 0.30
 		tool_handle.rotation = angle
 		tool_head.rotation = angle
+	if public_seat_requested and move_mode=="market" and not walking:
+		if not public_seat_active:
+			sprite.texture = preload("res://scripts/CharacterVisual.gd").seated_texture(data,visual_skin)
+			sprite.hframes = 4
+			sprite.vframes = 1
+			public_seat_active = true
+		sprite.frame = clampi(facing,0,3)
+		sprite.position.y = 0.0
+		tool_handle.hide()
+		tool_head.hide()
+		work_animation_time = 0.0
+		return
+	if public_seat_active:
+		preload("res://scripts/CharacterVisual.gd").setup(sprite,data,visual_skin)
+		public_seat_active = false
 	sprite.frame = facing * 4 + (frame_idx if walking else 0)
 	# Painted work poses own body movement; idle fallback hands and feet stay anchored.
 	sprite.position.y = 0.0

@@ -45,6 +45,8 @@ var last_sermon_at := -100000.0
 var sermon_step := -1
 var gathering_time := 0.0
 var sermon_speech_count: int = 0
+var sermon_left_count: int = 0
+var sermon_status_refresh: float = 0.0
 var sermon_listening_seconds: float = 0.0
 var sermon_session_gains: Dictionary = {}
 var sermon_finish_button: Button
@@ -550,17 +552,16 @@ func _update_routines() -> void:
 			# Free evenings now distribute residents across the public square and
 			# village benches. Jobs, ceremonies, escorts and all reservations won
 			# priority checks above; this does not teleport or change ownership.
+			var is_public_seat: bool = false
 			if gathering == Vector2.ZERO:
-				var rest_spots: Array[Vector2] = [
-					Vector2(1090,1070), Vector2(1188,1144),
-					Vector2(1435,1055), Vector2(1570,980),
-					Vector2(1050,807), Vector2(1530,806)
-				]
-				gathering = rest_spots[posmod(i+int(day/2),rest_spots.size())]
+				gathering = world.PUBLIC_SEATS[posmod(i+int(day/2),world.PUBLIC_SEATS.size())]
 				var cell := Vector2i(int(gathering.x/32.0),int(gathering.y/32.0))
 				if not world.nav_grid.is_in_boundsv(cell) or world.nav_grid.is_point_solid(cell):
 					gathering = world.market_spot(i)
+				else:
+					is_public_seat = true
 			npc.go_to(gathering,"market")
+			npc.public_seat_requested = is_public_seat
 
 
 func _simulate_social_life() -> void:
@@ -636,6 +637,8 @@ func _try_sermon() -> void:
 	sermon_step = -2
 	sermon_speech_count = 0
 	sermon_listening_seconds = 0.0
+	sermon_left_count = 0
+	sermon_status_refresh = 0.0
 	sermon_session_gains.clear()
 	gathering_time = 7.0
 	var stage_position: Vector2 = world.stage_speaker_position()
@@ -678,12 +681,17 @@ func _try_sermon() -> void:
 	_show_choices("VAZ BAŞLIYOR","İnsanlar işini bırakmak zorunda değil. Merak edenler yavaş yavaş yaklaşabilir.",[])
 	_toast("Vaaz başlıyor. Yalnızca kendi sözlerini söyleyeceksin.")
 
+func _sermon_status() -> String:
+	var travelling: int = 0
+	for person in pending_audience:
+		if is_instance_valid(person) and person.move_mode == "listening": travelling += 1
+	var candidate: int = maxi(0,pending_audience.size()-travelling)
+	return "Söz %d · Aday %d · Yolda %d · Dinliyor %d · Ayrıldı %d" % [sermon_speech_count,candidate,travelling,audience.size(),sermon_left_count]
+
 func _show_sermon_choices() -> void:
 	if sermon_step < 0:
 		return
-	var present: int = audience.size()
-	var waiting: int = pending_audience.size()
-	var message := "Söz %d · %d dinliyor · %d yolda. İstediğin zaman Vaazı Bitir." % [sermon_speech_count,present,waiting]
+	var message := _sermon_status() + " · Vaazı Bitir ile tamamla."
 	if sermon_speech_count >= 10:
 		message = "Bu oturumun konuşma sınırına ulaştın. Vaazı Bitir."
 	_show_choices("SERBEST VAAZ",message,[])
@@ -695,6 +703,10 @@ func _v07_arrivals(delta: float) -> void:
 		return
 	if sermon_step >= 0:
 		sermon_listening_seconds += delta
+		sermon_status_refresh += delta
+		if sermon_status_refresh >= 0.5 and choice_panel != null and choice_panel.visible:
+			sermon_status_refresh = 0.0
+			choice_subtext.text = _sermon_status() + " · İstediğinde Vaazı Bitir."
 	for i in range(pending_audience.size()-1,-1,-1):
 		var npc: CagiVillager = pending_audience[i]
 		if not is_instance_valid(npc) or bool(npc.data.get("dead",false)) or not npc.visible:
@@ -705,6 +717,7 @@ func _v07_arrivals(delta: float) -> void:
 		if rain >= 0.70 or snow >= 0.70:
 			if not bool(npc.data.get("follower",false)):
 				pending_audience.remove_at(i)
+				sermon_left_count += 1
 				continue
 		var delay: float = float(npc.data.get("sermon_delay",0.0))-delta
 		npc.data["sermon_delay"] = delay
@@ -732,6 +745,7 @@ func _v07_arrivals(delta: float) -> void:
 				listener.say("Biraz uzun sürdü...",2.5)
 				listener.go_to(Vector2(float(listener.data["home_x"]),float(listener.data["home_y"])),"leaving")
 				audience.remove_at(i)
+				sermon_left_count += 1
 	# NPCs can leave if rain intensifies after a sermon has begun.
 	var current_rain: float = float(climate.get("rain"))
 	var current_snow: float = float(climate.get("snowfall"))
@@ -744,6 +758,7 @@ func _v07_arrivals(delta: float) -> void:
 				continue
 			person.go_to(world.home_door(int(person.data["id"])),"home")
 			audience.remove_at(i)
+			sermon_left_count += 1
 
 func _choose_sermon(index: int) -> void:
 	var chosen_sentence: String = str(choice_buttons[index].text).substr(3)
@@ -1787,6 +1802,7 @@ func _choose_free_sermon() -> void:
 			npc.say("YUH! Katılmıyorum!" if int(npc.data.get("anger",0)) >= 35 else "Buna katılmıyorum!")
 			npc.go_to(Vector2(float(npc.data["home_x"]),float(npc.data["home_y"])),"leaving")
 			leaving += 1
+			sermon_left_count += 1
 			continue
 		if gain >= 6:
 			npc.say("Bunu düşünmeliyim...")

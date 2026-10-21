@@ -17,6 +17,7 @@ const PATHS := {
 	"prophecy": '<path d="M2 16Q16-3 30 16 16 35 2 16Z"/><circle cx="16" cy="16" r="5"/>',
 	"offering": '<path d="M5 16h22q-1 9-11 9T5 16ZM16 25v5M9 30h14M11 12q-5-5 0-9m10 9q-5-5 0-9"/>',
 	"material": '<path d="m16 3 11 8-4 15-7 4-7-4-4-15zM16 3v27M5 11l11 5 11-5"/>',
+	"key": '<circle cx="10" cy="11" r="6"/><circle cx="10" cy="11" r="2"/><path d="M15 15l14 14m-1-6-5 4m-1-10-5 4"/>',
 	"settings": '<path d="M4 8h24M4 16h24M4 24h24"/><circle cx="10" cy="8" r="3" fill="#14171d"/><circle cx="23" cy="16" r="3" fill="#14171d"/><circle cx="13" cy="24" r="3" fill="#14171d"/>'
 }
 

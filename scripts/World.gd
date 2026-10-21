@@ -9,6 +9,11 @@ const STAGE_VISUAL := preload("res://scripts/visual/StageVisual.gd")
 const STAGE_POSITION := Vector2(1250,780)
 const MAIN_GROUND := preload("res://scripts/visual/MainGround.gd")
 const COTTAGE_SITE := Vector2(1518,1163)
+# Village bench positions remain visual; NPCs only sit if navigable and unreserved.
+const PUBLIC_SEATS: Array[Vector2] = [
+	Vector2(1090,1070),Vector2(1188,1144),Vector2(1435,1055),
+	Vector2(1570,980),Vector2(1050,807),Vector2(1530,806)
+]
 var player_cottage: Node2D
 ## Visible landscape and non-destructive collision footprints.
 const HOUSES = [
@@ -167,6 +172,7 @@ func _ready() -> void:
 		if beside_house: continue
 		add_object("res://assets/objects/tree_%d.png" % rng.randi_range(0,4), Vector2(x,y), -1.0)
 	_install_cc0_pixels()
+	_install_public_benches()
 	# Three visible trees on the lumberjack's job site.
 	for i in range(3):
 		add_object("res://assets/objects/tree_%d.png" % (i % 5),
@@ -188,6 +194,21 @@ func _ready() -> void:
 		lights.append(light)
 
 	preload("res://scripts/life/WorldEditor.gd").apply_world(self)
+
+func _install_public_benches() -> void:
+	# Public rest spots do not create new collisions that might block old saves.
+	var texture: Texture2D = preload("res://assets/visual/props/bench.png")
+	for at in PUBLIC_SEATS:
+		var cell := Vector2i(int(at.x/32),int(at.y/32))
+		if nav_grid == null or not nav_grid.is_in_boundsv(cell) or nav_grid.is_point_solid(cell): continue
+		var bench := Sprite2D.new()
+		bench.name = "PublicRestBench"
+		bench.texture = texture
+		bench.scale = Vector2.ONE * minf(70.0/float(texture.get_width()),1.0)
+		bench.position = at+Vector2(0,4)
+		bench.offset = Vector2(0,-float(texture.get_height())*0.55)
+		bench.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		depth_root.add_child(bench)
 
 func stage_speaker_position() -> Vector2:
 	return STAGE_POSITION + STAGE_VISUAL.SPEAKER_OFFSET
