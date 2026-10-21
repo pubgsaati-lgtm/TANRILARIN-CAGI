@@ -29,6 +29,16 @@ function unproject(item,point){
  const dx=point.x-item.x,dy=point.y-item.y,a=item.angle*Math.PI/180;
  return [(item.flip_x?-1:1)*(dx*Math.cos(a)+dy*Math.sin(a)),(item.flip_y?-1:1)*(-dx*Math.sin(a)+dy*Math.cos(a))];
 }
+// Use the rendered triangles for selection, including rotated, flipped and warped pixels.
+function hit(item,point){
+ if(!Number.isFinite(point?.x)||!Number.isFinite(point?.y))return false;
+ const local=unproject(item,point),points=input(item);
+ const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+ return TRIANGLES.some(indices=>{
+   const [a,b,c]=indices.map(i=>points[i]);
+   return cross(a,b,local)>=-0.01&&cross(b,c,local)>=-0.01&&cross(c,a,local)>=-0.01;
+ });
+}
 function scaled(points,sx,sy){return points.map(([x,y])=>[x*sx,y*sy]);}
 function preset(item,type){
  const p=fresh(item.width,item.height),w=item.width,h=item.height;
@@ -60,6 +70,6 @@ function draw(ctx,image,item){
    ctx.restore();
  }
 }
-const api={TRIANGLES,fresh,valid,input,project,unproject,scaled,preset,draw};
+const api={TRIANGLES,fresh,valid,input,project,unproject,hit,scaled,preset,draw};
 if(typeof module!=="undefined")module.exports=api;else root.InteriorWarp=api;
 })(globalThis);
