@@ -29,6 +29,52 @@ func data() -> Dictionary:
 	if not root.has("worship"): root.worship = {"venues":{},"planned":{}}
 	return root.worship
 
+# Seed a public mosque's schedule without changing ownership or existing choices.
+# This is idempotent across boot, load, travel and Toolkit refresh.
+func ensure_public_schedule() -> void:
+ if config.is_empty(): return
+ var venues: Dictionary = data().venues
+ for region in ["karakuyu","sile"]:
+  if venues.has(region): continue
+  var candidates: Array[String] = []
+  for identifier in state.data.properties:
+   var property: Dictionary = state.data.properties[identifier]
+   if str(property.get("region",""))!=region: continue
+   if not property.get("built",false) or int(property.get("damage",0))>0: continue
+   if not property.get("public_access",false): continue
+   if property.get("building_kind","") not in ["mescit","dergah","tekke"]: continue
+   candidates.append(str(identifier))
+  candidates.sort()
+  if not candidates.is_empty(): venues[region]=candidates[0]
+ realign_pending()
+ advance(state.now(),state.now())
+
+# Older saves may hold scheduled worship meetings using the previous shifted hours.
+# Update only FUTURE, unstarted worship appointments; preserve active/finished history.
+func realign_pending() -> void:
+ if config.is_empty(): return
+ for meeting in state.data.meetings.values():
+  if not meeting is Dictionary or not meeting.has("worship") or meeting.get("status","")!="scheduled": continue
+  if float(meeting.get("starts_at",-1))<=state.now(): continue
+  if int(meeting.get("schedule_revision",0))>=2: continue
+  var index: int = config.names.find(str(meeting.worship))
+  if index<0: continue
+  var date: int = int(floorf(float(meeting.starts_at)/1440.0))
+  meeting.starts_at = float(date*1440+int(config.times[index]))
+  meeting.duration = int(config.duration)
+  meeting.schedule_revision = 2
+
+# Worship is not the player's cult. Explicit personal belief may change later.
+# Legacy ten villagers use the established alternating fictional character roster.
+func eligible(record: Dictionary) -> bool:
+ if record.get("dead",false) or int(record.get("age",0))<18: return false
+ var gender: String = str(record.get("gender",""))
+ var identifier: int = int(record.get("id",-1))
+ if gender.is_empty() and identifier>=0 and identifier<10:
+  gender = "male" if identifier%2==0 else "female"
+ if gender!="male": return false
+ return bool(record.get("believes_in_creator",str(record.get("belief_stance",""))=="geleneksel"))
+
 func enable(venue: String) -> Dictionary:
 	var valid: bool = life.zones.allowed(state.data.region_id,"worship") if venue=="square" else life.gatherings.venue_valid(venue)
 	if config.is_empty() or not valid: return result(false,"Geçerli ibadet mekânı seç.")
@@ -46,16 +92,16 @@ func advance(from: float, to: float) -> void:
 			var key: String = str(region)+":"+str(date)
 			if data().planned.has(key): continue
 			data().planned[key] = true
-			var offset := int(config.season_offsets[int((date%360)/90)])+int(life.blueprint.region(region).get("prayer_offset",0))
+			var offset: int = int(config.season_offsets[int((date%360)/90)])
 			for index in range(5):
 				var starts := float(date*1440+int(config.times[index])+offset)
 				if starts<=to: continue
 				var outcome: Dictionary = life.messages.schedule(region,starts,float(config.duration),true)
 				if not outcome.ok: continue
 				var meeting: Dictionary = state.data.meetings[outcome.id]
-				meeting.merge({"custom":true,"venue":data().venues[region],"kind":"zikir","repeat":false,"decisions":{},"positions":{},"leader_present":false,"rewarded":false,"worship":config.names[index],"duration":int(config.duration),"worship_wage":int(config.wage),"worship_minutes":0.0,"worship_applied":false})
+				meeting.merge({"custom":true,"venue":data().venues[region],"kind":"zikir","repeat":false,"decisions":{},"positions":{},"leader_present":false,"rewarded":false,"worship":config.names[index],"duration":int(config.duration),"worship_wage":int(config.wage),"worship_minutes":0.0,"worship_applied":false,"schedule_revision":2})
 				for person in life.regions.people(region):
-					if not person.get("dead",false) and int(person.get("age",26))>=15: meeting.notified_ids.append(int(person.id))
+					if eligible(person) and posmod(int(person.id)+index+date,3)!=1: meeting.notified_ids.append(int(person.id))
 	for identifier in state.data.meetings:
 		var meeting: Dictionary = state.data.meetings[identifier]
 		if not meeting.has("worship") or meeting.get("worship_applied",false): continue
