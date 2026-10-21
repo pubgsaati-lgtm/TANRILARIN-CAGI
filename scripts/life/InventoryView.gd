@@ -21,7 +21,7 @@ func render(panel) -> void:
 		var key_row := HBoxContainer.new()
 		panel.body.add_child(key_row)
 		var label: String = "ANAHTARLIK · Baba yadigârı anahtar" if life.game.inherited_key_on_ring else "GÖREV EŞYASI · Baba yadigârı anahtar"
-		var entry := panel.button(key_row,label,func():
+		var entry: Button = panel.button(key_row,label,func():
 			panel.notice.text = "Anahtar yanında. Baba yadigârı eve gidip E ile kullan." if life.game.inherited_key_pending else "Bu anahtar kalıcı anahtarlığında; satılamaz veya depoya konamaz."
 		)
 		entry.icon = ICONS.texture("key")
