@@ -255,6 +255,8 @@ func _create_villagers() -> void:
 			"doubt":8 + (i * 13) % 25,"sermons":0,"follower":false,
 			"task":"Serbest","anger":0,"inside":false,"work_units":0,
 			"belief_stance":["geleneksel","kuşkucu","araştırmacı","bağımsız"][i % 4],
+			"gender":"male" if i%2==0 else "female",
+			"believes_in_creator":i%4==0,
 			"word_memory":{},"curiosity":0,"hostility":0,"social_bond":0,"personal_need":"odun" if i == 0 else ("erzak" if i == 1 else "konuşma"),
 			"home_x":door.x,"home_y":door.y,
 			"work_x":workplace.x,"work_y":workplace.y,
