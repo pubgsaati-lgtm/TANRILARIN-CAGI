@@ -6,6 +6,7 @@ const IMPORTED = preload("res://scripts/visual/ImportedMaterials.gd")
 const ART = preload("res://scripts/CottageInteriorArt.gd")
 const BUILDINGS = preload("res://scripts/life/BuildingInteriors.gd")
 const CHARACTER = preload("res://scripts/CharacterVisual.gd")
+const INTERIOR_LAYERS = preload("res://scripts/life/InteriorObjects.gd")
 const ROOM := Rect2(165,115,950,500)
 const ENTRY := Vector2(640,565)
 const NAMES := ["Yatak","Koltuk","Sandalye","Masa","Ocak","Sandık","Kitaplık","Halı","Kiler","Minder"]
@@ -212,7 +213,7 @@ func walkable(point: Vector2) -> bool:
 	for item in furniture:
 		if item.has("studio_id"):
 			# Rugs and suspended/wall-mounted ornaments never block walking.
-			if life!=null and life.interiors.render_layer(item) in ["floor","wall","ceiling"]: continue
+			if life!=null and INTERIOR_LAYERS.render_layer(item) in ["floor","wall","ceiling"]: continue
 			if not item.get("solid",false): continue
 		if int(item.type) != 7 and _item_rect(item).grow(10).has_point(point): return false
 		if item.has("studio_id") and item.get("solid",false) and _item_rect(item).grow(10).has_point(point): return false
@@ -503,7 +504,7 @@ func _draw_actor() -> void:
 func _solid_order() -> Array[int]:
 	var ordered: Array[int] = []
 	for index in range(furniture.size()):
-		if (furniture[index].has("studio_id") and life!=null and life.interiors.render_layer(furniture[index])=="object") or (not furniture[index].has("studio_id") and int(furniture[index].type)!=7): ordered.append(index)
+		if (furniture[index].has("studio_id") and life!=null and INTERIOR_LAYERS.render_layer(furniture[index])=="object") or (not furniture[index].has("studio_id") and int(furniture[index].type)!=7): ordered.append(index)
 	ordered.sort_custom(func(first,second):
 		if float(furniture[first].get("z",0))!=float(furniture[second].get("z",0)): return float(furniture[first].get("z",0))<float(furniture[second].get("z",0))
 		return _item_rect(furniture[first]).end.y < _item_rect(furniture[second]).end.y)
@@ -539,7 +540,7 @@ func _draw() -> void:
 		draw_string(ThemeDB.fallback_font,imam+Vector2(-35,-35),"İMAM YERİ",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("dec993"))
 	for item in furniture:
 		if item.has("studio_id"):
-			if life.interiors.render_layer(item) in ["floor","wall"]: life.interiors.draw(self,item)
+			if INTERIOR_LAYERS.render_layer(item) in ["floor","wall"]: life.interiors.draw(self,item)
 			continue
 		if int(item.type) == 7:
 			if life==null or not life.visuals.draw_furniture(self,7,_item_rect(item)): ART.furniture(self,7,_item_rect(item),false,false)
@@ -601,7 +602,7 @@ func _draw() -> void:
 	if life!=null:
 		# Ceiling ornaments are composited after player/NPCs, never as floor props.
 		for item in furniture:
-			if item.has("studio_id") and life.interiors.render_layer(item)=="ceiling":
+			if item.has("studio_id") and INTERIOR_LAYERS.render_layer(item)=="ceiling":
 				life.interiors.draw(self,item)
 	if fire_lit:
 		for item in furniture:

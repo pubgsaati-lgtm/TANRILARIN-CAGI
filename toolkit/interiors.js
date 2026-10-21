@@ -10,6 +10,12 @@
     }
   }
   const images=new Map();
+  // Same room-backplate texture and coordinates as V07Home.gd/InteriorBackplate.gd.
+  // This preview intentionally keeps all project files untouched until Save.
+  const gameRoom=new Image(),testActor=new Image();
+  const avatar={x:640,y:565};
+  gameRoom.onload=()=>draw();gameRoom.src="/assets/packs/lodge-demo/room.png";
+  testActor.onload=()=>draw();testActor.src="/assets/characters/generated/adult.png";
   const layerModel={
     infer(item){
       if(["floor","wall","object","ceiling"].includes(item.layer))return item.layer;
@@ -32,20 +38,89 @@
   }
   function draw(){
     const items=preview||list(),route=model.routes(items,get("building").value);
-    context.clearRect(0,0,1280,720);context.strokeStyle="#967b51";context.strokeRect(180,181,920,422);
-    if(get("grid").checked){const step=Number(get("grid-size").value);context.strokeStyle="#ffffff16";context.beginPath();for(let x=192;x<1100;x+=step){context.moveTo(x,181);context.lineTo(x,603);}for(let y=192;y<603;y+=step){context.moveTo(180,y);context.lineTo(1100,y);}context.stroke();}
-    context.fillStyle="#8c7c69";for(const wall of route.walls)context.fillRect(...wall);
-    for(const item of [...items].sort((left,right)=>left.z-right.z||left.y-right.y)){
-      context.save();context.translate(item.x,item.y);context.rotate(item.angle*Math.PI/180);context.scale(item.flip_x?-1:1,item.flip_y?-1:1);
-      const picture=image(item.asset);if(picture.complete&&picture.naturalWidth)context.drawImage(picture,-item.width/2,-item.height/2,item.width,item.height);
-      context.strokeStyle=route.blocked.includes(item.id)?"#ff4f4f":"#fff2a1";
-      if(selected.includes(item.id)||route.blocked.includes(item.id))context.strokeRect(-item.width/2,-item.height/2,item.width,item.height);
-      if(item.solid){context.strokeStyle="#ff626299";context.strokeRect(-item.collision.width/2,-item.collision.height/2,item.collision.width,item.collision.height);}
-      if(item.effect&&item.effect.kind!=="none"){context.fillStyle="#82e9f0";context.beginPath();context.arc(item.effect.x,item.effect.y,5*item.effect.scale,0,Math.PI*2);context.fill();}
-      context.restore();
+    const gameMode=Boolean(get("game-view").checked);
+    context.clearRect(0,0,1280,720);
+    context.fillStyle=gameMode?"#10151a":"#382d22";context.fillRect(0,0,1280,720);
+    if(gameMode&&gameRoom.complete&&gameRoom.naturalWidth){
+      // Godot backplate exactly: ROOM(165,115,950,500) + (0,-40) + (0,40).
+      context.drawImage(gameRoom,165,75,950,540);
+      context.fillStyle="#1b2025";context.fillRect(18,12,1244,54);
+      context.fillRect(18,640,1244,64);
+    }else{
+      context.fillStyle="#594735";context.fillRect(165,115,950,500);
+      context.fillStyle="#4b4c44";context.fillRect(155,83,970,82);
     }
-    context.fillStyle=route.entryBlocked?"#ff4f4f":"#85d99c";context.fillRect(620,555,40,22);
-    get("routes").textContent=(preview?"ŞABLON ÖNİZLEMESİ · ":"")+(route.entryBlocked?"GİRİŞ KAPALI":route.blocked.length?`${route.blocked.length} etkileşim noktasına kapıdan ulaşılamıyor`:"Giriş ve etkileşim yolları açık");
+    if(get("building").value!=="house"){
+      const area={x:470,y:260,w:340,h:270};
+      context.fillStyle={mescit:"#486858",dergah:"#714442",tekke:"#46566a",village_house:"#78634c"}[get("building").value]||"#78634c";
+      // Godot overlays this floor design only when no room backplate exists.
+      if(!gameMode||!gameRoom.naturalWidth)context.fillRect(area.x,area.y,area.w,area.h);
+    }
+    context.fillStyle="#8c7c69";for(const wall of route.walls)context.fillRect(...wall);
+    const drawItem=item=>{
+      context.save();
+      context.translate(item.x,item.y);
+      context.rotate(item.angle*Math.PI/180);
+      context.scale(item.flip_x?-1:1,item.flip_y?-1:1);
+      const pic=image(item.asset),layer=layerModel.infer(item);
+      if(get("ceiling-fade").checked&&layer==="ceiling")context.globalAlpha=0.38;
+      if(pic.complete&&pic.naturalWidth)context.drawImage(pic,-item.width/2,-item.height/2,item.width,item.height);
+      if(selected.includes(item.id)||route.blocked.includes(item.id)){
+        context.strokeStyle=route.blocked.includes(item.id)?"#ff4f4f":"#fff2a1";
+        context.lineWidth=2;
+        context.strokeRect(-item.width/2,-item.height/2,item.width,item.height);
+      }
+      if(item.solid&&layer==="object"){
+        context.strokeStyle="#ff626299";
+        context.strokeRect(-item.collision.width/2,-item.collision.height/2,item.collision.width,item.collision.height);
+      }
+      if(item.effect&&item.effect.kind!=="none"){
+        context.fillStyle="#82e9f0";context.beginPath();
+        context.arc(item.effect.x,item.effect.y,5*item.effect.scale,0,Math.PI*2);context.fill();
+      }
+      context.restore();
+    };
+    const drawActor=()=>{
+      if(!get("actor-preview").checked)return;
+      context.save();
+      context.fillStyle="#161c2188";context.beginPath();context.ellipse(avatar.x,avatar.y,16,6,0,0,Math.PI*2);context.fill();
+      if(testActor.complete&&testActor.naturalWidth){
+        const cw=testActor.naturalWidth/4,ch=testActor.naturalHeight/4;
+        context.drawImage(testActor,0,0,cw,ch,avatar.x-32,avatar.y-60,64,64);
+      }else{
+        context.fillStyle="#b88e64";context.beginPath();context.arc(avatar.x,avatar.y-35,9,0,Math.PI*2);context.fill();
+        context.fillStyle="#448c71";context.fillRect(avatar.x-10,avatar.y-26,20,26);
+      }
+      context.fillStyle="#ecdfb0";context.font="13px system-ui";
+      context.fillText("KARAKTER ÖNİZLEME",avatar.x+20,avatar.y-52);
+      context.restore();
+    };
+    const type=key=>items.filter(item=>layerModel.infer(item)===key).sort((a,b)=>(a.z||0)-(b.z||0)||a.y-b.y);
+    type("floor").forEach(drawItem);
+    type("wall").forEach(drawItem);
+    const props=type("object").sort((a,b)=>(a.z||0)-(b.z||0)||(a.y+a.collision.height/2)-(b.y+b.collision.height/2));
+    let actorDrawn=false;
+    for(const item of props){
+      if(!actorDrawn&&avatar.y<item.y+item.collision.height/2){drawActor();actorDrawn=true;}
+      drawItem(item);
+    }
+    if(!actorDrawn)drawActor();
+    type("ceiling").forEach(drawItem);
+    // Technical overlays are always on top; turn them off for a clean scene.
+    context.strokeStyle=gameMode?"#d8ba7955":"#967b51";
+    context.strokeRect(180,181,920,422);
+    if(get("grid").checked){
+      const step=Number(get("grid-size").value);context.strokeStyle="#ffffff22";context.beginPath();
+      for(let x=192;x<1100;x+=step){context.moveTo(x,181);context.lineTo(x,603);}
+      for(let y=192;y<603;y+=step){context.moveTo(180,y);context.lineTo(1100,y);}
+      context.stroke();
+    }
+    context.fillStyle=route.entryBlocked?"#ff4f4f":"#85d99c";
+    context.fillRect(620,555,40,22);
+    get("routes").textContent=(preview?"ŞABLON ÖNİZLEMESİ · ":"")+
+      (route.entryBlocked?"GİRİŞ KAPALI":route.blocked.length?`${route.blocked.length} etkileşim noktasına kapıdan ulaşılamıyor`:"Giriş ve etkileşim yolları açık")+
+      " · "+(gameMode?"Oyun arka planı açık":"Düz düzenleme modu")+
+      " · Halılar altta / avizeler üstte";
     get("routes").style.color=route.entryBlocked||route.blocked.length?"#ff7777":"#a5dca9";
   }
   function sync(){
@@ -92,7 +167,12 @@
   function point(event){const rect=canvas.getBoundingClientRect();return {x:(event.clientX-rect.left)*1280/rect.width,y:(event.clientY-rect.top)*720/rect.height};}
   canvas.onpointerdown=event=>{
     if(preview)return;
-    const at=point(event),item=[...list()].sort((left,right)=>right.z-left.z||right.y-left.y).find(entry=>{const angle=-entry.angle*Math.PI/180,dx=at.x-entry.x,dy=at.y-entry.y;return Math.abs(dx*Math.cos(angle)-dy*Math.sin(angle))<=entry.width/2&&Math.abs(dx*Math.sin(angle)+dy*Math.cos(angle))<=entry.height/2;});
+    const at=point(event);
+    if(event.altKey){
+      avatar.x=Math.max(190,Math.min(1085,at.x));
+      avatar.y=Math.max(220,Math.min(575,at.y));draw();return;
+    }
+    const item=[...list()].sort((left,right)=>right.z-left.z||right.y-left.y).find(entry=>{const angle=-entry.angle*Math.PI/180,dx=at.x-entry.x,dy=at.y-entry.y;return Math.abs(dx*Math.cos(angle)-dy*Math.sin(angle))<=entry.width/2&&Math.abs(dx*Math.sin(angle)+dy*Math.cos(angle))<=entry.height/2;});
     if(!item){selected=[];sync();return;}
     if(event.shiftKey||event.ctrlKey){selected=selected.includes(item.id)?selected.filter(id=>id!==item.id):[...selected,item.id];sync();return;}
     if(!selected.includes(item.id))selected=[item.id];
@@ -119,7 +199,7 @@
   get("preview-template").onclick=()=>{preview=model.instantiate(get("template").value,()=>crypto.randomUUID());sync();};
   get("cancel-preview").onclick=()=>{preview=null;sync();};
   get("apply-template").onclick=()=>{if(!preview)return;if(list().length&&!window.confirm("Bu odanın stüdyo döşemesi değiştirilecek. Geri alabilirsin. Devam?"))return;const additions=preview;change((items,data)=>data.rooms[room]=additions);selected=[];sync();};
-  for(const key of ["grid","grid-size","building"])get(key).onchange=draw;
+  for(const key of ["grid","grid-size","building","game-view","actor-preview","ceiling-fade"])get(key).onchange=draw;
   window.addEventListener("keydown",event=>{if(!(event.ctrlKey||event.metaKey)||["INPUT","TEXTAREA","SELECT"].includes(event.target.tagName))return;const key=event.key.toLowerCase();if(!["z","y","d"].includes(key))return;event.preventDefault();if(key==="d")duplicate();else if(key==="y"||event.shiftKey)redo();else undo();});
   get("refresh").onclick=refresh;get("search").onchange=refresh;
   get("import").onchange=async()=>{
@@ -156,5 +236,12 @@ get("export").onclick=()=>{
   };
   Promise.all([StudioSave.load("interiors"),fetch("/content/living/bridge-revision.json").then(response=>response.json()).catch(()=>({revision:0}))]).then(([data,revision])=>{if(!edited&&!InteriorSchema.validate(data).length)history.data=data;get("revision").value=revision.revision;sync();}).catch(()=>{});
   window.addEventListener("beforeunload",event=>{if(edited){event.preventDefault();event.returnValue="";}});
+  // Look up the selected Toolkit building type; worship rooms preview as mescit.
+  StudioSave.load("maplayout").then(doc=>{
+    const selectedRoom=room,match=/^(karakuyu|sile)\.toolkit_(.+)$/.exec(selectedRoom);
+    if(!match)return;
+    const asset=doc.regions?.[match[1]]?.find(e=>e.id===match[2]&&e.kind==="building");
+    if(asset?.service==="worship"){get("building").value="mescit";draw();}
+  }).catch(()=>{});
   refresh();sync();
 })();
