@@ -40,7 +40,7 @@ if (require.main===module) {
   try {
     const source = process.argv[2];
     if (!source) throw Error("Kullanım: node tools/install-bridge.cjs paket.json [--apply]. Önce oyunu kapat.");
-    if (fs.statSync(source).size>2000000) throw Error("Paket en fazla 2 MB olabilir.");
+    if (fs.statSync(source).size>48000000) throw Error("Paket en fazla 48 MB olabilir.");
     const packet = JSON.parse(fs.readFileSync(source,"utf8"));
     console.log(install(packet,path.join(__dirname,"../content/living"),process.argv.includes("--apply")));
   } catch(error) { console.error(error.message); process.exitCode = 1; }

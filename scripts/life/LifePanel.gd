@@ -16,7 +16,7 @@ var spell_search := ""
 var spell_offset := 0
 var community_ui = preload("res://scripts/life/CommunityPanel.gd").new()
 const GROUPS := {
-	"Karakter":[["inventory","Çanta"],["status","Durum"],["people","Konuşma"],["lessons","Dersler / Kitaplık"]],
+	"Karakter":[["inventory","Çanta"],["status","Durum"],["people","Tanıdıklar"],["lessons","Dersler / Kitaplık"],["alchemy","Şifacılık / Simya"]],
 	"Topluluk":[["community","Kıyafet / Ekipman"],["gatherings","Vaaz / Takvim"],["meetings","Toplantı"],["stories","Sözler / Görevler"],["leadership","Liderlik / Halef"],["politics","Yorumlar / Gruplar"],["consequences","Kararların yankısı"],["history","Tarihçe"]],
 	"Mülk":[["properties","Mülk"],["housing","Yerleşim"],["hauling","Taşıma / Tereke"]],
 	"İnanç":[["spells","Büyüler"],["doctrine","Öğreti / Yasaklar"],["targets","Hedef rehberi"],["operations","Operasyonlar"],["worship","İbadet / Meslek"]],
@@ -32,6 +32,10 @@ var library_view = preload("res://scripts/life/LibraryPanel.gd").new()
 
 func _ready() -> void:
 	community_ui.setup(self)
+	var panel_theme := Theme.new()
+	panel_theme.default_font = preload("res://assets/fonts/SourceSans3.tres")
+	panel_theme.default_font_size = 18
+	theme = panel_theme
 	position = Vector2(100,85)
 	size = Vector2(1080,550)
 	z_index = 60
@@ -48,6 +52,7 @@ func _ready() -> void:
 	heading = text(header,"ÇANTA")
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	heading.add_theme_font_size_override("font_size",22)
+	heading.add_theme_font_override("font",preload("res://assets/fonts/Cinzel.tres"))
 	button(header,"Kapat · Esc",life.close)
 	outer.add_child(HSeparator.new())
 	var columns := HBoxContainer.new()
@@ -107,7 +112,7 @@ func refresh_navigation() -> void:
 	for category in categories.get_children():
 		category.modulate = Color("efca83") if category.text==active else Color("a8aca9")
 	heading.text = "%s     ·     %d altın" % [title.to_upper(),life.game.coins]
-	quantity_row.visible = page in ["shops","people","community","hauling","settlement","meetings"] or (page=="inventory" and life.game.inside_home)
+	quantity_row.visible = page in ["shops","community","hauling","settlement","meetings"] or (page=="inventory" and life.game.inside_home)
 	quantity_row.get_child(0).text = "Kaç saat sonra:" if page=="meetings" else "Adet / yardım miktarı:"
 
 func _input(event: InputEvent) -> void:
@@ -128,6 +133,7 @@ func open_page(next_page: String, payload: Dictionary = {}) -> void:
 func text(parent: Node, caption: String) -> Label:
 	var label := Label.new()
 	label.text = caption
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.add_theme_color_override("font_color",SKIN.CREAM)
 	parent.add_child(label)
 	return label
@@ -136,8 +142,9 @@ func button(parent: Node, caption: String, callback: Callable) -> Button:
 	var control := Button.new()
 	control.text = caption
 	control.focus_mode = Control.FOCUS_ALL
-	control.custom_minimum_size = Vector2(70,30)
+	control.custom_minimum_size = Vector2(70,36)
 	SKIN.button(control)
+	control.add_theme_font_size_override("font_size",18)
 	control.pressed.connect(callback)
 	parent.add_child(control)
 	return control
@@ -170,6 +177,7 @@ func render() -> void:
 		"library": library_view.shelf(self)
 		"reader": library_view.reader(self)
 		"research": library_view.research(self)
+		"alchemy": library_view.alchemy(self)
 		"inventory": inventory_page()
 		"status":
 			text(body,"Sağlık  %d     ·     Enerji  %d" % [life.game.player_hp,life.game.stamina])
@@ -386,68 +394,25 @@ func stories_page() -> void:
 			button(body,"Konuşmayı aç: "+str(giver.name),func(): open_page("people",{"npc":int(giver.id)}))
 
 func people_page() -> void:
-	text(body,"Yardım için kişiye yaklaş. Miktarı üstten seç; ihtiyaçtan fazlası alınmaz.")
-	if not life.relationships.data().partner_uid.is_empty():
-		text(body,"İlişki: "+str(life.relationships.data().partner_uid))
-		button(body,"İlişkiyi bitir",func(): confirmed("İlişkiyi bitir",func(): return life.relationships.separate()))
-	var commands := HBoxContainer.new()
-	body.add_child(commands)
-	for entry in [["follow","F6 · Grubu çağır"],["wait","F7 · Bekle"],["dismiss","F8 · Dağıl"]]:
-		button(commands,entry[1],func(): perform(func(): return life.escort.command(entry[0])))
+	text(body,"Tanıştığın kişiler · Güncel durumlarını öğrenmek için yüz yüze konuş.")
+	var shown := 0
 	for person in life.game.villagers:
-		if person.data.get("dead",false): continue
-		if context.has("npc") and int(context.npc) != int(person.data.id): continue
-		if not life.requests.known(person): continue
+		if person.data.get("dead",false) or not life.requests.known(person): continue
+		if context.has("npc") and int(context.npc)!=int(person.data.id): continue
+		shown += 1
 		var identifier := int(person.data.id)
-		var needs: Dictionary = life.requests.describe(identifier)
-		text(body,"%s · Güven %d · Para ihtiyacı %d · Açlık %d" % [person.data.name,person.data.trust,needs.money,needs.food])
-		text(body,"Yaş: %d · Vasi: %s" % [int(person.data.get("age",26)),str(person.data.get("guardian_uid","—"))])
-		text(body,"“"+life.personality.greeting(person.data)+"” · Gelenek: "+life.progression.tradition(person.data))
-		text(body,"Günlük yaşam: "+str(life.daily.LABELS.get(person.data.get("daily_action","routine"),"Günlük düzen"))+" · Son alışveriş: "+str(person.data.get("last_purchase","—")))
+		text(body,str(person.data.name)+" · "+str(person.data.get("job","Köylü")))
 		for uid in person.data.get("bonds",{}):
 			if not life.state.data.known_people.get(str(uid),false): continue
 			var bond: Dictionary = person.data.bonds[uid]
-			var acquaintance: Dictionary = life.operations.profile(uid)
-			text(body,"%s · %s · Yakınlık %d" % [acquaintance.get("name",uid),{"friend":"Dost","family":"Aile","partner":"Eş / sevgili","enemy":"Düşman","neighbor":"Komşu"}.get(bond.kind,bond.kind),int(bond.affinity)])
-		for kind in life.stories.TITLES:
-			var quest: Dictionary = life.stories.data().get(life.stories.key(identifier,kind),{})
-			if quest.is_empty():
-				if (kind=="aid" and (int(needs.money)>0 or int(needs.food)>0)) or (kind=="heal" and needs.health) or (kind=="mediate" and int(person.data.get("hostility",0))>=30) or (kind in ["hauling","prayer"] and str(person.data.uid) in life.civic_links.officials().values()):
-					button(body,"Söz ver: "+life.stories.TITLES[kind],func(): perform(func(): return life.stories.accept(identifier,kind)))
-			else:
-				text(body,"%s · %s · Kalan %d dakika" % [life.stories.TITLES[kind],{"active":"Sürüyor","completed":"Tamamlandı","expired":"Süresi doldu"}.get(quest.status,quest.status),maxi(0,int(float(quest.due)-life.state.now()))])
-				if quest.status=="active":
-					if kind=="mediate": button(body,"Gerilimi konuş",func(): perform(func(): return life.stories.mediate(identifier)))
-					button(body,"Görevi teslim et: "+life.stories.TITLES[kind],func(): perform(func(): return life.stories.claim(identifier,kind)))
-		if life.seat_conversations.can_talk(identifier):
-			text(body,"Oturarak sohbet · Sadakat: %d · “Seni dinliyorum; ne konuşalım?”" % int(person.data.get("loyalty",0)))
-			for choice in life.seat_conversations.CHOICES:
-				button(body,life.seat_conversations.CHOICES[choice],func(): perform(func(): return life.seat_conversations.talk(identifier,choice)))
-		var names: PackedStringArray = []
-		for status_id in needs.statuses: names.append(life.catalog.entries.get(status_id,{}).get("name",status_id))
-		text(body,"Durum: "+(", ".join(names) if not names.is_empty() else "İyi")+" · Hane: "+str(person.data.get("household_id","")))
-		text(body,"'"+("İyileşmek istiyorum." if needs.health else ("Geçinmek için %d altına ihtiyacım var." % needs.money if needs.money > 0 else ("Yiyeceğe ihtiyacım var." if needs.food > 0 else "Şimdilik bir ihtiyacım yok.")))+"'")
-		var row := HBoxContainer.new()
-		body.add_child(row)
-		button(row,"Para ver",func(): perform(func(): return life.requests.aid(identifier,"coins",amount.value)))
-		button(row,"Ekmek ver",func(): perform(func(): return life.requests.aid(identifier,"food.bread",amount.value)))
-		button(row,"Şifa · 10 mana + 1 ot",func(): perform(func(): return life.effects.cast("spell.heal",{"npc":identifier},true)))
-		if person.data.get("life_statuses",{}).has("disability"):
-			button(body,"Mucizevi şifa · 80 İlahi gerekli / 50 tüketim · 100 altın · 10 ot",func(): confirmed("Mucizevi şifa: "+person.data.name,func(): return life.powers.miracle(identifier)))
-		button(row,"Eski konuşma",func(): life.close(); life.game._talk())
-		button(body,"Gönüllü eşlik teklif et: "+person.data.name,func(): perform(func(): return life.escort.invite(identifier)))
-		if int(person.data.get("age",26))>=18:
-			button(body,"Romantik ilgi göster",func(): confirmed("Karşılıklı yakınlık teklifi",func(): return life.relationships.propose(identifier)))
-		if life.career.is_official(identifier):
-			var eligibility: Dictionary = life.career.eligibility(identifier)
-			text(body,"İmamlık başvurusu: "+str(eligibility.reason))
-			var application := button(body,"İmamlık görevine başvur",func(): confirmed("İmamlık görevi",func(): return life.career.accept(identifier)))
-			application.disabled = not eligibility.ok
-		button(row,"Şimdi yardım edemem",func(): life.calls.dismiss(identifier); life.close())
-		if int(person.data.get("trust",0))>=int(life.tuning.config.storage.gift_trust) and int(person.data.get("gift_day",-1))<life.game.day:
-			for item in person.data.get("personal_stock",{}):
-				if int(person.data.personal_stock[item])>int(life.tuning.config.storage.gift_keep):
-					button(body,"Sana hediye etmek istiyorum: "+str(life.catalog.entries.get(item,{}).get("name",item)),func(): perform(func(): return life.storage.gift(identifier,item)))
+			var acquaintance: Dictionary = life.operations.profile(str(uid))
+			text(body,"Tanıdığın bağlantı: %s · %s" % [acquaintance.get("name","Tanıdık"),{"friend":"Dost","family":"Aile","partner":"Eş / sevgili","enemy":"Aranızda gerilim var","neighbor":"Komşu"}.get(bond.kind,"Tanıdık")])
+		if life.requests.nearby(person):
+			button(body,"Yanına geldin · "+str(person.data.name)+" ile konuş",func(): life.close(); life.quick.person(identifier))
+		else:
+			text(body,"Şu anda yüz yüze değilsiniz. Konuşmak veya bir teklifte bulunmak için yanına git.")
+		body.add_child(HSeparator.new())
+	if shown==0: text(body,"Henüz burada tanıştığın biri yok. Bir köylüye yaklaşıp selam ver.")
 
 func properties_page() -> void:
 	preload("res://scripts/life/PropertyView.gd").new().render(self)

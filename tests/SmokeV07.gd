@@ -38,16 +38,17 @@ func _run() -> void:
 	game._v07_action("home_buy",{})
 	game._v07_enter_home()
 	game.v07_home.actor_position = Vector2(670,420)
+	var inherited_book_count: int = game.books.size()
 	var before_coins: int = game.coins
 	game._v07_action("finish_book",{"title":"Hakikat Defteri","pages":["Allah merhamet ve adaleti öğütler. Allah bizi sorgulamaya çağırır. ".repeat(5)]})
 	game._advance_time(60)
-	if game.books.size() != 1 or int(game.books[0]["copies"]) != 1:
+	if game.books.size() != inherited_book_count+1 or int(game.books[inherited_book_count]["copies"]) != 1:
 		_fail("Handwritten book did not persist in library")
 		return
-	var id_value: int = int(game.books[0]["id"])
+	var id_value: int = int(game.books[inherited_book_count]["id"])
 	game._v07_action("copy_book",{"book_id":id_value,"amount":2})
 	game._advance_time(60)
-	if int(game.books[0]["copies"]) != 3 or game.coins != before_coins-4:
+	if int(game.books[inherited_book_count]["copies"]) != 3 or game.coins != before_coins-4:
 		_fail("Automatic book copying and cost mismatch")
 		return
 	game._v07_home_action("exit",{})
@@ -89,6 +90,8 @@ func _run() -> void:
 		return
 	game._v07_home_action("exit",{})
 	var old_mana: int = game.mana
+	game.life.knowledge.data().learned.append("legacy.0")
+	game.life.state.data.known_people["karakuyu:3"] = true
 	game._v07_spell(3,0)
 	if game.mana != old_mana-15:
 		_fail("Dream spell did not cost mana")
@@ -106,7 +109,7 @@ func _run() -> void:
 		_fail("Fatal violence did not mark NPC dead")
 		return
 	var save_blob: Dictionary = game._v07_snapshot()
-	if not bool(save_blob["home_owned"]) or save_blob["books"].size() != 1:
+	if not bool(save_blob["home_owned"]) or save_blob["books"].size() != inherited_book_count+1:
 		_fail("V0.7 properties/books absent from save snapshot")
 		return
 	print("V0.7 SMOKE PASS: sermon turnout, repetition, book writing/copying/reading, cult, robes, home, sleep, spell, live target and death")

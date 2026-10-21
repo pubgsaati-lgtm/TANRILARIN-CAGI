@@ -14,9 +14,16 @@ func run() -> void:
 	game.set_process(false)
 	game.player.set_physics_process(false)
 	var life = game.life
+	# This scenario exercises effects after their learning prerequisites.
+	life.knowledge.data().learned.append_array(["spell.rain","spell.fire"])
 	var owner = game.villagers[0]
 	owner.data.trust = 90
 	game.player.position = Vector2(owner.data.home_x,owner.data.home_y)
+	life.state.data.known_people[str(owner.data.uid)] = true
+	owner.position = game.player.position
+	owner.visible = true
+	owner.data.inside = false
+	owner.move_mode = "routine"
 	var offer: Dictionary = life.properties.offer_donation("karakuyu.home_0",0)
 	check(offer.ok,"eligible donation offer")
 	if offer.ok:

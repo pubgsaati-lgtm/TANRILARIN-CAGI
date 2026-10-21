@@ -178,7 +178,9 @@ func _ready() -> void:
 	life = preload("res://scripts/life/LifeSystem.gd").new()
 	add_child(life)
 	life.setup(self)
+	life.knowledge.initialize_new_game()
 	_start_inherited_home()
+	preload("res://scripts/life/WorldEditor.gd").apply(self,true)
 	_update_routines()
 	_refresh_environment()
 	_event("18 yaşındasın. Babandan kalan ev artık senin; Karakuyu'da kendi yolunu kuracaksın.")
@@ -193,6 +195,10 @@ func _start_inherited_home() -> void:
 	property.furnished=true
 	life.properties.transfer_title(property,"Babadan kalan miras")
 	_v07_install_home()
+	for item in v07_home.furniture:
+		if int(item.type)==6:
+			life.knowledge.seed_inherited_books(life.home_id,life.library.shelf_id(item))
+			break
 	life.refresh_markers()
 	life.history.record("inherited-home","Baba yadigârı","18 yaşında, babandan kalan evin sorumluluğunu üstlendin.","milestone")
 
@@ -1310,6 +1316,14 @@ func _event(message: String) -> void:
 func _toast(message: String, seconds: float = 3.4) -> void:
 	if inside_home and v07_home != null and v07_home.visible:
 		v07_home.call("_set_status",message)
+	if v07_hub != null and v07_hub.visible:
+		v07_hub.report.text = message
+		return
+	if life != null and life.panel != null and life.panel.visible:
+		life.panel.notice.text = message
+		return
+	if inside_home and v07_home != null and v07_home.visible:
+		v07_home.call("_set_status",message)
 		return
 	if v08_panel != null and v08_panel.visible:
 		v08_panel.notice.text = message
@@ -1756,13 +1770,14 @@ func _open_v07(tab: int) -> void:
 		return
 	var list: Array = []
 	for npc in villagers:
+		if life != null and not life.requests.known(npc): continue
 		var row: Dictionary = {
 			"id":int(npc.data.get("id",-1)),"name":str(npc.data.get("name","")),
 			"follower":bool(npc.data.get("follower",false)),
 			"dead":bool(npc.data.get("dead",false)),
 			"stage":V07_SOCIAL.loyalty_stage(npc.data)}
 		list.append(row)
-	v07_hub.call("sync_state",{"npcs":list,"books":books,
+	v07_hub.call("sync_state",{"npcs":list,"books":books,"learned":life.knowledge.learned_spells(),
 		"cult_name":cult_name,"outfit":robe_style,
 		"report":"Saygınlık %d · Şöhret %d · Korku %d · Mana %d" % [respect,fame,fear,mana]})
 	v07_hub.call("switch_tab",tab)
@@ -2199,6 +2214,15 @@ func _v07_apply_outfit() -> void:
 
 ## ---- V0.7 dark-fantasy rituals and LIVE conflicts ---------------------------------
 func _v07_spell(target_id: int, kind: int) -> void:
+	if kind<0 or kind>3: return
+	var access: Dictionary = life.knowledge.can_cast("legacy."+str(kind))
+	if not access.ok:
+		_toast(access.reason)
+		return
+	var person = life.requests.npc(target_id)
+	if not life.requests.known(person):
+		_toast("Önce hedef kişiyle tanışmalısın.")
+		return
 	if target_id < 0 or target_id >= villagers.size():
 		_toast("Büyü yapmak için listeden bir hedef seç.")
 		return
@@ -2600,6 +2624,14 @@ func _v08_action(action_name: String, payload: Dictionary) -> void:
 func _omen_action(action_name: String, payload: Dictionary) -> void:
 	if game_over:
 		return
+	if action_name in ["start_content","use_content"]:
+		var identifier := str(payload.get("id",""))
+		var entry: Dictionary = omens.content_entry(identifier)
+		if entry.get("category","") in ["spell","ritual"]:
+			var access: Dictionary = life.knowledge.can_cast(identifier)
+			if not access.ok:
+				_toast(access.reason)
+				return
 	match action_name:
 		"proclaim": omens.proclaim(str(payload.get("kind","")),int(payload.get("days",3)))
 		"explain": omens.explain(str(payload.get("choice","")))

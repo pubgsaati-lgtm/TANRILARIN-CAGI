@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const bridge=require('../toolkit/bridge.js');
+const map={schema_version:1,regions:{karakuyu:[{id:'tree_a',kind:'vegetation',asset:'res://assets/objects/tree_0.png',x:200,y:300,width:80,height:120,angle:0,solid:false}],sile:[]}};
+assert.deepEqual(bridge.validate({bridge_version:2,parent_revision:0,revision:1,documents:{maplayout:map}},0),[],'graphical map data must survive bridge validation');
+const model=require('../toolkit/map-model.js');
+const before=structuredClone(map),moved=model.move(map,'karakuyu','tree_a',219,342,16);
+assert.equal(moved.regions.karakuyu[0].x,224);assert.equal(moved.regions.karakuyu[0].y,336);assert.deepEqual(map,before,'editing must not mutate undo snapshot');
+const bad=structuredClone(map);bad.regions.karakuyu.push({...bad.regions.karakuyu[0]});assert.ok(model.validate(bad).length,'duplicate stable IDs rejected');bad.regions.karakuyu=[{...map.regions.karakuyu[0],asset:'res://assets/../../secret.png'}];assert.ok(model.validate(bad).length,'asset traversal rejected');
+const materials=require('../toolkit/material-schema.js');
+assert.deepEqual(materials.classify(['WoodFloor064_1K-PNG_Color.png','WoodFloor064_1K-PNG_NormalGL.png','WoodFloor064_1K-PNG_Roughness.png','WoodFloor064_1K-PNG_Displacement.png','WoodFloor064.tres']),{color:'WoodFloor064_1K-PNG_Color.png',normal:'WoodFloor064_1K-PNG_NormalGL.png',roughness:'WoodFloor064_1K-PNG_Roughness.png',displacement:'WoodFloor064_1K-PNG_Displacement.png'});
+assert.throws(()=>materials.classify(['../Color.png']),/path|Yol/);
+const sample={schema_version:1,library:{wood:{maps:{color:{path:'res://assets/visual/materials/wood.png'}}}},rooms:{'karakuyu.founder_home':{floor:{material:'wood',tile:128,angle:0,wetness:0,parallax:0}}}};
+assert.deepEqual(materials.validate(sample),[]);const invalid=structuredClone(sample);invalid.rooms['karakuyu.founder_home'].floor.material='missing';assert.ok(materials.validate(invalid).length,'unknown material cannot replace floor');
+console.log('WorldMaterialToolkitTest PASS');

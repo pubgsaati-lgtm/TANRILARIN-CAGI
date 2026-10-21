@@ -12,6 +12,7 @@ func run() -> void:
 	check(life.get("escort")!=null,"escort module")
 	if life.get("escort")!=null:
 		var person = game.villagers[0]
+		life.state.data.known_people[str(person.data.uid)] = true
 		person.data.merge({"follower":true,"loyalty":80,"employment":"unemployed","age":26,"life_hunger":0,"life_statuses":{}},true)
 		person.visible = true
 		person.position = game.player.position

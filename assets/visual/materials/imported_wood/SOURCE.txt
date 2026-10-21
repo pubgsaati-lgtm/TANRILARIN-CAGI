@@ -1,0 +1,5 @@
+Source: user supplied C:/Users/pc/Downloads/WoodFloor064_1K-PNG.zip.
+Included maps: Color, NormalGL, Roughness, Displacement.
+AO was absent; renderer uses neutral white. No AO map was fabricated.
+NormalDX and 3D .tres/.blend/.usdc/.mtlx files were not imported or executed.
+No license file was present in the supplied archive. Original source ZIP is unchanged.

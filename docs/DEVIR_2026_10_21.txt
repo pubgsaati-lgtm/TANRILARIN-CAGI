@@ -1,0 +1,49 @@
+TANRILARIN ÇAĞI — DEVİR / EKSİKLER — 21.10.2026
+Repo: pubgsaati-lgtm/TANRILARIN-CAGI
+Dal: main
+Kullanıcının kredi sınırı nedeniyle çalışma burada durduruldu. Bütün istekler tamamlanmadı.
+
+BU PAKETTE YAPILANLAR
+- Kapı cevapları, tanışma/yakınlık kontrolleri, ev sahibi yokken bağış engeli; bağış kabulünde yeniden kontrol.
+- Diyaloglarda kısa tekrarlar, konuya göre devam, tekrar güven kazanma sınırı; konuşma ve sayısal etkilerin ayrılması.
+- Uzaktaki kişi profilinin salt okunur olması; kişisel tekliflerin yakındaki gerçek konuşmaya taşınması, ret/ısrar sonuçları.
+- Konuşma penceresinde içeriğe göre yükseklik ve okunabilir yazı; simya sayfası.
+- Yeni oyunda öğrenilmemiş büyüler; babanın kitapları, okuma, öğreticiler ve ileri çalışma; iki bitkisel ilaç tarifi, üretim ve uygulama.
+- Öğrenme/kayıt doğrulaması ve eski kayıtlar için geçiş. Mevcut kullanıcı kayıtları silinmedi.
+- Büyü menüsünde tanışılan kişiler ve öğrenilmiş eski büyüler; kitap işlemi mesajlarının açık menü içinde görünmesi.
+- Toolkit grafik harita düzenleyicisi: seç/taşı/ekle/sil, ızgara, geri/ileri al, Bridge aktarımı; ek dekor için gerçek çarpışma ve yol bulma engeli.
+- ZIP/PNG malzeme atölyesi, tüm zemin/duvar ataması, döşeme/çevirme/ıslaklık; iç mekân 2B ışıkları ve shader test odası.
+- WoodFloor064 Color/NormalGL/Roughness/Displacement paketlendi. ZIP'te AO yok; nötr değer kullanılır. Gerçek 3B PBR iddiası yok.
+- Başlangıç arka planı PNG üretildi: assets/visual/title/homecoming.png. Henüz menüye bağlanmadı.
+
+YAPILMAYAN / TAMAMLANMAYAN İŞLER
+1. Yeni Oyun / Yükle / Ayarlar / Çıkış ana menüsü; isim girme, başlangıç hikâye ekranı, anahtar görevi ve kullanımdan sonra anahtarlığa geçiş.
+2. NPC yürüme hızını düşürme.
+3. Vaazı otomatik bitirmek yerine oyuncunun Vaazı Bitir demesi; çoklu konuşma, kısa metin, uzun sürede sıkılma/merak, oturum kazanç sınırları.
+4. Dinleyici adayı / yolda / gerçekten dinliyor / ayrıldı ayrımı ve görünür katılım davranışının tamamlanması.
+5. Köylülerin boş zamanlarında park/toplanma/oturma alanlarını kullanması ve buralarda tebliğ.
+6. Toolkit vaaz kelime/ifade tepki düzenleyicisi ve cümle önizlemesi (öfke, ilgi, dikkat, sevgi vb.).
+7. Görsel efekt ayarları: aç/kapat, yoğunluk, hafif sis, sıcak/korku teması; arayüzü etkilemeyen uygulanmış ayar akışı.
+8. Topluluk/Konsey ekranlarında bütün liderlik ve rakip eylemlerinin rütbe/ilerleme kapıları. Career servisinde altyapı var, tüm ekranlar bağlı değil.
+9. Bütün ekranlarda tanışılmamış kişi/ad/bilgi sızıntılarının tam denetimi; özellikle Society/Konsey alanları.
+10. Platinum topluluk panelinde bildirim konumu ve bütün arayüz tipografisinin kapsamlı yenilenmesi. Konuşma/kitaplıkta iyileştirme var, tüm UI tamamlanmadı.
+11. Harita düzenleyicisine eklenen yeni binalar DEKOR: otomatik yeni dükkân, iç mekân, hane ve çalışan mekanikleri oluşturmaz. Varsayılan yolları tamamen silip yeniden tasarlama tamamlanmadı.
+12. Toolkit ziyaretçi başlangıç noktası API'si var; Population bağlantısı yapılmadı. Mevcut kayıtların ev konumları korunur; yeni konum tanımları yeni köy oluşturulurken uygulanır.
+13. Materyal test odası ayrı sahne: scenes/MaterialTestRoom.tscn. Ana oyun ayarlarından açma düğmesi yapılmadı. Toolkit kullanımı docs/HARITA_MALZEME_ATOLYESI.txt içinde.
+14. Tüm mekaniklerin ve toolkit'in oyuncuyla birlikte uçtan uca test edilmesi, tam regresyon, gerçek GPU/görsel kalite kontrolü ve kalan düzeltmeler.
+
+TEST DURUMU
+- Son odaklı turda Godot import ve açılış geçti; sosyal sınırlar, diyalog UI, ev/kitap girişi, miras başlangıcı, öğrenme/şifacılık, malzeme runtime ve ilgili sosyal testler geçti.
+- Bu turdaki WorldConsequences testi eski pozitif büyü senaryosunun yeni öğrenme koşulunu hazırlamaması nedeniyle kaldı; fixture güncellendi ve tekrar kontrol başlatıldı.
+- 9 Node/toolkit testi geçti.
+- Tam test paketi bu değişikliklerle baştan sona çalıştırılmadı. GPU ekran testi ve tarayıcı görsel kontrolü tamamlanmadı. Hatasız/tam bitmiş sürüm denmiyor.
+- Son tekrar koşusunun ayrıntıları yerel .test-runs/credit-final klasöründedir; test logları Git'e dahil edilmez.
+
+DEVAM EDERKEN
+Önce main dalını çek, Godot import/açılış ve tüm testleri çalıştır. Yeni oyun öğrenme koşulları nedeniyle eski pozitif testlerde öğrenilmiş büyü ve tanışıklık hazırlığı gerekebilir; gerçek davranış kontrollerini kaldırma.
+Kullanıcının kayıtlarını silme, force push/reset/clean kullanma; diğer çalışma commitlerini fetch edip koru.
+
+GÖRSEL ÜRETİM
+Yerleşik image_gen kullanıldı. Prompt özeti: Anadolu köyüne dönüş, sağda babadan kalan sıcak ışıklı ev, ön planda eski anahtar ve kitap, solda canlı menü yazıları için koyu boşluk; painterly pixel-art, alacakaranlık, yazısız geniş arka plan.
+
+SON DOĞRULAMA: credit-final tekrar koşusunda 14/14 görev geçti (import + 12 test + açılış); WorldConsequences dahil yukarıdaki eski fixture sorunu doğrulandı ve geçti. Önceki turdaki diğer 18 odaklı test de geçti. Toplam 31 farklı Godot testi ve 9 Node testi başarılı; tam paket/GPU kontrolü halen bekliyor.

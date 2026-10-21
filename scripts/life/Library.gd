@@ -103,6 +103,7 @@ func read_page(identifier: String, page: int) -> Dictionary:
 	if elapsed<5 or not safe(): return result(false,"Okuma tehlike nedeniyle kesildi.")
 	data().pages[identifier] = page
 	life.arcane.discover_from_book(int(copy.book))
+	if life.get("knowledge")!=null: life.knowledge.read_page(int(copy.book),page)
 	return result(true,"Sayfa okundu · 5 dakika geçti.")
 
 func rest(minutes: int) -> Dictionary:

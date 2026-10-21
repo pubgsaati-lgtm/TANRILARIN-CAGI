@@ -15,12 +15,16 @@ func run() -> void:
 	check(game.life.get("operations") != null,"persistent remote operations service exists")
 	if game.life.get("operations") != null:
 		var life = game.life
+		life.knowledge.data().learned.append("spell.fire")
+		game.cult_created = true
+		life.lessons.data().knowledge.faith = 15
 		var service = life.operations
 		service.ensure_world()
 		check(life.regions.people("sile").size() == 6,"unvisited population exists")
 		var remote: Dictionary = life.regions.profile("sile",0)
 		check(remote.uid == "sile:0","region qualified identity")
 		check(service.directory("","friendly").is_empty(),"unknown relationship is hidden")
+		for uid in ["karakuyu:1","karakuyu:2"]: life.state.data.known_people[uid] = true
 		game.inside_home = true
 		game.mana = 100
 		game.omens.rules.set_amount("core.wax",20)

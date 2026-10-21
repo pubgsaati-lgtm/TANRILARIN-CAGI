@@ -86,8 +86,9 @@ func preview(person, rules: Array = []) -> Dictionary:
 	elif int(person.data.get("trust",0))>=60: text += " Baş başayken daha rahat konuşabiliyorum."
 	if ctx.worship: text += " Burada ibadet ve içimdeki sorular üzerine konuşmak istiyorum."
 	elif ctx.lodge: text += " Dergâhta biraz soluklanıp derdimi anlatmak istiyorum."
-	text += " Mevsim %s; bugün hava %s." % [ctx.season,ctx.weather]
-	return {"line":text,"replies":replies,"context":ctx,"topic":life.personality.topic(person.data)+":"+str(ctx.public)+":"+str(ctx.weather)}
+	if not authored and life.personality.topic(person.data)=="introduction" and posmod((str(person.data.uid)+str(int(state.now()/1440))).hash(),4)==0:
+		text += " Bugün hava %s; dışarıdaki işlerini bitirebildin mi?" % ctx.weather
+	return {"line":text,"replies":replies,"context":ctx,"topic":life.personality.topic(person.data)+":"+str(ctx.public)}
 func remember(uid: String, topic: String, text: String) -> void:
 	var memory: Dictionary = data().memory
 	if not memory.has(uid):
@@ -104,7 +105,7 @@ func show_person(identifier: int) -> void:
 	for memory in history:
 		if memory.topic==view.topic and state.now()-float(memory.at)<720: repeated = true
 	life.quick.clear((str(person.data.name) if known(person) else "Tanımadığın köylü")+" · Bağlama göre sohbet")
-	life.quick.feedback.text = ("Bunu az önce konuştuk. "+view.line) if repeated else view.line
+	life.quick.feedback.text = life.personality.repeat_response(person.data) if repeated else view.line
 	remember(str(person.data.uid),view.topic,view.line)
 	for reply in view.replies:
 		life.quick.button(reply.text,respond.bind(identifier,str(reply.action)))
@@ -112,7 +113,7 @@ func respond(identifier: int, action: String) -> void:
 	if action=="close": life.quick.hide(); return
 	if action not in SCHEMA.ACTIONS: return
 	var outcome: Dictionary = life.seat_conversations.talk(identifier,action) if life.seat_conversations.can_talk(identifier) else life.personality.converse(identifier,action)
-	life.quick.feedback.text = outcome.reason
+	life.quick.show_outcome(outcome)
 	var person = npc(identifier)
 	if person!=null: remember(str(person.data.uid),"reply:"+action,str(outcome.reason))
 func open_editor() -> void:

@@ -1,6 +1,7 @@
 extends "res://scripts/life/LifeService.gd"
 
 func cast(identifier: String, target: Dictionary, confirmed: bool) -> Dictionary:
+	if life.get("knowledge")!=null and not life.knowledge.knows(identifier): return life.knowledge.can_cast(identifier)
 	var entry: Dictionary = catalog.entries.get(identifier,{})
 	if entry.get("kind") != "effect" or busy(): return result(false,"Şimdi büyü yapılamıyor.")
 	if "direct" not in entry.get("methods",["direct"]) or target.get("region",state.data.region_id) != state.data.region_id: return result(false,"Doğrudan uygulama için aynı köyde olmalısın.")
@@ -8,6 +9,7 @@ func cast(identifier: String, target: Dictionary, confirmed: bool) -> Dictionary
 	var person = npc(int(target.get("npc",-1)))
 	var property: Dictionary = state.data.properties.get(target.get("property",""),{})
 	if operation in ["heal","nightmare","assault"] and not nearby(person): return result(false,"Hedef kişiye yaklaş.")
+	if operation in ["heal","nightmare","assault"] and not known(person): return result(false,"Önce hedef kişiyle tanış.")
 	if operation == "heal" and not life.requests.describe(int(target.npc)).health: return result(false,"İyileştirilecek hastalık veya yara yok.")
 	if operation == "fire":
 		if not confirmed: return result(false,"Yangın kalıcı hasar verebilir; hedefi onayla.")

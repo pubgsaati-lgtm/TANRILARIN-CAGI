@@ -24,6 +24,8 @@ var report: Label
 var books: Array = []
 var active_book_id: int = -1
 var book_status: Label
+var spell_button: Button
+var spell_hint: Label
 
 func _button(parent: Node, label_text: String, callback: Callable) -> Button:
 	var button: Button = Button.new()
@@ -278,7 +280,8 @@ func _build_ritual() -> void:
 		spell.add_item(item)
 		spell.set_item_icon(spell.item_count-1,ICONS.texture(["prophecy","spell","offering","ritual"][spell.item_count-1]))
 	page.add_child(spell)
-	_button(page,"BÜYÜYÜ UYGULA",func(): action_requested.emit("spell",{"spell":spell.selected,"target":_id(magic_target)}))
+	spell_button = _button(page,"BÜYÜYÜ UYGULA",func(): action_requested.emit("spell",{"spell":_id(spell),"target":_id(magic_target)}))
+	spell_hint = _label(page,"")
 	_label(page,"Korku, merak ve inanç tepkileri herkeste aynı değil. Büyü kullanımı şüphe ve düşmanlığı da büyütebilir.")
 
 func _build_home() -> void:
@@ -299,14 +302,20 @@ func sync_state(state: Dictionary) -> void:
 	follower.clear()
 	target.clear()
 	magic_target.clear()
+	spell.clear()
+	var spell_names := ["Rüyasına Gir · 15 Mana","Cin Musallatı · 30 Mana","Kehanet Göster · 22 Mana","Karanlık Ritüel · 40 Mana"]
+	for index in range(4):
+		if "legacy."+str(index) in state.get("learned",[]): spell.add_item(spell_names[index],index)
 	for item in state.get("npcs",[]):
 		if bool(item.get("dead",false)):
 			continue
 		var id_value: int = int(item.get("id",-1))
 		target.add_item(str(item.get("name","Köylü"))+" · "+str(item.get("stage","")),id_value)
-		magic_target.add_item(str(item.get("name","Köylü"))+" · "+str(item.get("stage","")),id_value)
+		magic_target.add_item(str(item.get("name","Köylü")),id_value)
 		if bool(item.get("follower",false)):
 			follower.add_item(str(item.get("name","Mürit"))+" · "+str(item.get("stage","")),id_value)
+	spell_button.disabled = spell.item_count==0 or magic_target.item_count==0
+	spell_hint.text = "Henüz bu büyüleri öğrenmedin. Evindeki kitapları oku; öğrendiklerini Karakter → Dersler / Kitaplık bölümünden incele." if spell.item_count==0 else ("Önce bir köylüyle tanış." if magic_target.item_count==0 else "Yalnızca tanıştığın kişiler listelenir.")
 	books = state.get("books",[]).duplicate(true)
 	book_list.clear()
 	active_book_id = -1

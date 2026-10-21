@@ -80,9 +80,11 @@ func target_valid(entry: Dictionary, target: Dictionary) -> bool:
 		return property.get("region") == region and property.get("built",false) and not property.has("burn_until")
 	var record: Dictionary = life.regions.profile(region,int(target.get("npc",-1)))
 	if record.is_empty() or record.get("dead",false): return false
+	if not state.data.known_people.get(str(record.get("uid",region+":"+str(int(record.id)))),false): return false
 	return entry.operation != "heal" or life.requests.has_status(record,"illness") or life.requests.has_status(record,"wound")
 
 func start(identifier: String, target: Dictionary, method: String, confirmed: bool, actor: String = "") -> Dictionary:
+	if life.get("knowledge")!=null and not life.knowledge.knows(identifier): return life.knowledge.can_cast(identifier)
 	ensure_world()
 	var entry: Dictionary = catalog.entries.get(identifier,{})
 	if busy() or entry.get("kind") != "effect" or method not in entry.get("methods",["direct"]): return result(false,"Bu yöntem kullanılamıyor.")

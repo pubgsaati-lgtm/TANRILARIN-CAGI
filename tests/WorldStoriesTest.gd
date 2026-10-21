@@ -11,6 +11,7 @@ func run() -> void:
 	check(game.life.get("stories")!=null,"story service exists")
 	if game.life.get("stories")!=null:
 		var person = game.villagers[0]
+		game.life.state.data.known_people[str(person.data.uid)] = true
 		person.data.money = 0
 		person.position = game.player.position
 		person.visible = true

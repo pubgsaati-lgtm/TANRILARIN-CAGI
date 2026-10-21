@@ -1,5 +1,13 @@
 extends "res://scripts/life/LifeService.gd"
 
+func capability(action: String) -> Dictionary:
+	if action in ["prayer","sermon","worship","study"]: return result(true,"")
+	if action in ["leader","leadership","rival","politics"]:
+		if not game.cult_created: return result(false,"Önce bir öğreti etrafında topluluk kurmalısın.")
+		if int(life.lessons.data().knowledge.get("faith",0))<int(life.tuning.config.ranks.teacher): return result(false,"Topluluk yönetimi için en az %d inanç bilgisi gerekiyor." % int(life.tuning.config.ranks.teacher))
+		return result(true,"")
+	return result(false,"Bu meslek yetkisi tanımlı değil.")
+
 func data() -> Dictionary:
 	var root: Dictionary = life.powers.data()
 	if not root.has("career"): root.career = {"contract":{},"completed":0}

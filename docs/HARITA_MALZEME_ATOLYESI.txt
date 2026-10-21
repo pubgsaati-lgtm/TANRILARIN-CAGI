@@ -1,0 +1,46 @@
+HARİTA VE MALZEME ATÖLYESİ
+
+Başlat: node tools/asset-studio.cjs
+Tarayıcı: http://127.0.0.1:8765/toolkit/index.html
+Sunucu yalnız yerel bilgisayarda ve salt okunur çalışır. PNG, JSON ve yazı tiplerini sunar.
+
+HARİTA
+Mevcut bridge.html artık grafik harita düzenleyicisidir. Köy seç; mevcut konutu,
+NPC konum tanımını veya özel bölgeyi seçip taşı. Konut ve NPC kimlikleri korunur.
+Yeni bina dekoru, eşya, bitki, yol ve player/visitor başlangıcı paletten eklenir.
+Seçili ek dekorun boyutu, açısı ve çarpışması ayarlanabilir. Izgara, geri/ileri al,
+sil ve seçimsiz önizleme vardır. İşlevsel ev ve NPC düzenlemeleri mevcut world.json,
+bölgeler zones.json, ek yerleşimler maplayout.json üzerinden yüklenir.
+Yeni bina dekoru tek başına yeni nüfus/mülk/meslek yaratmaz. Mevcut kayıt ev
+konumlarını korur; world.json konut ve NPC tanımları yeni oluşturulan köyde uygulanır.
+Ek dekor çarpışmaları hem fizik hem NPC AStar yolunda engel oluşturur.
+Ev/NPC kaydını kaldırmak kişiyi silmez; yalnız konum/stil geçersiz kılmasını kaldırır.
+
+MALZEME
+materials.html: ZIP veya renk PNG seç; haritaları kontrol et. Oda kimliğini
+(ör. karakuyu.founder_home), tüm zemin/duvar seçimini, döşeme boyutunu ve açıyı
+ayarla. Yüzeye uygula ve Bridge paketini indir. Geri alma ve JSON yükleme vardır.
+Bir ZIP tek malzeme içermelidir. Yalnız PNG içeriği okunur; .tres/.blend/.usdc
+çalıştırılmaz. Color, NormalGL, Roughness, Displacement ve varsa AO okunur.
+NormalDX kullanılmaz. PNG boyutu 4096x4096, açılmış tek PNG 12 MB, ZIP 48 MB,
+toplam açılmış PNG 40 MB ve dosya sayısı 64 sınırındadır. CRC ve yollar doğrulanır.
+
+WoodFloor064_1K-PNG.zip kullanıcı tarafından sağlandı. Paket içindeki Color,
+NormalGL, Roughness, Displacement gerçek PNG haritaları imported_wood klasörüne
+alındı. Bu ZIP'te AO YOKTUR: nötr beyaz varsayılır, sahte AO üretilmedi.
+İçindeki .tres 3B malzemesi 2B oyunda kullanılmaz; canvas_item shader kullanılır.
+Pürüzlülük özel 2B ışık hesabına girer. Islaklık yerel bir maske, yükseklik isteğe
+bağlı küçük paralaks yaklaşımıdır; gerçek 3B geometri oluşturulmaz. Yağmur
+kapalı odalara taşınmaz. Kapı/pencere boşlukları ve ayrı mobilyalar korunur.
+
+Önce doğrula: node tools/install-bridge.cjs indirilen-paket.json
+Oyunu kapatıp uygula: node tools/install-bridge.cjs indirilen-paket.json --apply
+Kurucu mevcut dosyaları yedekler, revizyonu kontrol eder, kısmi hata durumunda geri
+alır. materials ve diğer yeni belgeler aynı Bridge kurulum akışını kullanır.
+Paket limiti büyük gömülü PNG haritaları için 48 MB'dır. Kaydı silme.
+
+TEST ODASI
+scenes/MaterialTestRoom.tscn gerçek oyun malzemelerini kullanır. Space ışığı
+hareket ettirir/durdurur, W kuru/yerel ıslak değiştirir. Duran ışığı sol fareyle
+taşı. Malzeme seçimi, duvarı boyama ve 90 derece çevirme üst şerittedir.
+Görsel test: tests/PreviewMaterialRoom.gd; kuru/ıslak/taşınmış ışık görüntüleri üretir.

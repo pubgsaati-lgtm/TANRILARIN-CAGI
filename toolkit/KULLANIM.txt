@@ -101,3 +101,5 @@ Muhtarlar 09–17 görev yerine gider; diğer saatlerde normal ev rutini sürer.
 Refakatçiler kapıya yürüyüp içeri girer; yer bulduklarında ayakta durur.
 Üç veya daha kalabalık grup düşmanca köylülerde korku/hafıza oluşturur;
 otomatik saldırı emri değildir.
+
+Harita ve ZIP/PNG malzeme atölyesi: docs/HARITA_MALZEME_ATOLYESI.txt. Grafik editörler için node tools/asset-studio.cjs ile yerel sunucuyu başlat.

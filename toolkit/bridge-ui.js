@@ -31,7 +31,8 @@
       return packet;
     } catch(error) { get("notice").textContent = error.message; return null; }
   }
-  get("validate").onclick = inspect;
+  globalThis.ToolkitEditor = {getDocuments:()=>structuredClone(documents),setDocuments:next=>{documents=structuredClone(next);get("source").value=JSON.stringify(documents[get("kind").value]||initial,null,2);inspect();}};
+  get("validate").onclick = ()=>{inspect();window.dispatchEvent(new Event("toolkit-documents"));};
   get("kind").onchange = () => { get("source").value = JSON.stringify(documents[get("kind").value] || LivingSchema.defaults[get("kind").value] || initial,null,2); };
   get("file").onchange = async event => {
     const file = event.target.files[0];
@@ -51,7 +52,7 @@
         if (errors.length) throw Error(errors.join("\n"));
         get("source").value = JSON.stringify(payload,null,2);
       }
-      inspect();
+      inspect(); window.dispatchEvent(new Event("toolkit-documents"));
     } catch(error) { get("notice").textContent = `İçe aktarma reddedildi; taslak korunuyor. ${error.message}`; }
     event.target.value = "";
   };

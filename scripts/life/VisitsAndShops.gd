@@ -80,7 +80,7 @@ func at_door(identifier: String) -> bool:
 
 func available_home(door: Dictionary) -> bool:
 	var person = resident(door)
-	return person!=null and not person.data.get("dead",false) and person.data.get("inside",false) and person.position.distance_to(Vector2(float(person.data.get("home_x",-9999)),float(person.data.get("home_y",-9999))))<80
+	return person!=null and not person.data.get("dead",false) and person.move_mode not in ["attack","down","flee","dead"] and person.data.get("inside",false) and person.position.distance_to(Vector2(float(person.data.get("home_x",-9999)),float(person.data.get("home_y",-9999))))<80
 
 func knock(identifier: String) -> Dictionary:
 	if not at_door(identifier): return result(false,"Kapıya yaklaşmalısın.")
@@ -88,6 +88,26 @@ func knock(identifier: String) -> Dictionary:
 	sound("knock")
 	pending[identifier] = elapsed+1.4
 	return result(true,"Kapıyı çaldın. İçeriden cevap bekliyorsun…")
+
+func home_answer(door: Dictionary) -> Dictionary:
+	if not available_home(door): return result(false,"Yanıt gelmiyor; ev sahibi şu anda evde değil.")
+	var person = resident(door)
+	var profile: Dictionary = person.data
+	var sleeping: bool = life.daily.phase(profile,game.minute)=="sleep"
+	var speech := ""
+	if not known(person):
+		speech = "Kim olduğunuzu bilmiyorum. Bu saatte kapıyı açamam; gündüz dışarıda tanışalım." if sleeping else "Sizi tanımıyorum. Evime alamam; dışarıda karşılaştığımızda tanışalım."
+	elif int(profile.get("hostility",0))>=30 or int(profile.get("anger",0))>=60:
+		speech = "Şu an seni görmek istemiyorum. Lütfen kapımdan uzaklaş."
+	elif profile.get("life_statuses",{}).has("illness") or profile.get("life_statuses",{}).has("grief"):
+		speech = "Bugün iyi değilim; yalnız kalıp dinlenmeye ihtiyacım var. Başka zaman görüşelim."
+	else:
+		var threshold := 85 if sleeping else 30
+		if profile.get("belief_stance","") in ["kuşkucu","bağımsız"]: threshold += 5
+		if int(profile.get("trust",0))>=threshold:
+			return {"ok":true,"reason":"Uyandırdın ama sesini tanıdım. Kısa bir süre için buyur; sonra dinleneceğim." if sleeping else "Sesini tanıdım. Buyur, biraz konuşabiliriz."}
+		speech = "Uyuyordum. Bu saatte misafir alamam; gündüz gel lütfen." if sleeping else "Bugün evime misafir almak istemiyorum. Birbirimizi biraz daha tanıyalım."
+	return life.personality.refuse(person,"door",speech)
 
 func tick(delta: float) -> void:
 	elapsed += delta
@@ -101,19 +121,19 @@ func tick(delta: float) -> void:
 		if not at_door(identifier): continue
 		var door: Dictionary = doors[identifier]
 		var person = resident(door)
-		var answer := "Yanıt gelmiyor."
+		var response := home_answer(door)
+		var answer: String = response.reason
 		if available_home(door):
-			if life.daily.phase(person.data,game.minute)=="sleep": answer = "Yanıt gelmiyor."
-			else:
-				var speaker := str(person.data.name) if known(person) else "İçeriden bir ses"
-				answer = speaker+": Kim o? Bugün misafir kabul edemiyorum."
-				if int(person.data.get("trust",0))>=20:
-					invitations[identifier] = elapsed+25.0
-					answer = speaker+": Buyur, içeri gel."
+			var speaker := str(person.data.name) if known(person) else "İçeriden bir ses"
+			answer = speaker+": "+answer
+			if response.ok:
+				invitations[identifier] = elapsed+25.0
 				sound("footstep")
+			else: invitations.erase(identifier)
 		if life.quick!=null:
 			life.quick.clear(door_label(door))
-			life.quick.feedback.text = answer
+			response.dialogue = answer
+			life.quick.show_outcome(response)
 			if float(invitations.get(identifier,0))>elapsed: life.quick.button("Davet üzerine içeri gir",func():
 				var outcome: Dictionary = enter(identifier)
 				if not outcome.ok: life.quick.feedback.text = outcome.reason)
@@ -138,7 +158,7 @@ func enter(identifier: String) -> Dictionary:
 		if not access.ok: return access
 	else:
 		if float(invitations.get(identifier,0))<=elapsed or not available_home(door): return result(false,"Önce ev sahibinin davetini bekle.")
-		if life.daily.phase(resident(door).data,game.minute)=="sleep": return result(false,"Ev sahibi uyuyor.")
+		# A short-lived invitation includes the host's decision to wake up.
 	active_id = identifier
 	game.inside_home = true
 	game.player.sermon_locked = true

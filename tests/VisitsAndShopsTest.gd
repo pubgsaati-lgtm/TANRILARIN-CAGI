@@ -50,6 +50,10 @@ func run() -> void:
 	owner.data.home_y = 600
 	owner.position = Vector2(600,600)
 	owner.data.inside = true
+	game.life.state.data.known_people[str(owner.data.uid)] = true
+	owner.data.life_statuses.clear()
+	owner.data.hostility = 0
+	owner.data.anger = 0
 	visits.register_door(home_id,{"kind":"home","position":Vector2(600,630),"resident_id":int(owner.data.id)})
 	game.player.position = Vector2(600,630)
 	check(not visits.enter(home_id).ok,"uninvited entry refused")

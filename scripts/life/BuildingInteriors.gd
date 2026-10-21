@@ -15,7 +15,7 @@ static func walls(kind: String) -> Array[Rect2]:
 			for row in [265,465]: result.append(Rect2(column,row,18,18))
 	return result
 
-static func paint(canvas: CanvasItem, kind: String) -> void:
+static func paint(canvas: CanvasItem, kind: String, room_id: String = "") -> void:
 	if kind == "house": return
 	var tone: Color = {"village_house":Color("78634c"),"mescit":Color("486858"),"dergah":Color("714442"),"tekke":Color("46566a")}.get(kind,Color("78634c"))
 	canvas.draw_rect(Rect2(470,260,340,270),tone)
@@ -26,9 +26,11 @@ static func paint(canvas: CanvasItem, kind: String) -> void:
 			var center := Vector2(510+column*85,300+row*45)
 			canvas.draw_polyline(PackedVector2Array([center+Vector2(-15,0),center+Vector2(0,-10),center+Vector2(15,0),center+Vector2(0,10),center+Vector2(-15,0)]),Color("baa06a"),1)
 	for wall in walls(kind):
-		canvas.draw_rect(wall.grow(3),Color("302b28"))
-		canvas.draw_rect(wall,Color("a69778"))
-		MATERIALS.surface(canvas, wall, "wall", Vector2(120,90), Color(0.9,0.85,0.75,1))
+		var imported: bool = preload("res://scripts/visual/ImportedMaterials.gd").surface(canvas,room_id,"wall",wall) if not room_id.is_empty() else false
+		canvas.draw_rect(wall.grow(3),Color("302b28"),not imported,3)
+		if not imported:
+			canvas.draw_rect(wall,Color("a69778"))
+			MATERIALS.surface(canvas, wall, "wall", Vector2(120,90), Color(0.9,0.85,0.75,1))
 		canvas.draw_line(wall.position,wall.position+Vector2(wall.size.x,0),Color("e0c79a"),2)
 	if kind in ["dergah","tekke"]:
 		canvas.draw_rect(Rect2(880,220,180,75),Color("51483b"))

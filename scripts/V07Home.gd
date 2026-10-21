@@ -2,6 +2,7 @@ extends Control
 
 signal home_action(action_name: String, payload: Dictionary)
 const SKIN = preload("res://scripts/V08Skin.gd")
+const IMPORTED = preload("res://scripts/visual/ImportedMaterials.gd")
 const ART = preload("res://scripts/CottageInteriorArt.gd")
 const BUILDINGS = preload("res://scripts/life/BuildingInteriors.gd")
 const CHARACTER = preload("res://scripts/CharacterVisual.gd")
@@ -11,6 +12,8 @@ const NAMES := ["Yatak","Koltuk","Sandalye","Masa","Ocak","Sandık","Kitaplık",
 const VERBS := ["Uyku saatini seç","Otur","Otur","Yaz / oku","Yak / söndür","Sandığı aç","Kitapları incele","Dinlen","Kileri aç","Otur"]
 var seats = preload("res://scripts/life/FurnitureSeats.gd").new()
 var furniture: Array[Dictionary] = []
+var material_backplate: Node2D
+var material_lighting: Node2D
 var guest_routes: Dictionary = {}
 var selected: int = -1
 var dragging: bool = false
@@ -68,6 +71,14 @@ func label_at(message: String, area: Rect2, font_size: int, color: Color) -> Lab
 
 func _ready() -> void:
 	name = "HomeInterior"
+	material_backplate = preload("res://scripts/visual/InteriorBackplate.gd").new()
+	light_mask = 2
+	material_backplate.name = "InteriorBackplate"
+	material_backplate.show_behind_parent = true
+	add_child(material_backplate)
+	material_lighting = preload("res://scripts/visual/InteriorLighting.gd").new()
+	add_child(material_lighting)
+	material_lighting.setup(self)
 	size = Vector2(1280,720)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
@@ -496,21 +507,29 @@ func _solid_order() -> Array[int]:
 	return ordered
 
 func _draw() -> void:
-	draw_rect(Rect2(0,0,1280,720),Color("10151a"))
+	IMPORTED.clear_surfaces(self)
 	draw_rect(Rect2(18,12,1244,54),Color("1b2025"))
 	draw_rect(Rect2(18,640,1244,64),Color("1b2025"))
 	draw_line(Vector2(18,64),Vector2(1262,64),Color("8a7046"),1)
 	draw_line(Vector2(18,640),Vector2(1262,640),Color("8a7046"),1)
 	var room_texture: Texture2D = life.visuals.texture_for("room."+building_kind()) if life!=null else null
 	if room_texture==null and life!=null: room_texture = life.visuals.texture_for("room.house")
+	var material_room := str(life.home_id) if life!=null else ""
+	if material_backplate!=null:
+		material_backplate.room_texture = room_texture
+		material_backplate.texture_area = Rect2(ROOM.position-Vector2(0,40),ROOM.size+Vector2(0,40))
+		material_backplate.queue_redraw()
 	if room_texture!=null:
-		draw_texture_rect(room_texture,Rect2(ROOM.position-Vector2(0,40),ROOM.size+Vector2(0,40)),false)
+		IMPORTED.surface(self,material_room,"floor",Rect2(165,171,950,444))
+		var holes: Array[Rect2] = [Rect2(430,97,72,55),Rect2(720,97,72,55)]
+		IMPORTED.surface(self,material_room,"wall",Rect2(155,83,970,82),holes)
 		for wall in BUILDINGS.walls(building_kind()):
-			draw_rect(wall.grow(2),Color("382a20"))
-			draw_rect(wall,Color("927653"))
+			var wall_imported := IMPORTED.surface(self,material_room,"wall",wall)
+			draw_rect(wall.grow(2),Color("382a20"),not wall_imported,2)
+			if not wall_imported: draw_rect(wall,Color("927653"))
 	else:
-		ART.room(self,ROOM)
-		BUILDINGS.paint(self,building_kind())
+		ART.room(self,ROOM,material_room,BUILDINGS.walls(building_kind()))
+		BUILDINGS.paint(self,building_kind(),material_room)
 	if life!=null and life.worship.data().venues.get(life.state.data.region_id,"")==life.home_id:
 		var imam: Vector2 = life.worship.leader_position(life.home_id,life.state.data.region_id)
 		draw_circle(imam,28,Color(0.8,0.65,0.3,0.3))

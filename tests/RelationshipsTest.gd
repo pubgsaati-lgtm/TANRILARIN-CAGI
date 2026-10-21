@@ -12,6 +12,7 @@ func run() -> void:
 	if game.life.get("relationships")!=null:
 		var service = game.life.relationships
 		var person = game.villagers[0]
+		game.life.state.data.known_people[str(person.data.uid)] = true
 		person.visible = true
 		person.position = game.player.position+Vector2(10,0)
 		person.data.age = 17

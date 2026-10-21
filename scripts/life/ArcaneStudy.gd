@@ -87,6 +87,7 @@ func study(identifier: String, minutes: int) -> Dictionary:
 	data().progress[identifier] = mini(int(entry.minutes),int(data().progress.get(identifier,0))+elapsed)
 	if data().progress[identifier]>=int(entry.minutes) and life.library.safe():
 		data().learned.append(identifier)
+		game._toast("Büyü öğrenildi: %s · %d mana + %d mum; tanıdığın hedefe yaklaş." % [entry.name,entry.mana,entry.wax],6)
 		return result(true,"Büyü öğrenildi: "+str(entry.name))
 	return result(elapsed>0,"Araştırma %d / %d dakika. Kazanılan ilerleme korundu." % [data().progress[identifier],entry.minutes])
 
@@ -99,7 +100,7 @@ func cast(identifier: String, target_id: int) -> Dictionary:
 	if float(life.powers.data().cooldowns.get(key,0))>state.now(): return result(false,"Bu büyü henüz dinlenmedi.")
 	var targets: Array = []
 	for person in game.villagers:
-		if person.data.get("dead",false): continue
+		if person.data.get("dead",false) or not known(person): continue
 		if game.inside_home:
 			if not nearby(person): continue
 		elif not person.visible or person.position.distance_to(game.player.position)>float(entry.radius): continue

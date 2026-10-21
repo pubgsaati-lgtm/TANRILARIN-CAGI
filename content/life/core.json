@@ -9,6 +9,8 @@
     {"id":"struck","kind":"status","name":"Çarpılmış"},
     {"id":"core.wax","kind":"item","name":"Mum"},
     {"id":"core.herb","kind":"item","name":"Şifalı ot"},
+    {"id":"remedy.herbal_tea","kind":"item","name":"Ot çayı"},
+    {"id":"remedy.wound_poultice","kind":"item","name":"Yara lapası"},
     {"id":"core.chalk","kind":"item","name":"Tebeşir"},
     {"id":"recipe.cooked_meat","kind":"recipe","name":"Et pişir","inputs":{"food.raw_meat":1},"output":"food.cooked_meat","minutes":30},
     {"id":"karakuyu","kind":"region","name":"Karakuyu","population":10,"offset":0},

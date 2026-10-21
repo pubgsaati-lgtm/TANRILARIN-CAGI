@@ -13,6 +13,8 @@ func run() -> void:
 	game._v07_install_home()
 	game._v07_enter_home()
 	var life = game.life
+	life.knowledge.data().learned.append("spell.heal")
+	life.state.data.known_people["karakuyu:0"] = true
 	life.community.install("microphone")
 	life.community.install("speaker")
 	check(life.broadcast_network.install("street").ok,"speaker installed")

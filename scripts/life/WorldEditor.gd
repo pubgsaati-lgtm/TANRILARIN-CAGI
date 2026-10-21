@@ -1,0 +1,116 @@
+extends RefCounted
+## Optional map additions. Default worlds and persistent resident identities are untouched.
+const SCHEMA = preload("res://scripts/life/LivingSchema.gd")
+const VISUALS = preload("res://scripts/visual/MainVisuals.gd")
+
+static func read_document() -> Dictionary:
+	var path := "res://content/living/maplayout.json"
+	if not FileAccess.file_exists(path): return {}
+	var value = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return value if valid(value) else {}
+
+static func valid(value: Variant) -> bool:
+	if not value is Dictionary or value.get("schema_version")!=1 or not value.get("regions") is Dictionary: return false
+	for region in value.regions:
+		if region not in ["karakuyu","sile"]: return false
+	for region in ["karakuyu","sile"]:
+		var items = value.regions.get(region)
+		if not items is Array or items.size()>500: return false
+		var ids: Array = []
+		for item in items:
+			if not item is Dictionary or not item.get("id") is String or item.id.is_empty() or item.id.length()>120 or item.id in ids: return false
+			ids.append(item.id)
+			if item.get("kind") not in ["building","prop","vegetation","road","spawn"] or not item.get("solid") is bool: return false
+			for key in ["x","y","width","height","angle"]:
+				if not (item.get(key) is int or item.get(key) is float) or not is_finite(item[key]): return false
+			if item.x<32 or item.x>2464 or item.y<32 or item.y>1632 or item.width<8 or item.width>800 or item.height<8 or item.height>800 or absf(item.angle)>180: return false
+			if item.kind=="spawn" and item.get("role") not in ["player","visitor"]: return false
+			if item.kind in ["building","prop","vegetation"]:
+				var asset = item.get("asset","")
+				if not asset is String or not asset.begins_with("res://assets/") or not asset.ends_with(".png") or ".." in asset or "\\" in asset: return false
+	return true
+
+static func footprint(item: Dictionary) -> Rect2:
+	# A conservative rotated foot rectangle is shared by physics and AStar.
+	var width := float(item.width)*0.8
+	var height := minf(float(item.height)*0.24,48.0)
+	var angle := deg_to_rad(float(item.angle))
+	var size := Vector2(absf(cos(angle))*width+absf(sin(angle))*height,absf(sin(angle))*width+absf(cos(angle))*height)
+	return Rect2(Vector2(item.x,item.y)-Vector2(size.x*0.5,size.y),size)
+
+static func apply_world(world: Node2D, candidate: Dictionary = {}) -> int:
+	var data := read_document() if candidate.is_empty() else candidate
+	if not valid(data): return 0
+	for old_rect in world.get_meta("toolkit_footprints",[]): world.prop_footprints.erase(old_rect)
+	for old in [world.get_node_or_null("ToolkitRoads"),world.depth_root.get_node_or_null("ToolkitMap")]:
+		if old!=null:
+			old.get_parent().remove_child(old)
+			old.queue_free()
+	var roads := Node2D.new()
+	roads.name = "ToolkitRoads"
+	world.add_child(roads)
+	world.move_child(roads,mini(1,world.get_child_count()-1))
+	var group := Node2D.new()
+	group.name = "ToolkitMap"
+	group.y_sort_enabled = true
+	world.depth_root.add_child(group)
+	var footprints: Array[Rect2] = []
+	var count := 0
+	for item in data.regions.get(world.region_id,[]):
+		if item.kind=="spawn": continue
+		var node := Node2D.new()
+		node.name = "Map_"+str(count)
+		node.set_meta("map_id",item.id)
+		node.position = Vector2(item.x,item.y)
+		if item.kind=="road":
+			var polygon := Polygon2D.new()
+			var half := Vector2(item.width,item.height)*0.5
+			polygon.polygon = PackedVector2Array([Vector2(-half.x,-half.y),Vector2(half.x,-half.y),half,Vector2(-half.x,half.y)])
+			polygon.color = Color("9b845f")
+			polygon.rotation_degrees = item.angle
+			node.add_child(polygon)
+			roads.add_child(node)
+		else:
+			if not ResourceLoader.exists(item.asset):
+				node.free()
+				continue
+			var image := Sprite2D.new()
+			image.texture = load(item.asset)
+			image.scale = Vector2(item.width,item.height)/image.texture.get_size()
+			image.offset = Vector2(0,-image.texture.get_height()*0.5)
+			image.rotation_degrees = item.angle
+			image.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			node.add_child(image)
+			group.add_child(node)
+		if item.solid:
+			var rect := footprint(item)
+			footprints.append(rect)
+			world.prop_footprints.append(rect)
+			var body := StaticBody2D.new()
+			body.position = rect.get_center()-node.position
+			body.collision_layer = 2
+			body.collision_mask = 0
+			var collision := CollisionShape2D.new()
+			var shape := RectangleShape2D.new()
+			shape.size = rect.size
+			collision.shape = shape
+			body.add_child(collision)
+			node.add_child(body)
+			VISUALS.occluder(node,Rect2(rect.position-node.position,rect.size))
+		count += 1
+	world.set_meta("toolkit_footprints",footprints)
+	world._build_navigation()
+	return count
+
+static func spawn_point(region: String, role: String, fallback: Vector2) -> Vector2:
+	for item in read_document().get("regions",{}).get(region,[]):
+		if item.kind=="spawn" and item.role==role: return Vector2(item.x,item.y)
+	return fallback
+
+static func apply(game, apply_spawn := false) -> int:
+	var count := apply_world(game.world)
+	if apply_spawn:
+		var point := spawn_point(game.world.region_id,"player",game.player.position)
+		var cell := Vector2i(point/32.0)
+		if game.world.nav_grid.is_in_boundsv(cell) and not game.world.nav_grid.is_point_solid(cell): game.player.position = point
+	return count

@@ -29,7 +29,9 @@ func run() -> void:
 		var validator = load("res://scripts/life/LifeState.gd").new()
 		check(validator.restore(saved).is_empty(),"conversation cooldown saves")
 		life.state.data = validator.snapshot()
-		check(not life.seat_conversations.talk(0,"values").ok,"reload cannot evade conversation cooldown")
+		person.data.belief_stance = "bağımsız"
+		var after_reload: Dictionary = life.seat_conversations.talk(0,"values")
+		check(after_reload.ok and int(after_reload.effects.trust)<=0 and int(after_reload.effects.loyalty)==0,"reload permits a new subject but cannot evade reward cooldown")
 		life.powers.data().cooldowns.clear()
 		person.data.belief_stance = "kuşkucu"
 		check(life.seat_conversations.talk(0,"values").ok,"skeptic answers differently")

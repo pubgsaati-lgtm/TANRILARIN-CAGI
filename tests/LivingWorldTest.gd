@@ -19,6 +19,8 @@ func run() -> void:
 		quit(1)
 		return
 	var life = game.life
+	life.knowledge.data().learned.append_array(["spell.heal","spell.fire"])
+	life.state.data.known_people["karakuyu:0"] = true
 	var visits = game.life.visits
 	var door: Dictionary = visits.shop_door("karakuyu.butcher")
 	var owner = visits.resident(door)

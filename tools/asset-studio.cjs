@@ -18,11 +18,11 @@ function handler(request,response) {
     const route=decodeURIComponent(new URL(request.url,"http://localhost").pathname);
     response.setHeader("Cache-Control","no-store");
     if(route==="/asset-index") {response.setHeader("Content-Type","application/json");response.end(JSON.stringify(files(path.join(root,"assets"))));return;}
-    const relative=route==="/"?"toolkit/interiors.html":route.slice(1);
+    const relative=route==="/"?"toolkit/index.html":route.slice(1);
     if(!/^(toolkit|assets|content\/living)\//.test(relative)||relative.split("/").includes("..")) throw Error("Yol reddedildi");
     const target=fs.realpathSync(path.resolve(root,relative));
-    if(!target.startsWith(root+path.sep)||!/\.(png|html|js|json|css)$/i.test(target)) throw Error("Yol reddedildi");
-    response.setHeader("Content-Type",({".png":"image/png",".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".json":"application/json",".css":"text/css"})[path.extname(target).toLowerCase()]);
+    if(!target.startsWith(root+path.sep)||!/\.(png|html|js|json|css|ttf)$/i.test(target)) throw Error("Yol reddedildi");
+    response.setHeader("Content-Type",({".png":"image/png",".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".json":"application/json",".css":"text/css",".ttf":"font/ttf"})[path.extname(target).toLowerCase()]);
     response.end(fs.readFileSync(target));
   } catch {response.writeHead(404);response.end("Bulunamadi");}
 }

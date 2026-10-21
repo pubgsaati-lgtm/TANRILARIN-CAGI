@@ -6,12 +6,28 @@ const INK := Color("282726")
 const WOOD := Color("5c4230")
 const EDGE := Color("a87d4c")
 
-static func room(canvas: CanvasItem, area: Rect2) -> void:
-	canvas.draw_rect(area.grow(18),Color("171c20"))
-	canvas.draw_rect(area,Color("594735"))
-	MATERIALS.surface(canvas, area, "wood", Vector2(320,240), Color(1.18,1.13,1.02,1))
-	canvas.draw_rect(Rect2(area.position.x-10,area.position.y-32,area.size.x+20,82),Color("4b4c44"))
-	MATERIALS.surface(canvas, Rect2(area.position.x-10,area.position.y-32,area.size.x+20,82), "wall", Vector2(240,180), Color(0.85,0.82,0.72,1))
+static func room(canvas: CanvasItem, area: Rect2, room_id: String = "", partitions: Array[Rect2] = []) -> void:
+	var imported = preload("res://scripts/visual/ImportedMaterials.gd")
+	var floor_set: bool = imported.surface(canvas,room_id,"floor",Rect2(area.position+Vector2(0,56),area.size-Vector2(0,56))) if not room_id.is_empty() else false
+	var wall_area := Rect2(area.position.x-10,area.position.y-32,area.size.x+20,82)
+	var holes: Array[Rect2] = [Rect2(430,area.position.y-18,72,55),Rect2(720,area.position.y-18,72,55)]
+	var wall_set: bool = imported.surface(canvas,room_id,"wall",wall_area,holes) if not room_id.is_empty() else false
+	if not floor_set and not wall_set: canvas.draw_rect(area.grow(18),Color("171c20"))
+	else: canvas.draw_rect(area.grow(18),Color("171c20"),false,18)
+	if not floor_set:
+		var floor_area := Rect2(area.position+Vector2(0,56),area.size-Vector2(0,56)) if wall_set else area
+		var pieces: Array[Rect2] = [floor_area]
+		if wall_set:
+			for partition in partitions:
+				var next: Array[Rect2] = []
+				for piece in pieces: next.append_array(preload("res://scripts/visual/MaterialSurface.gd").subtract(piece,partition))
+				pieces = next
+		for piece in pieces:
+			canvas.draw_rect(piece,Color("594735"))
+			MATERIALS.surface(canvas, piece, "wood", Vector2(320,240), Color(1.18,1.13,1.02,1))
+	if not wall_set:
+		canvas.draw_rect(wall_area,Color("4b4c44"))
+		MATERIALS.surface(canvas, wall_area, "wall", Vector2(240,180), Color(0.85,0.82,0.72,1))
 	for beam_x in [area.position.x,area.position.x+190,area.position.x+475,area.end.x-190,area.end.x-12]:
 		canvas.draw_rect(Rect2(beam_x,area.position.y-35,12,88),WOOD)
 		canvas.draw_rect(Rect2(beam_x+2,area.position.y-32,3,82),EDGE)

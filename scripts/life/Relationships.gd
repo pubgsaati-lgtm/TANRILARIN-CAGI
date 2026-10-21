@@ -22,14 +22,16 @@ func change_protagonist(previous_uid: String, successor: Dictionary, died: bool)
 func propose(identifier: int) -> Dictionary:
 	var person = npc(identifier)
 	if not nearby(person) or busy() or int(person.data.get("age",26))<18: return result(false,"Yalnız yakındaki yetişkinlerle bu konuşma yapılabilir.")
+	if not known(person): return life.personality.refuse(person,"romance","Birbirimizi tanımıyoruz. Önce tanışalım; bu kadar kişisel bir teklif için çok erken.")
 	var profile: Dictionary = person.data
 	if not data().partner_uid.is_empty() or not str(profile.get("partner_uid","")).is_empty(): return result(false,"Mevcut bir ilişki varken yeni teklif yapılamaz.")
-	if float(profile.get("romance_retry_at",0))>state.now(): return result(false,"Kararıma saygı göster; şu an yeniden konuşmak istemiyorum.")
+	if float(profile.get("romance_retry_at",0))>state.now(): return life.personality.refuse(person,"romance","Kararıma saygı göster; şu an yeniden konuşmak istemiyorum.")
+	if person.move_mode=="work" or (life.daily.phase(profile,game.minute)=="sleep" and int(profile.get("trust",0))<85):
+		return life.personality.refuse(person,"romance","Bunu aceleye getirmek istemiyorum. İşim ve dinlenmem bittikten sonra konuşalım.")
 	if not profile.has("romance_interest"): profile.romance_interest = abs(str(profile.uid).hash())%3==0
 	if not profile.romance_interest or int(profile.get("trust",0))<75 or int(profile.get("hostility",0))>10 or int(profile.get("fear",0))>20:
 		profile.romance_retry_at = state.now()+7*1440
-		person.say("Sana bu şekilde yakın hissetmiyorum.",4)
-		return result(false,"Teklif reddedildi. Güven veya müritlik romantik kabul anlamına gelmez.")
+		return life.personality.refuse(person,"romance","Sana bu şekilde yakın hissetmiyorum." if int(profile.get("trust",0))>=50 else "Seni yeterince tanımıyorum; böyle bir yakınlık istemiyorum.")
 	profile.partner_uid = player_uid()
 	var protagonist: Dictionary=life.operations.profile(player_uid())
 	if not protagonist.is_empty(): protagonist.partner_uid=str(profile.uid)

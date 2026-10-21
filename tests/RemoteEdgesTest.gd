@@ -11,6 +11,10 @@ func run() -> void:
 	await process_frame
 	game.set_process(false)
 	var life = game.life
+	life.knowledge.data().learned.append_array(["spell.fire","spell.nightmare"])
+	game.cult_created = true
+	life.lessons.data().knowledge.faith = 15
+	for uid in ["karakuyu:3","sile:2"]: life.state.data.known_people[uid] = true
 	var ops = life.operations
 	ops.ensure_world()
 	var actor = game.villagers[0]

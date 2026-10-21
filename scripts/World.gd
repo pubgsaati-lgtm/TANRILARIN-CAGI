@@ -187,6 +187,8 @@ func _ready() -> void:
 		add_child(light)
 		lights.append(light)
 
+	preload("res://scripts/life/WorldEditor.gd").apply_world(self)
+
 func stage_speaker_position() -> Vector2:
 	return STAGE_POSITION + STAGE_VISUAL.SPEAKER_OFFSET
 

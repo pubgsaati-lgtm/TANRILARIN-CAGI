@@ -66,6 +66,7 @@ func pray() -> Dictionary:
 	return result(true,"Dua ettin. İlahi güç arttı, Cinni etki azaldı.")
 
 func miracle(identifier: int) -> Dictionary:
+	if life.get("knowledge")!=null and not life.knowledge.knows("miracle"): return life.knowledge.can_cast("miracle")
 	var person = npc(identifier)
 	if not nearby(person) or busy() or int(person.data.get("trust",0))<50: return result(false,"Yakındaki kişi tedaviyi kabul etmiyor.")
 	if not person.data.get("life_statuses",{}).has("disability"): return result(false,"Kalıcı sakatlık bulunmuyor.")

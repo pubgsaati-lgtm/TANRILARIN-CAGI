@@ -14,6 +14,8 @@ func run() -> void:
 	await process_frame
 	game.set_process(false)
 	var life = game.life
+	life.knowledge.data().learned.append("miracle")
+	life.state.data.known_people["karakuyu:0"] = true
 	check(life.powers.has_method("load_rules"),"power rules configurable")
 	if life.powers.has_method("load_rules"):
 		check(life.powers.load_rules("res://content/living/powers.json"),"default rules load")

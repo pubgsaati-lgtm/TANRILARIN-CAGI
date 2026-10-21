@@ -3,7 +3,9 @@
   const schema = typeof module !== "undefined" ? require("./schema.js") : root.LivingSchema;
   const visuals = typeof module !== "undefined" ? require("./visual-schema.js") : root.VisualSchema;
   const interiors = typeof module !== "undefined" ? require("./interior-schema.js") : root.InteriorSchema;
-  const kinds = ["world","powers","worship","lessons","tuning","zones","events","visuals","interiors"];
+  const maps = typeof module !== "undefined" ? require("./map-model.js") : root.MapModel;
+  const materials = typeof module !== "undefined" ? require("./material-schema.js") : root.MaterialSchema;
+  const kinds = ["world","powers","worship","lessons","tuning","zones","events","visuals","interiors","maplayout","materials"];
   const object = value => value !== null && typeof value === "object" && !Array.isArray(value);
   const integer = (value, low, high) => Number.isSafeInteger(value) && value >= low && value <= high;
   function worldErrors(data) {
@@ -37,7 +39,7 @@
     if (!Object.keys(bundle.documents).length) errors.push("Paket boş.");
     for (const [kind,data] of Object.entries(bundle.documents)) {
       if (!kinds.includes(kind)) { errors.push(`İzin verilmeyen belge: ${kind}`); continue; }
-      errors.push(...(kind==="world" ? worldErrors(data) : kind==="visuals" ? visuals.validate(data) : kind==="interiors" ? (interiors ? interiors.validate(data) : ["İç mekân editörünü kullan."]) : schema.validate(kind,data)).map(error => `${kind}: ${error}`));
+      errors.push(...(kind==="maplayout" ? (maps ? maps.validate(data) : ["Harita editörünü aç."]) : kind==="materials" ? (materials ? materials.validate(data) : ["Malzeme editörünü aç."]) : kind==="world" ? worldErrors(data) : kind==="visuals" ? visuals.validate(data) : kind==="interiors" ? (interiors ? interiors.validate(data) : ["İç mekân editörünü kullan."]) : schema.validate(kind,data)).map(error => `${kind}: ${error}`));
     }
     return errors;
   }

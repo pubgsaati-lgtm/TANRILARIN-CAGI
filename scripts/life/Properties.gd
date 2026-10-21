@@ -75,12 +75,15 @@ func offer_donation(identifier: String, owner_id: int) -> Dictionary:
 	if owner_id not in property.owners or -1 in property.owners: return result(false,"Sahibi değil.")
 	for owner in property.owners:
 		var person = npc(int(owner))
-		if person == null or person.data.get("dead",false) or int(person.data.trust) < 80: return result(false,"Bütün sahipler onaylamıyor.")
+		if not nearby(person) or not known(person): return result(false,"Bağışı konuşmak için bütün sahiplerle tanışmalı ve yüz yüze gelmelisin. Kapalı kapıdan onay alınamaz.")
+		if int(person.data.trust)<80: return life.personality.refuse(person,"donation","Evimi bağışlamak istemiyorum. Henüz aramızda böyle bir güven yok.")
+		if person.move_mode=="work" or int(person.data.get("hostility",0))>=30 or life.daily.phase(person.data,game.minute)=="sleep":
+			return life.personality.refuse(person,"donation","Evimi bağışlamak ciddi bir karar. Şu anda bunu konuşmaya uygun değilim; gündüz sakin bir zamanda konuşalım.")
 		var alternative := false
 		for other_id in state.data.properties:
 			var other: Dictionary = state.data.properties[other_id]
 			if other_id != identifier and other.region == property.region and owner in other.owners and other.built and int(other.damage) == 0: alternative = true
-		if not alternative: return result(false,"Sahibin başka konutu yok; bağış teklif etmiyor.")
+		if not alternative: return life.personality.refuse(person,"donation","Burası tek konutum. Evimi bağışlayıp barınaksız kalamam.")
 	if not property.has("offer"): property.offer = identifier+":"+str(state.now())
 	return {"ok":true,"reason":"Sahipler bağış teklif ediyor. Kabul etmek ayrı bir işlemdir.","offer_id":property.offer}
 

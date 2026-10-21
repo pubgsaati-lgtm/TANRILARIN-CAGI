@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "library": {
+    "WoodFloor064": {
+      "maps": {
+        "color": {
+          "path": "res://assets/visual/materials/imported_wood/color.png"
+        },
+        "displacement": {
+          "path": "res://assets/visual/materials/imported_wood/displacement.png"
+        },
+        "normal": {
+          "path": "res://assets/visual/materials/imported_wood/normal.png"
+        },
+        "roughness": {
+          "path": "res://assets/visual/materials/imported_wood/roughness.png"
+        }
+      },
+      "source": "WoodFloor064_1K-PNG.zip",
+      "ao": "absent-neutral-white"
+    }
+  },
+  "rooms": {
+    "demo.material_room": {
+      "floor": {
+        "material": "WoodFloor064",
+        "tile": 160,
+        "angle": 0,
+        "wetness": 0,
+        "parallax": 0
+      }
+    }
+  }
+}

@@ -3,10 +3,12 @@ var life
 var content: VBoxContainer
 var feedback: Label
 var scroller: ScrollContainer
+var effects_label: Label
+var fit_pending := false
 
 func _ready() -> void:
 	position = Vector2(335,100)
-	custom_minimum_size = Vector2(610,510)
+	custom_minimum_size = Vector2(610,140)
 	var surface=preload("res://scripts/V08Skin.gd").panel()
 	surface.content_margin_left=8
 	surface.content_margin_right=8
@@ -15,58 +17,96 @@ func _ready() -> void:
 	add_theme_stylebox_override("panel",surface)
 	var menu_theme := Theme.new()
 	menu_theme.default_font = preload("res://assets/fonts/SourceSans3.tres")
-	menu_theme.default_font_size = 19
+	menu_theme.default_font_size = 18
 	theme = menu_theme
 	scroller = ScrollContainer.new()
-	scroller.custom_minimum_size = Vector2(590,490)
+	scroller.custom_minimum_size = Vector2(590,120)
 	scroller.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(scroller)
 	content = VBoxContainer.new()
 	content.add_theme_constant_override("separation",6)
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroller.add_child(content)
+	content.minimum_size_changed.connect(queue_fit)
 	z_index = 90
 	hide()
 
 func clear(title: String) -> void:
 	position = Vector2(335,100)
-	scroller.custom_minimum_size.y = 490
-	custom_minimum_size = Vector2(610,510)
-	size = Vector2(610,510)
+	scroller.custom_minimum_size.y = 120
+	custom_minimum_size = Vector2(610,140)
+	size = Vector2(610,140)
 	scroller.scroll_vertical = 0
 	for child in content.get_children():
 		content.remove_child(child)
 		child.queue_free()
+	effects_label = null
 	var heading := Label.new()
 	heading.text = title
 	heading.add_theme_font_override("font",preload("res://assets/fonts/Cinzel.tres"))
-	heading.add_theme_font_size_override("font_size",24)
+	heading.add_theme_font_size_override("font_size",21)
+	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(heading)
 	feedback = Label.new()
 	feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	feedback.custom_minimum_size.x = 590
+	feedback.custom_minimum_size.x = 570
 	content.add_child(feedback)
 	show()
+	queue_fit()
+
+func queue_fit() -> void:
+	if fit_pending: return
+	fit_pending = true
+	call_deferred("fit_content")
+
+func fit_content() -> void:
+	fit_pending = false
+	if not visible or content==null: return
+	var viewport_size := get_viewport_rect().size
+	var height := clampf(content.get_combined_minimum_size().y+20,140,minf(560,viewport_size.y-100))
+	scroller.custom_minimum_size.y = height-20
+	custom_minimum_size.y = height
+	size = Vector2(610,height)
+	position = Vector2((viewport_size.x-610)/2,maxf(40,(viewport_size.y-height)/2))
 
 func button(title: String, callback: Callable) -> Button:
 	var control := Button.new()
 	control.text = title
 	preload("res://scripts/V08Skin.gd").button(control)
+	control.add_theme_font_size_override("font_size",18)
+	control.custom_minimum_size.y = 36
+	control.clip_text = true
+	control.tooltip_text = title
 	control.pressed.connect(callback)
 	content.add_child(control)
 	return control
 
 func result(callback: Callable) -> void:
-	feedback.text = str(callback.call().get("reason",""))
+	show_outcome(callback.call())
+
+func show_outcome(outcome: Dictionary) -> void:
+	feedback.text = str(outcome.get("dialogue",outcome.get("reason","")))
+	var changes: Array[String] = []
+	var effects: Dictionary = outcome.get("effects",{})
+	for key in ["trust","loyalty"]:
+		if int(effects.get(key,0))!=0: changes.append(("Güven" if key=="trust" else "Sadakat")+" %+d" % int(effects[key]))
+	if not effects.is_empty():
+		if effects_label==null:
+			effects_label = Label.new()
+			effects_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			effects_label.add_theme_color_override("font_color",Color("d9b878"))
+			content.add_child(effects_label)
+			content.move_child(effects_label,2)
+		effects_label.text = "Sonuç · "+(" · ".join(changes) if not changes.is_empty() else "İlişki değerleri değişmedi.")
+		effects_label.show()
+	elif effects_label!=null: effects_label.hide()
+	queue_fit()
 
 func desk() -> void:
 	clear("Yazı masası")
 	feedback.text = "Kitabını burada yazabilir ve düzenleyebilirsin. Yazım sürerken masanın yanında kal."
 	button("Kitap yaz / kitaplarını aç · B",func(): hide(); life.game._open_v07(0))
 	button("Kapat · Esc",hide)
-	scroller.custom_minimum_size.y = 180
-	custom_minimum_size.y = 200
-	size.y = 200
 
 func person(identifier: int) -> void:
 	var actor = life.requests.npc(identifier)
@@ -120,8 +160,48 @@ func person(identifier: int) -> void:
 		var amount := mini(5,int(need.money))
 		button("%d altın yardım et" % amount,func(): result(func(): return life.requests.aid(identifier,"coins",amount)))
 	if int(need.food)>0: button("Bir ekmek ver",func(): result(func(): return life.requests.aid(identifier,"food.bread",1)))
-	button("Sözler / ayrıntılar",func(): hide(); life.open("people",{"npc":identifier}))
+	button("Yardım, sözler ve kişisel teklifler",func(): personal_requests(identifier))
 	button("Şimdilik görüşürüz · Esc",hide)
+
+func personal_requests(identifier: int) -> void:
+	var actor = life.requests.npc(identifier)
+	if not life.requests.nearby(actor) or not life.requests.known(actor):
+		show_outcome({"reason":"Bu konuşma için tanıdığın kişiyle yüz yüze gelmelisin."})
+		return
+	clear(str(actor.data.name)+" · Bir şey konuşalım")
+	feedback.text = "Seni dinliyorum. Ne konuşmak istiyorsun?"
+	button("Bir süre bana eşlik eder misin?",func(): result(func(): return life.escort.invite(identifier)))
+	if life.escort.reserved(actor.data):
+		button("Grup burada beklesin · F7",func(): result(func(): return life.escort.command("wait")))
+		button("Grubu serbest bırak · F8",func(): result(func(): return life.escort.command("dismiss")))
+	if int(actor.data.get("age",26))>=18:
+		button("Seni daha yakından tanımak isterim",func(): result(func(): return life.relationships.propose(identifier)))
+	if str(life.relationships.data().partner_uid)==str(actor.data.uid):
+		button("İlişkimizi bitirmek istiyorum",func(): result(func(): return life.relationships.separate()))
+	var need: Dictionary = life.requests.describe(identifier)
+	for kind in life.stories.TITLES:
+		var quest: Dictionary = life.stories.data().get(life.stories.key(identifier,kind),{})
+		if quest.is_empty():
+			var offered: bool = (kind=="aid" and (int(need.money)>0 or int(need.food)>0)) or (kind=="heal" and need.health) or (kind=="mediate" and int(actor.data.get("hostility",0))>=30) or (kind in ["hauling","prayer"] and str(actor.data.uid) in life.civic_links.officials().values())
+			if offered: button("Söz ver: "+life.stories.TITLES[kind],func(): result(func(): return life.stories.accept(identifier,kind)))
+		elif quest.status=="active":
+			if kind=="mediate": button("Aramızdaki gerilimi konuşalım",func(): result(func(): return life.stories.mediate(identifier)))
+			button("Verdiğim sözü konuşalım: "+life.stories.TITLES[kind],func(): result(func(): return life.stories.claim(identifier,kind)))
+	if need.health and life.knowledge.knows("spell.heal"):
+		button("Şifa uygula · 10 mana + 1 ot",func(): result(func(): return life.effects.cast("spell.heal",{"npc":identifier},true)))
+	if actor.data.get("life_statuses",{}).has("disability") and life.knowledge.knows("miracle"):
+		button("Mucizevi şifa · 50 İlahi + 100 altın + 10 ot",func(): result(func(): return life.powers.miracle(identifier)))
+	if life.career.is_official(identifier):
+		var eligibility: Dictionary = life.career.eligibility(identifier)
+		var application := button("İmamlık görevini konuş",func(): result(func(): return life.career.accept(identifier)))
+		application.disabled = not eligibility.ok
+		application.tooltip_text = str(eligibility.reason)
+	if int(actor.data.get("trust",0))>=int(life.tuning.config.storage.gift_trust) and int(actor.data.get("gift_day",-1))<life.game.day:
+		for item in actor.data.get("personal_stock",{}):
+			if int(actor.data.personal_stock[item])>int(life.tuning.config.storage.gift_keep):
+				button("Teklif ettiği hediyeyi al: "+str(life.catalog.entries.get(item,{}).get("name",item)),func(): result(func(): return life.storage.gift(identifier,item)))
+	button("Sohbete dön",func(): person(identifier))
+	button("Görüşürüz · Esc",hide)
 
 func shop(identifier: String) -> void:
 	var entry: Dictionary = life.catalog.entries.get(identifier,{})

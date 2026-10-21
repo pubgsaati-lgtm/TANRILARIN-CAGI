@@ -95,31 +95,93 @@ func fresh(profile: Dictionary, choice: String) -> bool:
 func remember_topic(profile: Dictionary, choice: String) -> void:
 	life.powers.data().cooldowns[reward_key(profile,choice)] = state.now()
 
-func converse(identifier: int, choice: String) -> Dictionary:
+func spoken(ok: bool, speech: String, trust: int = 0, loyalty: int = 0) -> Dictionary:
+	return {"ok":ok,"reason":speech,"dialogue":speech,"effects":{"trust":trust,"loyalty":loyalty}}
+
+# Refusal memory uses the existing saved numeric cooldown ledger. Merely opening
+# a profile never calls this: consequences require an actual request in person.
+func refuse(person, subject: String, speech: String) -> Dictionary:
+	var ledger: Dictionary = life.powers.data().cooldowns
+	var key := "social_refusal:"+str(person.data.uid)+":"+subject
+	var count := int(ledger.get(key+":count",0)) if float(ledger.get(key,0))>state.now() else 0
+	count += 1
+	ledger[key] = state.now()+1440
+	ledger[key+":count"] = mini(count,10)
+	var before := int(person.data.get("trust",0))
+	if count>1:
+		person.data.trust = maxi(0,before-mini(count,4))
+		person.data.hostility = mini(100,int(person.data.get("hostility",0))+2)
+		person.data.anger = mini(100,int(person.data.get("anger",0))+5)
+		speech = "Cevabımı verdim. Üstelemeyi bırak." if count>=3 else "Lütfen ısrar etme. "+speech
+		if count>=3 and not game.inside_home and nearby(person) and int(person.data.get("hostility",0))>=60 and int(person.data.get("anger",0))>=70 and not game.conflict.active():
+			person.data.attack_target = -2
+			person.data.attack_reason = "tekrarlanan baskı"
+			person.data.lethal = false
+			person.data.combat_started = game.conflict.clock
+			speech = "Yeter artık! Üstüme gelme!"
+			game._event(str(person.data.name)+" tekrarlanan baskı yüzünden saldırganlaştı.")
+	person.say(speech,4)
+	return spoken(false,speech,int(person.data.get("trust",0))-before)
+
+func response_line(profile: Dictionary, choice: String) -> String:
+	if choice=="values":
+		match str(profile.get("belief_stance","")):
+			"kuşkucu": return "Bunu doğru kabul etmem için hangi gerekçeye dayanıyorsun? Yalnızca inan demen beni ikna etmez."
+			"araştırmacı": return "Bu düşüncenin günlük hayatta neyi değiştirdiğini merak ediyorum. Bir örnek üzerinden konuşalım."
+			"bağımsız": return "Söylediğini düşüneceğim. Katılmadığım yerde kendi kararımı vermeme de alan bırak."
+		return line(profile,["Anlattığının merhametle ilgili kısmını anlıyorum. Zor durumda kalana nasıl davranacağımızı konuşalım.","Sözlerin kadar davranışlarına da bakarım. Bunu yaşamında nasıl uyguluyorsun?"])
+	var subject := topic(profile)
+	if subject.begins_with("grief:"): return "En çok sıradan anlarda yokluğunu hissediyorum. Çözüm aramana gerek yok; bir süre dinlemen yeter."
+	if subject.begins_with("illness:") or subject.begins_with("wound:"): return "Günlük işlerimi bile yarım bırakıyorum. Önce dinlenip iyileşmem gerekiyor; sonra yeniden çalışabilirim."
+	if subject.begins_with("nightmare:"): return "Uyandığımda düş bitmiş oluyor ama huzursuzluk kalıyor. Bugün biraz sakinliğe ihtiyacım var."
+	if subject=="hunger": return "Elimdeki yiyecek yetmedi. Bugün sofrayı kurmak için bir parça ekmek bile işimi görür."
+	if subject=="poverty": return "Kazandığım para temel ihtiyaçlara gidiyor. Önce düzenli bir iş bulup kendi geçimimi sağlamak istiyorum."
+	if reluctant(profile): return "Beni dinlediğini duymak güzel, ama kırgınlığım hemen geçmez. Yeniden güvenmek için zaman ve tutulmuş sözler gerekiyor."
+	if subject.begins_with("aid_"): return "Yardımın o gün işimi kolaylaştırdı. Şimdi yeniden kendi düzenimi kurmaya çalışıyorum."
+	if subject.begins_with("quest:"): return "Sözünle davranışın birbirini tuttu. Bir dahaki sıkıntımda konuşabileceğimizi bilmek iyi geliyor."
+	if not personal_event(profile).is_empty(): return "Yaşadığım o olay hâlâ aklımda. Herkes aynı şeyi hissetmeyebilir; ben biraz sindirmeye çalışıyorum."
+	return line(profile,["Günün çoğu işlerle geçti. Biraz durup birinin hâlimi sorması iyi geliyor; senin günün nasıldı?","Bazen iş güç arasında komşularla bile konuşamıyoruz. Şu birkaç sakin dakika bana iyi geldi.","Bugün aklım yarım kalan işlerimdeydi. Senin anlatmak istediğin bir şey var mı?"])
+
+func converse(identifier: int, choice: String, seated: bool = false) -> Dictionary:
 	var person = npc(identifier)
 	if not nearby(person) or busy() or choice not in ["listen","values","demand"]: return result(false,"Şu an konuşmak için uygun değil.")
 	var key := "conversation_wait:"+str(person.data.uid)
-	if float(life.powers.data().cooldowns.get(key,0))>state.now() or not fresh(person.data,choice): return result(false,repeat_response(person.data))
-	var trust := 1 if reluctant(person.data) else 2
-	var loyalty := 0
-	var response := greeting(person.data)
+	if choice=="demand":
+		var refusal := refuse(person,"demand","Israr etmen beni yakınlaştırmıyor. Kararıma saygı göster.")
+		var before_trust := int(person.data.trust)
+		var before_loyalty := int(person.data.get("loyalty",0))
+		person.data.trust = maxi(0,before_trust-(4 if seated else 3))
+		person.data.loyalty = maxi(0,before_loyalty-(3 if seated else 2))
+		refusal.ok = true
+		refusal.effects.trust += int(person.data.trust)-before_trust
+		refusal.effects.loyalty = int(person.data.loyalty)-before_loyalty
+		life.powers.data().cooldowns[key] = state.now()+720
+		if seated: life.powers.data().cooldowns["seated_chat:"+str(person.data.uid)] = state.now()+720
+		return refusal
+	if not fresh(person.data,choice): return spoken(false,repeat_response(person.data))
+	var trust := 1 if reluctant(person.data) else (4 if seated else 2)
+	var loyalty := 2 if seated and not reluctant(person.data) else 0
+	var response := response_line(person.data,choice)
 	if person.move_mode == "work": response = "Şu an iş başındayım, kısa konuşabilirim. "+response
 	if choice=="values":
-		trust = -1 if person.data.get("belief_stance","")=="kuşkucu" else 1
+		trust = -1 if person.data.get("belief_stance","")=="kuşkucu" else (2 if seated else 1)
 		trust += life.progression.affinity(person.data)
-		trust += mini(0,int(ceil(float(life.requests.social_modifier(person.data))/10.0)))
-		loyalty = 0 if trust<0 else 1
-		if not life.progression.faith().name.is_empty(): response += " "+str(life.progression.faith().name)+" öğretisini kendi düşüncelerimle tartacağım."
-	elif choice=="demand":
-		trust = -3
-		loyalty = -2
-		response = "Israr etmen beni yakınlaştırmıyor. Kararıma saygı göster."
+		if not seated: trust += mini(0,int(ceil(float(life.requests.social_modifier(person.data))/10.0)))
+		loyalty = 0 if trust<0 else (3 if seated else 1)
+	var cooldowns: Dictionary = life.powers.data().cooldowns
+	# Distinct turns remain available; the reward budget is shared with seated chat.
+	if float(cooldowns.get(key,0))>state.now() or float(cooldowns.get("seated_chat:"+str(person.data.uid),0))>state.now():
+		trust = mini(0,trust)
+		loyalty = 0
+	var previous_trust := int(person.data.trust)
+	var previous_loyalty := int(person.data.get("loyalty",0))
 	person.data.trust = clampi(int(person.data.trust)+trust,0,100)
 	person.data.loyalty = clampi(int(person.data.get("loyalty",0))+loyalty,0,100)
 	remember_topic(person.data,choice)
-	life.powers.data().cooldowns[key] = state.now()+720
+	cooldowns[key] = state.now()+720
+	if seated: cooldowns["seated_chat:"+str(person.data.uid)] = state.now()+720
 	person.say(response,5)
-	return result(true,response+" · Güven %+d · Sadakat %+d" % [trust,loyalty])
+	return spoken(true,response,int(person.data.trust)-previous_trust,int(person.data.loyalty)-previous_loyalty)
 
 func tick() -> void:
 	if game.inside_home or busy() or life.panel.visible or life.quick.visible: return

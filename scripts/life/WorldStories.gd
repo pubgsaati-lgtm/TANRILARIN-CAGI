@@ -14,6 +14,8 @@ func key(identifier: int, kind: String) -> String:
 func accept(identifier: int, kind: String) -> Dictionary:
 	var person = npc(identifier)
 	if not TITLES.has(kind) or not nearby(person) or busy(): return result(false,"Görevi konuşmak için kişiye yaklaş.")
+	if not known(person): return life.personality.refuse(person,"promise","Önce kim olduğunu öğreneyim. Henüz birbirimizi tanımadan sözüne güvenemem.")
+	if life.personality.reluctant(person.data): return life.personality.refuse(person,"promise","Önceki sözün tutulmadı. Şimdi yeni bir sözden önce yardımını görmek istiyorum.")
 	var identifier_key := key(identifier,kind)
 	if data().has(identifier_key): return result(false,"Bu hikâye zaten günlüğünde.")
 	var need: Dictionary = life.requests.describe(identifier)
@@ -33,7 +35,7 @@ func record(event: String, target: String) -> void:
 func claim(identifier: int, kind: String) -> Dictionary:
 	var person = npc(identifier)
 	var quest: Dictionary = data().get(key(identifier,kind),{})
-	if not nearby(person) or busy() or quest.get("status")!="active": return result(false,"Tamamlanabilir görev yok; görev verenle konuş.")
+	if not nearby(person) or not known(person) or busy() or quest.get("status")!="active": return result(false,"Tamamlanabilir görev yok; tanıdığın görev verenle yüz yüze konuş.")
 	if state.now()>float(quest.due):
 		advance(state.now())
 		return result(false,"Görevin süresi dolmuş.")
@@ -46,7 +48,7 @@ func claim(identifier: int, kind: String) -> Dictionary:
 func mediate(identifier: int) -> Dictionary:
 	var person = npc(identifier)
 	var quest: Dictionary = data().get(key(identifier,"mediate"),{})
-	if not nearby(person) or busy() or quest.get("status")!="active" or int(quest.get("progress",0))>0 or state.now()>float(quest.get("due",0)): return result(false,"Aktif arabuluculuk sözü ve yüz yüze konuşma gerekiyor.")
+	if not nearby(person) or not known(person) or busy() or quest.get("status")!="active" or int(quest.get("progress",0))>0 or state.now()>float(quest.get("due",0)): return result(false,"Aktif arabuluculuk sözü ve yüz yüze konuşma gerekiyor.")
 	if int(person.data.get("trust",0))<30 or int(person.data.get("fear",0))>=60: return result(false,"Şu anda seninle güven içinde konuşmak istemiyor.")
 	person.data.hostility = maxi(0,int(person.data.get("hostility",0))-10)
 	record("mediate",str(person.data.uid))

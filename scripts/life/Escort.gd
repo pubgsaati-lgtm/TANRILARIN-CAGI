@@ -14,8 +14,15 @@ func willing(profile: Dictionary) -> bool:
 
 func invite(identifier: int) -> Dictionary:
 	var person = npc(identifier)
+	if not nearby(person) or busy(): return result(false,"Eşlik teklifini yüz yüze konuşmak için kişiye yaklaş.")
+	if not known(person): return life.personality.refuse(person,"escort","Seni tanımadan peşine takılamam. Önce tanışalım.")
 	if person!=null and life.home_visitors.reserved(person.data): return result(false,"Kapı ziyaretini tamamlamalıyım.")
-	if not nearby(person) or busy() or not willing(person.data): return result(false,"Şu an sana eşlik etmek istemiyorum; işim, sağlığım veya dinlenmem gerekiyor.")
+	if not willing(person.data):
+		var reason := "Sana eşlik edecek kadar yakın hissetmiyorum; kendi işlerime devam edeceğim."
+		if int(person.data.get("life_hunger",0))>=int(life.tuning.config.escort.hunger_limit) or person.data.get("life_statuses",{}).has("illness"): reason = "Önce yemek yiyip dinlenmem gerekiyor. Şimdi yola çıkamam."
+		elif int(game.minute/60)%24<6 or int(game.minute/60)%24>=21: reason = "Gece oldu; evimde dinlenmek istiyorum. Gündüz konuşalım."
+		elif person.data.get("employment","")=="employed": reason = "İşim bitmedi. Şimdi seninle gelirsem sorumluluğumu aksatırım."
+		return life.personality.refuse(person,"escort",reason)
 	if life.operations.reserved(str(person.data.get("uid",""))) or life.gatherings.reserved(identifier) or life.property_links.reserved(person.data): return result(false,"Başka bir sorumluluğum var.")
 	var count := 0
 	for profile in life.regions.people(state.data.region_id):
