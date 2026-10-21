@@ -1490,7 +1490,7 @@ func _update_all_ui() -> void:
 				dots.append(citizen.position)
 		var person: Dictionary=selected.data if selected!=null else {}
 		if life != null and selected != null and not life.requests.known(selected): person = {}
-		var note: String=event_log[event_log.size()-1] if not event_log.is_empty() else "Karakuyu seni bekliyor."
+		var note: String=_safe_player_message(event_log[event_log.size()-1]) if not event_log.is_empty() else "Karakuyu seni bekliyor."
 		var stats: Dictionary={"day":day,"hour":hour,"minute":mins,"season":_season(),"weather":weather,
 			"region":life_catalog.entries.get(life_state.data.region_id,{}).get("name","Karakuyu"),
 			"player_name":founder_display_name,
@@ -1510,22 +1510,28 @@ func _event(message: String) -> void:
 	if event_log.size() > 40: event_log.pop_front()
 	if info_toast != null: _toast(message,4.5)
 
+func _safe_player_message(message: String) -> String:
+	if society!=null and life!=null and v08_panel!=null:
+		return v08_panel.privacy_text(society,message)
+	return message
+
 func _toast(message: String, seconds: float = 3.4) -> void:
+	var display_message: String = _safe_player_message(message)
 	if inside_home and v07_home != null and v07_home.visible:
-		v07_home.call("_set_status",message)
+		v07_home.call("_set_status",display_message)
 	if v07_hub != null and v07_hub.visible:
-		v07_hub.report.text = message
+		v07_hub.report.text = display_message
 		return
 	if life != null and life.panel != null and life.panel.visible:
-		life.panel.notice.text = message
+		life.panel.notice.text = display_message
 		return
 	if inside_home and v07_home != null and v07_home.visible:
-		v07_home.call("_set_status",message)
+		v07_home.call("_set_status",display_message)
 		return
 	if v08_panel != null and v08_panel.visible:
-		v08_panel.notice.text = message
+		v08_panel.notice.text = display_message
 		return
-	info_toast.text = message
+	info_toast.text = display_message
 	info_toast.visible = true
 	toast_time = seconds
 

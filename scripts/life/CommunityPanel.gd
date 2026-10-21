@@ -177,7 +177,13 @@ func housing() -> void:
 		var destination := "sile" if source == "karakuyu" else "karakuyu"
 		panel.button(panel.body,str(person.data.name)+" ailesi → "+destination,func(): panel.perform(func(): return life.households.migrate(family,source,destination)))
 	for group in life.community.data().get("groups",{}).values():
-		panel.text(panel.body,group.name+" · "+str(group.members.size())+" üye · "+str(group.priority))
+		var familiar: bool = false
+		for uid in group.get("members",[]):
+			if life.state.data.known_people.get(str(uid),false):
+				familiar = true
+				break
+		if familiar:
+			panel.text(panel.body,str(group.name)+" · "+str(group.members.size())+" üye · "+str(group.priority))
 
 func schedule(clock: String, days: int, repeat: bool) -> Dictionary:
 	var outcome: Dictionary = life.community.schedule(clock,days,selections.kind,selections.venue,repeat)
