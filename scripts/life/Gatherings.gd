@@ -284,7 +284,7 @@ func guests() -> Array:
 			var seat: Dictionary = meeting.positions.get(str(int(person_id)),{}).duplicate()
 			if seat.is_empty(): continue
 			seat.id = int(person_id)
-			seat.can_sit = not meeting.has("worship")
+			seat.can_sit = not meeting.has("worship") or str(seat.get("seat_id",""))!=""
 			seat.action = "worship" if meeting.has("worship") else ""
 			seat.uniform = profile.get("uniform",{})
 			if not life.calls.queue.is_empty() and int(life.calls.queue[0].id) == int(person_id):
