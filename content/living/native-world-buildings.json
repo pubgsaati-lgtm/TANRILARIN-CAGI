@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "native_world_houses": [
+    {
+      "id": "legacy_0",
+      "name": "Ev",
+      "x": 610,
+      "y": 514,
+      "style": 0,
+      "visual": "cottage",
+      "room_id": null,
+      "service": "decor"
+    },
+    {
+      "id": "legacy_1",
+      "name": "Demirci",
+      "x": 920,
+      "y": 428,
+      "style": 1,
+      "visual": "forge",
+      "room_id": null,
+      "service": "decor"
+    },
+    {
+      "id": "legacy_2",
+      "name": "Han",
+      "x": 1605,
+      "y": 494,
+      "style": 2,
+      "visual": "inn",
+      "room_id": "native_han",
+      "service": "inn"
+    },
+    {
+      "id": "legacy_3",
+      "name": "Dokumaci",
+      "x": 1950,
+      "y": 560,
+      "style": 3,
+      "visual": "merchant",
+      "room_id": null,
+      "service": "decor"
+    },
+    {
+      "id": "legacy_4",
+      "name": "Samanlik",
+      "x": 552,
+      "y": 1105,
+      "style": 4,
+      "visual": "farm",
+      "room_id": null,
+      "service": "decor"
+    },
+    {
+      "id": "legacy_5",
+      "name": "Ev",
+      "x": 930,
+      "y": 1210,
+      "style": 1,
+      "visual": "farm",
+      "room_id": null,
+      "service": "decor"
+    },
+    {
+      "id": "legacy_6",
+      "name": "Tapinak",
+      "x": 1710,
+      "y": 1182,
+      "style": 0,
+      "visual": "chapel",
+      "room_id": null,
+      "service": "decor"
+    },
+    {
+      "id": "legacy_7",
+      "name": "Ev",
+      "x": 2050,
+      "y": 1096,
+      "style": 2,
+      "visual": "cottage",
+      "room_id": null,
+      "service": "decor"
+    }
+  ]
+}
