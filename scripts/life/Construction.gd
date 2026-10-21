@@ -40,8 +40,9 @@ func advance(now: float) -> void:
 		var job: Dictionary = property.construction
 		var stage := int(job.stage)
 		if stage >= 4: continue
-		if int(job.owner) >= 0 and (int(job.wood)<WOOD[stage] or int(job.stone)<STONE[stage]):
-			var owner: Dictionary = life.regions.profile(property.region,int(job.owner))
+		if (int(job.owner) >= 0 or job.has("visitor_id")) and (int(job.wood)<WOOD[stage] or int(job.stone)<STONE[stage]):
+			# Migrating families fund their own construction from their visitor wallet.
+			var owner: Dictionary = life.population.data().visitors.get(str(job.visitor_id),{}) if job.has("visitor_id") else life.regions.profile(property.region,int(job.owner))
 			if not owner.is_empty() and int(owner.get("money",0))>=3 and life.supply.available(property.region,"forest")>=WOOD[stage] and life.supply.available(property.region,"stone")>=STONE[stage]:
 				owner.money -= 3
 				life.supply.take(property.region,"forest",WOOD[stage])
