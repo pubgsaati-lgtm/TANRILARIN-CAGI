@@ -1,6 +1,9 @@
 const fs=require("node:fs");
 const path=require("node:path");
 const http=require("node:http");
+const crypto=require("node:crypto");
+const persist=require("./studio-persist.cjs");
+const studioToken=crypto.randomBytes(32).toString("hex");
 const root=path.resolve(__dirname,"..");
 function files(directory,prefix="assets") {
   const found=[];
@@ -12,22 +15,56 @@ function files(directory,prefix="assets") {
   }
   return found;
 }
+function answer(response,status,payload){
+ response.writeHead(status,{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"});
+ response.end(JSON.stringify(payload));
+}
 function handler(request,response) {
   try {
+    const host=String(request.headers.host||"");
+    if(!/^(127\\.0\\.0\\.1|localhost):\\d{1,5}$/.test(host)){answer(response,403,{ok:false,error:"Yerel sunucu gerekli."});return;}
+    const origin=String(request.headers.origin||"");
+    if(origin&&origin!=="http://"+host){answer(response,403,{ok:false,error:"Başka sitelerden kayıt yasak."});return;}
+    const url=new URL(request.url,"http://"+host);
+    const route=decodeURIComponent(url.pathname);
+    if(route==="/studio-state"&&request.method==="GET"){
+      const state=persist.get(root,url.searchParams.get("kind"));
+      answer(response,200,{ok:true,...state,token:studioToken});return;
+    }
+    if(route==="/studio-save"&&request.method==="POST"){
+      if(origin!=="http://"+host||request.headers["x-studio-token"]!==studioToken){answer(response,403,{ok:false,error:"Yetkisiz kayıt."});return;}
+      let chunks=[],size=0,rejected=false;
+      request.on("data",chunk=>{
+        if(rejected)return;
+        size+=chunk.length;
+        if(size>3000000){rejected=true;answer(response,413,{ok:false,error:"3MB sınırı aşıldı."});return;}
+        chunks.push(chunk);
+      });
+      request.on("end",()=>{
+        if(rejected)return;
+        try{
+          const data=JSON.parse(Buffer.concat(chunks).toString("utf8"));
+          answer(response,200,{ok:true,...persist.save(root,data.kind,data.document,data.baseline)});
+        }catch(error){answer(response,error.status||400,{ok:false,error:error.message});}
+      });
+      return;
+    }
     if(request.method!=="GET") {response.writeHead(405);response.end();return;}
-    const route=decodeURIComponent(new URL(request.url,"http://localhost").pathname);
     response.setHeader("Cache-Control","no-store");
     if(route==="/asset-index") {response.setHeader("Content-Type","application/json");response.end(JSON.stringify(files(path.join(root,"assets"))));return;}
     const relative=route==="/"?"toolkit/index.html":route.slice(1);
-    if(!/^(toolkit|assets|content\/living)\//.test(relative)||relative.split("/").includes("..")) throw Error("Yol reddedildi");
+    if(!/^(toolkit|assets|content\/living)\//.test(relative)||(relative.split("/").includes("..")||relative.includes("studio-backups"))) throw Error("Yol reddedildi");
     const target=fs.realpathSync(path.resolve(root,relative));
     if(!target.startsWith(root+path.sep)||!/\.(png|html|js|json|css|ttf)$/i.test(target)) throw Error("Yol reddedildi");
     response.setHeader("Content-Type",({".png":"image/png",".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".json":"application/json",".css":"text/css",".ttf":"font/ttf"})[path.extname(target).toLowerCase()]);
     response.end(fs.readFileSync(target));
-  } catch {response.writeHead(404);response.end("Bulunamadi");}
+  } catch(error) {
+    if(String(request.url).startsWith("/studio-"))answer(response,error.status||400,{ok:false,error:error.message});
+    else{response.writeHead(404);response.end("Bulunamadi");}
+  }
 }
 if(require.main===module) {
   const server=http.createServer(handler);
-  server.listen(8765,"127.0.0.1",()=>console.log("Asset Studio: http://127.0.0.1:8765 - salt okunur; Ctrl+C ile kapat."));
+  server.listen(8765,"127.0.0.1",()=>console.log("Asset Studio: http://127.0.0.1:8765 - PNG tarama ve yedekli KAYDET; Ctrl+C ile kapat."));
 }
 module.exports={files,handler};

@@ -1,0 +1,67 @@
+// Only validated maplayout and interiors JSON may be written by local Toolkit.
+const fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto");
+const validators={maplayout:require("../toolkit/map-model.js"),interiors:require("../toolkit/interior-schema.js")};
+const defaults={maplayout:{schema_version:1,regions:{karakuyu:[],sile:[]}},interiors:{schema_version:1,rooms:{}}};
+function fail(message,status=400){const e=new Error(message);e.status=status;throw e;}
+function destination(root,kind){if(!validators[kind]||!Object.hasOwn(validators,kind))fail("Bu belge kaydedilemez.");return path.join(root,"content","living",kind+".json");}
+function hash(raw){return crypto.createHash("sha256").update(raw).digest("hex");}
+function safe(target){if(fs.existsSync(target)&&(fs.lstatSync(target).isSymbolicLink()||!fs.statSync(target).isFile()))fail("Sembolik dosya reddedildi.");}
+function get(root,kind){
+ const target=destination(root,kind);safe(target);
+ const raw=fs.existsSync(target)?fs.readFileSync(target):Buffer.from(JSON.stringify(defaults[kind]));
+ let document;try{document=JSON.parse(raw);}catch{fail("Proje JSON bozuk; eski dosyaya dokunulmadı.",409);}
+ return {document,sha:hash(raw)};
+}
+function validate(kind,doc){
+ let errors;try{errors=validators[kind].validate(doc);}catch{fail("Belge şeması geçersiz.");}
+ if(errors.length)fail(errors.slice(0,5).join(" / "));
+}
+function count(kind,doc){return kind==="maplayout"?["karakuyu","sile"].reduce((n,r)=>n+doc.regions[r].length,0):Object.values(doc.rooms).reduce((n,a)=>n+a.length,0);}
+function checkAssets(root,kind,doc){
+ const assets=fs.realpathSync(path.join(root,"assets")),refs=[];
+ if(kind==="maplayout")for(const region of ["karakuyu","sile"])for(const item of doc.regions[region])if(["building","prop","vegetation"].includes(item.kind))refs.push(item.asset);
+ else if(kind==="interiors")for(const entries of Object.values(doc.rooms))for(const item of entries)refs.push(item.asset);
+ // Interior checks live outside the map loop, too.
+ if(kind==="interiors")for(const entries of Object.values(doc.rooms))for(const item of entries)refs.push(item.asset);
+ for(const ref of refs){
+  const candidate=path.resolve(root,ref.slice(6));
+  if(!fs.existsSync(candidate))fail("PNG bulunamadı: "+ref);
+  const real=fs.realpathSync(candidate);
+  if(!real.startsWith(assets+path.sep)||!real.toLowerCase().endsWith(".png")||!fs.statSync(real).isFile())fail("PNG yalnız assets/ klasöründe olabilir.");
+ }
+}
+function atomic(target,data){
+ const temp=target+".studio-"+crypto.randomBytes(8).toString("hex");
+ try{fs.writeFileSync(temp,data,{flag:"wx"});fs.renameSync(temp,target);}finally{if(fs.existsSync(temp))fs.unlinkSync(temp);}
+}
+function save(root,kind,doc,baseline){
+ if(!validators[kind]||!Object.hasOwn(validators,kind))fail("Bu belge kaydedilemez.");
+ if(typeof baseline!=="string"||!/^[a-f0-9]{64}$/.test(baseline))fail("Eski kayıt kimliği eksik.",409);
+ validate(kind,doc);
+ const current=get(root,kind);
+ if(current.sha!==baseline)fail("Başka sekme dosyayı değiştirdi; üzerine yazılmadı.",409);
+ if(count(kind,current.document)>0&&count(kind,doc)===0)fail("Dolu harita boş JSON ile silinemez.",409);
+ const content=Buffer.from(JSON.stringify(doc,null,2)+"\n");
+ if(content.length>2400000)fail("Belge çok büyük (2.4 MB sınırı).");
+ checkAssets(root,kind,doc);
+ const target=destination(root,kind),directory=path.dirname(target),revisionPath=path.join(directory,"bridge-revision.json");
+ safe(revisionPath);
+ let revision=0;const previousRevision=fs.existsSync(revisionPath)?fs.readFileSync(revisionPath):null;
+ if(previousRevision){try{revision=JSON.parse(previousRevision).revision;}catch{fail("Bridge revizyon bozuk.",409);}}
+ if(!Number.isSafeInteger(revision)||revision<0)fail("Bridge revizyon geçersiz.",409);
+ if(JSON.stringify(current.document)===JSON.stringify(doc))return {sha:current.sha,revision,path:"content/living/"+kind+".json",changed:false};
+ const old=fs.existsSync(target)?fs.readFileSync(target):null;
+ const backups=path.join(directory,"studio-backups");
+ fs.mkdirSync(backups,{recursive:true});
+ const stamp=new Date().toISOString().replace(/[:.]/g,"-")+"-"+crypto.randomBytes(4).toString("hex");
+ if(old)fs.writeFileSync(path.join(backups,kind+"-"+stamp+".json"),old,{flag:"wx"});
+ if(previousRevision)fs.writeFileSync(path.join(backups,"revision-"+stamp+".json"),previousRevision,{flag:"wx"});
+ try{atomic(target,content);atomic(revisionPath,Buffer.from(JSON.stringify({revision:revision+1},null,2)+"\n"));}
+ catch(e){
+  if(old)atomic(target,old);else if(fs.existsSync(target))fs.unlinkSync(target);
+  if(previousRevision)atomic(revisionPath,previousRevision);else if(fs.existsSync(revisionPath))fs.unlinkSync(revisionPath);
+  throw e;
+ }
+ return {sha:hash(content),revision:revision+1,path:"content/living/"+kind+".json",changed:true};
+}
+module.exports={get,save,hash};
