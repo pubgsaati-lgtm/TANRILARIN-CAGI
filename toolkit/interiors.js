@@ -215,13 +215,14 @@
     const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
     change(items=>{
       for(const entry of items.filter(i=>selected.includes(i.id))){
-        const a=entry.angle*Math.PI/180;
-        const hx=(Math.abs(Math.cos(a))*entry.width+Math.abs(Math.sin(a))*entry.height)/2;
-        const hy=(Math.abs(Math.sin(a))*entry.width+Math.abs(Math.cos(a))*entry.height)/2;
-        if(side==="top")entry.y=clamp(185-hy,55,620);
-        if(side==="middle")entry.y=125;
-        if(side==="left")entry.x=clamp(180+hx,120,1160);
-        if(side==="right")entry.x=clamp(1100-hx,120,1160);
+        // Snap the actual reshaped silhouette, not just the old rectangular bounds.
+        const projected=mesh.input(entry).map(point=>mesh.project(entry,point));
+        const minX=Math.min(...projected.map(p=>p[0])),maxX=Math.max(...projected.map(p=>p[0]));
+        const minY=Math.min(...projected.map(p=>p[1])),maxY=Math.max(...projected.map(p=>p[1]));
+        if(side==="top")entry.y=clamp(entry.y+185-maxY,55,620);
+        if(side==="middle")entry.y=clamp(entry.y+125-(minY+maxY)/2,55,620);
+        if(side==="left")entry.x=clamp(entry.x+180-minX,120,1160);
+        if(side==="right")entry.x=clamp(entry.x+1100-maxX,120,1160);
         if(layerModel.infer(entry)!=="object")entry.solid=false;
       }
     });
