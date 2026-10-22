@@ -20,7 +20,10 @@ static func validate(data: Dictionary) -> Array[String]:
 			else:
 				for field in ["wood","stone","escrow","stage"]:
 					if not CHECK.integer(job.get(field),0,100): errors.append("Şantiye "+field+" geçersiz")
-				if not CHECK.integer(job.get("stage"),0,4) or not CHECK.integer(job.get("owner"),-1,31) or not TIME.time(job.get("next")) or not job.get("status") is String: errors.append("Şantiye aşaması geçersiz")
+				# -2 is reserved for a *tracked immigrant-owned* construction site.
+				# Preserve earlier saves (-1 player / 0..31 NPC), but reject rogue -2.
+				var visitor_site: bool = job.get("owner") == -2 and job.get("visitor_id") is String and not str(job.get("visitor_id","")).is_empty() and str(property.get("auto_house_for_visitor",property.get("builder_visitor","")))==str(job.visitor_id)
+				if not CHECK.integer(job.get("stage"),0,4) or (not CHECK.integer(job.get("owner"),-1,31) and not visitor_site) or not TIME.time(job.get("next")) or not job.get("status") is String: errors.append("Şantiye aşaması geçersiz")
 		if property.has("lease"):
 			var lease = property.lease
 			if not lease is Dictionary or not CHECK.integer(lease.get("tenant"),0,31) or not CHECK.integer(lease.get("amount"),1,1000) or not CHECK.integer(lease.get("arrears")) or not TIME.time(lease.get("next")): errors.append("Kira kaydı geçersiz")
