@@ -255,15 +255,17 @@ func advance(now: float) -> void:
 			meeting.status = "finished"
 			meeting.cancel_reason = "Mekân kullanılamıyor; yeniden duyuru gerekli."
 			continue
-		if now < float(meeting.starts_at):
-			# Residents really walk toward the door before the 30-minute prayer.
-			# Never teleport them into the mosque; entry is checked at the threshold.
-			if meeting.has("worship") and now>=float(meeting.starts_at)-90.0 and meeting.region==state.data.region_id:
+		var starts: float = float(meeting.starts_at)
+		var early_worship: bool = meeting.has("worship") and meeting.venue!="square" and now>=starts-30.0
+		if now < starts:
+			# Walk toward distinct outdoor queue points up to 90 world minutes early.
+			# Once only 30 remain, guests enter through E without starting prayer.
+			if meeting.has("worship") and now>=starts-90.0 and meeting.region==state.data.region_id:
 				var doorway: Vector2 = worship_door(meeting)
 				var queue_index: int = 0
 				for person_id in meeting.notified_ids:
 					var record: Dictionary = life.regions.profile(meeting.region,int(person_id))
-					if record.is_empty(): continue
+					if record.is_empty() or meeting.attendee_ids.has(int(person_id)): continue
 					var key: String = str(int(person_id))
 					if not meeting.decisions.has(key): meeting.decisions[key] = attendance_reason(record,meeting)
 					if meeting.decisions[key]!="Katılıyorum." or not life.worship.eligible(record): continue
@@ -271,10 +273,12 @@ func advance(now: float) -> void:
 					if actor == null or actor.move_mode in ["attack","flee","defend","down","construction","life_call"]: continue
 					var spot: Vector2 = worship_queue_spot(doorway,queue_index)
 					queue_index += 1
-					spot = worship_safe_spot(spot,spot+Vector2(0,32))
-					actor.go_to(spot,"life_gathering")
-			continue
-		meeting.status = "gathering"
+					if now<starts-30.0:
+						spot = worship_safe_spot(spot,spot+Vector2(0,32))
+						actor.go_to(spot,"life_gathering")
+			if not early_worship: continue
+		else:
+			meeting.status = "gathering"
 		var available := slots(meeting)
 		var active_region: bool = meeting.region == state.data.region_id
 		var entrance: Vector2 = worship_door(meeting) if meeting.has("worship") else (point(property) if meeting.venue != "square" else anchor(meeting))
@@ -315,12 +319,24 @@ func advance(now: float) -> void:
 				var person = npc(int(person_id))
 				if person == null or person.move_mode in ["attack","flee","defend","down"]: continue
 				if meeting.has("worship") and meeting.venue!="square":
-					# Only one citizen walks the last few steps through the E doorway.
-					# Other people keep their exterior queue spots.
-					if now<float(meeting.get("next_entry_at",float(meeting.starts_at))): continue
+					# Only one candidate owns the doorway at a time. Others hold
+					# their distinct exterior queue spots until this person enters.
+					if now<float(meeting.get("next_entry_at",starts-30.0)): continue
+					var approaching: int = int(meeting.get("approaching_id",-1))
+					if approaching==-1:
+						meeting.approaching_id = int(person_id)
+						meeting.approaching_since = now
+						approaching = int(person_id)
+					if approaching!=int(person_id): continue
+					if now-float(meeting.get("approaching_since",now))>10.0:
+						# A permanently blocked doorway cannot freeze the entire village.
+						meeting.decisions[key] = "Kapı önü tıkalı; bu vakte yetişemedim."
+						meeting.approaching_id = -1
+						continue
 					person.go_to(entrance,"life_gathering")
 					if person.position.distance_to(entrance)>22.0: continue
 					meeting.next_entry_at = now+2.0
+					meeting.approaching_id = -1
 				else:
 					person.go_to(entrance,"life_gathering")
 					if person.position.distance_to(entrance)>60.0: continue
