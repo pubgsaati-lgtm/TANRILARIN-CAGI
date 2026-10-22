@@ -58,6 +58,7 @@ func _ready() -> void:
 	var columns := HBoxContainer.new()
 	columns.add_theme_constant_override("separation",20)
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	columns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	outer.add_child(columns)
 	categories = VBoxContainer.new()
 	categories.custom_minimum_size.x = 165
@@ -69,29 +70,38 @@ func _ready() -> void:
 	columns.add_child(VSeparator.new())
 	var main := VBoxContainer.new()
 	main.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	main.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	main.custom_minimum_size.x = 720
 	columns.add_child(main)
 	subnav = HFlowContainer.new()
 	subnav.add_theme_constant_override("h_separation",8)
 	main.add_child(subnav)
 	var row := HBoxContainer.new()
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	quantity_row = row
 	main.add_child(row)
-	text(row,"Adet / yardım miktarı:")
+	var amount_label: Label = text(row,"Adet / yardım miktarı:")
+	amount_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	amount_label.clip_text = true
+	amount_label.custom_minimum_size.x = 225
 	amount = SpinBox.new()
 	amount.min_value = 1
 	amount.max_value = 10000
 	amount.step = 1
 	amount.value = 1
+	amount.custom_minimum_size.x = 165
 	row.add_child(amount)
 	notice = Label.new()
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	main.add_child(notice)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	main.add_child(scroll)
 	body = VBoxContainer.new()
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.custom_minimum_size.x = 700
 	scroll.add_child(body)
 	hide()
 
@@ -134,6 +144,10 @@ func text(parent: Node, caption: String) -> Label:
 	var label := Label.new()
 	label.text = caption
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL if parent is VBoxContainer else Control.SIZE_SHRINK_BEGIN
+	if parent is HBoxContainer:
+		label.autowrap_mode = TextServer.AUTOWRAP_OFF
+		label.clip_text = true
 	label.add_theme_color_override("font_color",SKIN.CREAM)
 	parent.add_child(label)
 	return label
