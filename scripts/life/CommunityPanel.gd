@@ -145,6 +145,14 @@ func housing() -> void:
 	var capacity: Dictionary = life.population.living_capacity(region)
 	var living: int = int(capacity.zones)
 	panel.text(panel.body,"KÖY GÖÇ TESTİ · %d / 32 sakin · %d Living alanı · %d geçerli boş ev arsası · %d bekleyen aile" % [resident_count,living,int(capacity.free_plots),life.population.active_visitors()])
+	var job_openings: Dictionary = life.population.open_job_slots(region)
+	panel.text(panel.body,"İŞ KADROLARI · Marangoz %d · Çiftçi %d · Terzi %d · Tüccar %d" % [int(job_openings.get("Marangoz",0)),int(job_openings.get("Çiftçi",0)),int(job_openings.get("Terzi",0)),int(job_openings.get("Tüccar",0))])
+	var available_workers: int = 0
+	for worker in life.regions.people(region):
+		if not bool(worker.get("dead",false)) and (worker.get("job","")=="Marangoz" or worker.get("employment","")=="unemployed"):
+			available_workers += 1
+	panel.text(panel.body,"İNŞAAT · %d uygun işçi · Kaynak deposunda %d odun / %d taş · Göçmen evi: 8 altın işçilik + aşamalarda 12 altın malzeme ve 4×6 oyun saati." % [available_workers,life.supply.available(region,"forest"),life.supply.available(region,"stone")])
+	panel.text(panel.body,"Yerleşen NPC ancak boş meslek kadrosu varsa çalışır; kadro doluysa iş arar, boşaldığında günlük simülasyonda başvurur.")
 	panel.text(panel.body,"Göç takvimi: ilk ziyaretçi oyun zamanı ilerleyince gelir; otomatik yeni davet en fazla günde 1. Ev arama otomatik olarak hemen yapılmaz. İnşaat 4 aşama × en az 6 oyun saati; işçi ve malzeme gerek.")
 	if living==0:
 		panel.text(panel.body,"Yeni ev için: Harita Studio → LIVING BÖLGESİ ÇİZ → LIVING KAYDET. Living yoksa yeni ev inşa edilmez; uygun boş ev varsa göçmen kiralayabilir.")
@@ -178,7 +186,10 @@ func housing() -> void:
 		var status: String = str(visitor.status)
 		if not str(visitor.get("building_site","")).is_empty():
 			var site: Dictionary = life.state.data.properties.get(str(visitor.building_site),{})
-			status += " · Ev: "+("tamamlandı" if site.get("built",false) else str(site.get("construction",{}).get("status","şantiye bekliyor")))
+			status += " · Ev: "+("tamamlandı" if site.get("built",false) else "aşama %d/4 · %s" % [int(site.get("build_stage",0)),str(site.get("construction",{}).get("status","şantiye bekliyor"))])
+			if site.has("construction") and not site.get("built",false):
+				var job: Dictionary = site.construction
+				status += " · Depo %d odun / %d taş · Göçmen bütçesi %d altın" % [int(job.get("wood",0)),int(job.get("stone",0)),int(visitor.get("money",0))]
 		panel.text(panel.body,str(visitor.name)+" · "+status+" · "+str(visitor.get("reason","")))
 		if visitor.status != "visiting": continue
 		for home in life.state.data.properties:
