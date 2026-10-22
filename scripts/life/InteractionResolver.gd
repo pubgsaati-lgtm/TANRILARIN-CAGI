@@ -1,8 +1,16 @@
 extends RefCounted
 ## One deterministic target powers both the on-screen hint and the E action.
-static func clear_path(game, destination: Vector2) -> bool:
+static func clear_path(game, destination: Vector2, talking_to_person: bool = false) -> bool:
 	if game.player.position.distance_to(destination)<1.0: return true
 	var query := PhysicsRayQueryParameters2D.create(game.player.position,destination,2)
+	if talking_to_person:
+		# Physical NPC bodies share the same collision layer as walls. Ignore
+		# people ONLY when checking conversation sight; keep actual walls blocking.
+		var exclude_bodies: Array[RID] = []
+		for citizen in game.villagers:
+			if not is_instance_valid(citizen) or citizen.physical_body==null: continue
+			exclude_bodies.append(citizen.physical_body.get_rid())
+		query.exclude = exclude_bodies
 	return game.world.get_world_2d().direct_space_state.intersect_ray(query).is_empty()
 
 static func target(life) -> Dictionary:
