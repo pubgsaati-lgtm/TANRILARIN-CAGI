@@ -140,6 +140,16 @@ func settlement() -> void:
 		panel.text(panel.body,label+" · "+str(business.status))
 
 func housing() -> void:
+	var region: String = str(life.state.data.region_id)
+	var resident_count: int = life.game.villagers.size()
+	var living: int = life.population.living_count(region)
+	panel.text(panel.body,"KÖY GÖÇ TESTİ · %d / 32 sakin · %d Living alanı · %d bekleyen aile" % [resident_count,living,life.population.active_visitors()])
+	if living==0:
+		panel.text(panel.body,"ÖNCE: Harita Studio → LIVING BÖLGESİ ÇİZ → LIVING KAYDET. Bölge yoksa misafir handa bekler, ev yapılmaz.")
+	else:
+		var candidate: Vector2 = life.population._find_residential_plot(region)
+		panel.text(panel.body,"Yeni ev için arsa: "+("ŞU AN UYGUN DEĞİL. Living alanını genişlet veya yol ve evlerden uzaklaştır." if candidate.x<0 else "UYGUN · (%d, %d)" % [int(candidate.x),int(candidate.y)]))
+	panel.button(panel.body,"TEST · Bir göçmen aile çağır",func(): panel.perform(func(): return life.population.invite("Marangoz",2)))
 	panel.button(panel.body,"Dış mahalle parsellerini aç · 30 altın",func(): panel.perform(life.housing.expand))
 	var kinds := {}
 	for kind in life.housing.TYPES: kinds[kind] = life.housing.TYPES[kind].name
@@ -161,7 +171,11 @@ func housing() -> void:
 	panel.button(panel.body,"İki kişilik aile davet et",func(): panel.perform(func(): return life.population.invite("Marangoz",2)))
 	for identifier in life.population.data().visitors:
 		var visitor: Dictionary = life.population.data().visitors[identifier]
-		panel.text(panel.body,visitor.name+" · "+visitor.status)
+		var status: String = str(visitor.status)
+		if not str(visitor.get("building_site","")).is_empty():
+			var site: Dictionary = life.state.data.properties.get(str(visitor.building_site),{})
+			status += " · Ev: "+("tamamlandı" if site.get("built",false) else str(site.get("construction",{}).get("status","şantiye bekliyor")))
+		panel.text(panel.body,str(visitor.name)+" · "+status+" · "+str(visitor.get("reason","")))
 		if visitor.status != "visiting": continue
 		for home in life.state.data.properties:
 			var property: Dictionary = life.state.data.properties[home]
