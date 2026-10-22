@@ -20,6 +20,7 @@
         if(item.layer!==undefined&&!layers.includes(item.layer))errors.push("Katman zemin / duvar / eşya / tavan olmalı.");
         if(item.seatable!==undefined&&typeof item.seatable!=="boolean")errors.push(item.id+": oturulabilir seçimi geçersiz.");
         if(item.seat_count!==undefined&&(!Number.isInteger(item.seat_count)||item.seat_count<1||item.seat_count>6))errors.push(item.id+": minder / halı oturma yeri 1–6 olmalı.");
+        if(item.seat_facing!==undefined&&(!Number.isInteger(item.seat_facing)||item.seat_facing<0||item.seat_facing>3))errors.push(item.id+": oturma yönü yukarı / aşağı / sol / sağ olmalı.");
         if(item.warp!==undefined&&!mesh.valid(item.warp))errors.push(item.id+": dokuz noktalı şekil bozulmuş veya ters dönmüş.");
         if(!behaviors.includes(item.behavior)||typeof item.flip_x!=="boolean"||typeof item.flip_y!=="boolean"||typeof item.solid!=="boolean") errors.push("Davranış veya aynalama geçersiz.");
         if(!object(item.collision)||!number(item.collision.width,1,400)||!number(item.collision.height,1,400)) errors.push("Çarpışma boyutu geçersiz.");
