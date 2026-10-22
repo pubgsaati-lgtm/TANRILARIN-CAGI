@@ -31,8 +31,8 @@ assert.match(properties,/record\.residents\.append\(identifier\)/,"existing home
 const profiles=Array.from({length:10},(_,id)=>({id,home:id,gender:id%2===0?"male":"female",believes:id%2===0}));
 assert.equal(new Set(profiles.map(x=>x.id)).size,10);
 assert.equal(new Set(profiles.map(x=>x.home)).size,10);
-const invitees=profiles.filter(x=>x.gender==="male"&&x.believes&&(x.id+12+2)%3!==1);
-assert.ok(invitees.length>=2&&invitees.length<=4,"the congregation is modest without test NPCs");
+const invitees=profiles.filter(x=>x.gender==="male"&&x.believes);
+assert.equal(invitees.length,5,"All five eligible original villagers can be invited, not guaranteed to arrive");
 
 assert.match(seats,/var prayer_room: bool/);
 assert.match(seats,/var requested: int = 1 if cushion and prayer_room/);
