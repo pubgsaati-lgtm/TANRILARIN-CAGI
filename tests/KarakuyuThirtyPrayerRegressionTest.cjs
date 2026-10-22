@@ -35,7 +35,8 @@ assert.ok(invitees.length>=9&&invitees.length<=12,"Congregation stress size shou
 
 assert.match(seats,/var prayer_room: bool/);
 assert.match(seats,/var requested: int = 1 if cushion and prayer_room/);
-assert.match(seats,/"facing":3 if cushion and prayer_room/);
+assert.match(seats,/var default_facing: int = 3 if cushion and prayer_room/);
+assert.match(seats,/item\.get\("seat_facing",default_facing\)/,"saved override or default qibla");
 assert.match(seats,/"draw_y":approach\.y/);
 assert.match(toolkit,/get\("building"\)\.value==="mescit"\?1:/);
 assert.match(toolkit,/item\.seat_count=1/);
