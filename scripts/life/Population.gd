@@ -3,6 +3,9 @@ extends "res://scripts/life/LifeService.gd"
 # Existing maplayout/ownership/visitors are never regenerated or overwritten.
 const MIGRATION_PAUSED := false
 const MAX_VISITING_FAMILIES := 2
+# Existing job sites can offer only a few newcomer positions. A resident
+# without a position keeps looking rather than receiving a fake wage.
+const JOB_SLOTS := {"Marangoz":2,"Çiftçi":5,"Terzi":2,"Tüccar":2}
 
 func data() -> Dictionary:
 	if state.data.population.is_empty(): state.data.population = {"visitors":{},"serial":0,"last_day":int(floorf(state.now()/1440))}
@@ -13,6 +16,37 @@ func active_visitors() -> int:
 	for visitor in data().visitors.values():
 		if visitor.get("status","")=="visiting" and str(visitor.get("region",""))==str(state.data.region_id): total += 1
 	return total
+
+func open_job_slots(region: String) -> Dictionary:
+	var free: Dictionary = JOB_SLOTS.duplicate()
+	for person in life.regions.people(region):
+		if not person is Dictionary or bool(person.get("dead",false)): continue
+		var job: String = str(person.get("job",""))
+		if free.has(job) and str(person.get("employment","employed"))!="unemployed":
+			free[job] = maxi(0,int(free[job])-1)
+	return free
+
+func _find_job(region: String, preferred: String) -> String:
+	var free: Dictionary = open_job_slots(region)
+	var choices: Array[String] = [preferred,"Çiftçi","Marangoz","Terzi","Tüccar"]
+	for title in choices:
+		if int(free.get(title,0))>0: return title
+	return ""
+
+# Existing residents get a daily second chance when a job vacancy appears.
+# Older original NPC professions and player-assigned tasks remain untouched.
+func _place_unemployed_residents() -> void:
+	var region: String = str(state.data.region_id)
+	for person in game.villagers:
+		var record: Dictionary = person.data
+		if int(record.get("id",-1))<10 or bool(record.get("dead",false)) or str(record.get("employment",""))!="unemployed": continue
+		var matched: String = _find_job(region,str(record.get("job","")))
+		if matched.is_empty(): continue
+		var work: Vector2 = game.world.work_site(matched)
+		record.job = matched
+		record.employment = "employed"
+		record.work_x = work.x
+		record.work_y = work.y
 
 func living_count(region: String) -> int:
 	var document: Dictionary = preload("res://scripts/life/WorldEditor.gd").read_document()
@@ -119,8 +153,9 @@ func admit(identifier: String, home: String) -> Dictionary:
 	if game.villagers.size()+int(visitor.get("family_size",1)) > 32 or int(visitor.money) < (0 if owns_new_home else 5) or (not owns_new_home and not life.property_links.has_owner(property)): return result(false,"Nüfus, kira veya mülk sınırı.")
 	var local_id: int = game.villagers.size()
 	var record: Dictionary = life.regions.templates[0].duplicate(true)
-	var workplace: Vector2 = game.world.work_site(str(visitor.job))
-	record.merge({"id":local_id,"uid":str(state.data.region_id)+":"+str(local_id),"name":visitor.name,"job":visitor.job,"employment":"employed","work_x":workplace.x,"work_y":workplace.y,"money":int(visitor.money)-(0 if owns_new_home else 5),"follower":false,"loyalty":0,"trust":40,"interest":20,"dead":false,"inside":false,"x":float(property.x)-24.0,"y":float(property.y)+46.0,"home_x":float(property.x),"home_y":float(property.y),"residence":home,"household_id":str(state.data.region_id)+".family_new_"+str(local_id),"life_statuses":{},"life_hunger":0,"life_aid":0,"community_memories":[],"community_role":"","attack_target":-1},true)
+	var accepted_job: String = _find_job(str(state.data.region_id),str(visitor.job))
+	var workplace: Vector2 = game.world.work_site(accepted_job if not accepted_job.is_empty() else str(visitor.job))
+	record.merge({"id":local_id,"uid":str(state.data.region_id)+":"+str(local_id),"name":visitor.name,"job":accepted_job if not accepted_job.is_empty() else visitor.job,"employment":"employed" if not accepted_job.is_empty() else "unemployed","work_x":workplace.x,"work_y":workplace.y,"money":int(visitor.money)-(0 if owns_new_home else 5),"follower":false,"loyalty":0,"trust":40,"interest":20,"dead":false,"inside":false,"x":float(property.x)-24.0,"y":float(property.y)+46.0,"home_x":float(property.x),"home_y":float(property.y),"residence":home,"household_id":str(state.data.region_id)+".family_new_"+str(local_id),"life_statuses":{},"life_hunger":0,"life_aid":0,"community_memories":[],"community_role":"","attack_target":-1},true)
 	var person = load("res://scripts/Villager.gd").new()
 	person.setup(record,local_id)
 	person.set_path_solver(Callable(game.world,"find_route"))
@@ -150,11 +185,12 @@ func admit(identifier: String, home: String) -> Dictionary:
 		partner.money = 10
 		partner.x = float(property.x)+24.0
 		partner.y = float(property.y)+46.0
-		partner.job = "Çiftçi"
-		var partner_work: Vector2 = game.world.work_site("Çiftçi")
+		var partner_job: String = _find_job(str(state.data.region_id),"Çiftçi")
+		partner.job = partner_job if not partner_job.is_empty() else "Çiftçi"
+		var partner_work: Vector2 = game.world.work_site(str(partner.job))
 		partner.work_x = partner_work.x
 		partner.work_y = partner_work.y
-		partner.employment = "employed"
+		partner.employment = "employed" if not partner_job.is_empty() else "unemployed"
 		partner.social_links = {str(record.uid):"family"}
 		record.social_links = {str(partner.uid):"family"}
 		person.data.social_links = record.social_links.duplicate(true)
@@ -233,5 +269,6 @@ func advance(now: float) -> void:
 				if admit(identifier,home).ok: break
 		if visitor.get("status","")=="visiting" and visitor.get("building_site","")=="":
 			_begin_resident_home(identifier,visitor)
+	_place_unemployed_residents()
 	if not first_trial and life.regions.people(state.data.region_id).size()<32 and active_visitors()<MAX_VISITING_FAMILIES and data().visitors.size()<96:
 		invite(["Terzi","Çiftçi","Marangoz","Tüccar"][today%4],2 if today%3 == 0 else 1)
