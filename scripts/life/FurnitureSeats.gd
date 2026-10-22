@@ -37,6 +37,39 @@ func available() -> Dictionary:
 		var area: Rect2 = room._item_rect(item)
 		var center := area.get_center()
 		var cushion: bool = seat_enabled and (item.get("layer","")=="floor" or int(item.get("type",-1))==7)
+		# Manually authored boxes always take priority over automatic offsets.
+		# Stored relative to PNG centre: moving, rotating or mirroring the object
+		# also moves the seating locations. Box centre is the final sit visual.
+		if item.has("seat_boxes"):
+			var boxes: Array = item.seat_boxes
+			var default_facing: int = 3 if cushion and prayer_room else 0
+			var final_facing: int = int(item.get("seat_facing",default_facing))
+			for index in range(boxes.size()):
+				var box: Dictionary = boxes[index]
+				var local: Vector2 = Vector2(float(box.x),float(box.y))
+				if item.get("flip_x",false): local.x = -local.x
+				if item.get("flip_y",false): local.y = -local.y
+				var spot: Vector2 = Vector2(float(item.x),float(item.y))+local.rotated(deg_to_rad(float(item.get("angle",0.0))))
+				var duplicate: bool = false
+				for placed in found.values():
+					if Vector2(float(placed.draw_x),float(placed.draw_y)).distance_to(spot)<28.0:
+						duplicate = true
+						break
+				if duplicate: continue
+				var approach: Vector2 = Vector2(-9999,-9999)
+				var alternatives: Array[Vector2] = [spot,
+					spot+Vector2(0,area.size.y*0.5+22.0),
+					spot+Vector2(0,-area.size.y*0.5-22.0),
+					spot+Vector2(area.size.x*0.5+22.0,0),
+					spot+Vector2(-area.size.x*0.5-22.0,0)]
+				for candidate in alternatives:
+					if room.walkable(candidate) and not room.guest_route(room.ENTRY,candidate).is_empty():
+						approach = candidate
+						break
+				if approach.x < -1000: continue
+				var key: String = str(item.seat_id) if index==0 else str(item.seat_id)+":"+str(index)
+				found[key] = {"x":approach.x,"y":approach.y,"draw_x":spot.x,"draw_y":spot.y,"facing":final_facing}
+		continue
 		# One stool keeps its legacy seat ID. Wider floor carpets may hold up to
 		# six separate citizens, each with an exclusive stable suffix.
 		var prayer_room: bool = room.life!=null and room.life.worship.data().venues.get(room.life.state.data.region_id,"")==room.life.home_id
