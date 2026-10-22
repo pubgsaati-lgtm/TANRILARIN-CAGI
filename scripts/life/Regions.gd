@@ -2,6 +2,15 @@ extends "res://scripts/life/LifeService.gd"
 
 var templates: Array = []
 
+# Only temporary 30-NPC stress profiles qualify. Real settlers have family_new
+# or separate residences and must never be silently removed.
+static func is_stress_only(record: Dictionary, region: String) -> bool:
+	if region!="karakuyu": return false
+	var identifier: int = int(record.get("id",-1))
+	if identifier<10 or identifier>=30: return false
+	var home: int = posmod(identifier,10)
+	return str(record.get("uid",""))=="karakuyu:"+str(identifier) and str(record.get("residence",""))=="karakuyu.home_"+str(home) and str(record.get("household_id",""))=="karakuyu.family_"+str(int(home/2)) and int(record.get("home_id",-1))==home
+
 func capture_current() -> Dictionary:
 	var records: Array = []
 	for person in game.villagers:
@@ -9,7 +18,8 @@ func capture_current() -> Dictionary:
 		record.x = person.position.x
 		record.y = person.position.y
 		records.append(record)
-	var saved := {"people":records,"society":game.society.snapshot(),"conflict":game.conflict.snapshot(),"shrine":game.shrine_built,"meeting":game.meeting_built,"home_owned":game.home_owned,"home_items":game.home_items.duplicate(true),"home_layout_started":game.home_layout_started,"fire_lit":game.fire_lit}
+	var old_region: Dictionary = state.data.regions.get(state.data.region_id,{})
+	var saved := {"stress_test_archive":old_region.get("stress_test_archive",[]).duplicate(true),"people":records,"society":game.society.snapshot(),"conflict":game.conflict.snapshot(),"shrine":game.shrine_built,"meeting":game.meeting_built,"home_owned":game.home_owned,"home_items":game.home_items.duplicate(true),"home_layout_started":game.home_layout_started,"fire_lit":game.fire_lit}
 	state.data.regions[state.data.region_id] = saved
 	return saved
 
@@ -71,7 +81,7 @@ func load_region(region: String) -> void:
 	var saved: Dictionary = state.data.regions.get(region,{})
 	var records: Array = saved.get("people",[])
 	if records.is_empty():
-		var desired_population: int = 30 if region=="karakuyu" else int(catalog.entries[region].population)
+		var desired_population: int = 10 if region=="karakuyu" else int(catalog.entries[region].population)
 		for index in range(mini(desired_population,templates.size())):
 			var record: Dictionary = templates[index].duplicate(true)
 			record.uid = region+":"+str(index)
@@ -94,27 +104,25 @@ func load_region(region: String) -> void:
 			record.work_x = work.x
 			record.work_y = work.y
 			records.append(record)
-	# Old saves may contain only the original 10 Karakuyu residents.
-	# Append only missing stress-test IDs; never overwrite saved NPCs.
+	# Existing stress profiles are preserved, but no longer active in village.
+	# No deletion of saved names, biographies, inventories, property or deeds.
 	if region=="karakuyu":
-		var known: Dictionary = {}
+		var archive: Array = saved.get("stress_test_archive",[])
+		var kept: Array = []
 		for record in records:
-			if record is Dictionary: known[str(int(record.get("id",-1)))]=true
-		for index in range(10,mini(30,templates.size())):
-			if known.has(str(index)): continue
-			var newcomer: Dictionary = templates[index].duplicate(true)
-			var original_home: int = posmod(index,10)
-			var door: Vector2 = game.world.home_door(original_home)
-			newcomer.uid = region+":"+str(index)
-			newcomer.residence = region+".home_"+str(original_home)
-			newcomer.household_id = region+".family_"+str(int(original_home/2))
-			newcomer.home_id = original_home
-			newcomer.home_x = door.x
-			newcomer.home_y = door.y
-			newcomer.x = door.x+(-48.0 if index%2==0 else 48.0)
-			newcomer.y = door.y+48.0+44.0*float(int((index-10)/10))
-			newcomer.inside = false
-			records.append(newcomer)
+			if record is Dictionary and is_stress_only(record,region):
+				var exists: bool = false
+				for older in archive:
+					if older is Dictionary and int(older.get("id",-1))==int(record.id):
+						exists = true
+						break
+				if not exists: archive.append(record.duplicate(true))
+			else:
+				kept.append(record)
+		records = kept
+		saved.stress_test_archive = archive
+		saved.people = kept
+		state.data.regions[region] = saved
 	game.initial_profiles.clear()
 	for record in records:
 		record.id = int(record.id)
