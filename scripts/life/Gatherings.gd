@@ -117,6 +117,32 @@ func worship_safe_spot(desired: Vector2, fallback: Vector2) -> Vector2:
 	return desired
 
 # Room travel to ENTRY precedes exit. Outside, walkers emerge through the E door in order.
+# After the E threshold, each worshipper walks to an individual meeting-zone
+# slot. Only on arrival do they continue to their own work or home.
+func worship_meeting_destination(region: String, ordinal: int) -> Vector2:
+	var area: Rect2 = life.zones.bounds(region,"meeting")
+	var midpoint: Vector2 = area.get_center()
+	if area.size.x<96 or area.size.y<96: return midpoint
+	for attempt in range(15):
+		var index: int = posmod(ordinal+attempt,15)
+		var spot: Vector2 = midpoint+Vector2((float(index%5)-2.0)*32.0,(float(int(index/5))-1.0)*36.0)
+		var cell: Vector2i = Vector2i(int(spot.x/32.0),int(spot.y/32.0))
+		if game.world.nav_grid!=null and game.world.nav_grid.is_in_boundsv(cell) and not game.world.nav_grid.is_point_solid(cell):
+			return spot
+	return midpoint
+
+func worship_send_to_meeting(person, region: String, ordinal: int) -> void:
+	var hour: int = int(fposmod(state.now(),1440.0)/60.0)
+	var employed: bool = str(person.data.get("employment","employed"))=="employed"
+	var to_work: bool = hour>=8 and hour<17 and employed
+	var home: Vector2 = Vector2(float(person.data.get("home_x",person.position.x)),float(person.data.get("home_y",person.position.y)))
+	var work: Vector2 = Vector2(float(person.data.get("work_x",home.x)),float(person.data.get("work_y",home.y)))
+	person.data.worship_final_x = work.x if to_work else home.x
+	person.data.worship_final_y = work.y if to_work else home.y
+	person.data.worship_final_mode = "work" if to_work else "home"
+	person.data.worship_cooldown_until = state.now()+10.0
+	person.go_to(worship_meeting_destination(region,ordinal),"worship_to_meeting")
+
 func complete_worship_exit(identifier: int) -> bool:
 	for meeting in state.data.meetings.values():
 		if not meeting is Dictionary or not meeting.has("worship") or meeting.get("status","")!="finished": continue
@@ -127,12 +153,23 @@ func complete_worship_exit(identifier: int) -> bool:
 		if actor == null: return false
 		var doorway: Vector2 = worship_door(meeting)
 		var ordinal: int = int(meeting.get("departed_count",0))
-		var goal: Vector2 = worship_safe_spot(doorway+Vector2(-40.0 if ordinal%2==0 else 40.0,72.0),doorway+Vector2(0,66))
-		actor.position = doorway
+		# The physical E threshold is single-file. A previously emerged actor
+		# must clear it before the next citizen can appear outside.
+		var occupied: bool = false
+		for other in game.villagers:
+			if other==actor or not other.visible or other.data.get("dead",false): continue
+			if other.position.distance_to(doorway)<32.0:
+				occupied = true
+				break
+		if occupied:
+			if not meeting.has("blocked_exit_since"): meeting.blocked_exit_since = state.now()
+			if state.now()-float(meeting.blocked_exit_since)<8.0: return false
+		meeting.erase("blocked_exit_since")
+		actor.position = doorway+Vector2(-24.0 if occupied and ordinal%2==0 else (24.0 if occupied else 0.0),24.0 if occupied else 0.0)
 		actor.data.erase("gathering_venue")
 		actor.data.erase("worship_departing")
 		actor.visible = not actor.data.get("dead",false)
-		actor.go_to(goal,"worship_depart")
+		worship_send_to_meeting(actor,str(meeting.region),ordinal)
 		leaving.erase(identifier)
 		meeting.exiting_ids = leaving
 		meeting.departed_count = ordinal+1
