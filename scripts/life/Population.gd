@@ -1,15 +1,26 @@
 extends "res://scripts/life/LifeService.gd"
-# Deliberately paused until the village migration/house building design is revisited.
-# Visitor and building records already in saves remain untouched.
-const MIGRATION_PAUSED := true
+# Controlled migration trial. Only authored Living zones permit NEW construction.
+# Existing maplayout/ownership/visitors are never regenerated or overwritten.
+const MIGRATION_PAUSED := false
+const MAX_VISITING_FAMILIES := 2
 
 func data() -> Dictionary:
 	if state.data.population.is_empty(): state.data.population = {"visitors":{},"serial":0,"last_day":int(floorf(state.now()/1440))}
 	return state.data.population
 
+func active_visitors() -> int:
+	var total: int = 0
+	for visitor in data().visitors.values():
+		if visitor.get("status","")=="visiting" and str(visitor.get("region",""))==str(state.data.region_id): total += 1
+	return total
+
+func living_count(region: String) -> int:
+	var document: Dictionary = preload("res://scripts/life/WorldEditor.gd").read_document()
+	return int(document.get("housing_zones",{}).get(region,[]).size())
+
 func invite(job: String, family_size: int = 1) -> Dictionary:
 	if MIGRATION_PAUSED: return result(false,"Göç ve yeni yerleşim şimdilik duraklatıldı.")
-	if not life.community.data().enabled or data().visitors.size() >= 12: return result(false,"Yerleşim ekonomisi kapalı veya ziyaretçi kayıt sınırı dolu.")
+	if active_visitors()>=MAX_VISITING_FAMILIES or data().visitors.size()>=96: return result(false,"Göçmen konuk sınırı dolu; öncekilerin yerleşmesini bekle.")
 	if family_size not in [1,2]: return result(false,"Bir kişi veya iki kişilik hane seç.")
 	data().serial += 1
 	var serial := int(data().serial)
@@ -131,14 +142,24 @@ func advance(now: float) -> void:
 	# Do not expire, settle or generate migrants during the pause.
 	if MIGRATION_PAUSED: return
 	var today := int(floorf(now/1440))
+	# Let one real visitor arrive on the first game-time tick of this trial.
+	# More families arrive at most once per subsequent day.
+	if not data().get("migration_trial_started",false):
+		data().migration_trial_started = true
+		if game.villagers.size()<32 and active_visitors()==0 and data().visitors.size()<96:
+			invite("Marangoz",2)
 	if today <= int(data().last_day): return
 	data().last_day = today
 	for visitor in data().visitors.values():
-		if visitor.status == "visiting" and now >= float(visitor.expires): visitor.status = "departed"
-	var remove: Array = []
-	for identifier in data().visitors:
-		if data().visitors[identifier].status != "visiting": remove.append(identifier)
-	for identifier in remove: data().visitors.erase(identifier)
+		if visitor.status!="visiting" or now<float(visitor.expires): continue
+		# No Living plot yet? Let the waiting guest remain at the inn while
+		# the player draws/saves zones; do not discard the household.
+		if str(visitor.get("building_site","")).is_empty() and living_count(str(visitor.region))==0:
+			visitor.expires = now+4320.0
+			visitor.reason = "Living alanı çizilip kaydedilmesini bekliyorum."
+		else:
+			visitor.status = "departed"
+	# Settled/departed guest history stays in save; only active visitors consume slots.
 	var danger := 0
 	for property in state.data.properties.values():
 		if property.region == state.data.region_id and int(property.damage)>0: danger += 1
@@ -164,5 +185,5 @@ func advance(now: float) -> void:
 				if admit(identifier,home).ok: break
 		if visitor.get("status","")=="visiting" and visitor.get("building_site","")=="":
 			_begin_resident_home(identifier,visitor)
-	if life.regions.people(state.data.region_id).size()<32 and data().visitors.size()<3:
+	if life.regions.people(state.data.region_id).size()<32 and active_visitors()<MAX_VISITING_FAMILIES and data().visitors.size()<96:
 		invite(["Terzi","Çiftçi","Marangoz","Tüccar"][today%4],2 if today%3 == 0 else 1)
