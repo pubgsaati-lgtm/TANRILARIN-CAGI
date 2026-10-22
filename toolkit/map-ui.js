@@ -53,7 +53,7 @@ function items(){
  for(const v of doc.maplayout?.regions[r]||[])result.push({...v,key:'extra.'+v.id});
  for(const [i,v] of (doc.maplayout?.housing_zones?.[r]||[]).entries())result.push({...v,key:'housing.'+v.id,kind:'housing',name:'Living '+(i+1)});
  for(const native of nativeBuildings)result.push(nativeItem(native));
- for(const decor of worldDecor){const override=visuals[decor.key]||{};result.push({...decor,kind:'decor',asset:override.asset||decor.asset,overrideAsset:override.asset||'',hidden:override.hidden===true});}
+ for(const decor of worldDecor){if(r!=='karakuyu'&&decor.key==='decor.watermill')continue;const override=visuals[decor.key]||{};result.push({...decor,kind:'decor',asset:override.asset||decor.asset,overrideAsset:override.asset||'',hidden:override.hidden===true});}
  return result;
 }
 function mutate(action){dirty=true;history.change(action);publish();}
