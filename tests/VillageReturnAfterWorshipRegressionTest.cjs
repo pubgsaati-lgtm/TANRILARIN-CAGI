@@ -11,6 +11,13 @@ assert.match(regions,/archive_stress_region\(region\)/);
 assert.match(game,/life\.regions\.archive_stress_region\(str\(life_state\.data\.region_id\)\)/,"archive after second restore");
 assert.match(game,/archived_v03_residents\.append\(d\.duplicate\(true\)\)/,"standalone saves preserve removed NPCs");
 assert.match(regions,/old_region\.get\("stress_test_archive",\[\]\)\.duplicate\(true\)/,"archive survives region recapture");
+assert.match(regions,/old_region\.get\("stress_property_links",\{\}\)\.duplicate\(true\)/,"archived house membership snapshots survive saves");
+assert.match(regions,/old_region\.get\("stress_household_links",\{\}\)\.duplicate\(true\)/,"archived household snapshots survive saves");
+assert.match(regions,/property\.residents = updated/,"former test inhabitants no longer occupy live beds");
+assert.match(regions,/not property\.get\("owners",\[\]\)\.has\(int\(identifier\)\)/,"do not remove property owners");
+assert.match(gathering,/func retire_archived_worship_ids\(meeting: Dictionary\)/,"saved worship queues must drop archived test guests");
+assert.match(gathering,/meeting\.stress_guest_archive = backup/,"old worship attendance remains reversible");
+
 assert.match(population,/const MIGRATION_PAUSED := true/);
 assert.match(population,/func invite\([\s\S]*?if MIGRATION_PAUSED: return result\(false/);
 assert.match(population,/func admit\([\s\S]*?if MIGRATION_PAUSED: return result\(false/);
