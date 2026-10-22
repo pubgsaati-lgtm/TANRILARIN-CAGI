@@ -18,7 +18,7 @@ var community_ui = preload("res://scripts/life/CommunityPanel.gd").new()
 const GROUPS := {
 	"Karakter":[["inventory","Çanta"],["status","Durum"],["people","Tanıdıklar"],["lessons","Dersler / Kitaplık"],["alchemy","Şifacılık / Simya"]],
 	"Topluluk":[["community","Kıyafet / Ekipman"],["gatherings","Vaaz / Takvim"],["meetings","Toplantı"],["stories","Sözler / Görevler"],["leadership","Liderlik / Halef"],["politics","Yorumlar / Gruplar"],["consequences","Kararların yankısı"],["history","Tarihçe"]],
-	"Mülk":[["properties","Mülk"],["housing","Yerleşim"],["hauling","Taşıma / Tereke"]],
+	"Mülk":[["properties","Mülk"],["housing","Göç / Yerleşim"],["hauling","Taşıma / Tereke"]],
 	"İnanç":[["spells","Büyüler"],["doctrine","Öğreti / Yasaklar"],["targets","Hedef rehberi"],["operations","Operasyonlar"],["worship","İbadet / Meslek"]],
 	"Dünya":[["regions","Köyler"],["shops","Alışveriş"],["settlement","İşyerleri"],["zones","Özel bölgeler"]]
 }
