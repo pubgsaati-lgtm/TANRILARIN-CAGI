@@ -30,6 +30,38 @@ func archive_stress_region(region: String) -> void:
 			if not found: archive.append(record.duplicate(true))
 		else:
 			retained.append(record)
+	# Remove only the archived test occupants from live household/room lists.
+	# A reversible snapshot keeps the former memberships; property ownership,
+	# furniture, construction, title history and official deeds do not change.
+	var stress_ids: Dictionary = {}
+	for person in archive:
+		if person is Dictionary: stress_ids[str(int(person.get("id",-1)))] = true
+	var former_residents: Dictionary = saved.get("stress_property_links",{})
+	for property_id in state.data.properties:
+		var property: Dictionary = state.data.properties[property_id]
+		if str(property.get("region",""))!=region: continue
+		var residents: Array = property.get("residents",[])
+		var updated: Array = []
+		for identifier in residents:
+			if stress_ids.has(str(int(identifier))) and not property.get("owners",[]).has(int(identifier)):
+				continue
+			updated.append(identifier)
+		if updated.size()!=residents.size():
+			if not former_residents.has(property_id): former_residents[property_id] = residents.duplicate(true)
+			property.residents = updated
+	var former_households: Dictionary = saved.get("stress_household_links",{})
+	for household_id in state.data.households:
+		var household: Dictionary = state.data.households[household_id]
+		if str(household.get("region",""))!=region: continue
+		var members: Array = household.get("members",[])
+		var updated: Array = []
+		for identifier in members:
+			if not stress_ids.has(str(int(identifier))): updated.append(identifier)
+		if updated.size()!=members.size():
+			if not former_households.has(household_id): former_households[household_id] = members.duplicate(true)
+			household.members = updated
+	saved.stress_property_links = former_residents
+	saved.stress_household_links = former_households
 	saved.people = retained
 	saved.stress_test_archive = archive
 	state.data.regions[region] = saved
