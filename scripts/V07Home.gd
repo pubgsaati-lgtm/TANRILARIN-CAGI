@@ -11,6 +11,10 @@ const ROOM := Rect2(165,115,950,500)
 const ENTRY := Vector2(640,565)
 const NAMES := ["Yatak","Koltuk","Sandalye","Masa","Ocak","Sandık","Kitaplık","Halı","Kiler","Minder"]
 const VERBS := ["Uyku saatini seç","Otur","Otur","Yaz / oku","Yak / söndür","Sandığı aç","Kitapları incele","Dinlen","Kileri aç","Otur"]
+# Physical personal space for real interior actors; furniture/collision geometry
+# remains in walkable(). Foot positions, not sprite rectangles, are authoritative.
+const PLAYER_BODY_RADIUS: float = 12.0
+const GUEST_BODY_RADIUS: float = 12.0
 var seats = preload("res://scripts/life/FurnitureSeats.gd").new()
 var furniture: Array[Dictionary] = []
 var material_backplate: Node2D
@@ -257,11 +261,6 @@ func _ensure_free_position() -> void:
 			if walkable(point):
 				actor_position = point
 				return
-
-# Physical personal space for real interior actors; furniture/collision geometry
-# remains in walkable(). Foot positions, not sprite rectangles, are authoritative.
-const PLAYER_BODY_RADIUS: float = 12.0
-const GUEST_BODY_RADIUS: float = 12.0
 
 func guest_foot(guest: Dictionary) -> Vector2:
 	var key: String = str(guest.get("id",-1))
