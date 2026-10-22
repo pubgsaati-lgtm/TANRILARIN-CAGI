@@ -8,7 +8,7 @@ const worship=read("scripts/life/Worship.gd");
 const indoor=read("scripts/V07Home.gd");
 const seats=read("scripts/life/FurnitureSeats.gd");
 const config=JSON.parse(read("content/living/worship.json"));
-assert.deepEqual([config.travel_lead_minutes,config.early_entry_minutes,config.entry_interval_minutes,config.door_timeout_minutes],[90,30,4,12]);
+assert.deepEqual([config.travel_lead_minutes,config.early_entry_minutes,config.entry_interval_minutes,config.door_timeout_minutes],[90,30,2,12]);
 assert.deepEqual(config.times,[300,720,870,1065,1230],"five fixed service starts unchanged");
 assert.equal(config.duration,30,"one ritual still costs thirty world minutes");
 assert.equal(config.ceremony_minutes,60,"indoor local ceremony remains sixty minutes");
