@@ -20,8 +20,8 @@ func _initialize() -> void:
 		push_error("FAIL: stress-only NPC must archive, real migrant must remain untouched")
 		quit(1)
 		return
-	if not POPULATION.MIGRATION_PAUSED:
-		push_error("FAIL: migration should remain paused")
+	if POPULATION.MIGRATION_PAUSED:
+		push_error("FAIL: controlled migration trial was requested and should be enabled")
 		quit(1)
 		return
 	if int(CHARACTER.direction(Vector2.UP))!=3:
