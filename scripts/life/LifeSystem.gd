@@ -317,6 +317,10 @@ func advance(from: float, to: float) -> void:
 	# move, admit, seat or dismiss NPCs without this advance call.
 	gatherings.advance(to)
 	community.advance(to)
+	# Migration and four-stage construction must actually tick with world time.
+	# Both services retain their own daily/stage deadlines and saved progress.
+	population.advance(to)
+	construction.advance(to)
 	politics.advance(to)
 	consequences.advance(to)
 	leadership.advance(to)
