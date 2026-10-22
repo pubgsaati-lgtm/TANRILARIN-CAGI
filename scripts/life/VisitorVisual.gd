@@ -34,4 +34,5 @@ func _draw() -> void:
 		var profile: Dictionary = {"uid":str(visitor_id),"job":str(visitor.get("job","")),"age":28}
 		var frame: int = int(Time.get_ticks_msec()/180)%4 if bool(visitor.get("walking",false)) else 0
 		CHARACTER.paint(self,at,profile,skin,int(visitor.get("facing",0)),frame)
-		draw_string(ThemeDB.fallback_font,at+Vector2(-65,-70),str(visitor.get("name","Göçmen"))+" · "+str(visitor.get("purpose","yolcu")),HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("e0c796"))
+		var activity: String = "Gezgin tüccar" if str(visitor.get("purpose",""))=="tüccar" else ("Ev yaptırıyor" if not str(visitor.get("building_site","")).is_empty() else "Ev / iş arıyor")
+		draw_string(ThemeDB.fallback_font,at+Vector2(-65,-70),str(visitor.get("name","Göçmen"))+" · "+str(visitor.get("job",""))+" · "+activity,HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("e0c796"))
