@@ -546,6 +546,9 @@ func _update_routines() -> void:
 			if int(property.get("damage",0)) > 0:
 				npc.go_to(Vector2(float(npc.data.home_x),float(npc.data.home_y)+140),"life_escape" if property.has("burn_until") else "life_shelter")
 				continue
+		# A recent worshipper must reach the meeting zone before normal work/home
+		# scheduling is allowed to retarget the same NPC.
+		if npc.move_mode=="worship_to_meeting": continue
 		if npc.move_mode in ["life_call","life_meeting","life_escape","construction"]: continue
 		if omens.reserved(npc):
 			continue
