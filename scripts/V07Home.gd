@@ -649,7 +649,13 @@ func _draw() -> void:
 		draw_string(ThemeDB.fallback_font,imam+Vector2(-35,-35),"İMAM YERİ",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("dec993"))
 		for meeting in life.state.data.meetings.values():
 			if not meeting is Dictionary or not meeting.has("worship"): continue
-			if str(meeting.get("venue",""))!=life.home_id or str(meeting.get("status",""))!="gathering": continue
+			if str(meeting.get("venue",""))!=life.home_id: continue
+			var status: String = str(meeting.get("status",""))
+			if status=="scheduled" and not meeting.get("attendee_ids",[]).is_empty():
+				var until_prayer: int = maxi(0,ceili(float(meeting.starts_at)-life.state.now()))
+				draw_string(ThemeDB.fallback_font,Vector2(400,102),"İBADETE %d DK · %d KİŞİ İÇERİDE BEKLİYOR" % [until_prayer,meeting.attendee_ids.size()],HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color("a5dcc2"))
+				break
+			if status!="gathering": continue
 			var local_elapsed: float = life.worship.ceremony_clock(meeting,life.state.now())
 			var total: float = float(meeting.get("ceremony_minutes",60))
 			draw_string(ThemeDB.fallback_font,Vector2(420,102),"İBADET: %d / %d DK (DÜNYADA 30 DK)" % [int(local_elapsed),int(total)],HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color("e8d29c"))
