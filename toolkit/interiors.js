@@ -257,6 +257,37 @@
     notice(count+" minder / halı oturulabilir yapıldı. Oturma noktalarını kontrol edip KAYDET'e bas.");
   };
   get("show-seats").onchange=draw;
+  function seatTool(mode){
+    seatMode=seatMode===mode?"off":mode;
+    seatDrag=null;
+    get("collision-tool").value="off";
+    warpMode=false;get("warp-mode").textContent="Şekli bük · 9 kontrol noktası";
+    for(const [key,kind] of [["seat-box-draw","draw"],["seat-box-move","move"],["seat-box-erase","erase"]]){
+      get(key).textContent=(seatMode===kind?"✓ ":"")+(kind==="draw"?"Oturma kutusu çiz":kind==="move"?"Kutuyu taşı":"Kutuyu sil");
+    }
+    draw();
+  }
+  get("seat-box-draw").onclick=()=>seatTool("draw");
+  get("seat-box-move").onclick=()=>seatTool("move");
+  get("seat-box-erase").onclick=()=>seatTool("erase");
+  get("seat-box-auto").onclick=()=>{
+    const active=current();if(!active)return notice("Önce bir eşya seç.");
+    const id=active.id;
+    change(items=>delete items.find(item=>item.id===id).seat_boxes);
+    notice("Elle çizilen kutular kaldırıldı. Oturma noktaları otomatik hesaplanacak. Ctrl+Z geri al.");
+  };
+  const seatClamp=(value,min,max)=>Math.max(min,Math.min(max,value));
+  const seatLocal=(item,at)=>mesh.unproject(item,at);
+  const boxAt=(item,local)=>(item.seat_boxes||[]).findIndex(box=>Math.abs(local[0]-box.x)<=box.width/2&&Math.abs(local[1]-box.y)<=box.height/2);
+  const seatBoxDraft=(item,start,end)=>{
+    const w=item.width/2,h=item.height/2;
+    const a=[seatClamp(start[0],-w+4,w-4),seatClamp(start[1],-h+4,h-4)];
+    const b=[seatClamp(end[0],-w+4,w-4),seatClamp(end[1],-h+4,h-4)];
+    let left=Math.min(a[0],b[0]),right=Math.max(a[0],b[0]),top=Math.min(a[1],b[1]),bottom=Math.max(a[1],b[1]);
+    if(right-left<8){const mid=(left+right)/2;left=seatClamp(mid-6,-w,w-12);right=left+12;}
+    if(bottom-top<8){const mid=(top+bottom)/2;top=seatClamp(mid-6,-h,h-12);bottom=top+12;}
+    return {x:Math.round((left+right)/2*10)/10,y:Math.round((top+bottom)/2*10)/10,width:Math.round((right-left)*10)/10,height:Math.round((bottom-top)*10)/10};
+  };
   function shapePreset(kind){
     const active=current();if(!active)return notice("Önce bir eşya seç.");
     const id=active.id;
