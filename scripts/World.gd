@@ -34,6 +34,7 @@ const JOB_SITES: Dictionary = {
 	"Çiftçi": Vector2(1500, 1450),
 	"Demirci": Vector2(922, 460),
 	"Dokumacı": Vector2(1950, 591),
+	"Terzi": Vector2(1950, 591),
 	"Tüccar": MARKET,
 	"Şifacı": Vector2(1536, 940),
 	"Marangoz": Vector2(630, 1160),
