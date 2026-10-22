@@ -20,6 +20,7 @@ assert.match(draw,/render_order\.sort_custom/);
 assert.match(draw,/\{"kind":1,"y":actor_visual\.y,"index":-1\}/);
 assert.match(draw,/\{"kind":2,"y":guest_render_point\(guest\)\.y,"guest":guest\}/);
 assert.match(draw,/_draw_guest\(entry\.guest\)/);
+assert.match(draw,/\n\t# Room-wide overlays execute once[^\n]*\n\tif life!=null:\n\t\tif life\.community\.installed\("microphone"\)/,"overlay not repeated inside Y-sort loop");
 assert.equal((draw.match(/_draw_actor\(\)/g)||[]).length,1,"player rendered once in Y-sort");
 assert.equal((draw.match(/_draw_guest\(entry\.guest\)/g)||[]).length,1,"guests rendered once in Y-sort");
 assert.match(villager,/physical_body = StaticBody2D\.new\(\)/);
