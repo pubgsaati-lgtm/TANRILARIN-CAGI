@@ -72,7 +72,7 @@ func realign_pending() -> void:
 		meeting.notified_ids = []
 		meeting.decisions = {}
 		for person in life.regions.people(str(meeting.region)):
-			if eligible(person) and posmod(int(person.id)+index+date,3)!=1:
+			if eligible(person):
 				meeting.notified_ids.append(int(person.id))
 
 # Worship is not the player's cult. Explicit personal belief may change later.
@@ -113,22 +113,22 @@ func advance(from: float, to: float) -> void:
 				var meeting: Dictionary = state.data.meetings[outcome.id]
 				meeting.merge({"custom":true,"venue":data().venues[region],"kind":"zikir","repeat":false,"decisions":{},"positions":{},"leader_present":false,"rewarded":false,"worship":config.names[index],"duration":int(config.duration),"worship_wage":int(config.wage),"worship_minutes":0.0,"worship_applied":false,"ceremony_minutes":int(config.ceremony_minutes),"schedule_revision":2})
 				for person in life.regions.people(region):
-					if eligible(person) and posmod(int(person.id)+index+date,3)!=1: meeting.notified_ids.append(int(person.id))
+					if eligible(person): meeting.notified_ids.append(int(person.id))
 	for identifier in state.data.meetings:
 		var meeting: Dictionary = state.data.meetings[identifier]
 		if not meeting.has("worship") or meeting.get("worship_applied",false): continue
 		# Re-evaluate beliefs shortly before departure. Old save slots or new
 		# conversions must be able to join the next prayer, not only tomorrow.
-		if meeting.status=="scheduled" and float(meeting.starts_at)>to and float(meeting.starts_at)-to<=100.0 and (not meeting.get("attendance_locked",false) or int(meeting.get("attendance_revision",0))<3):
+		if meeting.status=="scheduled" and float(meeting.starts_at)>to and float(meeting.starts_at)-to<=100.0 and (not meeting.get("attendance_locked",false) or int(meeting.get("attendance_revision",0))<4):
 			var index: int = config.names.find(str(meeting.worship))
 			var date: int = int(floorf(float(meeting.starts_at)/1440.0))
 			if index>=0:
 				meeting.notified_ids = []
 				for person in life.regions.people(str(meeting.region)):
-					if eligible(person) and posmod(int(person.id)+index+date,3)!=1:
+					if eligible(person):
 						meeting.notified_ids.append(int(person.id))
 				meeting.attendance_locked = true
-				meeting.attendance_revision = 3
+				meeting.attendance_revision = 4
 		if meeting.status=="gathering" and present(meeting):
 			var duration := float(meeting.duration)
 			var overlap := maxf(0,minf(to,float(meeting.starts_at)+duration)-maxf(from,float(meeting.starts_at)))
