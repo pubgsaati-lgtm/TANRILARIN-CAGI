@@ -699,6 +699,8 @@ func _draw() -> void:
 				_draw_actor()
 			2:
 				_draw_guest(entry.guest)
+	# Room-wide overlays execute once, after sorting—not once per render entry.
+	if life!=null:
 		if life.community.installed("microphone"):
 			draw_line(Vector2(700,240),Vector2(700,195),Color("90999c"),3)
 			draw_circle(Vector2(700,192),5,Color("343c42"))
