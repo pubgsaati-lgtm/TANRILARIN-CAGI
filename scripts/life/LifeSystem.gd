@@ -313,6 +313,9 @@ func advance(from: float, to: float) -> void:
 	messages.advance(to)
 	lessons.advance(from,to)
 	worship.advance(from,to)
+	# Execute the real meeting/door scheduler; scheduled worship alone cannot
+	# move, admit, seat or dismiss NPCs without this advance call.
+	gatherings.advance(to)
 	community.advance(to)
 	politics.advance(to)
 	consequences.advance(to)
