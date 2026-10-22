@@ -2,7 +2,7 @@
   "use strict";
   const get=id=>document.getElementById(id),canvas=get("canvas"),context=canvas.getContext("2d"),model=StudioModel,mesh=InteriorWarp;
   const history=new model.History({schema_version:1,rooms:{}});
-  let room=get("room").value,selected=[],drag=null,meshDrag=null,warpMode=false,preview=null,edited=false,collisionDrag=null,collisionSerial=0;
+  let room=get("room").value,selected=[],drag=null,meshDrag=null,warpMode=false,preview=null,edited=false,collisionDrag=null,collisionSerial=0,seatMode="off",seatDrag=null;
   if(window.location&&typeof URLSearchParams!=="undefined"){
     const requested=new URLSearchParams(window.location.search).get("room");
     if(requested&&/^[a-zA-Z0-9_.-]{1,120}$/.test(requested)){
@@ -57,8 +57,16 @@
       if(!gameMode||!gameRoom.naturalWidth)context.fillRect(area.x,area.y,area.w,area.h);
     }
     context.fillStyle="#8c7c69";for(const wall of route.walls)context.fillRect(...wall);
+    const authoredBoxes=item=>Array.isArray(item.seat_boxes)?item.seat_boxes:null;
+    const boxCorners=box=>[
+      [box.x-box.width/2,box.y-box.height/2],
+      [box.x+box.width/2,box.y-box.height/2],
+      [box.x+box.width/2,box.y+box.height/2],
+      [box.x-box.width/2,box.y+box.height/2]
+    ];
     const seatLocations=item=>{
       if(!item.seatable)return [];
+      if(authoredBoxes(item))return authoredBoxes(item).map(box=>{const [x,y]=mesh.project(item,[box.x,box.y]);return {x,y};});
       const floor=layerModel.infer(item)==="floor",requested=get("building").value==="mescit"?1:Math.max(1,Math.min(6,Number(item.seat_count)||1));
       const count=floor?Math.min(requested,Math.max(1,Math.floor(item.width/38))):1;
       const rotation=(Number(item.angle)||0)*Math.PI/180;
@@ -137,6 +145,29 @@
       }
       context.restore();
     }
+    if(get("show-seats").checked||seatMode!=="off"){
+      context.save();context.lineWidth=2;
+      for(const item of items){
+        if(!authoredBoxes(item)||!selected.includes(item.id)&&seatMode!=="off")continue;
+        const boxes=authoredBoxes(item);
+        for(const box of boxes){
+          const corners=boxCorners(box).map(q=>mesh.project(item,q));
+          context.beginPath();corners.forEach(([x,y],i)=>i?context.lineTo(x,y):context.moveTo(x,y));context.closePath();
+          context.fillStyle="rgba(32,154,115,.19)";context.fill();
+          context.strokeStyle=selected.includes(item.id)?"#ffe08a":"#72bda2";context.stroke();
+        }
+      }
+      if(seatDrag&&seatDrag.preview){
+        const item=list().find(entry=>entry.id===seatDrag.itemId);
+        if(item){
+          const corners=boxCorners(seatDrag.preview).map(q=>mesh.project(item,q));
+          context.beginPath();corners.forEach(([x,y],i)=>i?context.lineTo(x,y):context.moveTo(x,y));context.closePath();
+          context.fillStyle="rgba(255,220,110,.25)";context.fill();
+          context.strokeStyle="#ffca55";context.stroke();
+        }
+      }
+      context.restore();
+    }
     if(typeof CollisionPaint!=="undefined"&&(get("collision-view").checked||["draw","erase"].includes(get("collision-tool").value)))CollisionPaint.draw(context,history.data.collision_paths?.[room]||[],"",collisionDrag?.stroke||null);
     // Nine draggable 2D handles: corners, edges and centre.
     if(warpMode&&selected.length===1){
@@ -175,6 +206,7 @@
     get("seat-count").disabled=!item||!item.seatable;get("seat-count").value=item?.seat_count||1;
     get("seat-facing").disabled=!item||!item.seatable;
     get("seat-facing").value=item&&Number.isInteger(item.seat_facing)?String(item.seat_facing):"auto";
+    get("seat-box-status").textContent=item?(Array.isArray(item.seat_boxes)?item.seat_boxes.length+" elle çizilmiş kutu · her birine 1 NPC": "Otomatik oturma · kutu çizerek konumları sen belirle"):"Önce bir mobilya, minder veya halı PNG'si seç.";
     get("render-layer").disabled=!item;
     get("render-layer").value=item?layerModel.infer(item):"object";
     get("behavior").value=item?.behavior||"decor";get("effect").value=item?.effect?.kind||"none";get("effect-enabled").checked=item?.effect?.enabled!==false;
