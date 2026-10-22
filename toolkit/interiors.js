@@ -127,7 +127,12 @@
           context.beginPath();context.arc(p.x,p.y,11,0,Math.PI*2);
           context.fillStyle="rgba(29,107,96,.82)";context.fill();
           context.strokeStyle="#e8d88d";context.lineWidth=1.5;context.stroke();
+          const facing=Number.isInteger(item.seat_facing)?item.seat_facing:(get("building").value==="mescit"?3:0);
+          const arrows=["↓","←","→","↑"];
           context.fillStyle="#fff";context.fillText(String(i+1),p.x,p.y+4);
+          context.fillStyle="#f1dc7f";context.font="bold 19px system-ui";
+          context.fillText(arrows[facing],p.x,p.y-17);
+          context.font="bold 13px system-ui";
         }
       }
       context.restore();
@@ -168,6 +173,8 @@
     for(const field of Object.keys(fields)){get(field).disabled=!item;if(item)get(field).value=field.startsWith("collision_")?item.collision[field.slice(10)]:field.startsWith("effect_")?(item.effect||{x:0,y:0,scale:1})[field.slice(7)]:item[field];}
     for(const field of ["flip_x","flip_y","solid","seatable"]){get(field).disabled=!item;get(field).checked=Boolean(item?.[field]);}
     get("seat-count").disabled=!item||!item.seatable;get("seat-count").value=item?.seat_count||1;
+    get("seat-facing").disabled=!item||!item.seatable;
+    get("seat-facing").value=item&&Number.isInteger(item.seat_facing)?String(item.seat_facing):"auto";
     get("render-layer").disabled=!item;
     get("render-layer").value=item?layerModel.infer(item):"object";
     get("behavior").value=item?.behavior||"decor";get("effect").value=item?.effect?.kind||"none";get("effect-enabled").checked=item?.effect?.enabled!==false;
@@ -187,6 +194,22 @@
     const active=current(),count=Number(get("seat-count").value);
     if(!active||!active.seatable||!Number.isInteger(count)||count<1||count>6){sync();return;}
     const id=active.id;change(items=>items.find(item=>item.id===id).seat_count=count);
+  };
+  get("seat-facing").onchange=()=>{
+    const active=current(),value=get("seat-facing").value;
+    if(!active||!active.seatable||!(value==="auto"||["0","1","2","3"].includes(value))){sync();return;}
+    const id=active.id;
+    change(items=>{const item=items.find(entry=>entry.id===id);if(value==="auto")delete item.seat_facing;else item.seat_facing=Number(value);});
+  };
+  get("all-prayer-facing").onclick=()=>{
+    let adjusted=0;
+    change(items=>{
+      for(const item of items){
+        if(!item.seatable||layerModel.infer(item)!=="floor")continue;
+        if(item.seat_facing!==3){item.seat_facing=3;adjusted++;}
+      }
+    });
+    notice(adjusted+" oturulabilir zemin PNG'sinin yönü mihraba ayarlandı. Yeşil noktaların üstündeki ↑ oklarına bak; sonra KAYDET.");
   };
   get("auto-seats").onclick=()=>{
     let count=0;
