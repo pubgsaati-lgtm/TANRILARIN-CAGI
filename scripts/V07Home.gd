@@ -248,17 +248,18 @@ func guest_route(origin: Vector2, destination: Vector2) -> PackedVector2Array:
 	return BUILDINGS.route(self,origin,destination)
 
 func _ensure_free_position() -> void:
-	if walkable(actor_position): return
+	# Getting up from a seat must not place the player into a seated NPC.
+	if actor_clear(actor_position): return
 	for radius in [30,45,60,90]:
 		for direction in [Vector2.DOWN,Vector2.RIGHT,Vector2.LEFT,Vector2.UP]:
 			var nearby: Vector2 = actor_position+direction*radius
-			if walkable(nearby):
+			if actor_clear(nearby):
 				actor_position = nearby
 				return
 	for row in range(10):
 		for column in range(20):
-			var point := Vector2(200+column*44,590-row*40)
-			if walkable(point):
+			var point: Vector2 = Vector2(200+column*44,590-row*40)
+			if actor_clear(point):
 				actor_position = point
 				return
 
