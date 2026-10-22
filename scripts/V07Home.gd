@@ -584,6 +584,30 @@ func _solid_order() -> Array[int]:
 		return _item_rect(furniture[first]).end.y < _item_rect(furniture[second]).end.y)
 	return ordered
 
+# The visual foot is what the viewer sees while a guest settles into a
+# chair; depth ordering must use that location, not an old route waypoint.
+func guest_render_point(guest: Dictionary) -> Vector2:
+	var key: String = str(guest.get("id",-1))
+	var standing: Vector2 = guest_positions.get(key,ENTRY)
+	return standing.lerp(guest_seat_visuals.get(key,standing),float(guest_sitting.get(key,0.0)))
+
+func _draw_guest(guest: Dictionary) -> void:
+	var key: String = str(guest.get("id",-1))
+	var standing: Vector2 = guest_positions.get(key,ENTRY)
+	var seated_guest: bool = guest.get("seated",false) and standing.distance_to(Vector2(float(guest.x),float(guest.y)))<5.0
+	var sitting_blend: float = float(guest_sitting.get(key,0.0))
+	var at: Vector2 = guest_render_point(guest)
+	if seated_guest and not guest.get("worship_seated",false):
+		draw_rect(Rect2(at-Vector2(20,6),Vector2(40,15)),Color("8f493e"))
+	var person = life.requests.npc(int(guest.id))
+	var profile: Dictionary = person.data if person!=null else {}
+	var look: int = int(guest.get("facing",0)) if seated_guest else int(guest_facing.get(key,0))
+	CHARACTER.paint(self,at,profile,int(guest.id),look,int(guest_frames.get(key,0)),sitting_blend)
+	if profile.has("uniform") and profile.get("uniform_mode","")!="hidden" and (profile.get("uniform_mode","daily")=="daily" or profile.has("gathering_venue")):
+		preload("res://scripts/life/UniformVisual.gd").paint(self,at+Vector2(0,7*sitting_blend),profile.uniform,look,0,int(profile.get("age",30))<16)
+	if guest.get("action","")!="" and standing.distance_to(Vector2(float(guest.x),float(guest.y)))<5.0:
+		preload("res://scripts/life/ActionVisual.gd").paint(self,at,str(guest.action),Time.get_ticks_msec()/1000.0,look)
+
 func _draw() -> void:
 	draw_rect(Rect2(18,12,1244,54),Color("1b2025"))
 	draw_rect(Rect2(18,640,1244,64),Color("1b2025"))
@@ -641,36 +665,35 @@ func _draw() -> void:
 		return float(a.y)<float(b.y))
 	if life!=null:
 		for item in background_items: life.interiors.draw(self,item)
-	var ordered: Array[int] = _solid_order()
-	var actor_drawn: bool = false
-	for index in ordered:
-		var area := _item_rect(furniture[index])
-		if not actor_drawn and actor_position.y < area.end.y and not seated:
-			_draw_actor()
-			actor_drawn = true
-		if furniture[index].has("studio_id") and life!=null:
-			life.interiors.draw(self,furniture[index])
-		elif life==null or (int(furniture[index].type)==4 and not fire_lit) or (int(furniture[index].type)==5 and chest_open and opened_chest==index) or not life.visuals.draw_furniture(self,int(furniture[index].type),area):
-			ART.furniture(self,int(furniture[index].type),area,fire_lit,chest_open and opened_chest == index)
-		if index == selected: draw_rect(area.grow(4),Color("d8ba79"),false,1)
-	if not actor_drawn: _draw_actor()
+	# Draw NPCs, the player, and solid furniture in one Y-sorted pass.
+	# Previously every NPC was drawn after the player, making the player
+	# appear to walk UNDER a villager regardless of real foot position.
 	if life!=null: life.visual_props.draw(self)
-	if life != null:
+	var render_order: Array[Dictionary] = []
+	for index in _solid_order():
+		var area: Rect2 = _item_rect(furniture[index])
+		render_order.append({"kind":0,"y":area.end.y,"index":index})
+	render_order.append({"kind":1,"y":actor_visual.y,"index":-1})
+	if life!=null:
 		for guest in guest_frame:
-			var at: Vector2 = guest_positions.get(str(guest.id),ENTRY)
-			var seated_guest: bool = guest.seated and at.distance_to(Vector2(guest.x,guest.y)) < 5
-			var sitting_blend: float = guest_sitting.get(str(guest.id),0.0)
-			at = at.lerp(guest_seat_visuals.get(str(guest.id),at),sitting_blend)
-			# Do not paint a fake bench over a worshipper sitting on a real rug.
-			if seated_guest and not guest.get("worship_seated",false): draw_rect(Rect2(at-Vector2(20,6),Vector2(40,15)),Color("8f493e"))
-			var person = life.requests.npc(int(guest.id))
-			var profile: Dictionary = person.data if person!=null else {}
-			var look: int = int(guest.get("facing",0)) if seated_guest else int(guest_facing.get(str(guest.id),0))
-			CHARACTER.paint(self,at,profile,int(guest.id),look,int(guest_frames.get(str(guest.id),0)),sitting_blend)
-			if profile.has("uniform") and profile.get("uniform_mode","")!="hidden" and (profile.get("uniform_mode","daily")=="daily" or profile.has("gathering_venue")):
-				preload("res://scripts/life/UniformVisual.gd").paint(self,at+Vector2(0,7*sitting_blend),profile.uniform,look,0,int(profile.get("age",30))<16)
-			if guest.get("action","")!="" and guest_positions.get(str(guest.id),ENTRY).distance_to(Vector2(guest.x,guest.y))<5:
-				preload("res://scripts/life/ActionVisual.gd").paint(self,at,guest.action,Time.get_ticks_msec()/1000.0,look)
+			render_order.append({"kind":2,"y":guest_render_point(guest).y,"guest":guest})
+	render_order.sort_custom(func(a: Dictionary,b: Dictionary) -> bool:
+		if is_equal_approx(float(a.y),float(b.y)): return int(a.kind)<int(b.kind)
+		return float(a.y)<float(b.y))
+	for entry in render_order:
+		match int(entry.kind):
+			0:
+				var index: int = int(entry.index)
+				var area: Rect2 = _item_rect(furniture[index])
+				if furniture[index].has("studio_id") and life!=null:
+					life.interiors.draw(self,furniture[index])
+				elif life==null or (int(furniture[index].type)==4 and not fire_lit) or (int(furniture[index].type)==5 and chest_open and opened_chest==index) or not life.visuals.draw_furniture(self,int(furniture[index].type),area):
+					ART.furniture(self,int(furniture[index].type),area,fire_lit,chest_open and opened_chest==index)
+				if index==selected: draw_rect(area.grow(4),Color("d8ba79"),false,1)
+			1:
+				_draw_actor()
+			2:
+				_draw_guest(entry.guest)
 		if life.community.installed("microphone"):
 			draw_line(Vector2(700,240),Vector2(700,195),Color("90999c"),3)
 			draw_circle(Vector2(700,192),5,Color("343c42"))
