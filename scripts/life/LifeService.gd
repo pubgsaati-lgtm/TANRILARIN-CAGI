@@ -21,12 +21,6 @@ func npc(identifier: int):
 
 func nearby(person) -> bool:
 	if person!=null and life.get("leadership")!=null and life.leadership.represented(person.data): return false
-	if person != null and game.inside_home and life.get("visits") != null and not life.visits.active_id.is_empty():
-		var door: Dictionary = life.visits.doors.get(life.visits.active_id,{})
-		if door.get("kind")=="venue": return life.chapter.room_near(person)
-		if door.get("kind")=="shop" and not life.visits.shop_access(str(door.shop_id)).ok: return false
-		if door.get("kind")=="home" and not life.visits.available_home(door): return false
-		return life.visits.resident(door)==person and not person.data.get("dead",false) and life.visits.room.actor_position.distance_to(life.visits.room.keeper_position)<=155
 	if person!=null and game.inside_home and not person.data.get("dead",false):
 		# Indoor citizens are drawn at independent room coordinates while their
 		# exterior bodies are hidden. Talk against their real interior feet.
@@ -36,7 +30,13 @@ func nearby(person) -> bool:
 			var spot: Vector2 = game.v07_home.guest_positions.get(str(identifier),Vector2(-1000,-1000))
 			var visual: Vector2 = game.v07_home.guest_render_point(guest)
 			return minf(spot.distance_to(game.v07_home.actor_position),visual.distance_to(game.v07_home.actor_position))<=105.0
-		return false
+		if life.get("visits")==null or life.visits.active_id.is_empty(): return false
+	if person != null and game.inside_home and life.get("visits") != null and not life.visits.active_id.is_empty():
+		var door: Dictionary = life.visits.doors.get(life.visits.active_id,{})
+		if door.get("kind")=="venue": return life.chapter.room_near(person)
+		if door.get("kind")=="shop" and not life.visits.shop_access(str(door.shop_id)).ok: return false
+		if door.get("kind")=="home" and not life.visits.available_home(door): return false
+		return life.visits.resident(door)==person and not person.data.get("dead",false) and life.visits.room.actor_position.distance_to(life.visits.room.keeper_position)<=155
 	return person != null and not person.data.get("dead",false) and not game.inside_home and person.visible and person.position.distance_to(game.player.position) <= 80 and person.move_mode not in ["attack","down","flee"] and preload("res://scripts/life/InteractionResolver.gd").clear_path(game,person.position,true)
 
 func known(person) -> bool:
