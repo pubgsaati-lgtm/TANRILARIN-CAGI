@@ -18,6 +18,8 @@ var facing: int = 0
 var frame_timer: float = 0.0
 var frame_idx: int = 0
 var sprite: Sprite2D
+var physical_body: StaticBody2D
+var physical_shape: CollisionShape2D
 var bubble: Label
 var bubble_timer: float = 0.0
 var tool_handle: Line2D
@@ -48,6 +50,18 @@ func setup(profile: Dictionary, skin: int) -> void:
 	sprite.offset = Vector2(0, -28)
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(sprite)
+	# Outdoor bodies block the player (player mask=2), not NPC pathfinding.
+	physical_body = StaticBody2D.new()
+	physical_body.collision_layer = 2
+	physical_body.collision_mask = 0
+	physical_shape = CollisionShape2D.new()
+	var shape := CapsuleShape2D.new()
+	shape.radius = 10.0
+	shape.height = 23.0
+	physical_shape.shape = shape
+	physical_shape.position = Vector2(0,-10)
+	physical_body.add_child(physical_shape)
+	add_child(physical_body)
 	action_visual = preload("res://scripts/life/ActionVisual.gd").new()
 	action_visual.person = self
 	add_child(action_visual)
@@ -96,6 +110,7 @@ func setup(profile: Dictionary, skin: int) -> void:
 
 func sync_after_load() -> void:
 	if bool(data.get("dead",false)):
+		if physical_shape!=null: physical_shape.set_deferred("disabled",true)
 		visible = false
 		move_mode = "dead"
 		return
@@ -110,6 +125,7 @@ func sync_after_load() -> void:
 		move_mode = "routine"
 
 func _set_inside_home() -> void:
+	if physical_shape!=null: physical_shape.set_deferred("disabled",true)
 	data["inside"] = true
 	visible = false
 	walking = false
@@ -158,6 +174,11 @@ func say(message: String, seconds: float = 3.0) -> void:
 	bubble_timer = seconds
 
 func _process(delta: float) -> void:
+	# Hidden worship attendees and residents inside buildings have no exterior collider.
+	# Re-enable only after their real E-door exit makes them visible.
+	if physical_shape!=null:
+		var should_block: bool = visible and not bool(data.get("dead",false)) and not bool(data.get("inside",false))
+		if physical_shape.disabled==should_block: physical_shape.set_deferred("disabled",not should_block)
 	if simulation_paused:
 		return
 	if work_cycle_active and (move_mode!="work" or bool(data.get("dead",false)) or bool(data.get("inside",false))):
