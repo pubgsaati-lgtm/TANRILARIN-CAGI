@@ -27,7 +27,7 @@ const SAVE_SLOTS := preload("res://scripts/ui/SaveSlots.gd")
 const VISUAL_OPTIONS := preload("res://scripts/ui/VisualOptions.gd")
 const LEGACY_SAVE_PATH := "user://tanrilarin_cagi_godot_v01.json"
 const SEASONS := ["İlkbahar", "Yaz", "Sonbahar", "Kış"]
-const PRAYER_STRESS_VILLAGERS := 30
+const PRAYER_STRESS_VILLAGERS := 10 # 20 temporary stress-test NPCs no longer spawn
 const ORIGINAL_HOUSE_COUNT := 10
 const PROFS := ["Oduncu", "Çiftçi", "Demirci", "Dokumacı", "Tüccar", "Şifacı", "Marangoz", "Avcı", "Fırıncı", "Balıkçı"]
 const TRAITS := ["meraklı", "gelenekçi", "yardımsever", "şüpheci", "cesur", "utangaç", "cömert", "pragmatik"]
@@ -242,8 +242,8 @@ func _founder_age() -> int:
 	return maxi(1,int(floorf(float(day-1-founder_birth_day)/360.0)))
 
 func _create_villagers() -> void:
-	# Preserve the ten original villagers and add twenty residents to existing homes.
-	# No new house objects or deeds are created by the congregation stress test.
+	# Use only the ten original handcrafted residents. Existing saved stress-test
+	# profiles are preserved in the archive, never recreated as active NPCs.
 	for i in range(PRAYER_STRESS_VILLAGERS):
 		var profession: String = str(PROFS[posmod(i,PROFS.size())])
 		var door: Vector2 = world.home_door(i)
@@ -289,7 +289,7 @@ func _create_villagers() -> void:
 		world.depth_root.add_child(npc)
 		if i<ORIGINAL_HOUSE_COUNT: world.label_home(i,str(profile["name"]))
 		villagers.append(npc)
-	print("KARAKUYU NPC STRES TESTI: %d kisi / 10 mevcut hane." % villagers.size())
+	print("KARAKUYU NORMAL NUFUS: %d aktif kisi / 10 orijinal hane." % villagers.size())
 
 func _on_villager_worked(npc: CagiVillager) -> void:
 	if npc == null or not npc.visible or bool(npc.data.get("dead",false)):
