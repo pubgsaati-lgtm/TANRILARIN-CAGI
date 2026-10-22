@@ -144,11 +144,12 @@ func advance(now: float) -> void:
 	var today := int(floorf(now/1440))
 	# Let one real visitor arrive on the first game-time tick of this trial.
 	# More families arrive at most once per subsequent day.
-	if not data().get("migration_trial_started",false):
+	var first_trial: bool = not bool(data().get("migration_trial_started",false))
+	if first_trial:
 		data().migration_trial_started = true
 		if game.villagers.size()<32 and active_visitors()==0 and data().visitors.size()<96:
 			invite("Marangoz",2)
-	if today <= int(data().last_day): return
+	if today <= int(data().last_day) and not first_trial: return
 	data().last_day = today
 	for visitor in data().visitors.values():
 		if visitor.status!="visiting" or now<float(visitor.expires): continue
@@ -178,12 +179,13 @@ func advance(now: float) -> void:
 			if state.data.properties.get(own_plot,{}).get("built",false):
 				admit(identifier,own_plot)
 			continue
-		if life.settlement.config.get("resources",{}).get(state.data.region_id,[]).is_empty(): continue
+		# Housing requires Living permissions and real construction supplies,
+		# not ownership of a player-run settlement economy.
 		for home in state.data.properties:
 			var property: Dictionary = state.data.properties[home]
 			if property.region == state.data.region_id and property.built and int(property.damage)==0 and property.residents.is_empty() and life.property_links.has_owner(property) and property.get("for_rent",-1 not in property.owners):
 				if admit(identifier,home).ok: break
 		if visitor.get("status","")=="visiting" and visitor.get("building_site","")=="":
 			_begin_resident_home(identifier,visitor)
-	if life.regions.people(state.data.region_id).size()<32 and active_visitors()<MAX_VISITING_FAMILIES and data().visitors.size()<96:
+	if not first_trial and life.regions.people(state.data.region_id).size()<32 and active_visitors()<MAX_VISITING_FAMILIES and data().visitors.size()<96:
 		invite(["Terzi","Çiftçi","Marangoz","Tüccar"][today%4],2 if today%3 == 0 else 1)
