@@ -74,7 +74,7 @@ func capture_current() -> Dictionary:
 		record.y = person.position.y
 		records.append(record)
 	var old_region: Dictionary = state.data.regions.get(state.data.region_id,{})
-	var saved := {"stress_test_archive":old_region.get("stress_test_archive",[]).duplicate(true),"people":records,"society":game.society.snapshot(),"conflict":game.conflict.snapshot(),"shrine":game.shrine_built,"meeting":game.meeting_built,"home_owned":game.home_owned,"home_items":game.home_items.duplicate(true),"home_layout_started":game.home_layout_started,"fire_lit":game.fire_lit}
+	var saved := {"stress_test_archive":old_region.get("stress_test_archive",[]).duplicate(true),"stress_property_links":old_region.get("stress_property_links",{}).duplicate(true),"stress_household_links":old_region.get("stress_household_links",{}).duplicate(true),"people":records,"society":game.society.snapshot(),"conflict":game.conflict.snapshot(),"shrine":game.shrine_built,"meeting":game.meeting_built,"home_owned":game.home_owned,"home_items":game.home_items.duplicate(true),"home_layout_started":game.home_layout_started,"fire_lit":game.fire_lit}
 	state.data.regions[state.data.region_id] = saved
 	return saved
 
