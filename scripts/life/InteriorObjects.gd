@@ -35,6 +35,17 @@ static func valid(item: Variant) -> bool:
 	if item.has("seat_facing"):
 		var direction: Variant = item.seat_facing
 		if not (direction is int or direction is float) or not is_finite(float(direction)) or float(direction)!=floorf(float(direction)) or direction<0 or direction>3: return false
+	if item.has("seat_boxes"):
+		if not item.seat_boxes is Array or item.seat_boxes.size()>6: return false
+		for box in item.seat_boxes:
+			if not box is Dictionary: return false
+			for field in ["x","y","width","height"]:
+				var coord: Variant = box.get(field,null)
+				if not (coord is float or coord is int) or not is_finite(float(coord)): return false
+			var w: float = float(box.width)
+			var h: float = float(box.height)
+			if w<8 or h<8 or w>float(item.width) or h>float(item.height): return false
+			if absf(float(box.x))+w/2>float(item.width)/2+0.01 or absf(float(box.y))+h/2>float(item.height)/2+0.01: return false
 	if item.has("warp"):
 		if not item.warp is Array or item.warp.size()!=9: return false
 		for point in item.warp:
