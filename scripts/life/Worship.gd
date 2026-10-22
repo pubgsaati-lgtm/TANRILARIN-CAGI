@@ -13,6 +13,9 @@ func load_config(path: String) -> bool:
 	var candidate: Dictionary = parser.data
 	if candidate.get("schema_version")!=1 or not candidate.get("times") is Array or candidate.times.size()!=5 or not candidate.get("names") is Array or candidate.names.size()!=5 or not candidate.get("season_offsets") is Array or candidate.season_offsets.size()!=4: return false
 	if not catalog.integer(candidate.get("duration"),15,60) or not catalog.integer(candidate.get("ceremony_minutes",60),30,120) or not catalog.integer(candidate.get("wage"),1,10): return false
+	for spec in [["travel_lead_minutes",90,30,180],["early_entry_minutes",30,1,60],["entry_interval_minutes",4,1,12],["door_timeout_minutes",12,5,45]]:
+		if not catalog.integer(candidate.get(spec[0],spec[1]),spec[2],spec[3]): return false
+	if int(candidate.get("travel_lead_minutes",90))<int(candidate.get("early_entry_minutes",30)): return false
 	var previous := -120
 	for time in candidate.times:
 		if not catalog.integer(time,60,1379) or int(time)-previous<60: return false
