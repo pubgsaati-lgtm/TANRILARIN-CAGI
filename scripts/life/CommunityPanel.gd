@@ -142,10 +142,13 @@ func settlement() -> void:
 func housing() -> void:
 	var region: String = str(life.state.data.region_id)
 	var resident_count: int = life.game.villagers.size()
-	var living: int = life.population.living_count(region)
-	panel.text(panel.body,"KÖY GÖÇ TESTİ · %d / 32 sakin · %d Living alanı · %d bekleyen aile" % [resident_count,living,life.population.active_visitors()])
+	var capacity: Dictionary = life.population.living_capacity(region)
+	var living: int = int(capacity.zones)
+	panel.text(panel.body,"KÖY GÖÇ TESTİ · %d / 32 sakin · %d Living alanı · %d geçerli boş ev arsası · %d bekleyen aile" % [resident_count,living,int(capacity.free_plots),life.population.active_visitors()])
 	if living==0:
 		panel.text(panel.body,"ÖNCE: Harita Studio → LIVING BÖLGESİ ÇİZ → LIVING KAYDET. Bölge yoksa misafir handa bekler, ev yapılmaz.")
+	elif int(capacity.free_plots)==0:
+		panel.text(panel.body,"Living kutuları kayıtlı; fakat yol, bina, mezarlık, bölge veya küçük boyut nedeniyle inşaat için uygun arsa yok.")
 	else:
 		var candidate: Vector2 = life.population._find_residential_plot(region)
 		panel.text(panel.body,"Yeni ev için arsa: "+("ŞU AN UYGUN DEĞİL. Living alanını genişlet veya yol ve evlerden uzaklaştır." if candidate.x<0 else "UYGUN · (%d, %d)" % [int(candidate.x),int(candidate.y)]))
