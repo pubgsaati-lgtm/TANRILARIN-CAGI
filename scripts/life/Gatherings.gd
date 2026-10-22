@@ -293,6 +293,13 @@ func advance(now: float) -> void:
 		meeting.presence_checked_at = maxf(previous_check,checked_at)
 		meeting.leader_here = present
 		meeting.leader_present = float(meeting.get("leader_minutes",0)) >= float(meeting.get("duration",120))*0.5
+		# Recover stale door ownership after a death, cancellation or save reload.
+		if meeting.has("worship"):
+			var doorway_owner: int = int(meeting.get("approaching_id",-1))
+			if doorway_owner>=0:
+				var owner_record: Dictionary = life.regions.profile(str(meeting.region),doorway_owner)
+				if not meeting.notified_ids.has(doorway_owner) or meeting.attendee_ids.has(doorway_owner) or owner_record.is_empty() or owner_record.get("dead",false) or meeting.decisions.get(str(doorway_owner),"")!="Katılıyorum.":
+					meeting.approaching_id = -1
 		for person_id in meeting.notified_ids:
 			# No last-second arrival can join an already completed 30-minute prayer.
 			if meeting.has("worship") and now>=end: break
@@ -333,6 +340,9 @@ func advance(now: float) -> void:
 					if now-float(meeting.get("approaching_since",now))>float(life.worship.config.get("door_timeout_minutes",12)):
 						# A permanently blocked doorway cannot freeze the entire village.
 						meeting.decisions[key] = "Kapı önü tıkalı; bu vakte yetişemedim."
+						# Leave the single doorway clear so later citizens can try.
+						var back: Vector2 = worship_safe_spot(worship_queue_spot(entrance,meeting.attendee_ids.size()+5),entrance+Vector2(0,128))
+						person.go_to(back,"life_gathering")
 						meeting.approaching_id = -1
 						continue
 					person.go_to(entrance,"life_gathering")
