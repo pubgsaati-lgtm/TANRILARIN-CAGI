@@ -9,7 +9,8 @@ static func is_stress_only(record: Dictionary, region: String) -> bool:
 	var identifier: int = int(record.get("id",-1))
 	if identifier<10 or identifier>=30: return false
 	var home: int = posmod(identifier,10)
-	return str(record.get("uid",""))=="karakuyu:"+str(identifier) and str(record.get("residence",""))=="karakuyu.home_"+str(home) and str(record.get("household_id",""))=="karakuyu.family_"+str(int(home/2)) and int(record.get("home_id",-1))==home
+	var uid: String = str(record.get("uid",""))
+	return (uid.is_empty() or uid=="karakuyu:"+str(identifier)) and str(record.get("residence",""))=="karakuyu.home_"+str(home) and str(record.get("household_id",""))=="karakuyu.family_"+str(int(home/2)) and int(record.get("home_id",-1))==home
 
 # Reusable after both save restoration stages: the original user save is
 # never overwritten here; temporary NPCs move into a reversible archive.
