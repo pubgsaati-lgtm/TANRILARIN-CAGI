@@ -28,7 +28,7 @@ function validatePositions(doc,kind){
 }
 // Visual overrides never remove a native building, collision, NPC, deed or room.
 const visualKey=key=>/^(?:native\.legacy_[0-7]|home\.(?:[0-9]|[12][0-9]|3[01])|decor\.(?:well|watermill|market\.[0-2]|lantern\.[0-4]|bench\.[0-5]))$/.test(key);
-const safeHide=key=>/^decor\.(?:lantern\.[0-4]|bench\.[0-5])$/.test(key);
+const safeHide=key=>/^decor\.lantern\.[0-4]$/.test(key);
 function validateVisualOverrides(data){
  const errors=[];
  if(data.visual_overrides===undefined)return errors;
