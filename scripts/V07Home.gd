@@ -258,6 +258,36 @@ func _ensure_free_position() -> void:
 				actor_position = point
 				return
 
+# Physical personal space for real interior actors; furniture/collision geometry
+# remains in walkable(). Foot positions, not sprite rectangles, are authoritative.
+const PLAYER_BODY_RADIUS: float = 12.0
+const GUEST_BODY_RADIUS: float = 12.0
+
+func guest_foot(guest: Dictionary) -> Vector2:
+	var key: String = str(guest.get("id",-1))
+	var standing: Vector2 = guest_positions.get(key,ENTRY)
+	if float(guest_sitting.get(key,0.0))>0.8 and guest_seat_visuals.has(key):
+		return guest_seat_visuals[key]
+	return standing
+
+func actor_clear(point: Vector2) -> bool:
+	if not walkable(point): return false
+	for guest in guest_frame:
+		var key: String = str(guest.get("id",-1))
+		if not guest_positions.has(key): continue
+		if point.distance_to(guest_foot(guest))<PLAYER_BODY_RADIUS+GUEST_BODY_RADIUS:
+			return false
+	return true
+
+func guest_step_clear(identifier: String, point: Vector2) -> bool:
+	if not walkable(point): return false
+	if point.distance_to(actor_position)<PLAYER_BODY_RADIUS+GUEST_BODY_RADIUS: return false
+	for guest in guest_frame:
+		var key: String = str(guest.get("id",-1))
+		if key==identifier or not guest_positions.has(key): continue
+		if point.distance_to(guest_foot(guest))<GUEST_BODY_RADIUS*2.0: return false
+	return true
+
 func move_actor(direction: Vector2, delta: float) -> void:
 	if editing or direction.length_squared() < 0.01: return
 	if seated:
@@ -269,9 +299,9 @@ func move_actor(direction: Vector2, delta: float) -> void:
 	var increment: Vector2 = motion/steps
 	for step in range(steps):
 		var horizontal := actor_position+Vector2(increment.x,0)
-		if walkable(horizontal): actor_position = horizontal
+		if actor_clear(horizontal): actor_position = horizontal
 		var vertical := actor_position+Vector2(0,increment.y)
-		if walkable(vertical): actor_position = vertical
+		if actor_clear(vertical): actor_position = vertical
 	if absf(direction.x) > absf(direction.y): facing = 2 if direction.x > 0 else 1
 	else: facing = 0 if direction.y > 0 else 3
 	animation_time += delta
@@ -324,7 +354,16 @@ func _process(delta: float) -> void:
 			guest_routes[path_key] = route
 			var next: Vector2 = route[0] if not route.is_empty() else target
 			if route.is_empty() and current.distance_to(target)>25: continue
-			guest_positions[key] = current.move_toward(next,100*delta) if walkable(next) else current
+			# Move towards the next waypoint in bounded small steps to prevent
+			# tunneling through the player or another guest at low frame rates.
+			var intended: Vector2 = current.move_toward(next,100.0*minf(delta,0.1))
+			var moved: Vector2 = current
+			var segments: int = maxi(1,int(ceilf(current.distance_to(intended)/5.0)))
+			for segment in range(segments):
+				var step_at: Vector2 = moved.move_toward(intended,5.0)
+				if not guest_step_clear(key,step_at): break
+				moved = step_at
+			guest_positions[key] = moved
 			var movement: Vector2 = guest_positions[key]-current
 			guest_facing[key] = CHARACTER.direction(movement,int(guest_facing.get(key,0)))
 			guest_frames[key] = int(effect_time/0.13)%4 if movement.length()>0.1 else 0
