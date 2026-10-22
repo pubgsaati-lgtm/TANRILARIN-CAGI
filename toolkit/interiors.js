@@ -219,8 +219,13 @@
       const original=item[field],ratio=value/original;
       if(Array.isArray(item.warp))item.warp=mesh.scaled(item.warp,field==="width"?ratio:1,field==="height"?ratio:1);
       if(Array.isArray(item.seat_boxes))for(const box of item.seat_boxes){
-        if(field==="width"){box.x=Math.round(box.x*ratio*10)/10;box.width=Math.round(box.width*ratio*10)/10;}
-        else{box.y=Math.round(box.y*ratio*10)/10;box.height=Math.round(box.height*ratio*10)/10;}
+        if(field==="width"){
+          box.width=Math.max(8,Math.min(value,Math.round(box.width*ratio*10)/10));
+          box.x=Math.max(-value/2+box.width/2,Math.min(value/2-box.width/2,Math.round(box.x*ratio*10)/10));
+        }else{
+          box.height=Math.max(8,Math.min(value,Math.round(box.height*ratio*10)/10));
+          box.y=Math.max(-value/2+box.height/2,Math.min(value/2-box.height/2,Math.round(box.y*ratio*10)/10));
+        }
       }
       item[field]=value;
     }else item[field]=value;});};
