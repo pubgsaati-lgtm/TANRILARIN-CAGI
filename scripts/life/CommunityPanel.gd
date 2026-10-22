@@ -145,8 +145,9 @@ func housing() -> void:
 	var capacity: Dictionary = life.population.living_capacity(region)
 	var living: int = int(capacity.zones)
 	panel.text(panel.body,"KÖY GÖÇ TESTİ · %d / 32 sakin · %d Living alanı · %d geçerli boş ev arsası · %d bekleyen aile" % [resident_count,living,int(capacity.free_plots),life.population.active_visitors()])
+	panel.text(panel.body,"Göç takvimi: ilk ziyaretçi oyun zamanı ilerleyince gelir; otomatik yeni davet en fazla günde 1. Ev arama otomatik olarak hemen yapılmaz. İnşaat 4 aşama × en az 6 oyun saati; işçi ve malzeme gerek.")
 	if living==0:
-		panel.text(panel.body,"ÖNCE: Harita Studio → LIVING BÖLGESİ ÇİZ → LIVING KAYDET. Bölge yoksa misafir handa bekler, ev yapılmaz.")
+		panel.text(panel.body,"Yeni ev için: Harita Studio → LIVING BÖLGESİ ÇİZ → LIVING KAYDET. Living yoksa yeni ev inşa edilmez; uygun boş ev varsa göçmen kiralayabilir.")
 	elif int(capacity.free_plots)==0:
 		panel.text(panel.body,"Living kutuları kayıtlı; fakat yol, bina, mezarlık, bölge veya küçük boyut nedeniyle inşaat için uygun arsa yok.")
 	else:
