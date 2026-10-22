@@ -19,4 +19,11 @@ for(const boxes of [
  [null],
  {one:seat}
 ]) assert.ok(schema.validate(doc({...sofa,seat_boxes:boxes})).length>0,"invalid box must be rejected");
+const fs=require("node:fs"),path=require("node:path");
+const seatCode=fs.readFileSync(path.join(__dirname,"../scripts/life/FurnitureSeats.gd"),"utf8");
+const func=seatCode.slice(seatCode.indexOf("func available() -> Dictionary:"),seatCode.indexOf("func assign(guests: Array) -> Array:"));
+const declared=func.indexOf("var prayer_room: bool =");
+const used=func.indexOf("if item.has(\"seat_boxes\"):");
+assert.ok(declared>=0&&used>=0&&declared<used,"prayer_room must be declared before the manual seating box branch");
+assert.equal(func.match(/var prayer_room: bool =/g)?.length,1,"one shared prayer_room declaration");
 console.log("ManualSeatBoxSchemaTest PASS: 6 boxes, local bounds, old records, invalid input rejected");
