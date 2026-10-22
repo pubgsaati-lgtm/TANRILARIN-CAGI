@@ -2,15 +2,29 @@ extends SceneTree
 # Run in Godot 4.7.1: --headless --path . --script res://tests/VillageThirtyGodotSmoke.gd
 const GAME = preload("res://scripts/Game.gd")
 const CHARACTER = preload("res://scripts/CharacterVisual.gd")
+const REGIONS = preload("res://scripts/life/Regions.gd")
+const POPULATION = preload("res://scripts/life/Population.gd")
 
 func _initialize() -> void:
-	if int(GAME.PRAYER_STRESS_VILLAGERS)!=30 or int(GAME.ORIGINAL_HOUSE_COUNT)!=10:
-		push_error("FAIL: the stress village should host 30 residents in 10 original households")
+	if int(GAME.PRAYER_STRESS_VILLAGERS)!=10 or int(GAME.ORIGINAL_HOUSE_COUNT)!=10:
+		push_error("FAIL: the normal village must host ten original residents only")
+		quit(1)
+		return
+	var old_stress: Dictionary = {"id":12,"uid":"karakuyu:12","home_id":2,
+		"residence":"karakuyu.home_2","household_id":"karakuyu.family_1"}
+	var real_migrant: Dictionary = old_stress.duplicate(true)
+	real_migrant.household_id = "karakuyu.family_new_12"
+	if not REGIONS.is_stress_only(old_stress,"karakuyu") or REGIONS.is_stress_only(real_migrant,"karakuyu"):
+		push_error("FAIL: stress-only NPC must archive, real migrant must remain untouched")
+		quit(1)
+		return
+	if not POPULATION.MIGRATION_PAUSED:
+		push_error("FAIL: migration should remain paused")
 		quit(1)
 		return
 	if int(CHARACTER.direction(Vector2.UP))!=3:
 		push_error("FAIL: qibla/mihrab-facing index should be 3 (up)")
 		quit(1)
 		return
-	print("VILLAGE 30 GODOT SMOKE PASS: 30 residents, 10 houses, up-facing index 3")
+	print("VILLAGE NORMAL GODOT SMOKE PASS: 10 residents, stress-only archive filter, migration paused, up-facing 3")
 	quit(0)
