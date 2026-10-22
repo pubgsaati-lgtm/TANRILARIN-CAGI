@@ -16,6 +16,11 @@ var furniture: Array[Dictionary] = []
 var material_backplate: Node2D
 var material_lighting: Node2D
 var guest_routes: Dictionary = {}
+# Shared AStar room grid (regenerated only when the layout/collision changes).
+var guest_nav_grid: AStarGrid2D = null
+var guest_nav_signature: String = ""
+# _draw reads this snapshot instead of recomputing and reassigning all guests.
+var guest_frame: Array = []
 var selected: int = -1
 var dragging: bool = false
 var drag_delta := Vector2.ZERO
@@ -126,6 +131,9 @@ func _default_items() -> Array[Dictionary]:
 
 func configure(items: Array, start_furnished: bool = true) -> void:
 	guest_routes.clear()
+	guest_nav_grid = null
+	guest_nav_signature = ""
+	guest_frame.clear()
 	if life != null and building_title != null:
 		building_title.text = str(life.housing.TYPES.get(building_kind(),{}).get("name","Ev")).to_upper()
 		building_address.text = str(life.state.data.region_id).to_upper()+" / "+str(life.state.data.properties.get(life.home_id,{}).get("name",""))
@@ -289,6 +297,7 @@ func _process(delta: float) -> void:
 	effect_time = fposmod(effect_time+delta,3600)
 	if life != null:
 		var guests: Array = life.gatherings.guests()
+		guest_frame = guests
 		var present: Array = []
 		for guest in guests: present.append(str(guest.id))
 		for key in guest_positions.keys():
@@ -333,7 +342,7 @@ func _process(delta: float) -> void:
 		if feedback_seconds <= 0:
 			status.text = NAMES[int(furniture[selected].type)]+" · "+("Otur" if furniture[selected].get("seatable",false) else VERBS[int(furniture[selected].type)]) if selected >= 0 else "WASD ile yürü · F ile eşya düzenle · Kapıda E ile çık"
 		if life != null:
-			for guest in life.gatherings.guests():
+			for guest in guest_frame:
 				if life.seat_conversations.can_talk(int(guest.id)):
 					use_button.text = "E · SOHBET ET"
 					use_button.disabled = false
@@ -596,7 +605,7 @@ func _draw() -> void:
 	if not actor_drawn: _draw_actor()
 	if life!=null: life.visual_props.draw(self)
 	if life != null:
-		for guest in life.gatherings.guests():
+		for guest in guest_frame:
 			var at: Vector2 = guest_positions.get(str(guest.id),ENTRY)
 			var seated_guest: bool = guest.seated and at.distance_to(Vector2(guest.x,guest.y)) < 5
 			var sitting_blend: float = guest_sitting.get(str(guest.id),0.0)
