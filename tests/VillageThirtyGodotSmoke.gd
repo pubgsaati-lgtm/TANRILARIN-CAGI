@@ -12,9 +12,11 @@ func _initialize() -> void:
 		return
 	var old_stress: Dictionary = {"id":12,"uid":"karakuyu:12","home_id":2,
 		"residence":"karakuyu.home_2","household_id":"karakuyu.family_1"}
+	var legacy_no_uid: Dictionary = old_stress.duplicate(true)
+	legacy_no_uid.erase("uid")
 	var real_migrant: Dictionary = old_stress.duplicate(true)
 	real_migrant.household_id = "karakuyu.family_new_12"
-	if not REGIONS.is_stress_only(old_stress,"karakuyu") or REGIONS.is_stress_only(real_migrant,"karakuyu"):
+	if not REGIONS.is_stress_only(old_stress,"karakuyu") or not REGIONS.is_stress_only(legacy_no_uid,"karakuyu") or REGIONS.is_stress_only(real_migrant,"karakuyu"):
 		push_error("FAIL: stress-only NPC must archive, real migrant must remain untouched")
 		quit(1)
 		return
