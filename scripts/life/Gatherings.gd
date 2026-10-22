@@ -90,6 +90,8 @@ func active() -> bool:
 	return false
 
 func reserved(identifier: int) -> bool:
+	var walker = npc(identifier)
+	if walker!=null and walker.move_mode=="worship_to_meeting": return true
 	for meeting in state.data.meetings.values():
 		if meeting.has("worship") and meeting.get("status","")=="finished" and meeting.region==state.data.region_id and meeting.get("exiting_ids",[]).has(identifier): return true
 		if meeting.get("custom",false) and meeting.region == state.data.region_id and meeting.notified_ids.has(identifier) and (meeting.status=="gathering" or meeting.has("worship") and meeting.status=="scheduled" and state.now()>=float(meeting.starts_at)-90.0 and state.now()<float(meeting.starts_at)) and meeting.decisions.get(str(identifier),"Katılıyorum.")=="Katılıyorum.": return true
@@ -236,6 +238,7 @@ func slots(meeting: Dictionary) -> Array:
 	return positions
 
 func attendance_reason(record: Dictionary, meeting: Dictionary) -> String:
+	if meeting.has("worship") and float(record.get("worship_cooldown_until",-1.0))>state.now(): return "Yeni ibadetten çıktım."
 	if life.home_visitors.reserved(record): return "Kapı ziyaretini tamamlamalıyım."
 	if record.get("dead",false): return "Yaşamıyor."
 	var property: Dictionary = state.data.properties.get(meeting.get("venue",""),{})
@@ -318,6 +321,21 @@ func advance(now: float) -> void:
 			if not early_worship: continue
 		else:
 			meeting.status = "gathering"
+		# Once the service starts, the doorway is closed to new worshippers.
+		# Late citizens leave their queues and walk via the public meeting zone
+		# towards their usual job/home. Already admitted worshippers remain inside.
+		if meeting.has("worship") and now>=starts and not meeting.get("entry_closed",false):
+			var late_index: int = 0
+			for person_id in meeting.notified_ids:
+				if meeting.attendee_ids.has(int(person_id)): continue
+				var key: String = str(int(person_id))
+				var actor = npc(int(person_id)) if meeting.region==state.data.region_id else null
+				if actor!=null and actor.move_mode=="life_gathering":
+					worship_send_to_meeting(actor,str(meeting.region),late_index+meeting.attendee_ids.size())
+				late_index += 1
+				meeting.decisions[key] = "İbadet başladı; geç kaldım."
+			meeting.entry_closed = true
+			meeting.approaching_id = -1
 		var available := slots(meeting)
 		var active_region: bool = meeting.region == state.data.region_id
 		var entrance: Vector2 = worship_door(meeting) if meeting.has("worship") else (point(property) if meeting.venue != "square" else anchor(meeting))
