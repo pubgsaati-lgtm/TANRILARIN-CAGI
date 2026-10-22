@@ -1,0 +1,74 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const root=path.resolve(__dirname,"..");
+const model=require("../toolkit/studio-model.js");
+const warp=require("../toolkit/interior-warp.js");
+const schema=require("../toolkit/interior-schema.js");
+const paint=require("../toolkit/collision-paint.js");
+const clone=v=>JSON.parse(JSON.stringify(v));
+const furniture={
+ id:"couch",asset:"res://assets/test/couch.png",x:560,y:400,width:180,height:90,z:0,angle:0,layer:"object",
+ flip_x:false,flip_y:false,solid:true,collision:{width:140,height:50},behavior:"seat"
+};
+const savedRoom={schema_version:1,rooms:{"karakuyu.test_room":[furniture]}};
+async function openRoom(start){
+ const el=new Map();let saved=null;
+ const ctx=new Proxy({},{get:()=>()=>{},set:(obj,key,value)=>(obj[key]=value,true)});
+ class Element{
+  constructor(id){
+   this.id=id;this.value=({room:"karakuyu.test_room",building:"house","grid-size":"16","seat-count":"1","seat-facing":"auto","collision-tool":"off"})[id]||"";
+   this.checked=!!({"game-view":1,"show-seats":1,"grid":1}[id]);this.options=[];this.selectedOptions=[];this.style={};this.textContent="";this.children=[];
+  }
+  add(value){this.options.push(value);}
+  append(...args){this.children.push(...args);}
+  replaceChildren(){this.options=[];this.children=[];}
+  getContext(){return ctx;}
+  getBoundingClientRect(){return {left:0,top:0,width:1280,height:720};}
+  setPointerCapture(){}
+  click(){this.onclick?.();}
+ }
+ const get=id=>{if(!el.has(id))el.set(id,new Element(id));return el.get(id);};
+ const document={getElementById:get,createElement:name=>new Element(name),createTextNode:t=>({textContent:t})};
+ class Image{constructor(){this.complete=false;this.naturalWidth=0;this.naturalHeight=0;}set src(v){this.path=v;}}
+ const Option=function(t,v){this.text=t;this.value=v;this.selected=false;};
+ const window={location:null,addEventListener(){}};
+ const StudioSave={load:async kind=>kind==="interiors"?clone(start):{regions:{karakuyu:[]}},
+  save:async(k,doc)=>{saved=clone(doc);return {path:"content/living/interiors.json"};}};
+ const source=fs.readFileSync(path.join(root,"toolkit/interiors.js"),"utf8");
+ vm.runInNewContext(source,{document,window,Image,Option,StudioModel:model,InteriorWarp:warp,
+  InteriorSchema:schema,CollisionPaint:paint,StudioSave,ToolkitBridge:{validate:()=>[]},
+  crypto:{randomUUID:()=>String(Date.now())},structuredClone:clone,
+  fetch:async url=>({ok:true,json:async()=>url.includes("revision")?{revision:1}:[]}),console});
+ await new Promise(resolve=>setImmediate(resolve));
+ return {get,save:async()=>{get("save").click();await new Promise(resolve=>setImmediate(resolve));return saved;}};
+}
+(async()=>{
+ const {get,save}=await openRoom(savedRoom);
+ const canvas=get("canvas");
+ get("seat-box-draw").click();
+ canvas.onpointerdown({clientX:530,clientY:390,pointerId:1});
+ canvas.onpointermove({clientX:574,clientY:420,pointerId:1});
+ canvas.onpointerup();
+ let data=await save();
+ let sofa=data.rooms["karakuyu.test_room"][0];
+ assert.equal(sofa.seat_boxes.length,1);
+ assert.deepEqual(schema.validate(data),[]);
+ assert.deepEqual([sofa.seat_boxes[0].x,sofa.seat_boxes[0].y],[-8,5]);
+ assert.equal(sofa.seatable,true,"manual box enables seating on any object");
+ get("seat-box-draw").click();get("seat-box-move").click();
+ canvas.onpointerdown({clientX:552,clientY:405,pointerId:1});
+ canvas.onpointermove({clientX:572,clientY:409,pointerId:1});
+ canvas.onpointerup();
+ data=await save();
+ assert.deepEqual([data.rooms["karakuyu.test_room"][0].seat_boxes[0].x,data.rooms["karakuyu.test_room"][0].seat_boxes[0].y],[12,9]);
+ get("seat-box-move").click();get("seat-box-erase").click();
+ canvas.onpointerdown({clientX:572,clientY:409,pointerId:1});
+ data=await save();
+ assert.equal(data.rooms["karakuyu.test_room"][0].seat_boxes.length,0,"empty explicit boxes suppress automatic placements");
+ get("undo").click();
+ data=await save();
+ assert.equal(data.rooms["karakuyu.test_room"][0].seat_boxes.length,1,"undo restores erased box");
+ const reopened=await openRoom(data);
+ const restored=await reopened.save();
+ assert.deepEqual(restored.rooms["karakuyu.test_room"][0].seat_boxes,data.rooms["karakuyu.test_room"][0].seat_boxes,"save/reopen retains authored seating");
+ console.log("SeatBoxEditorTest PASS: draw, save, move, erase, undo, reopen, original furniture preserved");
+})().catch(e=>{console.error(e);process.exitCode=1});
