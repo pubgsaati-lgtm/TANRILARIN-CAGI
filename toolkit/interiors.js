@@ -375,6 +375,30 @@
   canvas.onpointerdown=event=>{
     if(preview)return;
     const at=point(event);
+    if(seatMode!=="off"){
+      const active=current()&&mesh.hit(current(),at)?current():[...list()].reverse().find(item=>mesh.hit(item,at));
+      if(!active)return notice("Kutuyu çizeceğin mobilya, seccade veya koltuğun üstüne tıkla.");
+      if(!selected.includes(active.id)){selected=[active.id];sync();}
+      const local=seatLocal(active,at);
+      if(seatMode==="erase"){
+        const index=boxAt(active,local);
+        if(index<0)return notice("Silmek için çizili oturma kutusunun içine tıkla.");
+        const id=active.id;
+        change(items=>{const item=items.find(e=>e.id===id);item.seat_boxes.splice(index,1);});
+        return notice("Oturma kutusu silindi. Ctrl+Z ile geri al veya Otomatik yerleşime dön.");
+      }
+      if(seatMode==="move"){
+        const index=boxAt(active,local);
+        if(index<0)return notice("Taşımak için mevcut bir oturma kutusunu tut.");
+        const box=active.seat_boxes[index];
+        seatDrag={kind:"move",itemId:active.id,index,offset:[box.x-local[0],box.y-local[1]],preview:{...box}};
+      }else{
+        if((active.seat_boxes||[]).length>=6)return notice("Bir eşya için en fazla 6 oturma kutusu. Fazlası için ayrı bir PNG seç.");
+        seatDrag={kind:"draw",itemId:active.id,start:local,preview:seatBoxDraft(active,local,local)};
+      }
+      canvas.setPointerCapture(event.pointerId);
+      draw();return;
+    }
     if(event.altKey){
       avatar.x=Math.max(190,Math.min(1085,at.x));
       avatar.y=Math.max(220,Math.min(575,at.y));draw();return;
@@ -418,6 +442,18 @@
     if(hit)selectIdentical(hit.asset);
   };
   canvas.onpointermove=event=>{
+    if(seatDrag){
+      const item=list().find(e=>e.id===seatDrag.itemId);
+      if(!item){seatDrag=null;return;}
+      const at=seatLocal(item,point(event));
+      if(seatDrag.kind==="draw")seatDrag.preview=seatBoxDraft(item,seatDrag.start,at);
+      else {
+        const prev=seatDrag.preview,w=item.width/2,h=item.height/2;
+        seatDrag.preview={...prev,x:Math.round(seatClamp(at[0]+seatDrag.offset[0],-w+prev.width/2,w-prev.width/2)*10)/10,
+          y:Math.round(seatClamp(at[1]+seatDrag.offset[1],-h+prev.height/2,h-prev.height/2)*10)/10};
+      }
+      draw();return;
+    }
     if(collisionDrag){
       const at=point(event),p=collisionDrag.stroke.points,q=[Math.round(Math.max(0,Math.min(1280,at.x))),Math.round(Math.max(0,Math.min(720,at.y)))];
       if(p.length<CollisionPaint.MAX_POINTS&&Math.hypot(q[0]-p.at(-1)[0],q[1]-p.at(-1)[1])>=3){p.push(q);draw();}return;
@@ -439,7 +475,21 @@
     dy=Math.max(...drag.original.map(item=>55-item.y),Math.min(dy,...drag.original.map(item=>620-item.y)));
     for(const original of drag.original){const item=list().find(entry=>entry.id===original.id);item.x=original.x+dx;item.y=original.y+dy;}draw();
   };
-  canvas.onpointerup=()=>{if(collisionDrag){
+  canvas.onpointerup=()=>{if(seatDrag){
+    const {kind,itemId,index,preview:box}=seatDrag;seatDrag=null;
+    if(box){
+      change(items=>{
+        const item=items.find(e=>e.id===itemId);
+        if(!item)return;
+        item.seat_boxes??=[];
+        if(kind==="draw"&&item.seat_boxes.length<6)item.seat_boxes.push(box);
+        else if(kind==="move"&&item.seat_boxes[index])item.seat_boxes[index]=box;
+        item.seatable=true;
+      });
+      notice("Oturma kutusu PNG'ye bağlandı; NPC bu kutunun tam ortasına oturacak. KAYDET ile oyuna aktar.");
+    }else sync();
+    return;
+  }if(collisionDrag){
     const {stroke,room:target}=collisionDrag;collisionDrag=null;
     if(CollisionPaint.validStroke(stroke,1280,720)){
       const strokes=history.data.collision_paths?.[target]||[];
@@ -448,7 +498,7 @@
     }
     drag=null;meshDrag=null;sync();return;
   }drag=null;meshDrag=null;sync();};
-  canvas.onpointercancel=()=>{collisionDrag=null;drag=null;meshDrag=null;sync();};
+  canvas.onpointercancel=()=>{seatDrag=null;collisionDrag=null;drag=null;meshDrag=null;sync();};
   function undo(){history.undo();preview=null;selected=[];edited=true;sync();}
   function redo(){history.redo();preview=null;selected=[];edited=true;sync();}
   function duplicate(){const additions=model.duplicate(list(),selected,()=> "object_"+crypto.randomUUID());if(!additions.length)return;if(list().length+additions.length>100)return notice("En fazla 100 nesne.");change(items=>items.push(...additions));selected=additions.map(item=>item.id);sync();}
