@@ -226,6 +226,15 @@ func _process(delta: float) -> void:
 			frame_idx = (frame_idx + 1) % 4
 		working_timer = 0.0
 	else:
+		if move_mode == "worship_to_meeting":
+			# Mandatory stop: actual arrival at the meeting zone first, then
+			# follow the preserved home/work address. Never teleport between legs.
+			var onward: Vector2 = Vector2(float(data.get("worship_final_x",data.get("home_x",position.x))),float(data.get("worship_final_y",data.get("home_y",position.y))))
+			var onward_mode: String = str(data.get("worship_final_mode","home"))
+			for key in ["worship_final_x","worship_final_y","worship_final_mode"]:
+				data.erase(key)
+			go_to(onward,onward_mode if onward_mode in ["home","work"] else "home")
+			return
 		if move_mode == "worship_depart":
 			move_mode = "routine"
 		if move_mode == "home":
