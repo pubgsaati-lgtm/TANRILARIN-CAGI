@@ -7,6 +7,7 @@ assert.match(regions,/var desired_population: int = 10 if region=="karakuyu"/);
 assert.doesNotMatch(regions,/for index in range\(10,mini\(30,templates\.size\(\)\)\)/,"no more synthetic citizens");
 assert.match(regions,/static func is_stress_only\(record: Dictionary, region: String\)/);
 assert.match(regions,/saved\.stress_test_archive = archive/,"archive full former stress records");
+assert.match(regions,/if person is Dictionary and int\(person\.get\("id",-1\)\)>=10 and not is_stress_only\(person,region\):/,"real migrants cannot be removed when sequential save IDs are required");
 assert.match(regions,/archive_stress_region\(region\)/);
 assert.match(game,/life\.regions\.archive_stress_region\(str\(life_state\.data\.region_id\)\)/,"archive after second restore");
 assert.match(game,/archived_v03_residents\.append\(d\.duplicate\(true\)\)/,"standalone saves preserve removed NPCs");
