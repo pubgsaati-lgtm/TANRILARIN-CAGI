@@ -46,18 +46,27 @@ static func paint(canvas: CanvasItem, kind: String, room_id: String = "") -> voi
 		MATERIALS.warmth(canvas,at,95,1.2)
 		canvas.draw_circle(at,5,Color("ffd487"))
 
+# A* is shared by all indoor NPCs. Previously each path request rebuilt 987
+# cells and checked all furniture/collision strokes again: huge entry-time stalls.
 static func route(room, origin: Vector2, destination: Vector2) -> PackedVector2Array:
-	var grid := AStarGrid2D.new()
-	grid.region = Rect2i(0,0,47,21)
-	grid.cell_size = Vector2(20,20)
-	grid.offset = Vector2(180,190)
-	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
-	grid.update()
-	for row in range(21):
-		for column in range(47):
-			var cell := Vector2i(column,row)
-			if not room.walkable(grid.get_point_position(cell)): grid.set_point_solid(cell,true)
-	var start := Vector2i(clampi(roundi((origin.x-180)/20),0,46),clampi(roundi((origin.y-190)/20),0,20))
-	var end := Vector2i(clampi(roundi((destination.x-180)/20),0,46),clampi(roundi((destination.y-190)/20),0,20))
-	if grid.is_point_solid(start) or grid.is_point_solid(end): return PackedVector2Array()
-	return grid.get_point_path(start,end)
+	var room_id: String = str(room.life.home_id) if room.life!=null else ""
+	var strokes_hash: int = hash(room.life.interiors.collision_paths.get(room_id,[])) if room.life!=null else 0
+	var fingerprint: String = str(room.furniture.hash())+":"+str(room.building_kind())+":"+room_id+":"+str(strokes_hash)
+	var grid: AStarGrid2D = room.guest_nav_grid
+	if grid==null or room.guest_nav_signature!=fingerprint:
+		grid = AStarGrid2D.new()
+		grid.region = Rect2i(0,0,47,21)
+		grid.cell_size = Vector2(20,20)
+		grid.offset = Vector2(180,190)
+		grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
+		grid.update()
+		for row in range(21):
+			for column in range(47):
+				var cell: Vector2i = Vector2i(column,row)
+				if not room.walkable(grid.get_point_position(cell)): grid.set_point_solid(cell,true)
+		room.guest_nav_grid = grid
+		room.guest_nav_signature = fingerprint
+	var start: Vector2i = Vector2i(clampi(roundi((origin.x-180)/20),0,46),clampi(roundi((origin.y-190)/20),0,20))
+	var target: Vector2i = Vector2i(clampi(roundi((destination.x-180)/20),0,46),clampi(roundi((destination.y-190)/20),0,20))
+	if grid.is_point_solid(start) or grid.is_point_solid(target): return PackedVector2Array()
+	return grid.get_point_path(start,target)
