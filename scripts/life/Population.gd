@@ -1,10 +1,14 @@
 extends "res://scripts/life/LifeService.gd"
+# Deliberately paused until the village migration/house building design is revisited.
+# Visitor and building records already in saves remain untouched.
+const MIGRATION_PAUSED := true
 
 func data() -> Dictionary:
 	if state.data.population.is_empty(): state.data.population = {"visitors":{},"serial":0,"last_day":int(floorf(state.now()/1440))}
 	return state.data.population
 
 func invite(job: String, family_size: int = 1) -> Dictionary:
+	if MIGRATION_PAUSED: return result(false,"Göç ve yeni yerleşim şimdilik duraklatıldı.")
 	if not life.community.data().enabled or data().visitors.size() >= 12: return result(false,"Yerleşim ekonomisi kapalı veya ziyaretçi kayıt sınırı dolu.")
 	if family_size not in [1,2]: return result(false,"Bir kişi veya iki kişilik hane seç.")
 	data().serial += 1
@@ -41,6 +45,7 @@ func _find_residential_plot(region: String) -> Vector2:
 	return Vector2(-1,-1)
 
 func _begin_resident_home(visitor_id: String, visitor: Dictionary) -> bool:
+	if MIGRATION_PAUSED: return false
 	if visitor.get("building_site","")!="" or int(visitor.get("money",0)) < 20 or game.villagers.size()+int(visitor.get("family_size",1))>32: return false
 	var region: String = str(visitor.region)
 	var site := _find_residential_plot(region)
@@ -64,6 +69,7 @@ func _begin_resident_home(visitor_id: String, visitor: Dictionary) -> bool:
 	return true
 
 func admit(identifier: String, home: String) -> Dictionary:
+	if MIGRATION_PAUSED: return result(false,"Yeni köylü kabulü şimdilik duraklatıldı; ziyaretçi kaydı korundu.")
 	var visitor: Dictionary = data().visitors.get(identifier,{})
 	var property: Dictionary = state.data.properties.get(home,{})
 	if visitor.get("status") != "visiting" or float(visitor.get("expires",0)) <= state.now() or visitor.get("region") != state.data.region_id: return result(false,"Ziyaretçi burada değil.")
@@ -122,6 +128,8 @@ func admit(identifier: String, home: String) -> Dictionary:
 	return result(true,visitor.name+(" kendi inşa ettirdiği eve taşındı." if owns_new_home else " eve yerleşti; 5 altın ilk kira ödendi."))
 
 func advance(now: float) -> void:
+	# Do not expire, settle or generate migrants during the pause.
+	if MIGRATION_PAUSED: return
 	var today := int(floorf(now/1440))
 	if today <= int(data().last_day): return
 	data().last_day = today
