@@ -10,7 +10,6 @@ const props=read("scripts/life/PropertyVisual.gd");
 const game=read("scripts/Game.gd");
 assert.match(pop,/const MIGRATION_PAUSED := false/,"migration trial must be active");
 assert.match(pop,/const MAX_VISITING_FAMILIES := 2/,"limit visiting families");
-assert.match(pop,/if not data\(\)\.get\("migration_trial_started",false\)/,"first arrival flag required"); // updated below
 assert.match(pop,/var first_trial: bool = not bool\(data\(\)\.get\("migration_trial_started",false\)\)/);
 assert.match(pop,/invite\("Marangoz",2\)/,"first visiting family");
 assert.match(pop,/if not first_trial and life\.regions\.people/,"don't invite two at once on first tick");
