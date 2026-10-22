@@ -85,7 +85,8 @@ func permits_building(region: String, position: Vector2, residential := false, e
 		if not allowed_plots.is_empty():
 			var permitted := false
 			for plot in allowed_plots:
-				var area := Rect2(float(plot.x),float(plot.y),float(plot.width),float(plot.height)).grow(-65)
+				var area := Rect2(float(plot.x),float(plot.y),float(plot.width),float(plot.height)).grow(-90)
+				# Keep the full new house footprint and south-side E doorway inside Living.
 				if area.has_point(position):
 					permitted = true
 					break
