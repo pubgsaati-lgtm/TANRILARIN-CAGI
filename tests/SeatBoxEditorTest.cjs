@@ -38,8 +38,10 @@ async function openRoom(start){
   InteriorSchema:schema,CollisionPaint:paint,StudioSave,ToolkitBridge:{validate:()=>[]},
   crypto:{randomUUID:()=>String(Date.now())},structuredClone:clone,
   fetch:async url=>({ok:true,json:async()=>url.includes("revision")?{revision:1}:[]}),console});
- await new Promise(resolve=>setImmediate(resolve));
- return {get,save:async()=>{get("save").click();await new Promise(resolve=>setImmediate(resolve));return saved;}};
+ for(let attempt=0;attempt<15&&get("objects").options.length===0;attempt++)
+  await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(get("objects").options.length,1,"wait for existing room furniture before starting edit");
+ return {get,save:async()=>{await get("save").onclick();return saved;}};
 }
 (async()=>{
  const {get,save}=await openRoom(savedRoom);
