@@ -21,6 +21,16 @@
         if(item.seatable!==undefined&&typeof item.seatable!=="boolean")errors.push(item.id+": oturulabilir seçimi geçersiz.");
         if(item.seat_count!==undefined&&(!Number.isInteger(item.seat_count)||item.seat_count<1||item.seat_count>6))errors.push(item.id+": minder / halı oturma yeri 1–6 olmalı.");
         if(item.seat_facing!==undefined&&(!Number.isInteger(item.seat_facing)||item.seat_facing<0||item.seat_facing>3))errors.push(item.id+": oturma yönü yukarı / aşağı / sol / sağ olmalı.");
+        if(item.seat_boxes!==undefined){
+          if(!Array.isArray(item.seat_boxes)||item.seat_boxes.length>6)errors.push(item.id+": en fazla 6 oturma kutusu.");
+          else for(const box of item.seat_boxes){
+            if(!object(box)||!number(box.x,-item.width/2,item.width/2)||!number(box.y,-item.height/2,item.height/2)
+              ||!number(box.width,8,Math.min(400,item.width))||!number(box.height,8,Math.min(400,item.height))
+              ||Math.abs(box.x)+box.width/2>item.width/2+0.01||Math.abs(box.y)+box.height/2>item.height/2+0.01){
+              errors.push(item.id+": oturma kutusu PNG sınırı dışında veya bozuk.");
+            }
+          }
+        }
         if(item.warp!==undefined&&!mesh.valid(item.warp))errors.push(item.id+": dokuz noktalı şekil bozulmuş veya ters dönmüş.");
         if(!behaviors.includes(item.behavior)||typeof item.flip_x!=="boolean"||typeof item.flip_y!=="boolean"||typeof item.solid!=="boolean") errors.push("Davranış veya aynalama geçersiz.");
         if(!object(item.collision)||!number(item.collision.width,1,400)||!number(item.collision.height,1,400)) errors.push("Çarpışma boyutu geçersiz.");
