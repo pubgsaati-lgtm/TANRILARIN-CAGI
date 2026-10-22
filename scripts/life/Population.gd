@@ -59,8 +59,10 @@ func _begin_resident_home(visitor_id: String, visitor: Dictionary) -> bool:
 	if MIGRATION_PAUSED: return false
 	if visitor.get("building_site","")!="" or int(visitor.get("money",0)) < 20 or game.villagers.size()+int(visitor.get("family_size",1))>32: return false
 	var region: String = str(visitor.region)
-	var site := _find_residential_plot(region)
-	if site.x<0: return false
+	var site: Vector2 = _find_residential_plot(region)
+	if site.x<0:
+		visitor.reason = "Living bölgesi bulunamadı veya uygun/yoldan erişilebilir boş arsa yok. Harita Studio’da Living kutusu çizip KAYDET."
+		return false
 	var identifier: String = region+".immigrant_house_"+visitor_id
 	if state.data.properties.has(identifier): return false
 	visitor.money = int(visitor.money)-8
