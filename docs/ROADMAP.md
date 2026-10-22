@@ -70,3 +70,25 @@ Bu sayfalara **I → Topluluk** üzerinden ulaşılır. Gecikmeli zincirler sın
 Adım ve beklenen sonuçlar: [Ortak test turu](ORTAK_TEST_TURU.md). Bu kutular kullanıcıyla gerçek oynanış doğrulandıktan sonra işaretlenecek.
 
 Açılış yolları, içerik kapsamı ve kayıt davranışı: [Paket kullanım notları](BELIEF_VILLAGE_PACKAGE.md).
+
+
+## 22 Ekim 2026 — Yeni inceleme ve sıradaki geliştirmeler (henüz tamamlanmadı)
+
+### SÖZ-ŞİFA — Verilen sağlık sözünün tutarlı tamamlanması
+- [ ] `Hastaya Şifa` sözünde `WorldEffects.apply_effect("heal")` başarılı olunca, **ilgili hedefe** `WorldStories.record("heal", uid)` bağlansın. Doğaüstü tedavi ve bitkisel ilaç aynı görev ilerleme kuralını kullansın; başarısız büyü/gereksiz şifa görev ilerletmesin.
+- [ ] Hastanın `illness` / `wound` durumunun gerçekten iyileştiği doğrulansın. Aynı hedef, aktif ve süresi dolmamış söz, tek ödül, güven/saygınlık; yeniden konuşup görevi teslim etme testleri.
+- [ ] Şifa öğrenme/kitap, malzeme, yakınlık, maliyet, tedavi sonrası NPC hafızası ve eski kayıt uyumluluğu Godot 4.7.1 + Windows'ta denensin.
+
+### KÖY-GÖÇ V2 — Kontrollü, kayıt güvenli yerleşim
+- [x] Harita Studio'da **LIVING BÖLGESİ ÇİZ / seç / kaydet** araçları ve maplayout `housing_zones` şema kontrolü kodlandı. Her bölge için en az 96×96 boyut; köy başına en fazla 24 kutu.
+- [x] Konut alanı kontrolü: `Population._find_residential_plot` + `WorldZones.permits_building(residential=true)` Living sınırı, yol, mevcut bina, özel bölge/mezarlık ve gezinilebilir hücre kontrolünü kullanıyor (kod düzeyi).
+- [x] Göçmen için boş konuta kabul ve Living alanında dört aşamalı ev inşaatı / aile yerleştirme kodları var, ancak **MIGRATION_PAUSED=true** olduğu için göç işlemleri şu anda durduruldu.
+- [ ] Kullanıcının Windows'ta düzenlediği **gerçek `content/living/maplayout.json`** dosyasını kontrol et: GitHub `main` dalında bu dosya 22.10.2026 incelemesinde bulunamadı. Yerelde Living bölgeleri olup olmadığı ve KAYDET sonrası fiziksel JSON doğrulanmadan “Living hazır / inşa edilebilir” PASS verilmez. Kullanıcının mevcut haritasını ezme veya yeni varsayılan kutular üretme.
+- [ ] Living kutularının yollar/evler/mevcut kapılarla **tam bina ayak izi** düzeyinde çakışmaması; en az bir giriş yolu ve NPC navigasyon erişimi; iki bina arasında yeterli boşluk; boş/çok küçük Living için açıklayıcı hata.
+- [ ] Göçmen iş bulma, para/odun/taş maliyeti, ev tamamlanma görseli, mülkiyet, kira, hane üyeleri ve NPC günlük rutinlerine bağlantı; boş ev varsa yeni bina yapmak yerine uygun eve yerleşme.
+- [ ] Başlangıç 10 NPC korunarak **kademeli göç / nüfus kapasitesi** kararı: sistemin mevcut üst sınırı 32; büyüme performans testi ve konut doluluk takibi olmadan kaldırılmasın. Eş zamanlı göç yığılması, ev/işsiz NPC ve FPS regresyonları test edilsin.
+- [ ] Yeni yerleşimlerin kayıt/yükleme, bölgeye gidip gelme, UID/ID, tapu ve hane kimliğinde bozulmaması; eski 30 kişilik stres testi arşivinin gerçek göçmenlere karışmaması.
+- [ ] Tüm kontroller başarılı olduktan ve kullanıcı **göçü açmamızı istediğinde** `MIGRATION_PAUSED` yeniden değerlendirilsin. Şimdilik GÖÇ KAPALI.
+- [ ] Ekran / gerçek Godot testi: Toolkit Living kutusu çiz → yerel JSON kaydet → oyun yükle → uygun arsa seç → göçmen gelir → aile ev inşa eder → ev biter → işe/evine gider. Windows gerçek oynanış PASS gereklidir.
+
+Durum özeti (22.10.2026): **Göç sistemi = KODLANDI AMA DURAKLATILDI**; **Living editörü = KODLANDI, KAYDEDİLMİŞ HARİTA VE PARSEL DOĞRULAMASI BEKLİYOR**; **kendi kendine büyüyen köy = HENÜZ PASS DEĞİL**.
