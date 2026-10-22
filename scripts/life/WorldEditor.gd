@@ -63,10 +63,50 @@ static func valid_positions(source: Variant, native: bool) -> bool:
 			if (x>=325 and x<=2275 and y>=755 and y<=870) or (x>=1160 and x<=1330 and y>=125 and y<=1575): return false
 	return true
 
+# Optional visual-only catalogue. Changes never modify map collision,
+# native buildings, households, deeds or visitor records.
+static func visual_key_allowed(key: String) -> bool:
+	var parts: PackedStringArray = key.split(".")
+	if parts.size()==2 and parts[0]=="home":
+		return parts[1].is_valid_int() and int(parts[1])>=0 and int(parts[1])<=31 and str(int(parts[1]))==parts[1]
+	if parts.size()==2 and parts[0]=="native" and parts[1].begins_with("legacy_"):
+		var identifier: String = parts[1].trim_prefix("legacy_")
+		return identifier.is_valid_int() and int(identifier)>=0 and int(identifier)<8 and str(int(identifier))==identifier
+	if key in ["decor.well","decor.watermill","decor.stage"]: return key!="decor.stage"
+	if parts.size()==3 and parts[0]=="decor":
+		if not parts[2].is_valid_int() or str(int(parts[2]))!=parts[2]: return false
+		return (parts[1]=="market" and int(parts[2])<3 and int(parts[2])>=0) or (parts[1]=="lantern" and int(parts[2])<5 and int(parts[2])>=0) or (parts[1]=="bench" and int(parts[2])<6 and int(parts[2])>=0)
+	return false
+
+static func valid_visual_overrides(source: Variant) -> bool:
+	if source==null: return true
+	if not source is Dictionary: return false
+	for region in source:
+		if region not in ["karakuyu","sile"] or not source[region] is Dictionary or source[region].size()>64: return false
+		for key in source[region]:
+			var identifier: String = str(key)
+			var record: Variant = source[region][key]
+			if not visual_key_allowed(identifier) or not record is Dictionary: return false
+			if record.is_empty(): return false
+			for field in record:
+				if field not in ["asset","hidden"]: return false
+			if record.has("asset"):
+				var asset: Variant = record.asset
+				if not asset is String or not str(asset).begins_with("res://assets/") or not str(asset).ends_with(".png") or ".." in str(asset) or "\\" in str(asset): return false
+			if record.has("hidden"):
+				if not record.hidden is bool or not identifier.begins_with("decor.lantern."): return false
+			if not record.has("asset") and record.get("hidden",false)!=true: return false
+	return true
+
+static func visual_override(document: Dictionary, region: String, identifier: String) -> Dictionary:
+	var result: Variant = document.get("visual_overrides",{}).get(region,{}).get(identifier,{})
+	return result if result is Dictionary else {}
+
 static func valid(value: Variant) -> bool:
 	if not value is Dictionary or value.get("schema_version")!=1 or not value.get("regions") is Dictionary: return false
 	if not STROKES.valid_paths(value.get("collision_paths",null),2496,1664,true): return false
 	if not valid_positions(value.get("native_positions",null),true) or not valid_positions(value.get("home_positions",null),false): return false
+	if not valid_visual_overrides(value.get("visual_overrides",null)): return false
 	if value.has("road_mode"):
 		if not value.road_mode is Dictionary: return false
 		for region_id in value.road_mode:
