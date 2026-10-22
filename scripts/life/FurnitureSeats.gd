@@ -61,7 +61,9 @@ func available() -> Dictionary:
 						break
 				if overlaps: continue
 				var key: String = str(item.seat_id) if index==0 else str(item.seat_id)+":"+str(index)
-				found[key] = {"x":approach.x,"y":approach.y,"draw_x":approach.x,"draw_y":approach.y,"facing":3 if cushion and prayer_room else (0 if cushion else preload("res://scripts/CharacterVisual.gd").direction(offset))}
+				var default_facing: int = 3 if cushion and prayer_room else (0 if cushion else preload("res://scripts/CharacterVisual.gd").direction(offset))
+				var facing: int = int(item.get("seat_facing",default_facing))
+				found[key] = {"x":approach.x,"y":approach.y,"draw_x":approach.x,"draw_y":approach.y,"facing":facing}
 				break
 	cached = found
 	return found
