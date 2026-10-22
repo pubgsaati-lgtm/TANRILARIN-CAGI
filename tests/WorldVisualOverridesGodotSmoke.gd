@@ -1,0 +1,22 @@
+extends SceneTree
+# In-memory validation only: never creates/resets maplayout or save profiles.
+const EDITOR = preload("res://scripts/life/WorldEditor.gd")
+
+func _initialize() -> void:
+	var doc: Dictionary = {"schema_version":1,"regions":{"karakuyu":[],"sile":[]},"housing_zones":{"karakuyu":[{"id":"keep_living","x":300,"y":250,"width":360,"height":420}],"sile":[]}}
+	var safe: bool = EDITOR.valid(doc)
+	doc.visual_overrides = {"karakuyu":{"native.legacy_2":{"asset":"res://assets/visual/buildings/inn.png"},"home.0":{"asset":"res://assets/visual/buildings/cottage.png"},"decor.lantern.0":{"hidden":true}}}
+	safe = safe and EDITOR.valid(doc)
+	safe = safe and EDITOR.visual_override(doc,"karakuyu","home.0").get("asset","")=="res://assets/visual/buildings/cottage.png"
+	safe = safe and doc.housing_zones.karakuyu.size()==1
+	var modified: Dictionary = doc.duplicate(true)
+	modified.visual_overrides.karakuyu["home.0"] = {"hidden":true}
+	safe = safe and not EDITOR.valid(modified)
+	modified = doc.duplicate(true)
+	modified.visual_overrides.karakuyu["decor.stage"] = {"hidden":true}
+	safe = safe and not EDITOR.valid(modified)
+	if safe:
+		print("WorldVisualOverridesGodotSmoke PASS")
+	else:
+		push_error("Visual override schema, protected buildings or Living integrity failed")
+	quit(0 if safe else 1)
