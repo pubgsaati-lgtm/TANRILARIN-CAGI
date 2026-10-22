@@ -1756,6 +1756,8 @@ func _load_game() -> void:
 	var omen_data = obj.get("omens",{})
 	omens.restore(omen_data if omen_data is Dictionary else {})
 	life_state.restore(life_data)
+	# The second save restore must not re-activate archived 30-NPC test profiles.
+	if life!=null: life.regions.archive_stress_region(str(life_state.data.region_id))
 	if life != null:
 		life.home_id = str(life_state.data.region_id)+".founder_home"
 		var inventory_data = omen_data.get("content",{}).get("inventory",{}) if omen_data is Dictionary and omen_data.get("content",{}) is Dictionary else {}
