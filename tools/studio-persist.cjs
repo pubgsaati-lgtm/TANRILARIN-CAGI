@@ -20,8 +20,14 @@ function count(kind,doc){return kind==="maplayout"?["karakuyu","sile"].reduce((n
 function checkAssets(root,kind,doc){
  const assets=fs.realpathSync(path.join(root,"assets")),refs=[];
  if(kind==="maplayout"){
-  for(const region of ["karakuyu","sile"])for(const item of doc.regions[region]){
-   if(["building","prop","vegetation"].includes(item.kind))refs.push(item.asset);
+  for(const region of ["karakuyu","sile"]){
+   for(const item of doc.regions[region]){
+    if(["building","prop","vegetation"].includes(item.kind))refs.push(item.asset);
+   }
+   // Visual replacement PNGs are validated just like normal placed assets.
+   for(const entry of Object.values(doc.visual_overrides?.[region]||{})){
+    if(entry&&typeof entry.asset==="string")refs.push(entry.asset);
+   }
   }
  }else{
   for(const entries of Object.values(doc.rooms))for(const item of entries)refs.push(item.asset);
