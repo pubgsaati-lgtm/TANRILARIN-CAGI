@@ -391,7 +391,7 @@ func _process(delta: float) -> void:
 			status.text = NAMES[int(furniture[selected].type)]+" · "+("Otur" if furniture[selected].get("seatable",false) else VERBS[int(furniture[selected].type)]) if selected >= 0 else "WASD ile yürü · F ile eşya düzenle · Kapıda E ile çık"
 		if life != null:
 			for guest in guest_frame:
-				if life.seat_conversations.can_talk(int(guest.id)):
+				if life.requests.nearby(life.requests.npc(int(guest.id))):
 					use_button.text = "E · SOHBET ET"
 					use_button.disabled = false
 					break
@@ -412,7 +412,7 @@ func interact() -> void:
 	if editing: return
 	if life!=null and life.visual_props.pickup(): return
 	if life != null:
-		for guest in life.gatherings.guests():
+		for guest in guest_frame:
 			var person = life.requests.npc(int(guest.id))
 			if life.requests.nearby(person):
 				life.quick.person(int(guest.id))
