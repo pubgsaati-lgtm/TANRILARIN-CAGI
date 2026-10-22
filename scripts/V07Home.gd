@@ -275,17 +275,22 @@ func actor_clear(point: Vector2) -> bool:
 	for guest in guest_frame:
 		var key: String = str(guest.get("id",-1))
 		if not guest_positions.has(key): continue
-		if point.distance_to(guest_foot(guest))<PLAYER_BODY_RADIUS+GUEST_BODY_RADIUS:
+		if point.distance_to(guest_foot(guest))<PLAYER_BODY_RADIUS+GUEST_BODY_RADIUS and point.distance_to(guest_foot(guest))<=actor_position.distance_to(guest_foot(guest))+0.01:
 			return false
 	return true
 
 func guest_step_clear(identifier: String, point: Vector2) -> bool:
 	if not walkable(point): return false
-	if point.distance_to(actor_position)<PLAYER_BODY_RADIUS+GUEST_BODY_RADIUS: return false
+	var previous: Vector2 = guest_positions.get(identifier,point)
+	var limit: float = PLAYER_BODY_RADIUS+GUEST_BODY_RADIUS
+	# Actors already overlapping (e.g. loading a save at the doorway)
+	# must be able to move APART; never hard-freeze them inside each other.
+	if point.distance_to(actor_position)<limit and point.distance_to(actor_position)<=previous.distance_to(actor_position)+0.01: return false
 	for guest in guest_frame:
 		var key: String = str(guest.get("id",-1))
 		if key==identifier or not guest_positions.has(key): continue
-		if point.distance_to(guest_foot(guest))<GUEST_BODY_RADIUS*2.0: return false
+		var other: Vector2 = guest_foot(guest)
+		if point.distance_to(other)<GUEST_BODY_RADIUS*2.0 and point.distance_to(other)<=previous.distance_to(other)+0.01: return false
 	return true
 
 func move_actor(direction: Vector2, delta: float) -> void:
