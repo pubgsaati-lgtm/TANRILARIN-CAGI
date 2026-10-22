@@ -19,6 +19,9 @@ var guest_routes: Dictionary = {}
 # Shared AStar room grid (regenerated only when the layout/collision changes).
 var guest_nav_grid: AStarGrid2D = null
 var guest_nav_signature: String = ""
+var imported_room_id: String = ""
+var imported_generation: int = -1
+var next_low_fps_log_ms: int = 0
 # _draw reads this snapshot instead of recomputing and reassigning all guests.
 var guest_frame: Array = []
 var selected: int = -1
@@ -134,6 +137,7 @@ func configure(items: Array, start_furnished: bool = true) -> void:
 	guest_nav_grid = null
 	guest_nav_signature = ""
 	guest_frame.clear()
+	imported_room_id = ""
 	if life != null and building_title != null:
 		building_title.text = str(life.housing.TYPES.get(building_kind(),{}).get("name","Ev")).to_upper()
 		building_address.text = str(life.state.data.region_id).to_upper()+" / "+str(life.state.data.properties.get(life.home_id,{}).get("name",""))
@@ -351,6 +355,9 @@ func _process(delta: float) -> void:
 		status.text = route_warning
 		status.modulate = Color("ff7777")
 	else: status.modulate = Color.WHITE
+	if Engine.get_frames_per_second()<22 and Time.get_ticks_msec()>=next_low_fps_log_ms:
+		next_low_fps_log_ms = Time.get_ticks_msec()+5000
+		print("INTERIOR PERF: fps=",Engine.get_frames_per_second()," guests=",guest_frame.size()," furniture=",furniture.size()," nav_cached=",guest_nav_grid!=null)
 	queue_redraw()
 
 func refresh_routes() -> void:
@@ -539,7 +546,6 @@ func _solid_order() -> Array[int]:
 	return ordered
 
 func _draw() -> void:
-	IMPORTED.clear_surfaces(self)
 	draw_rect(Rect2(18,12,1244,54),Color("1b2025"))
 	draw_rect(Rect2(18,640,1244,64),Color("1b2025"))
 	draw_line(Vector2(18,64),Vector2(1262,64),Color("8a7046"),1)
@@ -547,10 +553,16 @@ func _draw() -> void:
 	var room_texture: Texture2D = life.visuals.texture_for("room."+building_kind()) if life!=null else null
 	if room_texture==null and life!=null: room_texture = life.visuals.texture_for("room.house")
 	var material_room := str(life.home_id) if life!=null else ""
+	if imported_room_id!=material_room or imported_generation!=IMPORTED.generation:
+		IMPORTED.clear_surfaces(self)
+		imported_room_id = material_room
+		imported_generation = IMPORTED.generation
 	if material_backplate!=null:
-		material_backplate.room_texture = room_texture
-		material_backplate.texture_area = Rect2(ROOM.position-Vector2(0,40),ROOM.size+Vector2(0,40))
-		material_backplate.queue_redraw()
+		var background_area: Rect2 = Rect2(ROOM.position-Vector2(0,40),ROOM.size+Vector2(0,40))
+		if material_backplate.room_texture!=room_texture or material_backplate.texture_area!=background_area:
+			material_backplate.room_texture = room_texture
+			material_backplate.texture_area = background_area
+			material_backplate.queue_redraw()
 	if room_texture!=null:
 		IMPORTED.surface(self,material_room,"floor",Rect2(165,171,950,444))
 		var holes: Array[Rect2] = [Rect2(430,97,72,55),Rect2(720,97,72,55)]
