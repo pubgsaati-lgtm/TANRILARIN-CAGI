@@ -215,8 +215,14 @@
   for(const [field,range] of Object.entries(fields)){
     const label=document.createElement("label");label.textContent=range[2]+" ";
     const input=document.createElement("input");input.id=field;input.type="number";input.min=range[0];input.max=range[1];input.step=field==="effect_scale"?"0.1":"1";label.append(input);get("fields").append(label);
-    input.onchange=()=>{if(!current())return;const id=current().id,value=Math.max(range[0],Math.min(range[1],Number(input.value)||0));change(items=>{const item=items.find(entry=>entry.id===id);if(field.startsWith("collision_"))item.collision[field.slice(10)]=value;else if(field.startsWith("effect_"))effect(item)[field.slice(7)]=value;else if(["width","height"].includes(field)&&Array.isArray(item.warp)){
-      const original=item[field];item.warp=mesh.scaled(item.warp,field==="width"?value/original:1,field==="height"?value/original:1);item[field]=value;
+    input.onchange=()=>{if(!current())return;const id=current().id,value=Math.max(range[0],Math.min(range[1],Number(input.value)||0));change(items=>{const item=items.find(entry=>entry.id===id);if(field.startsWith("collision_"))item.collision[field.slice(10)]=value;else if(field.startsWith("effect_"))effect(item)[field.slice(7)]=value;else if(["width","height"].includes(field)){
+      const original=item[field],ratio=value/original;
+      if(Array.isArray(item.warp))item.warp=mesh.scaled(item.warp,field==="width"?ratio:1,field==="height"?ratio:1);
+      if(Array.isArray(item.seat_boxes))for(const box of item.seat_boxes){
+        if(field==="width"){box.x=Math.round(box.x*ratio*10)/10;box.width=Math.round(box.width*ratio*10)/10;}
+        else{box.y=Math.round(box.y*ratio*10)/10;box.height=Math.round(box.height*ratio*10)/10;}
+      }
+      item[field]=value;
     }else item[field]=value;});};
   }
   const captions={decor:"Dekor",bookshelf:"Kitaplık",seat:"Oturak",fireplace:"Şömine",door:"Gizli geçit",altar:"Ayin masası",bed:"Yatak"};
