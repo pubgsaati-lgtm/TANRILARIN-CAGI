@@ -11,6 +11,29 @@ static func is_stress_only(record: Dictionary, region: String) -> bool:
 	var home: int = posmod(identifier,10)
 	return str(record.get("uid",""))=="karakuyu:"+str(identifier) and str(record.get("residence",""))=="karakuyu.home_"+str(home) and str(record.get("household_id",""))=="karakuyu.family_"+str(int(home/2)) and int(record.get("home_id",-1))==home
 
+# Reusable after both save restoration stages: the original user save is
+# never overwritten here; temporary NPCs move into a reversible archive.
+func archive_stress_region(region: String) -> void:
+	if region!="karakuyu": return
+	var saved: Dictionary = state.data.regions.get(region,{})
+	if saved.is_empty(): return
+	var archive: Array = saved.get("stress_test_archive",[])
+	var records: Array = saved.get("people",[])
+	var retained: Array = []
+	for record in records:
+		if record is Dictionary and is_stress_only(record,region):
+			var found: bool = false
+			for previous in archive:
+				if previous is Dictionary and int(previous.get("id",-1))==int(record.id):
+					found = true
+					break
+			if not found: archive.append(record.duplicate(true))
+		else:
+			retained.append(record)
+	saved.people = retained
+	saved.stress_test_archive = archive
+	state.data.regions[region] = saved
+
 func capture_current() -> Dictionary:
 	var records: Array = []
 	for person in game.villagers:
@@ -104,25 +127,8 @@ func load_region(region: String) -> void:
 			record.work_x = work.x
 			record.work_y = work.y
 			records.append(record)
-	# Existing stress profiles are preserved, but no longer active in village.
-	# No deletion of saved names, biographies, inventories, property or deeds.
-	if region=="karakuyu":
-		var archive: Array = saved.get("stress_test_archive",[])
-		var kept: Array = []
-		for record in records:
-			if record is Dictionary and is_stress_only(record,region):
-				var exists: bool = false
-				for older in archive:
-					if older is Dictionary and int(older.get("id",-1))==int(record.id):
-						exists = true
-						break
-				if not exists: archive.append(record.duplicate(true))
-			else:
-				kept.append(record)
-		records = kept
-		saved.stress_test_archive = archive
-		saved.people = kept
-		state.data.regions[region] = saved
+	archive_stress_region(region)
+	records = state.data.regions.get(region,{}).get("people",records)
 	game.initial_profiles.clear()
 	for record in records:
 		record.id = int(record.id)
