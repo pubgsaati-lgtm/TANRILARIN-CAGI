@@ -1,0 +1,37 @@
+name: Village Migration & Map Visual Regression
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/life/Population.gd'
+      - 'scripts/life/WorldEditor.gd'
+      - 'scripts/life/ExpansionSaveSchema.gd'
+      - 'scripts/World.gd'
+      - 'scripts/life/VisitorVisual.gd'
+      - 'toolkit/**'
+      - 'tools/studio-persist.cjs'
+      - 'tests/WorldVisualOverridesTest.cjs'
+      - 'tests/MigrationLivingGrowthRegressionTest.cjs'
+      - 'tests/LivingZoneEditorTest.cjs'
+      - '.github/workflows/migration-visual-guards.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-node-invariants:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify visual catalogue, PNG isolation and backups
+        run: node tests/WorldVisualOverridesTest.cjs
+      - name: Verify existing Studio save and Living authoring regressions
+        run: |
+          node tests/StudioDirectSaveTest.cjs
+          node tests/LivingZoneEditorTest.cjs
+          node tests/MigrationLivingGrowthRegressionTest.cjs
