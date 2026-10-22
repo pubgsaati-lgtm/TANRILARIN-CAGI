@@ -30,6 +30,8 @@ func _initialize() -> void:
 	var room := FakeRoom.new()
 	for index in range(3):
 		room.furniture.append({"id":"seccade_"+str(index),"type":7,"x":400.0+float(index)*100.0,"y":400.0,"width":76.0,"height":110.0,"layer":"floor","solid":false,"seatable":true,"seat_count":4})
+	# The second seccade deliberately faces left via Toolkit override.
+	room.furniture[1].seat_facing = 1
 	var seats = preload("res://scripts/life/FurnitureSeats.gd").new()
 	seats.reset(room)
 	var slots: Dictionary = seats.available()
@@ -39,7 +41,7 @@ func _initialize() -> void:
 		return
 	for item in room.furniture:
 		var point: Dictionary = slots.get(str(item.seat_id),{})
-		if point.is_empty() or not is_equal_approx(float(point.x),float(item.x)) or not is_equal_approx(float(point.y),float(item.y)) or int(point.facing)!=3:
+		if point.is_empty() or not is_equal_approx(float(point.x),float(item.x)) or not is_equal_approx(float(point.y),float(item.y)) or int(point.facing)!=(1 if str(item.id)=="seccade_1" else 3):
 			push_error("FAIL: prayer facing or center mismatch")
 			quit(1)
 			return
@@ -61,5 +63,5 @@ func _initialize() -> void:
 		push_error("FAIL: seats did not release")
 		quit(1)
 		return
-	print("CAMI SEATING SMOKE PASS: 3 seccades, 3 centered worshippers, facing 3, released")
+	print("CAMI SEATING SMOKE PASS: 3 centered worshippers, default up and left override, released")
 	quit(0)
