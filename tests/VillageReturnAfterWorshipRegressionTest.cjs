@@ -40,13 +40,15 @@ assert.match(gathering,/worship_cooldown_until = state\.now\(\)\+10\.0/);
 
 function stressOnly(r,region="karakuyu"){
  const id=r.id,home=id%10;
- return region==="karakuyu"&&id>=10&&id<30&&r.uid==="karakuyu:"+id
+ return region==="karakuyu"&&id>=10&&id<30&&(r.uid===undefined||r.uid===""||r.uid==="karakuyu:"+id)
  &&r.residence==="karakuyu.home_"+home&&r.household_id==="karakuyu.family_"+Math.floor(home/2)&&r.home_id===home;
 }
 const original={id:2,uid:"karakuyu:2",residence:"karakuyu.home_2",household_id:"karakuyu.family_1",home_id:2};
 const stress={...original,id:12,uid:"karakuyu:12"};
 const settler={...stress,household_id:"karakuyu.family_new_12"};
 assert.equal(stressOnly(stress),true);
+const noUid={...stress};delete noUid.uid;
+assert.equal(stressOnly(noUid),true,"the first 30-NPC stress version did not assign uid");
 assert.equal(stressOnly(original),false);
 assert.equal(stressOnly(settler),false,"legitimate migrants cannot be classified as stress NPCs");
 assert.equal(stressOnly(stress,"sile"),false);
