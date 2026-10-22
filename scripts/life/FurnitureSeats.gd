@@ -152,7 +152,8 @@ func free_origin(origin: Vector2) -> Vector2:
 	return room.ENTRY
 
 func seated(identifier: int) -> bool:
-	for guest in room.life.gatherings.guests():
+	# Drawing a seat label must never recompute the entire congregation.
+	for guest in room.guest_frame:
 		if int(guest.id)==identifier and guest.get("seated",false):
 			var at: Vector2 = room.guest_positions.get(str(identifier),room.ENTRY)
 			return at.distance_to(Vector2(guest.x,guest.y))<5
