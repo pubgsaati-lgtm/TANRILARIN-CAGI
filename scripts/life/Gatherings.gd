@@ -414,7 +414,11 @@ func guests() -> Array:
 					seat.action = ""
 					found.append(seat)
 			continue
-		if not meeting.get("custom",false) or meeting.status != "gathering" or meeting.region != state.data.region_id or meeting.venue != life.home_id: continue
+		if not meeting.get("custom",false) or meeting.region != state.data.region_id or meeting.venue != life.home_id: continue
+		# Early entrants are indoors and seated, but the actual prayer timer has
+		# NOT begun. Never mark a scheduled service as gathering in this branch.
+		var early_waiting: bool = meeting.has("worship") and meeting.status=="scheduled" and not meeting.attendee_ids.is_empty()
+		if meeting.status!="gathering" and not early_waiting: continue
 		for person_id in meeting.attendee_ids:
 			var profile: Dictionary = life.regions.profile(meeting.region,int(person_id))
 			if profile.get("dead",false): continue
@@ -424,7 +428,8 @@ func guests() -> Array:
 			# Live FurnitureSeats.assign picks the actual unoccupied rug/cushion spot.
 			# A meeting created before the player entered has no seat_id yet.
 			seat.can_sit = true
-			seat.action = "worship" if meeting.has("worship") else ""
+			seat.action = "worship" if meeting.has("worship") and meeting.status=="gathering" else ""
+			seat.waiting_for_worship = early_waiting
 			seat.worship_seated = meeting.has("worship")
 			seat.uniform = profile.get("uniform",{})
 			if not life.calls.queue.is_empty() and int(life.calls.queue[0].id) == int(person_id):
