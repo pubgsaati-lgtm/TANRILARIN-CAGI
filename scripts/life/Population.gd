@@ -91,7 +91,8 @@ func admit(identifier: String, home: String) -> Dictionary:
 	if game.villagers.size()+int(visitor.get("family_size",1)) > 32 or int(visitor.money) < (0 if owns_new_home else 5) or (not owns_new_home and not life.property_links.has_owner(property)): return result(false,"Nüfus, kira veya mülk sınırı.")
 	var local_id: int = game.villagers.size()
 	var record: Dictionary = life.regions.templates[0].duplicate(true)
-	record.merge({"id":local_id,"uid":str(state.data.region_id)+":"+str(local_id),"name":visitor.name,"job":visitor.job,"employment":"unemployed","money":int(visitor.money)-(0 if owns_new_home else 5),"follower":false,"loyalty":0,"trust":40,"interest":20,"dead":false,"inside":false,"x":float(property.x),"y":float(property.y),"home_x":float(property.x),"home_y":float(property.y),"residence":home,"household_id":str(state.data.region_id)+".family_new_"+str(local_id),"life_statuses":{},"life_hunger":0,"life_aid":0,"community_memories":[],"community_role":"","attack_target":-1},true)
+	var workplace: Vector2 = game.world.work_site(str(visitor.job))
+	record.merge({"id":local_id,"uid":str(state.data.region_id)+":"+str(local_id),"name":visitor.name,"job":visitor.job,"employment":"employed","work_x":workplace.x,"work_y":workplace.y,"money":int(visitor.money)-(0 if owns_new_home else 5),"follower":false,"loyalty":0,"trust":40,"interest":20,"dead":false,"inside":false,"x":float(property.x)-24.0,"y":float(property.y)+46.0,"home_x":float(property.x),"home_y":float(property.y),"residence":home,"household_id":str(state.data.region_id)+".family_new_"+str(local_id),"life_statuses":{},"life_hunger":0,"life_aid":0,"community_memories":[],"community_role":"","attack_target":-1},true)
 	var person = load("res://scripts/Villager.gd").new()
 	person.setup(record,local_id)
 	person.set_path_solver(Callable(game.world,"find_route"))
@@ -118,6 +119,13 @@ func admit(identifier: String, home: String) -> Dictionary:
 		partner.uid = str(state.data.region_id)+":"+str(local_id+1)
 		partner.name = str(visitor.name)+" ailesi"
 		partner.money = 10
+		partner.x = float(property.x)+24.0
+		partner.y = float(property.y)+46.0
+		partner.job = "Çiftçi"
+		var partner_work: Vector2 = game.world.work_site("Çiftçi")
+		partner.work_x = partner_work.x
+		partner.work_y = partner_work.y
+		partner.employment = "employed"
 		partner.social_links = {str(record.uid):"family"}
 		record.social_links = {str(partner.uid):"family"}
 		var relative = load("res://scripts/Villager.gd").new()
