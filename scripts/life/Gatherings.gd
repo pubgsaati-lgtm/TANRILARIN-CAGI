@@ -262,10 +262,42 @@ func attendance_reason(record: Dictionary, meeting: Dictionary) -> String:
 	if not meeting.has("worship") and int(record.get("trust",0))+int(record.get("interest",0))/2 < threshold and not record.get("follower",false): return "İlgimi çekmiyor."
 	return "Katılıyorum."
 
+# A legacy thirty-person stress save can reference NPCs 10–29 in a
+# scheduled/active prayer. Keep the old attendance snapshot, but drop their
+# inactive IDs from LIVE queues so no ghost person blocks a seat or doorway.
+func retire_archived_worship_ids(meeting: Dictionary) -> void:
+	if not meeting.has("worship") or str(meeting.get("region",""))!=str(state.data.region_id): return
+	if str(meeting.get("status",""))=="finished" and meeting.get("exiting_ids",[]).is_empty(): return
+	var archived: Array = state.data.regions.get(str(meeting.region),{}).get("stress_test_archive",[])
+	if archived.is_empty(): return
+	var retired: Dictionary = {}
+	for record in archived:
+		if record is Dictionary: retired[str(int(record.get("id",-1)))] = true
+	var backup: Dictionary = meeting.get("stress_guest_archive",{})
+	for field in ["notified_ids","attendee_ids","exiting_ids"]:
+		if not meeting.has(field): continue
+		var previous: Array = meeting.get(field,[])
+		var kept: Array = []
+		for identifier in previous:
+			if not retired.has(str(int(identifier))): kept.append(identifier)
+		if kept.size()!=previous.size():
+			if not backup.has(field): backup[field] = previous.duplicate(true)
+			meeting[field] = kept
+	for field in ["positions","decisions"]:
+		var entries: Dictionary = meeting.get(field,{})
+		for key in retired:
+			if entries.has(key):
+				if not backup.has(field): backup[field] = entries.duplicate(true)
+				entries.erase(key)
+	if retired.has(str(int(meeting.get("approaching_id",-1)))):
+		meeting.approaching_id = -1
+	if not backup.is_empty(): meeting.stress_guest_archive = backup
+
 func advance(now: float) -> void:
 	var additions: Array = []
 	for identifier in state.data.meetings:
 		var meeting: Dictionary = state.data.meetings[identifier]
+		retire_archived_worship_ids(meeting)
 		if meeting.has("worship") and meeting.get("status","")=="finished" and not meeting.get("exiting_ids",[]).is_empty():
 			if meeting.region != state.data.region_id:
 				# Unseen other regions simulate departure without moving on-screen actors.
@@ -474,7 +506,8 @@ func guests() -> Array:
 		if meeting.has("worship") and meeting.get("status","")=="finished" and meeting.region==state.data.region_id and meeting.venue==life.home_id:
 			var line: Array = meeting.get("exiting_ids",[])
 			for person_id in line:
-				if life.regions.profile(meeting.region,int(person_id)).get("dead",false): continue
+				var live_profile: Dictionary = life.regions.profile(str(meeting.region),int(person_id))
+				if live_profile.is_empty() or live_profile.get("dead",false): continue
 				if person_id==line[0]:
 					var start: Dictionary = meeting.positions.get(str(int(person_id)),{})
 					found.append({"id":int(person_id),"x":game.v07_home.ENTRY.x,"y":game.v07_home.ENTRY.y,"from_x":float(start.get("x",640.0)),"from_y":float(start.get("y",420.0)),"seated":false,"can_sit":false,"worship_seated":false,"action":"","leaving_worship":true})
