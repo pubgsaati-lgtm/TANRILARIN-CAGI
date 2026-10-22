@@ -19,6 +19,12 @@ func archive_stress_region(region: String) -> void:
 	if saved.is_empty(): return
 	var archive: Array = saved.get("stress_test_archive",[])
 	var records: Array = saved.get("people",[])
+	# Save schema requires sequential IDs. If this village already contains
+	# REAL immigrant residents among IDs 10+, do not partially filter/reindex.
+	# Their titles and references are more important than a stress cleanup.
+	for person in records:
+		if person is Dictionary and int(person.get("id",-1))>=10 and not is_stress_only(person,region):
+			return
 	var retained: Array = []
 	for record in records:
 		if record is Dictionary and is_stress_only(record,region):
