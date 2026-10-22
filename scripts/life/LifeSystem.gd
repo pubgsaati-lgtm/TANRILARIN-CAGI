@@ -317,8 +317,10 @@ func advance(from: float, to: float) -> void:
 	# move, admit, seat or dismiss NPCs without this advance call.
 	gatherings.advance(to)
 	community.advance(to)
-	# Migration and four-stage construction must actually tick with world time.
-	# Both services retain their own daily/stage deadlines and saved progress.
+	# Refresh existing forest/stone stocks before the first immigrant site starts.
+	supply.advance(to)
+	# Migration is daily and throttled; construction progresses only when its
+	# stored stage deadline and worker/material requirements are satisfied.
 	population.advance(to)
 	construction.advance(to)
 	politics.advance(to)
