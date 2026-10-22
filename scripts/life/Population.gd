@@ -36,24 +36,52 @@ func invite(job: String, family_size: int = 1) -> Dictionary:
 	data().visitors[identifier] = {"name":["Deniz","Aysel","Orhan","Narin","Kemal","Sevda"][serial%6]+" "+str(serial),"job":job,"region":state.data.region_id,"money":25,"expires":state.now()+4320,"status":"visiting","family_size":family_size,"purpose":"iş arayan" if job != "Tüccar" else "tüccar","x":arrival.x,"y":arrival.y}
 	return {"ok":true,"id":identifier,"reason":"İş arayan ziyaretçi handa konut bekliyor."}
 
-func _find_residential_plot(region: String) -> Vector2:
+# Every counted plot is already checked against authored Living, protected zones,
+# roads, current property footprints and the live navigation grid.
+# Missing/invalid maplayout produces an empty list, never fabricated parcels.
+func residential_plots(region: String) -> Array[Vector2]:
+	var available: Array[Vector2] = []
 	var layout: Dictionary = preload("res://scripts/life/WorldEditor.gd").read_document()
 	var zones: Array = layout.get("housing_zones",{}).get(region,[])
 	for zone in zones:
-		var left: int = int(zone.x)+90
-		var right: int = int(zone.x+zone.width)-90
-		var top: int = int(zone.y)+90
-		var bottom: int = int(zone.y+zone.height)-90
+		if not zone is Dictionary: continue
+		# A 200x200 drawing is useful for editing but too cramped for a
+		# house, its doorway and separation from neighboring buildings.
+		if float(zone.width)<240.0 or float(zone.height)<240.0: continue
+		var left: int = int(ceil(float(zone.x)+90.0))
+		var right: int = int(floor(float(zone.x)+float(zone.width)-90.0))
+		var top: int = int(ceil(float(zone.y)+90.0))
+		var bottom: int = int(floor(float(zone.y)+float(zone.height)-90.0))
 		for y in range(top,bottom+1,190):
 			for x in range(left,right+1,190):
 				var position := Vector2(x,y)
 				if not life.zones.permits_building(region,position,true): continue
-				# New house footprint and its entrance must lie on navigable ground.
+				# A visitor cannot build where either the house or its door
+				# cannot be reached in the loaded region.
 				if game != null and game.world != null and game.world.nav_grid != null and region == state.data.region_id:
-					var cell := Vector2i(int(x/32.0),int(y/32.0))
-					if not game.world.nav_grid.is_in_boundsv(cell) or game.world.nav_grid.is_point_solid(cell): continue
-				return position
-	return Vector2(-1,-1)
+					var navigable: bool = true
+					for point_to_test in [position, position+Vector2(0,48)]:
+						var cell := Vector2i(int(point_to_test.x/32.0),int(point_to_test.y/32.0))
+						if not game.world.nav_grid.is_in_boundsv(cell) or game.world.nav_grid.is_point_solid(cell):
+							navigable = false
+							break
+					if not navigable: continue
+				var separated: bool = true
+				for earlier in available:
+					if earlier.distance_to(position)<190.0:
+						separated = false
+						break
+				if separated: available.append(position)
+	return available
+
+func living_capacity(region: String) -> Dictionary:
+	var layout: Dictionary = preload("res://scripts/life/WorldEditor.gd").read_document()
+	return {"zones":layout.get("housing_zones",{}).get(region,[]).size(),
+		"free_plots":residential_plots(region).size()}
+
+func _find_residential_plot(region: String) -> Vector2:
+	var plots: Array[Vector2] = residential_plots(region)
+	return plots[0] if not plots.is_empty() else Vector2(-1,-1)
 
 func _begin_resident_home(visitor_id: String, visitor: Dictionary) -> bool:
 	if MIGRATION_PAUSED: return false
@@ -104,6 +132,7 @@ func admit(identifier: String, home: String) -> Dictionary:
 	property.residents.append(local_id)
 	if owns_new_home:
 		property.owners = [local_id]
+		property.history.append({"from":[],"to":[local_id],"at":state.now(),"reason":"Göçmen ailesi inşaatla mülkiyet kazandı"})
 		property.erase("auto_house_for_visitor")
 		property.builder_visitor = identifier
 		property.rent = 0
@@ -128,6 +157,7 @@ func admit(identifier: String, home: String) -> Dictionary:
 		partner.employment = "employed"
 		partner.social_links = {str(record.uid):"family"}
 		record.social_links = {str(partner.uid):"family"}
+		person.data.social_links = record.social_links.duplicate(true)
 		var relative = load("res://scripts/Villager.gd").new()
 		relative.setup(partner,local_id+1)
 		relative.set_path_solver(Callable(game.world,"find_route"))
@@ -165,7 +195,7 @@ func advance(now: float) -> void:
 		if visitor.status!="visiting" or now<float(visitor.expires): continue
 		# No Living plot yet? Let the waiting guest remain at the inn while
 		# the player draws/saves zones; do not discard the household.
-		if str(visitor.get("building_site","")).is_empty() and living_count(str(visitor.region))==0:
+		if not str(visitor.get("building_site","")).is_empty() or living_count(str(visitor.region))==0:
 			visitor.expires = now+4320.0
 			visitor.reason = "Living alanı çizilip kaydedilmesini bekliyorum."
 		else:
