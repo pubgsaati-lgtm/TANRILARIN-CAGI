@@ -1,0 +1,21 @@
+// KÖY-GÖÇ V2: non-destructive guards for real buildable capacity and settlement.
+const assert=require("node:assert/strict");
+const fs=require("node:fs"),path=require("node:path");
+const read=name=>fs.readFileSync(path.join(__dirname,"..",name),"utf8");
+const pop=read("scripts/life/Population.gd"),zones=read("scripts/life/WorldZones.gd");
+const panel=read("scripts/life/CommunityPanel.gd"),store=read("tools/studio-persist.cjs");
+assert.match(pop,/func residential_plots\(region: String\) -> Array\[Vector2\]:/);
+assert.match(pop,/func living_capacity\(region: String\) -> Dictionary:/);
+assert.match(pop,/if float\(zone.width\)<240\.0 or float\(zone.height\)<240\.0: continue/);
+assert.match(pop,/life\.zones\.permits_building\(region,position,true\)/);
+assert.match(pop,/for point_to_test in \[position, position\+Vector2\(0,48\)\]/);
+assert.match(pop,/if earlier\.distance_to\(position\)<190\.0/);
+assert.match(pop,/return plots\[0\] if not plots\.is_empty\(\) else Vector2\(-1,-1\)/);
+assert.match(pop,/if not str\(visitor\.get\("building_site",""\)\)\.is_empty\(\) or living_count/);
+assert.match(pop,/property\.history\.append\(\{"from":\[\],"to":\[local_id\]/);
+assert.match(pop,/person\.data\.social_links = record\.social_links\.duplicate\(true\)/);
+assert.match(zones,/if allowed_plots\.is_empty\(\): return false/);
+assert.match(panel,/capacity\.free_plots/);
+assert.match(store,/if\(current\.sha!==baseline\)fail/);
+assert.match(store,/studio-backups/);
+console.log("MigrationLivingCapacityRegressionTest PASS (source guards; not a Godot gameplay test)");
