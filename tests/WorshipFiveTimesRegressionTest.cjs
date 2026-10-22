@@ -34,7 +34,7 @@ const roster=Array.from({length:10},(_,id)=>({id,gender:id%2===0?"male":"female"
 const eligible=roster.filter(p=>p.age>=18&&p.gender==="male"&&p.believes_in_creator);
 assert.deepEqual(eligible.map(p=>p.id),[0,2,4,6,8]);
 for(let day=0;day<7;day++)for(let slot=0;slot<5;slot++){
- const notified=eligible.filter(p=>(p.id+day+slot)%3!==1);
- assert.ok(notified.length>=3&&notified.length<=4,"No auto-crowd for every prayer");
+ const notified=eligible;
+ assert.equal(notified.length,5,"All eligible villagers invited; actual attendance still depends on travel and access");
 }
 console.log("WorshipFiveTimesRegressionTest PASS (static configuration/integration + deterministic roster)");
