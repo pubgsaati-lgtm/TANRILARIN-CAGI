@@ -19,7 +19,8 @@ assert.match(regions,/not property\.get\("owners",\[\]\)\.has\(int\(identifier\)
 assert.match(gathering,/func retire_archived_worship_ids\(meeting: Dictionary\)/,"saved worship queues must drop archived test guests");
 assert.match(gathering,/meeting\.stress_guest_archive = backup/,"old worship attendance remains reversible");
 
-assert.match(population,/const MIGRATION_PAUSED := true/);
+assert.match(population,/const MIGRATION_PAUSED := false/,"controlled migration trial is enabled by the user");
+assert.match(population,/func _find_residential_plot\(region: String\)/,"migration still requires authored Living plots");
 assert.match(population,/func invite\([\s\S]*?if MIGRATION_PAUSED: return result\(false/);
 assert.match(population,/func admit\([\s\S]*?if MIGRATION_PAUSED: return result\(false/);
 assert.match(population,/func advance\(now: float\) -> void:\s+# Do not expire, settle or generate migrants during the pause\.\s+if MIGRATION_PAUSED: return/);
