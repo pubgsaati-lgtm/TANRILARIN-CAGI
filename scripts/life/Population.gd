@@ -67,8 +67,8 @@ func invite(job: String, family_size: int = 1) -> Dictionary:
 		var cell := Vector2i(int(configured.x/32.0),int(configured.y/32.0))
 		if game.world.nav_grid.is_in_boundsv(cell) and not game.world.nav_grid.is_point_solid(cell):
 			arrival = configured
-	data().visitors[identifier] = {"name":["Deniz","Aysel","Orhan","Narin","Kemal","Sevda"][serial%6]+" "+str(serial),"job":job,"region":state.data.region_id,"money":25,"expires":state.now()+4320,"arrival_at":state.now()+120,"status":"visiting","family_size":family_size,"purpose":"iş arayan" if job != "Tüccar" else "tüccar","x":arrival.x,"y":arrival.y}
-	return {"ok":true,"id":identifier,"reason":"İş arayan ziyaretçi handa konut bekliyor."}
+	data().visitors[identifier] = {"name":["Deniz","Aysel","Orhan","Narin","Kemal","Sevda"][serial%6]+" "+str(serial),"job":job,"region":state.data.region_id,"money":25,"expires":state.now()+4320,"arrival_at":state.now()+120,"status":"visiting","family_size":family_size,"purpose":"göçmen" if job != "Tüccar" else "tüccar","x":arrival.x,"y":arrival.y}
+	return {"ok":true,"id":identifier,"reason":"Göçmen köy yoluna geldi; önce ev, sonra iş arayacak."}
 
 # Every counted plot is already checked against authored Living, protected zones,
 # roads, current property footprints and the live navigation grid.
@@ -231,7 +231,10 @@ func advance(now: float) -> void:
 		if visitor.status!="visiting" or now<float(visitor.expires): continue
 		# No Living plot yet? Let the waiting guest remain at the inn while
 		# the player draws/saves zones; do not discard the household.
-		if not str(visitor.get("building_site","")).is_empty() or living_count(str(visitor.region))==0:
+		if not str(visitor.get("building_site","")).is_empty():
+			visitor.expires = now+4320.0
+			visitor.reason = "İnşaatı bitene kadar şantiyemi bekliyorum."
+		elif living_count(str(visitor.region))==0:
 			visitor.expires = now+4320.0
 			visitor.reason = "Living alanı çizilip kaydedilmesini bekliyorum."
 		else:
@@ -258,8 +261,13 @@ func advance(now: float) -> void:
 			continue
 		if visitor.get("building_site","")!="":
 			var own_plot: String = str(visitor.building_site)
-			if state.data.properties.get(own_plot,{}).get("built",false):
+			var property_site: Dictionary = state.data.properties.get(own_plot,{})
+			if property_site.get("built",false):
 				admit(identifier,own_plot)
+			elif property_site.has("construction"):
+				visitor.reason = "Şantiye: "+str(property_site.construction.get("status","İnşaat bekliyor"))
+			else:
+				visitor.reason = "Ev şantiyesi kayıtlı değil; kayıtları koruyarak kontrol gerekiyor."
 			continue
 		# Housing requires Living permissions and real construction supplies,
 		# not ownership of a player-run settlement economy.
