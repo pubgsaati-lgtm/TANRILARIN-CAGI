@@ -33,7 +33,7 @@ func invite(job: String, family_size: int = 1) -> Dictionary:
 		var cell := Vector2i(int(configured.x/32.0),int(configured.y/32.0))
 		if game.world.nav_grid.is_in_boundsv(cell) and not game.world.nav_grid.is_point_solid(cell):
 			arrival = configured
-	data().visitors[identifier] = {"name":["Deniz","Aysel","Orhan","Narin","Kemal","Sevda"][serial%6]+" "+str(serial),"job":job,"region":state.data.region_id,"money":25,"expires":state.now()+4320,"status":"visiting","family_size":family_size,"purpose":"iş arayan" if job != "Tüccar" else "tüccar","x":arrival.x,"y":arrival.y}
+	data().visitors[identifier] = {"name":["Deniz","Aysel","Orhan","Narin","Kemal","Sevda"][serial%6]+" "+str(serial),"job":job,"region":state.data.region_id,"money":25,"expires":state.now()+4320,"arrival_at":state.now()+120,"status":"visiting","family_size":family_size,"purpose":"iş arayan" if job != "Tüccar" else "tüccar","x":arrival.x,"y":arrival.y}
 	return {"ok":true,"id":identifier,"reason":"İş arayan ziyaretçi handa konut bekliyor."}
 
 # Every counted plot is already checked against authored Living, protected zones,
@@ -210,6 +210,12 @@ func advance(now: float) -> void:
 		visitor.reason = "Güvenlik nedeniyle ayrılacağım." if danger>=3 else "İş ve boş konut arıyorum."
 		if danger>=3:
 			visitor.status = "departed"
+			continue
+		# The first automatic arrival must be visible in the village before
+		# we silently rent a house or start a construction site. Manual
+		# 'Yerleştir' remains available for explicit test actions.
+		if now < float(visitor.get("arrival_at",0)):
+			visitor.reason = "Köy yolundan hana doğru geliyorum."
 			continue
 		if visitor.get("purpose","") == "tüccar":
 			life.settlement.supply_shop()
