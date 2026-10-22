@@ -66,6 +66,7 @@ var blueprint = preload("res://scripts/life/WorldBlueprint.gd").new()
 var saved_home_positions: Variant = null
 var painterly_ground: Node2D
 var surface_sun: DirectionalLight2D
+var authored_visual_overrides: Dictionary = {}
 
 func _draw() -> void:
 	if world_size.x <= 2496: return
@@ -121,6 +122,7 @@ func _ready() -> void:
 	depth_root.y_sort_enabled = true
 	add_child(depth_root)
 	var authoring: Dictionary = preload("res://scripts/life/WorldEditor.gd").read_document()
+	authored_visual_overrides = authoring.get("visual_overrides",{}).get(region_id,{})
 	for index in range(home_positions.size()):
 		home_positions[index] = preload("res://scripts/life/WorldEditor.gd").authored_position(authoring,region_id,"home_positions",str(index),home_positions[index])
 	native_house_positions.clear()
@@ -129,7 +131,7 @@ func _ready() -> void:
 		var original := Vector2(float(h[1]),float(h[2]))
 		var position: Vector2 = preload("res://scripts/life/WorldEditor.gd").authored_position(authoring,region_id,"native_positions","legacy_"+str(index),original)
 		native_house_positions.append(position)
-		add_object("res://assets/objects/house_%d.png" % int(h[3]),position,0.0,str(h[0]))
+		add_object("res://assets/objects/house_%d.png" % int(h[3]),position,0.0,str(h[0]),"native.legacy_"+str(index))
 		add_collision(position+Vector2(0,-17),Vector2(102,34))
 	# Ten independent residential buildings. Each citizen owns a unique doorway.
 	if region_id=="karakuyu":
@@ -137,7 +139,7 @@ func _ready() -> void:
 		mill.name="VillageWatermill"
 		mill.position=Vector2(2100,1240)
 		var mill_sprite := Sprite2D.new()
-		mill_sprite.texture=preload("res://assets/visual/village/watermill.png")
+		mill_sprite.texture=load(_visual_asset("decor.watermill","res://assets/visual/village/watermill.png"))
 		mill_sprite.scale=Vector2.ONE*(190.0/mill_sprite.texture.get_width())
 		mill_sprite.offset=Vector2(0,-mill_sprite.texture.get_height()*0.5)
 		mill_sprite.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
@@ -150,7 +152,7 @@ func _ready() -> void:
 		var style: int = (i+ (2 if region_id=="sile" else 0))%5
 		for home in blueprint.region(region_id).get("homes",[]):
 			if int(home.id)==i: style = int(home.style)
-		add_object("res://assets/objects/house_%d.png" % style, home_pos, 0.0)
+		add_object("res://assets/objects/house_%d.png" % style, home_pos, 0.0, "", "home."+str(i))
 		add_collision(home_pos + Vector2(0, -17), Vector2(98, 34))
 	for display_position in MARKET_DISPLAYS:
 		prop_footprints.append(Rect2(display_position+Vector2(-20,-16),Vector2(40,16)))
@@ -189,12 +191,15 @@ func _ready() -> void:
 			JOB_SITES["Oduncu"] + Vector2(54 + i*23, -13 + (i%2)*36), -1.0)
 		harvest_trees.append(town_objects[town_objects.size()-1])
 	add_object("res://assets/objects/stage.png", Vector2(1250, 780), -1.0)
-	add_object("res://assets/objects/well.png", Vector2(1475, 830), -1.0)
-	for at in MARKET_DISPLAYS:
-		add_object("res://assets/visual/props/market.png",at,0.0)
+	add_object("res://assets/objects/well.png", Vector2(1475, 830), -1.0, "", "decor.well")
+	for index in range(MARKET_DISPLAYS.size()):
+		add_object("res://assets/visual/props/market.png",MARKET_DISPLAYS[index],0.0,"","decor.market."+str(index))
 
-	for p in [Vector2(1000, 800), Vector2(1530, 850), Vector2(1200, 1080), Vector2(1610, 615), Vector2(890, 640)]:
-		add_object("res://assets/objects/lantern.png", p, 0.0)
+	var lantern_positions: Array[Vector2] = [Vector2(1000, 800), Vector2(1530, 850), Vector2(1200, 1080), Vector2(1610, 615), Vector2(890, 640)]
+	for index in range(lantern_positions.size()):
+		var p: Vector2 = lantern_positions[index]
+		var visual_id: String = "decor.lantern."+str(index)
+		if not _visual_hidden(visual_id): add_object("res://assets/objects/lantern.png",p,0.0,"",visual_id)
 		var light := PointLight2D.new()
 		MAIN_VISUALS.configure_lamp(light)
 		light.energy = 0.9
@@ -207,8 +212,9 @@ func _ready() -> void:
 
 func _install_public_benches() -> void:
 	# Public rest spots do not create new collisions that might block old saves.
-	var texture: Texture2D = preload("res://assets/visual/props/bench.png")
-	for at in PUBLIC_SEATS:
+	for index in range(PUBLIC_SEATS.size()):
+		var at: Vector2 = PUBLIC_SEATS[index]
+		var texture: Texture2D = load(_visual_asset("decor.bench."+str(index),"res://assets/visual/props/bench.png"))
 		var cell := Vector2i(int(at.x/32),int(at.y/32))
 		if nav_grid == null or not nav_grid.is_in_boundsv(cell) or nav_grid.is_point_solid(cell): continue
 		var bench := Sprite2D.new()
@@ -223,7 +229,15 @@ func _install_public_benches() -> void:
 func stage_speaker_position() -> Vector2:
 	return STAGE_POSITION + STAGE_VISUAL.SPEAKER_OFFSET
 
-func add_object(path: String, at: Vector2, zoffset: float, visual_kind: String = "") -> void:
+func _visual_asset(identifier: String, fallback: String) -> String:
+	var record: Dictionary = authored_visual_overrides.get(identifier,{})
+	var desired: String = str(record.get("asset",""))
+	return desired if desired.begins_with("res://assets/") and ResourceLoader.exists(desired) else fallback
+
+func _visual_hidden(identifier: String) -> bool:
+	return bool(authored_visual_overrides.get(identifier,{}).get("hidden",false)) if identifier.begins_with("decor.lantern.") else false
+
+func add_object(path: String, at: Vector2, zoffset: float, visual_kind: String = "", visual_id: String = "") -> void:
 	if path.ends_with("/stage.png"):
 		town_objects.append(STAGE_VISUAL.install(self,depth_root,at))
 		return
@@ -237,17 +251,24 @@ func add_object(path: String, at: Vector2, zoffset: float, visual_kind: String =
 		var variants := ["cottage","farm","cottage","merchant","farm"]
 		var kind: String = variants[int(path.get_file().trim_prefix("house_").trim_suffix(".png")) % variants.size()]
 		kind = {"Demirci":"forge","Han":"inn","Dokumaci":"merchant","Samanlik":"farm","Tapinak":"chapel"}.get(visual_kind,kind)
-		MAIN_VISUALS.building(s,kind)
+		var replacement: String = _visual_asset(visual_id,"") if not visual_id.is_empty() else ""
+		if replacement.is_empty():
+			MAIN_VISUALS.building(s,kind)
+		else:
+			s.texture = load(replacement)
+			s.scale = Vector2.ONE*minf(144.0/float(s.texture.get_width()),160.0/float(s.texture.get_height()))
+			s.offset = Vector2(0,-float(s.texture.get_height())*0.5)
+			s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	elif path.ends_with("/well.png") or path.ends_with("/market.png"):
 		var prop: String = path.get_file()
-		s.texture = load("res://assets/visual/props/"+prop)
+		s.texture = load(_visual_asset(visual_id,"res://assets/visual/props/"+prop))
 		var width: float = {"well.png":65.0,"market.png":55.0}[prop]
 		s.scale = Vector2.ONE*(width/s.texture.get_width())
 		s.offset = Vector2(0,-float(s.texture.get_height())*0.5)
 		s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	elif path.contains("/tree_") or path.ends_with("/lantern.png"):
 		var original_size: Vector2 = s.texture.get_size()
-		s.texture = load("res://assets/visual/props/" + ("tree.png" if path.contains("/tree_") else "lantern.png"))
+		s.texture = load(_visual_asset(visual_id,"res://assets/visual/props/" + ("tree.png" if path.contains("/tree_") else "lantern.png")))
 		var ratio: float = minf(original_size.x/s.texture.get_width(),original_size.y/s.texture.get_height())
 		s.scale = Vector2.ONE*ratio
 		s.offset = Vector2(0,-float(s.texture.get_height())*0.5)
