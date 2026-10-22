@@ -286,7 +286,8 @@ func advance(now: float) -> void:
 		var entrance: Vector2 = worship_door(meeting) if meeting.has("worship") else (point(property) if meeting.venue != "square" else anchor(meeting))
 		var present: bool = active_region and not life.sleeping.active and ((game.inside_home and life.home_id == meeting.venue) or (meeting.venue == "square" and not game.inside_home and game.player.position.distance_to(entrance)<100))
 		var end: float = float(meeting.starts_at)+float(meeting.get("duration",120))
-		var checked_at: float = minf(now,end)
+		# Waiting inside is not prayer time and cannot count as leading worship.
+		var checked_at: float = maxf(starts,minf(now,end)) if early_worship else minf(now,end)
 		var previous_check: float = float(meeting.get("presence_checked_at",checked_at))
 		if present and meeting.get("leader_here",false):
 			meeting.leader_minutes = float(meeting.get("leader_minutes",0))+maxf(0,checked_at-previous_check)
@@ -328,6 +329,11 @@ func advance(now: float) -> void:
 				var person = npc(int(person_id))
 				if person == null or person.move_mode in ["attack","flee","defend","down"]: continue
 				if meeting.has("worship") and meeting.venue!="square":
+					# Citizens enter naturally at different lead times (28,19,11,7 min),
+					# rather than all charging the threshold exactly 30 minutes early.
+					var leads: Array[int] = [28,19,11,7]
+					var lead: float = minf(early_window,float(leads[posmod(int(person_id)+int(floorf(starts/1440.0)),leads.size())]))
+					if now<starts-lead: continue
 					# Only one candidate owns the doorway at a time. Others hold
 					# their distinct exterior queue spots until this person enters.
 					if now<float(meeting.get("next_entry_at",starts-early_window)): continue
