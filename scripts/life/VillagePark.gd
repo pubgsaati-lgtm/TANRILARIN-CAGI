@@ -6,7 +6,7 @@ const SHRUBS := [Vector2(-125,-78),Vector2(125,-78),Vector2(-125,80),Vector2(125
 
 func _ready() -> void:
 	name = "VillageConversationGarden"
-	z_index = -1
+	z_index = 0
 	for place in SHRUBS:
 		var plant := Sprite2D.new()
 		plant.texture = PLANT
