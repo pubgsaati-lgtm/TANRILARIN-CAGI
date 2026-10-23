@@ -16,7 +16,7 @@ if (-not $GodotExe -or -not (Test-Path $GodotExe)) {
 $failures = New-Object System.Collections.ArrayList
 Write-Host '[GOC-V2] Yerel save dosyalarindan ayri, yeni test profili kullaniliyor.'
 Write-Host ('[GOC-V2] Loglar: '+$logRoot)
-foreach ($test in @('WorldVisualOverridesTest','StudioDirectSaveTest','LivingZoneEditorTest','MigrationLivingGrowthRegressionTest')) {
+foreach ($test in @('WorldVisualOverridesTest','StudioDirectSaveTest','LivingZoneEditorTest','MigrationLivingGrowthRegressionTest','VillageParkClockDialogueRegressionTest','WorshipDoorQueueRegressionTest','WorshipEarlyEntryRegressionTest','WorshipFiveTimesRegressionTest','UiTalkWorshipFixRegressionTest')) {
     Write-Host ('[Node] '+$test)
     & node (Join-Path $projectRoot ('tests/'+$test+'.cjs')) *> (Join-Path $logRoot ($test+'.log'))
     if ($LASTEXITCODE -ne 0) { [void]$failures.Add($test) }
