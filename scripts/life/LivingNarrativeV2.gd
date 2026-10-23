@@ -1,0 +1,232 @@
+extends "res://scripts/life/LifeService.gd"
+## Persistent, grounded village stories. No fabricated people, houses, books or followers.
+## Stored beneath life.living and validated independently of the existing chapter.
+const MAX_EVENTS := 240
+const MAX_RUMORS := 100
+const MAX_DIALOGUES := 96
+const MAX_COPIES := 8
+
+func data() -> Dictionary:
+	var root: Dictionary = life.powers.data()
+	if not root.has("story_v2"):
+		root.story_v2 = {"version":1,"entries":[],"keys":{},"rumors":[],"dialogues":{},"post_sermon":{},"copy_jobs":[],"last_day":int(state.now()/1440)-1,"serial":0}
+	return root.story_v2
+
+func record(kind: String, key: String, message: String, region: String = "") -> void:
+	if key.is_empty() or data().keys.has(key): return
+	var ledger: Dictionary = data()
+	ledger.keys[key] = true
+	ledger.serial = int(ledger.serial)+1
+	ledger.entries.append({"kind":kind,"key":key,"text":message.left(360),"region":region if not region.is_empty() else str(state.data.region_id),"at":int(state.now())})
+	if ledger.entries.size()>MAX_EVENTS:
+		var obsolete: Dictionary = ledger.entries.pop_front()
+		ledger.keys.erase(obsolete.key)
+
+func by_uid(uid: String) -> Dictionary:
+	for region in ["karakuyu","sile"]:
+		for person in life.regions.people(region):
+			if str(person.get("uid",""))==uid and not person.get("dead",false): return person
+	return {}
+
+func by_household(person: Dictionary) -> Array:
+	var found: Array = []
+	var region: String = str(person.get("uid","")).get_slice(":",0)
+	var household: String = str(person.get("household_id",""))
+	if household.is_empty(): return found
+	for member in life.regions.people(region):
+		if str(member.get("household_id",""))==household and str(member.get("uid",""))!=str(person.get("uid","")) and not member.get("dead",false):
+			found.append(member)
+	return found
+
+func name_for(uid: String) -> String:
+	var profile: Dictionary = by_uid(uid)
+	return str(profile.get("name","Köylü"))
+
+func _seed_rumor(source: Dictionary, topic: String, message: String) -> void:
+	var uid: String = str(source.get("uid",""))
+	if uid.is_empty(): return
+	var key: String = topic+":"+uid+":"+str(int(state.now()/1440))
+	for rumor in data().rumors:
+		if str(rumor.get("key",""))==key: return
+	data().rumors.append({"key":key,"region":str(state.data.region_id),"topic":topic,"text":message.left(200),"holders":[uid],"told":{},"at":int(state.now())})
+	if data().rumors.size()>MAX_RUMORS: data().rumors.pop_front()
+
+func on_book_read(person, book_id: int) -> void:
+	if person==null or not person.data.get("read_books",{}).has(str(book_id)): return
+	var index: int = game._v07_book_index(book_id)
+	if index<0: return
+	var book: Dictionary = game.books[index]
+	record("book","read:"+str(person.data.uid)+":"+str(book_id),str(person.data.name)+" ‘"+str(book.get("title","Eser"))+"’ kitabını okudu.")
+	_seed_rumor(person.data,"book:"+str(book_id),str(person.data.name)+" ‘"+str(book.get("title","Eser"))+"’ hakkında farklı sorular soruyor.")
+
+func gossip(speaker, listener) -> void:
+	if speaker==null or listener==null or speaker==listener or not speaker.visible or not listener.visible: return
+	if speaker.position.distance_to(listener.position)>90.0: return
+	if speaker.move_mode not in ["market","tavern"] or listener.move_mode not in ["market","tavern"]: return
+	var first: String = str(speaker.data.uid)
+	var second: String = str(listener.data.uid)
+	for rumor in data().rumors:
+		if str(rumor.region)!=str(state.data.region_id) or first not in rumor.holders or second in rumor.holders: continue
+		var transfer: String = first+">"+second
+		if rumor.told.has(transfer) or rumor.holders.size()>=24: continue
+		rumor.told[transfer] = true
+		rumor.holders.append(second)
+		var skewed: bool = str(listener.data.get("belief_stance",""))=="kuşkucu"
+		var wording: String = "Duyduğum kesin olmayabilir: "+str(rumor.text) if skewed else str(rumor.text)
+		life.community.remember(listener.data,"heard:"+str(rumor.key),wording,0)
+		record("gossip","pass:"+str(rumor.key)+":"+second,str(speaker.data.name)+" duyduklarını "+str(listener.data.name)+" ile paylaştı.")
+		break
+
+func on_help(person, help_kind: String) -> void:
+	if person==null: return
+	var uid: String = str(person.data.uid)
+	record("aid","aid:"+uid+":"+str(int(state.now()/1440))+":"+help_kind,str(person.data.name)+" zor gününde destek gördü.")
+	_seed_rumor(person.data,"help",str(person.data.name)+" yardım aldığını komşularına anlatıyor.")
+
+func on_sermon(listeners: Array) -> void:
+	for person in listeners:
+		if person==null or not game.villagers.has(person) or person.data.get("dead",false): continue
+		var uid: String = str(person.data.uid)
+		if data().post_sermon.size()>=96 and not data().post_sermon.has(uid): continue
+		var concern: String = "Sözlerini günlük hayatımızda nasıl uygulayacağız?"
+		match str(person.data.get("belief_stance","")):
+			"kuşkucu": concern = "Söylediklerinin dayanağı nedir? Şüphelerimi anlatabilir miyim?"
+			"araştırmacı": concern = "Bu düşüncelerini kitaplarınla karşılaştırabilir miyiz?"
+			"bağımsız": concern = "Katılmasam da fikirlerimi özgürce söyleyebilir miyim?"
+		data().post_sermon[uid] = {"sermon":int(game.sermon_count),"question":concern,"answered":false,"until":int(state.now())+4320}
+		record("sermon","reaction:"+uid+":"+str(game.sermon_count),str(person.data.name)+" vaazdan sonra soru sormak istiyor.")
+		_seed_rumor(person.data,"sermon",str(person.data.name)+" meydanda duyduğu vaazı düşünüyor.")
+
+func sermon_question(person) -> bool:
+	if person==null: return false
+	var q: Dictionary = data().post_sermon.get(str(person.data.uid),{})
+	return not q.is_empty() and not bool(q.get("answered",false)) and float(q.get("until",0))>=state.now()
+
+func answer_sermon(identifier: int, choice: String) -> Dictionary:
+	var person = npc(identifier)
+	if person==null or not nearby(person) or busy() or choice not in ["listen","argue"]: return result(false,"Yüz yüze ve uygun zamanda konuşmanız gerekiyor.")
+	if not sermon_question(person): return result(false,"Bekleyen vaaz sorusu yok.")
+	var question: Dictionary = data().post_sermon[str(person.data.uid)]
+	question.answered = true
+	var score: int = 2 if choice=="listen" else -1
+	person.data.trust = clampi(int(person.data.get("trust",0))+score,0,100)
+	var message: String = "Fikrimi dinlediğin için teşekkür ederim. Üzerine düşüneceğim." if choice=="listen" else "Sözümü kesmen beni uzaklaştırdı; zamanla yeniden konuşabiliriz."
+	life.community.remember(person.data,"sermon_answer:"+str(question.sermon),message,0)
+	record("sermon","sermon_answer:"+str(person.data.uid)+":"+str(question.sermon),str(person.data.name)+" ile vaaz üzerine konuşuldu.")
+	return result(true,message)
+
+func talk(identifier: int, choice: String) -> Dictionary:
+	var person = npc(identifier)
+	if person==null or not nearby(person) or busy() or not known(person): return result(false,"Tanıdığın köylüyle yüz yüze konuş.")
+	if choice not in ["listen","ask","followup"]: return result(false,"Konuşma seçeneği geçersiz.")
+	var uid: String = str(person.data.uid)
+	var yesterday: int = int(state.now()/1440)
+	var prior: Dictionary = data().dialogues.get(uid,{})
+	if prior.get("day",-1)==yesterday and prior.get("choice","")!="": return result(false,"Bugün konuştunuz. Yarın devam edebilirsiniz.")
+	if data().dialogues.size()>=MAX_DIALOGUES and not data().dialogues.has(uid):
+		data().dialogues.erase(data().dialogues.keys()[0])
+	var topic: String = life.personality.topic(person.data)
+	var family: Array = by_household(person.data)
+	var family_line: String = " Evde "+str(family[0].get("name","bir yakını"))+" ile de bunu konuşuyoruz." if not family.is_empty() else ""
+	var message: String = ""
+	match choice:
+		"listen": message = life.personality.response_line(person.data,"listen")+family_line
+		"ask": message = "Bunu düşünmemin nedeni yaşadıklarım ve köyde gördüklerim. "+life.personality.response_line(person.data,"values")+family_line
+		"followup": message = "Dünkü sözümüz aklımda. Birlikte konuşmaya devam edebiliriz."+family_line
+	data().dialogues[uid] = {"day":yesterday,"choice":choice,"topic":topic,"text":message.left(360)}
+	life.community.remember(person.data,"deep_chat:"+str(yesterday),message.left(200),0)
+	record("conversation","talk:"+uid+":"+str(yesterday),str(person.data.name)+" ile "+str(topic)+" üzerine konuşuldu.")
+	return result(true,message)
+
+func family_info(identifier: int) -> Dictionary:
+	var person = npc(identifier)
+	if person==null or not nearby(person) or not known(person): return result(false,"Aileyi öğrenmek için tanışıp yaklaş.")
+	var family: Array = by_household(person.data)
+	if family.is_empty(): return result(true,"Yakın hanesinde başka kayıtlı yaşayan aile bireyi yok.")
+	var names: Array[String] = []
+	for record in family: names.append(str(record.get("name","")))
+	var home: String = str(person.data.get("residence",""))
+	record("family","family_talk:"+str(person.data.uid)+":"+str(int(state.now()/1440)),str(person.data.name)+" ailesinden söz etti.")
+	return result(true,"Aynı hanede: "+", ".join(names)+". Ev: "+str(state.data.properties.get(home,{}).get("name","Bilgi yok"))+". Yakınların kendi görüşleri olabilir.")
+
+func request_scribe(book_id: int, copies: int) -> Dictionary:
+	if copies<1 or copies>MAX_COPIES or busy() or game.inside_home: return result(false,"Kâtip siparişi için köyde ol ve 1–8 nüsha seç.")
+	var index: int = game._v07_book_index(book_id)
+	if index<0 or not game.books[index] is Dictionary: return result(false,"Yalnız kendi yazdığın mevcut bir eser çoğaltılabilir.")
+	if game.coins<copies*2 or data().copy_jobs.size()>=12: return result(false,"Kâtip için her nüsha 2 altın ve boş sipariş yeri gerekiyor.")
+	var scribe: Dictionary = {}
+	for person in life.regions.people(str(state.data.region_id)):
+		if person.get("dead",false) or person.get("employment","")=="unemployed" or str(person.get("job","")) not in ["Dokumacı","Terzi"]: continue
+		if life.operations.reserved(str(person.get("uid",""))): continue
+		scribe = person
+		break
+	if scribe.is_empty(): return result(false,"Çalışan kâtip/terzi bulunamadı.")
+	game.coins -= copies*2
+	data().copy_jobs.append({"book":book_id,"copies":copies,"due":int(state.now())+1440,"region":str(state.data.region_id),"scribe":str(scribe.uid)})
+	record("book","scribe:"+str(data().serial)+":"+str(state.now()),str(scribe.name)+" "+str(copies)+" nüshalık çoğaltma siparişini aldı.")
+	return result(true,"Sipariş gerçek kâtibe verildi; 1 oyun günü sonra nüshalar teslim edilecek. Ücret ödendi.")
+
+func _finish_copies(now: float) -> void:
+	for i in range(data().copy_jobs.size()-1,-1,-1):
+		var job: Dictionary = data().copy_jobs[i]
+		if now<float(job.due): continue
+		var scribe: Dictionary = by_uid(str(job.scribe))
+		if scribe.is_empty():
+			# Never lose a paid job when the worker dies, moves or is unavailable.
+			job.due = int(now)+1440
+			continue
+		var index: int = game._v07_book_index(int(job.book))
+		if index<0:
+			# Keep paid obligation pending if the book catalogue cannot be located.
+			job.due = int(now)+1440
+			continue
+		game.books[index].copies = int(game.books[index].get("copies",0))+int(job.copies)
+		scribe.money = int(scribe.get("money",0))+int(job.copies)
+		record("book","scribe_delivered:"+str(job.scribe)+":"+str(job.due),str(scribe.name)+" "+str(job.copies)+" nüshayı teslim etti.")
+		data().copy_jobs.remove_at(i)
+
+func _causal_event(day: int) -> void:
+	# Grounded village needs only: no random plague/fire, item creation or money.
+	for person in life.regions.people(str(state.data.region_id)):
+		if person.get("dead",false): continue
+		var uid: String = str(person.get("uid",""))
+		var condition: String = ""
+		var description: String = ""
+		if person.get("life_statuses",{}).has("wound"):
+			condition="wound"
+			description=str(person.name)+" yaralı ve yardıma ihtiyaç duyuyor."
+		elif int(person.get("life_hunger",0))>=55:
+			condition="hunger"
+			description=str(person.name)+" günlerdir düzgün beslenemiyor."
+		elif int(person.get("housing_distress",0))>=3:
+			condition="home"
+			description=str(person.name)+" ailesi barınma sıkıntısı yaşıyor."
+		if condition.is_empty(): continue
+		var key: String = "need:"+uid+":"+condition+":"+str(int(day/3))
+		if data().keys.has(key): continue
+		record("need",key,description)
+		return
+
+func advance(now: float) -> void:
+	_finish_copies(now)
+	var day: int = int(now/1440)
+	if day<=int(data().last_day): return
+	data().last_day = day
+	_causal_event(day)
+
+func journal() -> void:
+	life.quick.clear("KÖYÜN YAŞAM GÜNLÜĞÜ · HİKÂYE V2")
+	life.quick.feedback.text = "Bu günlük gerçekten yaşananları kaydeder. Söylentiler doğrulanmış olay sayılmaz."
+	var events: Array = data().entries.duplicate()
+	events.reverse()
+	if events.is_empty():
+		life.quick.button("Henüz olay yok · Kapat",func(): life.quick.hide())
+		return
+	for entry in events.slice(0,20):
+		var label := Label.new()
+		label.text = "Gün %d · %s · %s" % [int(entry.at/1440)+1,str(entry.kind),str(entry.text)]
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.custom_minimum_size.x = 550
+		life.quick.content.add_child(label)
+	life.quick.button("İlk bölüm günlüğüne dön",func(): life.first_chapter.show_journal())
+	life.quick.button("Kapat",func(): life.quick.hide())
