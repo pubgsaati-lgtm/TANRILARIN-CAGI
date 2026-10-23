@@ -116,6 +116,11 @@ func on_sermon(listeners: Array) -> void:
 			"bağımsız": concern = "Katılmasam da fikirlerimi özgürce söyleyebilir miyim?"
 		data().post_sermon[uid] = {"sermon":int(game.sermon_count),"question":concern,"answered":false,"until":int(state.now())+4320}
 		record("sermon","reaction:"+uid+":"+str(game.sermon_count),str(person.data.name)+" vaazdan sonra soru sormak istiyor.")
+		# Relatives do not automatically adopt each other's views.
+		for relative in by_household(person.data):
+			if str(relative.get("belief_stance",""))==str(person.data.get("belief_stance","")): continue
+			life.community.remember(person.data,"family_question:"+str(game.sermon_count),str(relative.get("name","Bir yakını"))+" evde bu konuda farklı düşünüyor.",0)
+			break
 		_seed_rumor(person.data,"sermon",str(person.data.name)+" meydanda duyduğu vaazı düşünüyor.")
 
 func sermon_question(person) -> bool:
