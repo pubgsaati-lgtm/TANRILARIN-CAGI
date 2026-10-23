@@ -11,7 +11,7 @@
       fire: {cinni: 4, ilahi: -2, cooldown: 1440},
       assault: {cinni: 3, ilahi: -2, cooldown: 1440}
     }},
-    worship: {schema_version: 1, times: [360,750,930,1110,1260], names: ["Sabah","Öğle","İkindi","Akşam","Yatsı"], season_offsets: [0,-30,0,30], duration: 30, wage: 2},
+    worship: {schema_version: 1, times: [300,720,870,1065,1230], names: ["Sabah","Öğle","İkindi","Akşam","Yatsı"], season_offsets: [0,0,0,0], duration: 30, wage: 2, ceremony_minutes:60, travel_lead_minutes:90, early_entry_minutes:30, entry_interval_minutes:2, door_timeout_minutes:30},
     lessons: {schema_version: 1, lessons: {
       faith: {name: "İnanç ve ibadet", minutes: 60, required: 5, gain: 5},
       healing: {name: "Şifa ve bitkiler", minutes: 90, required: 10, gain: 5},
@@ -69,7 +69,11 @@
       if (!Array.isArray(data.times) || data.times.length !== 5 || data.times.some((time,index) => !integer(time,60,1379) || (index && time-data.times[index-1]<60))) errors.push("Beş vakit, 60..1379 dakika ve en az 60 dakika aralık gerekir.");
       if (!Array.isArray(data.names) || data.names.length !== 5 || !data.names.every(text)) errors.push("Beş vakit adı gerekiyor.");
       if (!Array.isArray(data.season_offsets) || data.season_offsets.length !== 4 || !data.season_offsets.every(offset => integer(offset,-60,60))) errors.push("Dört mevsim ofseti -60..60 dakika olmalı.");
-      if (!integer(data.duration,15,45) || !integer(data.wage,1,10)) errors.push("Süre 15..45 dakika, ücret 1..10 olmalı.");
+      if (!integer(data.duration,15,60) || !integer(data.wage,1,10)) errors.push("Süre 15..60 dakika, ücret 1..10 olmalı.");
+      for (const [key,fallback,min,max] of [["ceremony_minutes",60,30,120],["travel_lead_minutes",90,30,180],["early_entry_minutes",30,1,60],["entry_interval_minutes",4,1,12],["door_timeout_minutes",12,5,45]]) {
+        if (!integer(Object.hasOwn(data,key)?data[key]:fallback,min,max)) errors.push(`${key}: ${min}..${max} arasında tam sayı gerekiyor.`);
+      }
+      if ((data.travel_lead_minutes??90)<(data.early_entry_minutes??30)) errors.push("Yola çıkış süresi erken girişten kısa olamaz.");
     } else if (kind === "lessons") {
       if (!object(data.lessons) || !Object.keys(data.lessons).length) return ["En az bir ders gerekiyor."];
       for (const [key, lesson] of Object.entries(data.lessons)) {

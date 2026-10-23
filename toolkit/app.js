@@ -99,6 +99,9 @@
       ["İlkbahar","Yaz","Sonbahar","Kış"].forEach((title,index) => field(season,`${title} · dakika ofseti`,data.season_offsets[index],value => {data.season_offsets[index] = value;}));
       const other = group("Görev");
       for (const key of ["duration","wage"]) field(other,labels[key],data[key],value => {data[key] = value;});
+      const worshipFields = {ceremony_minutes:"Yerel tören süresi (dakika)",travel_lead_minutes:"Yola çıkış öncesi süre (dakika)",early_entry_minutes:"Erken giriş aralığı (dakika)",entry_interval_minutes:"Kapı giriş aralığı (dakika)",door_timeout_minutes:"Kapıda bekleme sınırı (dakika)"};
+      // Legacy imports retain their exact fields; runtime supplies omitted options.
+      for (const [key,title] of Object.entries(worshipFields)) if (Object.hasOwn(data,key)) field(other,title,data[key],value => {data[key] = value;});
     }
     refresh();
   }

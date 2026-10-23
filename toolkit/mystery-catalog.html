@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gizem İçerik Atölyesi</title>
+<style>
+:root{color-scheme:dark;font:17px system-ui;background:#141b24;color:#e7decf}*{box-sizing:border-box}body{max-width:1180px;margin:auto;padding:28px}a{color:#e4c18a}h1{font:32px Georgia}button,input,select,textarea{font:inherit;background:#202d3c;color:#f4e8d3;border:1px solid #69778a;border-radius:5px;padding:10px}button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:18px 0}.editor{display:grid;grid-template-columns:240px 1fr;gap:20px}label{display:block;margin:10px 0}select{width:100%}#record{font:14px/1.5 Consolas,monospace;min-height:420px;resize:vertical;width:100%}#notice{white-space:pre-wrap;background:#202938;border-left:3px solid #d3b17c;padding:14px}#summary{line-height:1.7}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto;font-size:13px}small{color:#b9c5d3}@media(max-width:700px){body{padding:16px}.editor{grid-template-columns:1fr}#record{min-height:320px}}
+</style>
+<a href="index.html">← Karakuyu Studio</a> · <a href="mystery.html">Süre ve maliyet kuralları</a>
+<h1>Gizem İçerik Atölyesi</h1>
+<p>Rüyaların metinlerini, keşif odalarını, karşılaşmaları ve ayin koşullarını aynı katalogda düzenle. Bir kaydı değiştirirken diğer içerikler korunur.</p>
+<div class="toolbar">
+<label>Mevcut katalog aç <input id="catalog-import" type="file" accept=".json,application/json"></label>
+<button id="catalog-load" type="button">Projedeki kataloğu yükle</button>
+<button id="catalog-export" type="button" disabled>Doğrula ve JSON indir</button>
+</div>
+<p id="notice" role="status" aria-live="polite">Projeden katalog yükleniyor. Dosyayı doğrudan açtıysan JSON dosyasını yukarıdan seçebilirsin.</p>
+<p id="summary"></p>
+<div class="editor">
+<aside>
+<label>İçerik türü <select id="category" disabled></select></label>
+<label>Kayıt <select id="entry" disabled></select></label>
+<small>Kimlikler ve bölge/oda bağlantıları mevcut kayıtları korumak için sabittir. Adları, metinleri, koşulları ve engelleri değiştirebilirsin. Oda geçişlerini engelleyen yerleşimler reddedilir.</small>
+</aside>
+<section>
+<label for="record" id="record-title">Kayıt alanları (JSON)</label>
+<textarea id="record" spellcheck="false" disabled aria-describedby="record-help"></textarea>
+<p id="record-help"><small>Metinleri tırnaklar içinde değiştir. Sayı ve koşul alanlarını biçimlerini koruyarak düzenle. “Kaydı uygula” tüm katalog bağlantılarını doğrular; hatalı değişiklik son geçerli kataloğu bozmaz.</small></p>
+<div class="toolbar"><button id="catalog-apply" type="button" disabled>Kaydı uygula</button><button id="catalog-revert" type="button" disabled>Kaydı geri al</button></div>
+</section>
+</div>
+<details><summary>Tüm katalog / bağlantıları birlikte düzenle</summary>
+<label for="whole">Tam JSON</label><textarea id="whole" spellcheck="false" style="width:100%;min-height:260px" disabled></textarea>
+<button id="whole-apply" type="button" disabled>Tüm kataloğu doğrula ve uygula</button><button id="whole-revert" type="button" disabled>Tam JSON değişikliklerini geri al</button>
+</details>
+<footer><p>İndirilen dosyanın adı ve proje yolu doğrulamadan sonra gösterilir. Dosyayı aynı proje konumuna koyup oyunu yeniden aç. İçerikler yalnızca bu tarayıcıda işlenir; oyun kayıtları değiştirilmez.</p></footer>
+<script src="mystery-catalog-schema.js"></script><script src="mystery-catalog.js"></script>
+</html>

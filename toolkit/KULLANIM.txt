@@ -103,3 +103,19 @@ Refakatçiler kapıya yürüyüp içeri girer; yer bulduklarında ayakta durur.
 otomatik saldırı emri değildir.
 
 Harita ve ZIP/PNG malzeme atölyesi: docs/HARITA_MALZEME_ATOLYESI.txt. Grafik editörler için node tools/asset-studio.cjs ile yerel sunucuyu başlat.
+
+GİZEM İÇERİK ATÖLYESİ
+Studio > Rüyalar / keşif odaları / karşılaşmalar / ayinler bağlantısını aç.
+mystery-catalog.html, content/living/mystery_chapter.json dosyasını düzenler:
+6 rüya, üçer odalı 4 bölge, 8 karşılaşma ve 8 ayin. Yerel sunucu yoksa
+“Mevcut katalog aç” ile proje dosyasını seç. Tür ve kayıt seçerek metinleri,
+ödülleri, malzemeleri, saat/hava/korku koşullarını veya oda engellerini değiştir.
+“Kaydı uygula” bütün kataloğu doğrular; ardından JSON indirip aynı konuma koy.
+Tam JSON bölümü, birden fazla kaydı birlikte düzenlemek içindir.
+Kimlikler ve bölge/oda bağlantıları kayıt uyumluluğu için sabittir.
+Engeller [x,y,genişlik,yükseklik] biçiminde, oda başına en fazla 8 tanedir.
+Merkez, kuzey ve güney geçişlerinin oyuncu genişliğiyle açık kalması gerekir.
+Ayin başlangıç ve bitiş saatleri eşitse ayin gün boyunca kullanılabilir.
+Geçersiz içe aktarma veya düzenleme son geçerli kataloğu değiştirmez.
+Uygulanmamış değişiklik varken dışa aktarma ve kayıt değiştirme engellenir.
+Süre/maliyet genel ayarları ayrı mystery.html ekranında mystery.json'a yazılır.

@@ -43,7 +43,7 @@ try {
     foreach ($test in @('HomeStorageTest','SleepScheduleTest','LivingLedgerTest','SpiritualPowerTest','EscortTest','LessonsTest','WorshipCareerTest','CivicClockTest','DemographyTest','BirthTest','RelationshipsTest','FuneralTest','StorageRecoveryTest','OrphanCareTest','ToolkitRuntimeTest','LivingTuningTest','PantryMigrationTest','DailyLifeTest','WorldStoriesTest','SocialLifeTest','ActionVisualTest','WorldBlueprintTest','LivingWorld2Test','PersonalityTest','JourneyTest','HomeChoiceTest','ProgressionTest','SeatTransitionTest')) {
         $tasks += @{Name=$test; Args="--headless --script res://tests/$test.gd"}
     }
-    foreach ($test in @('SeasonalSurvivalTest','FuneralCeremonyTest','CareerRewardsTest','MysteryChapterTest','WorkplaceIdentityTest','StartFlowTest','PersonalPrayerTest','WorkplaceStaffTest','VillageChapterSaveTest','MultiRoomInteriorTest','SermonLexiconTest','PlatinumReadabilityTest')) {
+    foreach ($test in @('SeasonalSurvivalTest','FuneralCeremonyTest','CareerRewardsTest','MysteryChapterTest','MysteryExpansionTest','MysteryCatalogValidationTest','WorkplaceIdentityTest','StartFlowTest','PersonalPrayerTest','WorkplaceStaffTest','VillageChapterSaveTest','MultiRoomInteriorTest','SermonLexiconTest','PlatinumReadabilityTest')) {
         if (Test-Path (Join-Path $gameRoot "tests/$test.gd")) { $tasks += @{Name=$test; Args="--headless --script res://tests/$test.gd"} }
     }
     foreach ($task in $tasks) {
