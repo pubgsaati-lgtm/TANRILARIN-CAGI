@@ -346,6 +346,13 @@ func worship_page() -> void:
 	if not life.tuning.error.is_empty(): text(body,life.tuning.error)
 	text(body,"Dinî ilerleme: "+life.career.rank_name())
 	text(body,"Takvim oyun içi mevsim saatleridir; gerçek şehir namaz vakti hesabı değildir.")
+	var eligible_count: int = 0
+	var resident_count: int = 0
+	for profile in life.regions.people(str(life.state.data.region_id)):
+		if bool(profile.get("dead",false)): continue
+		resident_count += 1
+		if life.worship.eligible(profile): eligible_count += 1
+	text(body,"Bu köyde ibadete uygun kişi: %d / %d · Diğerleri zorla ibadete sokulmaz." % [eligible_count,resident_count])
 	button(body,"Burada beş vakit takvimini başlat",func(): perform(func(): return life.worship.enable(life.home_id if life.game.inside_home else "square")))
 	button(body,"İmam yerine geç",func(): perform(func(): return life.worship.take_position()))
 	text(body,"Görev için altın renkli imam konumunda uyanık kal; yalnız evde bulunmak yetmez.")
@@ -366,6 +373,12 @@ func worship_page() -> void:
 				if reason=="Katılıyorum." or reason.is_empty(): waiting += 1
 				else: rejected += 1
 			text(body,"Cami durumu · çağrılan %d · içeri giren %d · sırada/yolda %d · gelmeyen %d" % [expected,entered,waiting,rejected])
+			for person_id in meeting.get("notified_ids",[]):
+				if meeting.get("attendee_ids",[]).has(int(person_id)): continue
+				var profile: Dictionary = life.regions.profile(str(meeting.region),int(person_id))
+				var reason: String = str(meeting.get("decisions",{}).get(str(int(person_id)),"Yolda veya sıra bekliyor."))
+				if reason=="Katılıyorum.": reason = "Sırada / E kapısına yürüyor."
+				text(body,"  "+str(profile.get("name","NPC #"+str(person_id)))+" · "+reason)
 			if entered<expected and meeting.get("status","")=="gathering":
 				text(body,"Yetişemeyen NPC'ler kayıtlarından silinmez; günlük iş veya ev rotasına döner.")
 
