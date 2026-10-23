@@ -619,7 +619,9 @@ func _simulate_social_life() -> void:
 			listener.data["social_bond"] = mini(100,int(listener.data.get("social_bond",0)) + 1)
 			# Readers lend a physical copy to a different citizen; the new reader
 			# reads it over the next day instead of instantly converting.
-			if life!=null: life.doctrine.spread_between(speaker,listener)
+			if life!=null:
+				life.doctrine.spread_between(speaker,listener)
+				life.narrative.gossip(speaker,listener)
 			var passed_book: bool = false
 			var read_books: Dictionary = speaker.data.get("read_books",{})
 			var listener_reads: Dictionary = listener.data.get("read_books",{})
@@ -885,6 +887,7 @@ func _finish_sermon() -> void:
 	if life!=null and not audience.is_empty():
 		life.social_groups.initialize()
 		life.politics.after_sermon(audience)
+		life.narrative.on_sermon(audience)
 		life.leadership.event("sermon:"+str(sermon_count),"sermon")
 		life.history.record("sermon:"+str(sermon_count),"Vaaz tamamlandı",str(audience.size())+" kişi sonuna kadar dinledi.","belief")
 		for listener in audience:
@@ -2082,6 +2085,9 @@ func _close_v07() -> void:
 	player.sermon_locked = inside_home or sermon_step != -1 or game_over
 
 func _v07_action(action_name: String, payload: Dictionary) -> void:
+	if action_name=="scribe_copy" and life!=null:
+		_toast(life.narrative.request_scribe(int(payload.get("book_id",-1)),int(payload.get("amount",1))).reason,6.0)
+		return
 	if life!=null and not life.activities.completing and action_name in ["finish_book","copy_book","stand"]:
 		_toast(life.activities.start(action_name,payload).reason,6)
 		return
@@ -2392,6 +2398,7 @@ func _v07_book_hour(hour: int) -> void:
 						readers.append(int(npc.data["id"]))
 					books[idx]["readers"] = readers
 				_event("%s kitap okudu: %d özel kelime. %s" % [npc.data["name"],int(result["mentions"]),str(result["interest"])])
+				if life!=null: life.narrative.on_book_read(npc,book_id)
 			npc.data["reading_book"] = -1
 			npc.data["reading_due"] = -1
 		if int(npc.data.get("reading_book",-1)) < 0:
