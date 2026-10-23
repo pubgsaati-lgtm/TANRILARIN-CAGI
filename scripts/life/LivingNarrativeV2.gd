@@ -116,6 +116,11 @@ func on_sermon(listeners: Array) -> void:
 			"bağımsız": concern = "Katılmasam da fikirlerimi özgürce söyleyebilir miyim?"
 		data().post_sermon[uid] = {"sermon":int(game.sermon_count),"question":concern,"answered":false,"until":int(state.now())+4320}
 		record("sermon","reaction:"+uid+":"+str(game.sermon_count),str(person.data.name)+" vaazdan sonra soru sormak istiyor.")
+		# Relatives do not automatically adopt each other's views.
+		for relative in by_household(person.data):
+			if str(relative.get("belief_stance",""))==str(person.data.get("belief_stance","")): continue
+			life.community.remember(person.data,"family_question:"+str(game.sermon_count),str(relative.get("name","Bir yakını"))+" evde bu konuda farklı düşünüyor.",0)
+			break
 		_seed_rumor(person.data,"sermon",str(person.data.name)+" meydanda duyduğu vaazı düşünüyor.")
 
 func sermon_question(person) -> bool:
@@ -144,6 +149,9 @@ func talk(identifier: int, choice: String) -> Dictionary:
 	var yesterday: int = int(state.now()/1440)
 	var prior: Dictionary = data().dialogues.get(uid,{})
 	if prior.get("day",-1)==yesterday and prior.get("choice","")!="": return result(false,"Bugün konuştunuz. Yarın devam edebilirsiniz.")
+	var progress: int = int(prior.get("stage",0))
+	if (choice=="listen" and progress!=0) or (choice=="ask" and progress!=1) or (choice=="followup" and progress!=2):
+		return result(false,"Konuşma aşaması henüz açık değil.")
 	if data().dialogues.size()>=MAX_DIALOGUES and not data().dialogues.has(uid):
 		data().dialogues.erase(data().dialogues.keys()[0])
 	var topic: String = life.personality.topic(person.data)
@@ -154,8 +162,9 @@ func talk(identifier: int, choice: String) -> Dictionary:
 		"listen": message = life.personality.response_line(person.data,"listen")+family_line
 		"ask": message = "Bunu düşünmemin nedeni yaşadıklarım ve köyde gördüklerim. "+life.personality.response_line(person.data,"values")+family_line
 		"followup": message = "Dünkü sözümüz aklımda. Birlikte konuşmaya devam edebiliriz."+family_line
-	data().dialogues[uid] = {"day":yesterday,"choice":choice,"topic":topic,"text":message.left(360)}
+	data().dialogues[uid] = {"day":yesterday,"choice":choice,"stage":mini(3,progress+1),"topic":topic,"text":message.left(360)}
 	life.community.remember(person.data,"deep_chat:"+str(yesterday),message.left(200),0)
+	if progress==2: _seed_rumor(person.data,"conversation","Köyde iki kişi günlerdir uzun bir konuyu tartışıyor.")
 	record("conversation","talk:"+uid+":"+str(yesterday),str(person.data.name)+" ile "+str(topic)+" üzerine konuşuldu.")
 	return result(true,message)
 
@@ -189,6 +198,10 @@ func request_scribe(book_id: int, copies: int) -> Dictionary:
 	for person in life.regions.people(str(state.data.region_id)):
 		if person.get("dead",false) or person.get("employment","")=="unemployed" or str(person.get("job","")) not in ["Dokumacı","Terzi"]: continue
 		if life.operations.reserved(str(person.get("uid",""))): continue
+		var occupied: bool = false
+		for pending in data().copy_jobs:
+			if str(pending.get("scribe",""))==str(person.get("uid","")): occupied = true
+		if occupied: continue
 		scribe = person
 		break
 	if scribe.is_empty(): return result(false,"Çalışan kâtip/terzi bulunamadı.")
@@ -237,27 +250,57 @@ func _causal_event(day: int) -> void:
 		if data().keys.has(key): continue
 		record("need",key,description)
 		return
+	# Real damaged properties may need attention even if no human need was raised.
+	for identifier in state.data.properties:
+		var property: Dictionary = state.data.properties[identifier]
+		if str(property.get("region",""))!=str(state.data.region_id) or int(property.get("damage",0))<=0: continue
+		var damage_key: String = "roof:"+str(identifier)+":"+str(int(day/3))
+		if data().keys.has(damage_key): continue
+		record("need",damage_key,str(property.get("name","Köy binası"))+" hasarlı. Onarım gereksinimi sürüyor.")
+		return
+
+func family_evening() -> void:
+	# Rumours can pass through a real household only while both members
+	# are actually resting at home. No offscreen actor is invented or moved.
+	var residents: Array = life.regions.people(str(state.data.region_id))
+	for first in residents:
+		if first.get("dead",false) or not first.get("inside",false) or str(first.get("household_id","")).is_empty(): continue
+		for second in residents:
+			if second==first or second.get("dead",false) or not second.get("inside",false): continue
+			if str(first.get("household_id",""))!=str(second.get("household_id","")): continue
+			if str(first.get("residence",""))!=str(second.get("residence","")): continue
+			for rumor in data().rumors:
+				var from_uid: String = str(first.get("uid",""))
+				var to_uid: String = str(second.get("uid",""))
+				if from_uid not in rumor.holders or to_uid in rumor.holders or rumor.holders.size()>=24: continue
+				rumor.holders.append(to_uid)
+				rumor.told["home:"+from_uid+">"+to_uid] = true
+				life.community.remember(second,"heard:"+str(rumor.key),"Evde duyduğum: "+str(rumor.text),0)
+				record("gossip","home:"+str(rumor.key)+":"+to_uid,str(first.get("name",""))+" evinde "+str(second.get("name",""))+" ile konuştu.")
+				return
 
 func advance(now: float) -> void:
 	_finish_copies(now)
+	if int(fposmod(now,1440.0)/60.0)>=20: family_evening()
 	var day: int = int(now/1440)
 	if day<=int(data().last_day): return
 	data().last_day = day
 	_causal_event(day)
 
-func journal() -> void:
+func journal(offset: int = 0) -> void:
 	life.quick.clear("KÖYÜN YAŞAM GÜNLÜĞÜ · HİKÂYE V2")
-	life.quick.feedback.text = "Bu günlük gerçekten yaşananları kaydeder. Söylentiler doğrulanmış olay sayılmaz."
 	var events: Array = data().entries.duplicate()
 	events.reverse()
-	if events.is_empty():
-		life.quick.button("Henüz olay yok · Kapat",func(): life.quick.hide())
-		return
-	for entry in events.slice(0,20):
+	var page: int = clampi(offset,0,maxi(0,events.size()-1))
+	life.quick.feedback.text = "Gün %d · %d yaşanmış kayıt · %d söylenti izi · %d kâtip siparişi. Söylentiler doğrulanmış olay sayılmaz." % [game.day,events.size(),data().rumors.size(),data().copy_jobs.size()]
+	if events.is_empty(): life.quick.feedback.text += "\nHenüz yeni hikâye kaydı oluşmadı."
+	for entry in events.slice(page,mini(page+12,events.size())):
 		var label := Label.new()
 		label.text = "Gün %d · %s · %s" % [int(entry.at/1440)+1,str(entry.kind),str(entry.text)]
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.custom_minimum_size.x = 550
 		life.quick.content.add_child(label)
+	if page>0: life.quick.button("Daha yeni olaylar",func(): journal(maxi(0,page-12)))
+	if page+12<events.size(): life.quick.button("Daha eski olaylar",func(): journal(page+12))
 	life.quick.button("İlk bölüm günlüğüne dön",func(): life.first_chapter.show_journal())
 	life.quick.button("Kapat",func(): life.quick.hide())

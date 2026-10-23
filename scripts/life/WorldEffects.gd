@@ -42,6 +42,7 @@ func apply_effect(entry: Dictionary, target: Dictionary, at: float, actor: Strin
 			if person != null: person.say("Acım hafifledi!",4)
 			if person != null and actor=="player" and not game.inside_home and game.player.position.distance_to(person.position)<=80:
 				life.social_life.witness_healing(person)
+				life.narrative.on_help(person,"heal")
 		"rain":
 			state.data.receipts.rain_until = at+float(entry.duration)
 			game.climate.set_rain_override(float(state.data.receipts.rain_until),state.now())
