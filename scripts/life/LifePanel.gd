@@ -356,6 +356,18 @@ func worship_page() -> void:
 		if meeting.has("worship") and meeting.region==life.state.data.region_id and meeting.status!="finished":
 			var clock := int(meeting.starts_at)%1440
 			text(body,"%d. gün · %02d:%02d · %s · %s" % [int(meeting.starts_at/1440)+1,int(clock/60),clock%60,meeting.worship,meeting.venue])
+			var expected: int = int(meeting.get("notified_ids",[]).size())
+			var entered: int = int(meeting.get("attendee_ids",[]).size())
+			var waiting: int = 0
+			var rejected: int = 0
+			for person_id in meeting.get("notified_ids",[]):
+				if meeting.get("attendee_ids",[]).has(int(person_id)): continue
+				var reason: String = str(meeting.get("decisions",{}).get(str(int(person_id)),""))
+				if reason=="Katılıyorum." or reason.is_empty(): waiting += 1
+				else: rejected += 1
+			text(body,"Cami durumu · çağrılan %d · içeri giren %d · sırada/yolda %d · gelmeyen %d" % [expected,entered,waiting,rejected])
+			if entered<expected and meeting.get("status","")=="gathering":
+				text(body,"Yetişemeyen NPC'ler kayıtlarından silinmez; günlük iş veya ev rotasına döner.")
 
 func shops_page() -> void:
 	text(body,"İçeri girip satıcıya yaklaş. Dükkânlar 08.00–19.00 arasında, sahibi iş yerindeyken hizmet verir.")
