@@ -26,5 +26,5 @@
   "travel_lead_minutes": 90,
   "early_entry_minutes": 30,
   "entry_interval_minutes": 2,
-  "door_timeout_minutes": 12
+  "door_timeout_minutes": 30
 }
