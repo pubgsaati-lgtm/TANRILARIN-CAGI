@@ -2122,6 +2122,7 @@ func _v07_action(action_name: String, payload: Dictionary) -> void:
 				return
 			books.append({"id":next_book_id,"title":book_title,"pages":passages.duplicate(true),
 				"copies":1,"readers":[],"created_day":day})
+			if life!=null: life.narrative.on_book_created(next_book_id)
 			next_book_id += 1
 			v07_hub._new_book()
 			respect = clampi(respect+1,0,100)
