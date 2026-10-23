@@ -11,7 +11,7 @@ var world_size := Vector2(2496,1664)
 
 func _ready() -> void:
 	sprite = Sprite2D.new()
-	preload("res://scripts/CharacterVisual.gd").setup(sprite)
+	preload("res://scripts/CharacterVisual.gd").setup(sprite,preload("res://scripts/CharacterVisual.gd").PLAYER_PROFILE)
 	sprite.hframes = 4
 	sprite.vframes = 4
 	sprite.offset = Vector2(0, -28)

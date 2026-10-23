@@ -164,14 +164,23 @@ func leader_position(venue: String, region: String) -> Vector2:
 	return life.zones.center(region,"worship")+Vector2(0,-65) if venue=="square" else Vector2(640,220)
 
 func present(meeting: Dictionary) -> bool:
-	if not life.lessons.present(meeting): return false
+	if not life.career.authorized(meeting) or not life.lessons.present(meeting): return false
 	var position: Vector2 = game.v07_home.actor_position if game.inside_home else game.player.position
 	return position.distance_to(leader_position(meeting.venue,meeting.region))<=65
 
+func leadership_available() -> Dictionary:
+	if busy() or not game.inside_home: return result(false,"İmamlık için görevli olduğun ibadethaneye gir.")
+	var contract: Dictionary = life.career.data().contract
+	if contract.is_empty(): return result(false,"Cemaate imamlık için imamlık sözleşmesi gerekiyor.")
+	if contract.get("venue","")!=life.home_id or contract.get("region","")!=state.data.region_id: return result(false,"İmamlık sözleşmen bu mekâna ait değil.")
+	for meeting in state.data.meetings.values():
+		if not meeting.has("worship") or meeting.get("status","")!="gathering" or not life.career.authorized(meeting): continue
+		if state.now()<float(meeting.starts_at) or state.now()>=float(meeting.starts_at)+float(meeting.duration): continue
+		if game.v07_home.actor_position.distance_to(leader_position(life.home_id,state.data.region_id))>65: return result(false,"Cemaate imamlık için mihrabın önüne yürü.")
+		return result(true,"Bu vakitte cemaate imamlık yapabilirsin.")
+	return result(false,"Şu anda imamlık yapılabilecek etkin vakit yok.")
+
 func take_position() -> Dictionary:
-	if busy() or not game.inside_home or data().venues.get(state.data.region_id,"")!=life.home_id: return result(false,"Takvimi açık ibadethanenin içine gir.")
-	var destination := leader_position(life.home_id,state.data.region_id)
-	if not game.v07_home.walkable(destination): return result(false,"İmam yerindeki eşyaları önce taşı.")
-	game.v07_home.actor_position = destination
-	game.v07_home.seated = false
-	return result(true,"İmam yerine geçtin. Görev boyunca uyanık ve bu konumda kal.")
+	var permission: Dictionary = leadership_available()
+	if not permission.ok: return permission
+	return result(true,"Cemaate imamlık yapıyorsun. Görev boyunca mihrabın önünde uyanık kal.")

@@ -491,6 +491,7 @@ func _daily_economy() -> void:
 		if amount>0: wage=roundi(wage*clampf(float(npc.data.get("effective_work",amount))/amount,0.2,1.0))
 		if int(npc.data.get("age",26))<18: wage = 0
 		if life != null and life.community.data().enabled and npc.data.get("employment","employed") != "employed": wage = 0
+		if life != null and life.workplace_staff.has_contract(npc.data): wage = 0
 		var upkeep: int = 6 + int(npc.data["id"]) % 7
 		npc.data["money"] = maxi(0,int(npc.data["money"]) + wage - upkeep)
 		npc.data["work_units"] = 0
@@ -507,7 +508,7 @@ func _hourly_simulation(clock_hour: int, fast_forward: bool = false) -> void:
 	# Regular play requires actual NPC work activity. On long time skips,
 	# simulate the scheduled workday off-screen without pathfinding thousands of steps.
 	_v07_book_hour(clock_hour)
-	if clock_hour < 9 or clock_hour >= 17 or weather in ["Fırtına","Kar fırtınası"]:
+	if weather in ["Fırtına","Kar fırtınası"]:
 		return
 	for npc in villagers:
 		if life!=null and life.leadership.represented(npc.data): continue
@@ -519,6 +520,11 @@ func _hourly_simulation(clock_hour: int, fast_forward: bool = false) -> void:
 		if life != null and life.funerals.reserved(npc.data): continue
 		if life != null and life.home_visitors.reserved(npc.data): continue
 		if life != null and life.property_links.reserved(npc.data): continue
+		if life != null and life.workplace_staff.is_employee(npc.data):
+			life.workplace_staff.record_hour(npc,clock_hour)
+			continue
+		# Shop contracts use 08:00–19:00; ordinary jobs retain their 09:00–17:00 gate.
+		if clock_hour < 9 or clock_hour >= 17: continue
 		if scheduled_work and (npc.data.get("employment","employed") != "employed" or life.operations.reserved(str(npc.data.get("uid",""))) or life.gatherings.reserved(int(npc.data.id))): continue
 		if npc.move_mode in ["attack","flee","defend","down"] or int(npc.data.get("attack_target",-1)) != -1:
 			continue

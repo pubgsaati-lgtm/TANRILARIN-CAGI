@@ -17,7 +17,7 @@ func advance(now: float) -> void:
 				depot.stock[resource] = mini(int(zone.capacity),int(depot.stock.get(resource,0))+int(zone.regrowth))
 				for person in life.regions.people(region):
 					if int(person.get("age",26))<18: continue
-					if person.get("dead",false) or person.has("business_id"): continue
+					if person.get("dead",false) or life.workplace_staff.has_contract(person): continue
 					if person.get("job","") == NODES.get(resource,{}).get("job",""):
 						person.employment = "producer"
 						person.work_x = life.zones.center(region,resource).x
@@ -37,6 +37,7 @@ func resource_for(kind: String) -> String:
 	return str(life.settlement.config.businesses.get(kind,{}).get("resource",""))
 
 func demand(identifier: String, business: Dictionary, shop: Dictionary, day: int) -> void:
+	if str(business.region)!=str(state.data.region_id) or not life.visits.shop_access(identifier).ok: return
 	var owner: Dictionary = life.regions.profile(business.region,int(business.owner))
 	for buyer in life.regions.people(business.region):
 		if buyer.get("dead",false) or int(buyer.id) == int(business.owner): continue

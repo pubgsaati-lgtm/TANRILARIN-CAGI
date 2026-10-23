@@ -8,7 +8,7 @@ func run() -> void:
 	var layout: Dictionary={"schema_version":1,"regions":{"karakuyu":[home,door],"sile":[]}}
 	if not EDITOR.valid(layout): push_error("Door validation rejected test house");quit(1);return
 	var links: Array[Dictionary] = EDITOR.linked_doors("karakuyu",layout)
-	if links.size()!=1 or links[0].id!="karakuyu.toolkit_home_test":
+	if links.filter(func(link): return str(link.id).contains(".toolkit_")).size()!=1 or links[0].id!="karakuyu.toolkit_home_test":
 		push_error("Door did not link to real house ID");quit(1);return
 	door.building_id="missing"
 	if EDITOR.valid(layout): push_error("Orphan door accepted");quit(1);return

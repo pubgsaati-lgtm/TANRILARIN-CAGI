@@ -10,7 +10,7 @@ func run() -> void:
 	var property: Dictionary = EDITOR.property_record("karakuyu",mosque)
 	if not property.public_access or property.building_kind!="mescit" or property.price!=0 or not property.owners.is_empty(): push_error("MOSQUE FOR SALE");quit(1);return
 	var links: Array[Dictionary] = EDITOR.linked_doors("karakuyu",layout)
-	if links.size()!=1 or links[0].id!="karakuyu.toolkit_test_ev_worship": push_error("DOOR ID LOST");quit(1);return
+	if links.filter(func(link): return str(link.id).contains(".toolkit_")).size()!=1 or links[0].id!="karakuyu.toolkit_test_ev_worship": push_error("DOOR ID LOST");quit(1);return
 	mosque.solid=false
 	if EDITOR.valid(layout): push_error("NO-COLLISION MOSQUE ACCEPTED");quit(1);return
 	print("ToolkitPublicWorshipTest PASS");quit(0)

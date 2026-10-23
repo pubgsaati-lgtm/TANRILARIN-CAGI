@@ -122,6 +122,11 @@ func settlement() -> void:
 	var kinds := {}
 	for kind in life.settlement.config.get("businesses",{}): kinds[kind] = life.settlement.config.businesses[kind].name
 	if kinds.is_empty(): return
+	for shop_id in life.workplace_staff.data().shops:
+		var staff_record: Dictionary = life.workplace_staff.data().shops[shop_id]
+		if str(staff_record.region)!=str(life.state.data.region_id): continue
+		panel.text(panel.body,str(life.catalog.entries.get(shop_id,{}).get("name",shop_id)))
+		panel.text(panel.body,life.workplace_staff.describe(shop_id))
 	choice(row(),"business",kinds)
 	for person in life.game.villagers:
 		if person.data.get("dead",false) or not life.requests.known(person): continue

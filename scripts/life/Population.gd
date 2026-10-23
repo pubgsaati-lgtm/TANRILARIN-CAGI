@@ -162,6 +162,7 @@ func admit(identifier: String, home: String) -> Dictionary:
 	person.worked.connect(game._on_villager_worked)
 	game.world.depth_root.add_child(person)
 	game.villagers.append(person)
+	_assign_workplace_first(person)
 	game.initial_profiles.append(record.duplicate(true))
 	game.society.ensure(person.data)
 	property.residents.append(local_id)
@@ -203,6 +204,7 @@ func admit(identifier: String, home: String) -> Dictionary:
 		relative.worked.connect(game._on_villager_worked)
 		game.world.depth_root.add_child(relative)
 		game.villagers.append(relative)
+		_assign_workplace_first(relative)
 		game.initial_profiles.append(partner.duplicate(true))
 		game.society.ensure(relative.data)
 		property.residents.append(local_id+1)
@@ -283,3 +285,12 @@ func advance(now: float) -> void:
 	_place_unemployed_residents()
 	if not first_trial and life.regions.people(state.data.region_id).size()<32 and active_visitors()<MAX_VISITING_FAMILIES and data().visitors.size()<96:
 		invite(["Terzi","Çiftçi","Marangoz","Tüccar"][today%4],2 if today%3 == 0 else 1)
+
+# A new resident tries a concrete employer before retaining a generic job slot.
+func _assign_workplace_first(person) -> void:
+	var previous: String = str(person.data.get("employment","unemployed"))
+	person.data.employment = "unemployed"
+	for identifier in life.workplace_staff.data().shops:
+		if str(life.workplace_staff.data().shops[identifier].region)!=str(state.data.region_id): continue
+		if life.workplace_staff.hire(identifier,int(person.data.id)).ok: return
+	person.data.employment = previous

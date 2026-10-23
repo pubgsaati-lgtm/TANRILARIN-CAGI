@@ -90,6 +90,7 @@ func active() -> bool:
 	return false
 
 func reserved(identifier: int) -> bool:
+	if life.personal_prayer.npc_reserved(identifier): return true
 	var walker = npc(identifier)
 	if walker!=null and walker.move_mode=="worship_to_meeting": return true
 	for meeting in state.data.meetings.values():
@@ -570,5 +571,8 @@ func guests() -> Array:
 				if found.any(func(guest): return int(guest.id)==identifier): continue
 				found.append({"id":identifier,"x":300.0+float(count%5)*140.0,"y":325.0+float(count/5)*65.0,"seated":false,"can_sit":true,"action":""})
 				count += 1
-	if game.inside_home: return game.v07_home.seats.assign(found)
+	if game.inside_home:
+		var assigned: Array = game.v07_home.seats.assign(found)
+		assigned.append_array(life.personal_prayer.npc_guests())
+		return assigned
 	return found

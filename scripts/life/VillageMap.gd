@@ -90,6 +90,15 @@ func show_map() -> void:
 		SKIN.button(button)
 		button.pressed.connect(func(): selected_id = entry.id; queue_redraw())
 		legend.add_child(button)
+		if game.life.workplace_staff.data().shops.has(str(entry.id)):
+			var card := Label.new()
+			card.custom_minimum_size.x = 265
+			card.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			card.add_theme_font_size_override("font_size",15)
+			card.text = game.life.workplace_staff.describe(str(entry.id))
+			card.hide()
+			legend.add_child(card)
+			button.pressed.connect(func(): card.visible = not card.visible)
 	show()
 	queue_redraw()
 

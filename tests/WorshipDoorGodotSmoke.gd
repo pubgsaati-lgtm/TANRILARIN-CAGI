@@ -1,8 +1,8 @@
 extends SceneTree
 # Run: godot --headless --path . --script res://tests/WorshipDoorGodotSmoke.gd
 const GATHERINGS = preload("res://scripts/life/Gatherings.gd")
-const HOME = preload("res://scripts/V07Home.gd")
-const VILLAGER = preload("res://scripts/Villager.gd")
+const HOME: Script = preload("res://scripts/V07Home.gd")
+const VILLAGER: Script = preload("res://scripts/Villager.gd")
 
 func _initialize() -> void:
 	var service = GATHERINGS.new()

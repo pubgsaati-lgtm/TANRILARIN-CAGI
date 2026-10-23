@@ -28,6 +28,7 @@ func run() -> void:
 	check(owner.data.money == money and life.state.data.shops["karakuyu.business_0"] == stock,"no duplicate production or free restock")
 	game.minute = 600
 	owner.data.inside = false
+	owner.data.life_statuses.clear()
 	owner.visible = true
 	owner.move_mode = "work"
 	owner.position = Vector2(job.definition.x,job.definition.y)

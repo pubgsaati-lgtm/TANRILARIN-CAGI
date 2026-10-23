@@ -1,0 +1,55 @@
+HAZIR YAPILAR, İBADET VE PERSONEL
+
+Toolkit → Harita → HAZIR BİNA + KAPI: Köy evi, çiftçi evi, tüccar evi,
+terzi, marangoz, şifacı, dergâh. Ekle, taşı, kapıyı ayarla, projeye kaydet.
+İşletmede mevcut NPC sahibi seçilir; personel kapasitesi 0–12 düzenlenebilir.
+Varsayılanlar: terzi/marangoz/fırın 3; demirci/bakkal/kasap/şifacı 2 çalışan.
+Sahip bu sayıdan ayrıdır. Kadrolar iş arayan uygun yetişkinlerle dolar;
+her dükkâna rastgele hazır NPC eklenmez. Çalışan ücretini sahibin gerçek
+parasından, iş yerinde çalıştığı saat için alır. Ücret yoksa bilgi görünür.
+Haritada iş yerine tıklayınca sahip, personel, mesai, açık pozisyon görünür.
+Yeni oyunda terzi, marangoz, şifacı mevcut üç bina ve köylü sermayesiyle açılır.
+Eski kayıtlar kendi işletmelerini korur; otomatik yeniden tohumlanmaz.
+
+Ev içleri: farklı gerçek parke/ahşap/taş zemin ve sıva/taş duvar kombinasyonları;
+yedi farklı döşeme. Eski oyuncu mobilyaları ve kitaplıklar değiştirilmez.
+Toolkit'te atanmış özel duvar/zemin materyali varsayılanın önüne geçer.
+Işık: saatle değişen iki pencere, şömine ve mum/kandil için gerçek 2D ışıklar;
+oda başına toplam en fazla sekiz. Gece odası kararır, arayüz okunaklı kalır.
+Dış yağmur ıslaklığı mevcut shader üzerinden sürer; otomatik iç yüzeyler kurudur.
+Bu paket 3D global aydınlatma veya gerçek yansıma motoru değildir.
+
+Oyuncu: genç, uzun koyu sakallı; 4 yön yürüme/duruş/oturma PNG atlasları.
+NPC'lerin yetişkin atlası değiştirilmedi. Kaynak ve atlas export scripti:
+assets/characters/player. Dergâh dış/iç PNG'leri: assets/packs/dergah-kit.
+
+İbadethane: mevcut Tapınak binasının kapısı artık varsayılan yeni oyunda açılır.
+Eski mobilyalar korunarak ulaşılabilir en fazla dört seccade eklenir;
+oyuncunun sonradan sildiği seccadeler tekrar yaratılmaz.
+İbadet: boş seccadeye yaklaş; I → İnanç → İbadet / Meslek → İbadet et.
+30 oyun dakikası sonunda günde bir kez +5 mevcut dayanıklılık (yorgunluk azalır).
+Yakındaki tanışılmış inançlı tanık en fazla +1 günlük güven kazanır.
+Ayrılma, seccadenin kaldırılması veya erişim kaybı ibadeti iptal eder.
+Görevli imam da bireysel ibadet edebilir. Cemaate imamlık için o camiye ait
+sözleşme, uygun etkin vakit ve mihrabın önünde durmak gerekir; ışınlanma yok.
+Uygun NPC boş zamanında yüklü açık kamusal ibadethaneye yürür, boş seccadede
+ibadet eder ve yürüyerek çıkar. NPC'de dayanıklılık alanı olmadığı için yeni
+sahte özellik eklenmedi; aynı gün tekrar tamamlaması sınırlanır.
+
+Göç/ev: mevcut kontrollü göç ve Living alanı inşaat kuralları korunur.
+Yeni sakinler önce gerçek işletme açıklarına başvurur. İnşaat için uygun
+Living alanı, malzeme ve kaynak gerekir; kadro açmak bedava ev yaratmaz.
+
+Doğrulama: buildings-release seçili 34 Godot testi + import + ana sahne
+kontrolü = 36 başarılı kontrol. Toolkit hazır yapı gerçek düğme akışı ve
+beş ilgili Node regresyonu geçti. GPU'da dört oda stili, gece/gündüz ışığı
+ve iş yeri kartı incelendi. Son kullanıcıyla kesintisiz tam oyun turu ve
+EXE export bu çalışmada yapılmadı; kaynak Godot projesi teslimidir.
+
+Son ibadethane kontrolü: native-prayer-verified 13/13; yeni oyun → kapı →
+seccade → ibadet → kayıt/yükleme akışı ve altı ilgili Node regresyonu geçti.
+
+Son dükkân kontrolü: ReadyShopRoomTest gerçek terzi/marangoz/şifacı girişini,
+kendi mobilyalarını, çarpışma ve satıcıya ulaşmayı doğruladı. Son import ve
+ana sahne açılışı geçti. Toolkit'in taşınması kapalı görev binaları için
+legacy_2/legacy_6 konum değişikliği reddi de regresyon testinde doğrulandı.

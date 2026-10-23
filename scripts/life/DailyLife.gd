@@ -39,8 +39,11 @@ func purchase(person, identifier: String) -> bool:
 	var day := int(state.now()/1440)
 	if int(profile.get("daily_purchase",-1))>=day: return false
 	var owner: Dictionary = {}
-	if entry.get("managed",false):
+	if life.workplace_staff.data().shops.has(identifier):
+		owner = life.workplace_staff.owner(identifier)
+	elif entry.get("managed",false):
 		owner = life.regions.profile(str(entry.region),int(state.data.businesses.get(identifier,{}).get("owner",-1)))
+	if life.workplace_staff.data().shops.has(identifier) or entry.get("managed",false):
 		if owner.is_empty() or owner.get("dead",false) or int(owner.id)==int(profile.id): return false
 	for item in entry.goods:
 		if int(catalog.entries.get(item,{}).get("nutrition",{}).get("hunger",0))<=0: continue
@@ -64,7 +67,7 @@ func route(person) -> bool:
 	# Shopkeepers remain at their real counter through the evening shopping period.
 	if life.visits != null:
 		for door in life.visits.doors.values():
-			if door.get("kind")=="shop" and int(door.get("owner_id",-1))==int(person.data.id):
+			if door.get("kind")=="shop" and (int(door.get("owner_id",-1))==int(person.data.id) or life.workplace_staff.contract(person.data)==str(door.get("shop_id",""))):
 				var hour := int(game.minute/60)%24
 				if hour>=int(door.get("opens",8)) and hour<int(door.get("closes",19)):
 					person.data.daily_action = "work"

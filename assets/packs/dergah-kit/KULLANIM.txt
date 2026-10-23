@@ -1,0 +1,27 @@
+DERGÂH MODÜLER PNG PAKETİ
+Toolkit → Harita → HAZIR BİNA + KAPI → Dergâh → HAZIR BİNAYI EKLE.
+Paket bina, kapı bağlantısı, oda, mobilya ve materyal seçimini birlikte verir.
+Bina yerleştirmek mülkiyet veya dinî görev vermez; mevcut oyun kuralları sürer.
+
+PNG kaynakları: exterior, door, bookshelf, cushion, divan, lantern, mihrab,
+prayer_mat, pulpit, rahle, rug, table, wall_plaster.
+Duvar kaplaması dolu yüzey dokusudur; nesne PNG'leri alfa kanallıdır.
+Şablon verisi: content/living/ready_buildings.json → presets.dergah.
+İçeride eşyalar Toolkit'ten tek tek taşınabilir. Kapı PNG'si isteğe bağlı
+modüler bileşendir; dış binanın çizilmiş kapısından bağımsız olarak sunulur.
+
+Üretim: built-in image_gen. Yeni exterior, door, rahle ve lime_plaster üretildi;
+diğer nesneler bu projenin daha önce üretilmiş room-kit/ibadethane kaynaklarından
+kopyalandı. Kaynak dosyalar silinmedi. Yeni normal/AO haritası varmış gibi
+sunulmadı: olmayan haritalar renderer'da nötr kalır.
+
+Prompt set:
+Exterior: traditional Anatolian wooden-and-stone Sufi lodge, slightly overhead
+front 3/4 view, isolated transparent PNG, painterly dark-fantasy pixel art,
+weathered plaster, walnut timber, terracotta roof, no text/people/ground.
+Door: isolated walnut double doorway with pale stone arch and iron ring
+handles, matching lodge, transparent, front overhead view, no wall/ground/text.
+Rahle: isolated carved walnut folding bookstand, open book with blank cream
+pages, transparent, warm muted wood, no floor/people/text.
+Wall: seamless flat orthographic lime plaster with exposed brick and cracks,
+even albedo lighting, no perspective/objects/text. Nontransparent tile.

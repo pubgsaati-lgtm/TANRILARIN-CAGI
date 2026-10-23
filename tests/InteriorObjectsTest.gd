@@ -65,6 +65,11 @@ func run() -> void:
 	room.furniture[0].y = 560
 	room.furniture[0].collision = {"width":400,"height":80}
 	room.refresh_routes()
+	check(room.route_warning.is_empty(),"floor rug remains walkable even with legacy solid metadata")
+	# This test reuses a rug PNG as a shelf/obstacle fixture. Explicitly place
+	# it on the object layer before asserting that its collision blocks entry.
+	room.furniture[0].layer = "object"
+	room.refresh_routes()
 	check(not room.route_warning.is_empty(),"runtime warns about blocked entry")
 	game.free()
 	for message in failures: push_error(message)

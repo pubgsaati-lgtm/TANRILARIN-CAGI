@@ -1,50 +1,114 @@
 extends Node2D
-## Real indoor lights and furniture occluders, independent from outdoor weather.
+## Eight pooled real 2D lights maximum. Outdoor climate never enters this layer.
 const VISUALS = preload("res://scripts/visual/MainVisuals.gd")
+const EFFECTS = preload("res://scripts/life/InteriorEffects.gd")
+const LAYOUT_INTERVAL := 0.25
 var room
 var windows: Array[PointLight2D] = []
+var effects: Array[PointLight2D] = []
 var fire: PointLight2D
 var occluders: Node2D
 var signature := ""
+var layout_wait := 0.0
+var source_items: Array[Dictionary] = []
+var hearth: Dictionary = {}
+var was_visible := false
+var surface_nodes: Array[CanvasItem] = []
+
+func lamp(radius: float, tint: Color, height: float) -> PointLight2D:
+	var light := PointLight2D.new()
+	VISUALS.configure_lamp(light,radius)
+	light.range_item_cull_mask = 2
+	light.color = tint
+	light.height = height
+	light.enabled = false
+	add_child(light)
+	return light
+
 func setup(home) -> void:
 	room = home
+	signature = ""
+	layout_wait = 0.0
+	if not windows.is_empty(): return
 	for x in [466,756]:
-		var lamp := PointLight2D.new()
-		VISUALS.configure_lamp(lamp,2.6)
-		lamp.range_item_cull_mask = 2
-		lamp.position = Vector2(x,175)
-		lamp.color = Color("fff0cc")
-		lamp.energy = 0.22
-		lamp.height = 85
-		add_child(lamp)
-		windows.append(lamp)
-	fire = PointLight2D.new()
-	VISUALS.configure_lamp(fire,1.8)
-	fire.range_item_cull_mask = 2
-	fire.color = Color("ffad63")
-	fire.height = 35
-	add_child(fire)
+		var light := lamp(2.6,Color("fff0cc"),85)
+		light.position = Vector2(x,175)
+		windows.append(light)
+	fire = lamp(1.8,Color("ffad63"),35)
+	for index in 5: effects.append(lamp(0.9,Color("ffd19a"),24))
 	occluders = Node2D.new()
 	add_child(occluders)
-func _process(_delta: float) -> void:
-	if room==null or not room.visible: return
-	fire.enabled = false
-	for item in room.furniture:
-		if int(item.get("type",-1))==4 or item.get("behavior","")=="fireplace":
-			fire.position = Vector2(item.x,item.y)+Vector2(0,12)
-			fire.enabled = room.fire_lit
-			break
+
+func active_light_count() -> int:
+	var count := 0
+	for light in windows+effects+[fire]:
+		if light!=null and light.enabled: count += 1
+	return count
+
+func _process(delta: float) -> void:
+	if room==null: return
+	if not room.is_visible_in_tree():
+		for light in windows+effects+[fire]: light.enabled = false
+		was_visible = false
+		return
+	if not was_visible: layout_wait = 0.0
+	was_visible = true
+	layout_wait -= delta
+	if layout_wait<=0.0:
+		layout_wait = LAYOUT_INTERVAL
+		refresh_layout()
+	var minute := 720.0
+	if room.life!=null and room.life.game!=null: minute = float(room.life.game.minute)
+	var daylight := maxf(0.0,sin((fposmod(minute,1440.0)-360.0)/720.0*PI))
+	# Modulate only drawn room artwork; child UI remains at full brightness.
+	room.self_modulate = Color.WHITE*lerpf(0.76,1.0,daylight)
+	room.self_modulate.a = 1.0
+	for surface in surface_nodes:
+		if not is_instance_valid(surface): continue
+		surface.light_mask = 2
+		surface.self_modulate = Color(0.55,0.59,0.67).lerp(Color.WHITE,daylight)
+	for light in windows:
+		light.enabled = true
+		light.energy = lerpf(0.025,0.30,daylight)
+		light.color = Color("9fbbdf").lerp(Color("fff0cc"),daylight)
+	fire.enabled = not hearth.is_empty() and room.fire_lit
+	if not hearth.is_empty(): fire.position = Vector2(hearth.x,hearth.y)+Vector2(0,12)
 	fire.energy = 0.5+sin(room.effect_time*13)*0.035+sin(room.effect_time*23)*0.02
+	for index in effects.size():
+		var light: PointLight2D = effects[index]
+		light.enabled = index<source_items.size() and EFFECTS.active(source_items[index],room.fire_lit)
+		if index>=source_items.size(): continue
+		var item: Dictionary = source_items[index]
+		var effect: Dictionary = item.effect
+		var offset := Vector2(float(effect.x),float(effect.y))*Vector2(-1 if item.get("flip_x",false) else 1,-1 if item.get("flip_y",false) else 1)
+		light.position = Vector2(item.x,item.y)+offset.rotated(deg_to_rad(float(item.get("angle",0))))
+		var is_fire: bool = effect.kind=="fire"
+		light.texture_scale = (1.5 if is_fire else 0.8)*clampf(float(effect.scale),0.25,2.0)
+		light.energy = (0.42 if is_fire else 0.22)*(1.0+sin(room.effect_time*13+index*1.7)*0.06)
+
+func refresh_layout() -> void:
+	# Furniture is mutable; bounded polling catches edits and room switches without
+	# hashing all furniture on every rendered frame or changing gameplay ownership.
+	# Surface instances may appear after the room's first draw.
+	surface_nodes.clear()
+	for child in room.get_children():
+		if child is CanvasItem and (child.name=="InteriorBackplate" or str(child.name).begins_with("ImportedSurface_")): surface_nodes.append(child)
 	var next: String = str(room.furniture.hash())+str(room.building_kind())
 	if next==signature: return
 	signature = next
+	source_items.clear()
+	hearth = {}
 	for child in occluders.get_children():
 		occluders.remove_child(child)
 		child.queue_free()
 	for item in room.furniture:
+		var effect: Dictionary = item.get("effect",{})
+		if effect.get("kind","") in ["candle","fire"] and effect.get("enabled",false):
+			if source_items.size()<effects.size(): source_items.append(item)
+		elif effect.is_empty() and (int(item.get("type",-1))==4 or item.get("behavior","")=="fireplace"):
+			if hearth.is_empty(): hearth = item
 		if int(item.get("type",-1))==7 or not item.get("solid",true): continue
 		var rect: Rect2 = room._item_rect(item)
 		var foot := Rect2(Vector2(rect.position.x,rect.end.y-12),Vector2(rect.size.x,12))
 		VISUALS.occluder(occluders,foot)
 	for wall in preload("res://scripts/life/BuildingInteriors.gd").walls(room.building_kind()): VISUALS.occluder(occluders,wall)
-

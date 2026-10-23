@@ -18,7 +18,7 @@ static func native_world_buildings() -> Array:
 	for entry in buildings:
 		if not entry is Dictionary: return []
 		if not entry.get("id") is String or not entry.get("name") is String: return []
-		if not entry.get("x") is int or not entry.get("y") is int: return []
+		if not SCHEMA.integer(entry.get("x"),32,2464) or not SCHEMA.integer(entry.get("y"),32,1632): return []
 		result.append(entry)
 	return result
 
@@ -27,6 +27,12 @@ static func native_inn(region: String) -> Dictionary:
 	for entry in native_world_buildings():
 		if entry.get("id","")=="legacy_2" and entry.get("name","")=="Han" and entry.get("room_id","")=="native_han" and entry.get("service","")=="inn":
 			return entry
+	return {}
+
+static func native_worship(region: String) -> Dictionary:
+	if region not in ["karakuyu","sile"]: return {}
+	for entry in native_world_buildings():
+		if entry.get("id","")=="legacy_6" and entry.get("room_id","")=="native_legacy_6" and entry.get("service","")=="worship": return entry
 	return {}
 
 static func read_document() -> Dictionary:
@@ -145,11 +151,20 @@ static func valid(value: Variant) -> bool:
 			if item.kind=="spawn" and item.get("role") not in ["player","visitor"]: return false
 			if item.kind=="road" and item.solid: return false
 			if item.kind=="door" and (item.solid or not item.get("building_id") is String or str(item.building_id).is_empty()): return false
+			if item.has("ready_preset"):
+				var preset_id: Variant = item.ready_preset
+				var ready: Dictionary = preload("res://scripts/life/ReadyBuildings.gd").catalog()
+				if item.kind!="building" or not preset_id is String or not ready.has(preset_id): return false
+				var preset: Dictionary = ready[preset_id]
+				var compatible: bool = item.get("service","")==preset.service or (preset_id=="dergah" and item.get("service","")=="worship")
+				if not compatible: return false
+				if preset.service=="shop" and item.get("shop_kind","")!=preset.shop_kind: return false
 			if item.has("service"):
 				if item.kind!="building" or item.service not in ["decor","house","shop","worship","inn"]: return false
 				if item.service=="house" and (not bool(item.solid) or not item.get("name","") is String or str(item.name).strip_edges().is_empty() or str(item.name).length()>64 or not SCHEMA.integer(item.get("price",25),1,1000)):
 					return false
 				if item.service=="shop":
+					if item.has("staff_capacity") and not SCHEMA.integer(item.staff_capacity,0,12): return false
 					if not item.solid or item.get("shop_kind","") not in SHOP_KINDS or not SCHEMA.integer(item.get("owner_id",-1),0,31):
 						return false
 				if item.service in ["worship","inn"] and (not item.solid or not item.get("name","") is String or str(item.name).strip_edges().is_empty() or str(item.name).length()>64):
@@ -163,7 +178,7 @@ static func valid(value: Variant) -> bool:
 			linked.append(str(item.building_id))
 			var matched: bool = false
 			for building in items:
-				if building.kind=="building" and str(building.id)==str(item.building_id) and building.get("service","decor") in ["house","worship","inn"]:
+				if building.kind=="building" and str(building.id)==str(item.building_id) and building.get("service","decor") in ["house","shop","worship","inn"]:
 					matched = Vector2(float(building.x),float(building.y)).distance_to(Vector2(float(item.x),float(item.y)))<=190.0
 					break
 			if not matched: return false
@@ -176,21 +191,29 @@ static func valid(value: Variant) -> bool:
 static func linked_doors(region: String, candidate: Dictionary = {}) -> Array[Dictionary]:
 	var document: Dictionary = read_document() if candidate.is_empty() else candidate
 	var result: Array[Dictionary] = []
-	if not valid(document): return result
+	if not valid(document): document = {"regions":{}}
 	for entry in document.regions.get(region,[]):
 		if entry.get("kind","") != "door": continue
+		var shop_door := false
+		for building in document.regions.get(region,[]):
+			if building.get("id","")==entry.building_id and building.get("service","")=="shop": shop_door = true
+		if shop_door: continue # Shop access is owned by VisitsAndShops, not property access.
 		result.append({"id":region+".toolkit_"+str(entry.building_id),
 			"position":Vector2(float(entry.x),float(entry.y)),
 			"room_id":region+".toolkit_"+str(entry.building_id)})
 	var original_han: Dictionary = native_inn(region)
 	if not original_han.is_empty():
 		result.append({"id":region+".native_han","position":Vector2(float(original_han.x),float(original_han.y)+34.0),"room_id":region+".native_han"})
+	var original_worship: Dictionary = native_worship(region)
+	if not original_worship.is_empty():
+		var identifier: String = region+"."+str(original_worship.room_id)
+		result.append({"id":identifier,"position":Vector2(float(original_worship.x),float(original_worship.y)+34.0),"room_id":identifier})
 	return result
 
 static func public_inns(region: String, candidate: Dictionary = {}) -> Array[Dictionary]:
 	var doc: Dictionary = read_document() if candidate.is_empty() else candidate
 	var result: Array[Dictionary] = []
-	if not valid(doc): return result
+	if not valid(doc): doc = {"regions":{}}
 	for entry in doc.regions.get(region,[]):
 		if entry.get("kind","") != "building" or entry.get("service","") != "inn": continue
 		for door in doc.regions[region]:
@@ -215,12 +238,13 @@ static func property_record(region: String, entry: Dictionary) -> Dictionary:
 		"owners":[],"residents":[],"layout":[],"furnished":false,
 		"damage":0,"history":[],"price":0 if public_place else int(entry.get("price",25)),
 		"fire_lit":false,"built":true,"extra":true,
-		"building_kind":"han" if inn else ("mescit" if public_place else "house"),"capacity":20 if inn else (18 if public_place else 8),
+		"ready_preset":str(entry.get("ready_preset","")),
+		"building_kind":"dergah" if entry.get("ready_preset","")=="dergah" else ("han" if inn else ("mescit" if public_place else "house")),"capacity":20 if inn else (18 if public_place else 8),
 		"public_access":public_place,"visual_from_map":true}
 
 static func ensure_properties(life, candidate: Dictionary = {}) -> int:
 	var document: Dictionary = read_document() if candidate.is_empty() else candidate
-	if not valid(document): return 0
+	if not valid(document): document = {"regions":{"karakuyu":[],"sile":[]}}
 	var total: int = 0
 	for region in ["karakuyu","sile"]:
 		for item in document.regions[region]:
@@ -237,6 +261,7 @@ static func ensure_properties(life, candidate: Dictionary = {}) -> int:
 					existing["capacity"] = record.capacity
 					existing["name"] = record.name
 				continue
+			preload("res://scripts/life/ReadyBuildings.gd").furnish(record,str(record.get("ready_preset","")))
 			life.state.data.properties[identifier] = record
 			total += 1
 	# Existing decorative Han receives exactly one persistent public interior,
@@ -252,6 +277,19 @@ static func ensure_properties(life, candidate: Dictionary = {}) -> int:
 			"damage":0,"history":[],"price":0,"fire_lit":false,"built":true,
 			"extra":true,"visual_from_map":true,"native_world":true,"public_access":true,
 			"building_kind":"han","capacity":20
+		}
+		total += 1
+	for region in ["karakuyu","sile"]:
+		var original_worship: Dictionary = native_worship(region)
+		if original_worship.is_empty(): continue
+		var identifier: String = str(region)+"."+str(original_worship.room_id)
+		if life.state.data.properties.has(identifier): continue
+		life.state.data.properties[identifier] = {
+			"name":str(original_worship.name),"region":region,"x":float(original_worship.x),"y":float(original_worship.y)+34.0,
+			"owners":[],"residents":[],"layout":[],"furnished":false,
+			"damage":0,"history":[],"price":0,"fire_lit":false,"built":true,
+			"extra":true,"visual_from_map":true,"native_world":true,"public_access":true,
+			"building_kind":"mescit","capacity":18
 		}
 		total += 1
 	return total
@@ -297,7 +335,14 @@ static func footprint(item: Dictionary) -> Rect2:
 
 static func apply_world(world: Node2D, candidate: Dictionary = {}) -> int:
 	var data := read_document() if candidate.is_empty() else candidate
-	if not valid(data): return 0
+	if not valid(data):
+		# Missing/rejected optional authoring must not remove an existing map.
+		# Native buildings still need their real E hotspots in a fresh game.
+		var retained: Array = world.get_meta("toolkit_doors",[]).duplicate(true)
+		for door in linked_doors(world.region_id,{"schema_version":0}):
+			if not retained.any(func(existing): return existing.get("id","")==door.id): retained.append(door)
+		world.set_meta("toolkit_doors",retained)
+		return 0
 	for old_rect in world.get_meta("toolkit_footprints",[]): world.prop_footprints.erase(old_rect)
 	for old in [world.get_node_or_null("ToolkitRoads"),world.depth_root.get_node_or_null("ToolkitMap"),world.get_node_or_null("ToolkitCollisions")]:
 		if old!=null:

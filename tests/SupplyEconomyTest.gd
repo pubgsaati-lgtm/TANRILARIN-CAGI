@@ -19,6 +19,16 @@ func run() -> void:
 	seller.money = 20
 	var shop := {"stock":{"food.bread":1}}
 	life.supply.demand("test",{"owner":1,"region":"karakuyu","definition":{"goods":{"food.bread":{"buy":2}}}},shop,3)
+	success = success and buyer.money==10 and seller.money==20 and shop.stock["food.bread"]==1
+	game.minute = 600
+	game.villagers[1].data.life_statuses.clear()
+	game.villagers[1].data.inside = false
+	game.villagers[1].move_mode = "work"
+	life.catalog.entries["test"] = {"id":"test","kind":"shop","region":"karakuyu","x":500,"y":500,"goods":{"food.bread":{"buy":2,"sell":1,"stock":1}}}
+	life.visits.register_door("test",{"kind":"shop","shop_id":"test","owner_id":1,"position":Vector2(500,500)})
+	life.workplace_staff.register("test","karakuyu",1,"bakery")
+	game.villagers[1].position = Vector2(500,500)
+	life.supply.demand("test",{"owner":1,"region":"karakuyu","definition":{"goods":{"food.bread":{"buy":2}}}},shop,3)
 	success = success and buyer.money==8 and seller.money==22 and shop.stock["food.bread"]==0
 	var snapshot: Dictionary = life.state.snapshot()
 	var validator = load("res://scripts/life/LifeState.gd").new()

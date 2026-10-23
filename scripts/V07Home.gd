@@ -174,6 +174,7 @@ func configure(items: Array, start_furnished: bool = true) -> void:
 	actor_position = ENTRY
 	if life!=null: life.interiors.apply(self)
 	_migrate_pantry()
+	if life!=null: life.personal_prayer.ensure_public_mats(self)
 	seats.reset(self)
 	_ensure_free_position()
 	_sync_edit_controls()
@@ -578,7 +579,7 @@ func _remove_selected() -> void:
 
 func _draw_actor() -> void:
 	draw_rect(Rect2(actor_position-Vector2(15,3),Vector2(30,8)),Color("161c2155"))
-	CHARACTER.paint(self,actor_visual,{},0,facing,animation_frame,1.0 if seated else 0.0)
+	CHARACTER.paint(self,actor_visual,CHARACTER.PLAYER_PROFILE,0,facing,animation_frame,1.0 if seated else 0.0)
 
 func _solid_order() -> Array[int]:
 	var ordered: Array[int] = []
@@ -621,6 +622,7 @@ func _draw() -> void:
 	var room_texture: Texture2D = life.visuals.texture_for("room."+building_kind()) if life!=null else null
 	if room_texture==null and life!=null: room_texture = life.visuals.texture_for("room.house")
 	var material_room := str(life.home_id) if life!=null else ""
+	if life!=null: preload("res://scripts/life/ReadyBuildings.gd").select_room(material_room,life.state.data.properties.get(material_room,{}))
 	if imported_room_id!=material_room or imported_generation!=IMPORTED.generation:
 		IMPORTED.clear_surfaces(self)
 		imported_room_id = material_room

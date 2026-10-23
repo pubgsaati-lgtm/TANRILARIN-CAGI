@@ -36,7 +36,7 @@ func nearby(person) -> bool:
 		if door.get("kind")=="venue": return life.chapter.room_near(person)
 		if door.get("kind")=="shop" and not life.visits.shop_access(str(door.shop_id)).ok: return false
 		if door.get("kind")=="home" and not life.visits.available_home(door): return false
-		return life.visits.resident(door)==person and not person.data.get("dead",false) and life.visits.room.actor_position.distance_to(life.visits.room.keeper_position)<=155
+		return (life.visits.seller(str(door.shop_id))==person if door.get("kind")=="shop" else life.visits.resident(door)==person) and not person.data.get("dead",false) and life.visits.room.actor_position.distance_to(life.visits.room.keeper_position)<=155
 	return person != null and not person.data.get("dead",false) and not game.inside_home and person.visible and person.position.distance_to(game.player.position) <= 80 and person.move_mode not in ["attack","down","flee"] and preload("res://scripts/life/InteractionResolver.gd").clear_path(game,person.position,true)
 
 func known(person) -> bool:

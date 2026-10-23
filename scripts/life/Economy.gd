@@ -30,9 +30,12 @@ func trade(shop_id: String, item_id: String, amount: Variant, selling: bool) -> 
 	var quantity := int(amount)
 	var price := int(entry.goods[item_id].sell if selling else entry.goods[item_id].buy)
 	var owner: Dictionary = {}
-	if entry.get("managed",false):
+	if life.workplace_staff.data().shops.has(shop_id):
+		owner = life.workplace_staff.owner(shop_id)
+	elif entry.get("managed",false):
 		var business: Dictionary = state.data.businesses.get(shop_id,{})
 		owner = life.regions.profile(str(entry.region),int(business.get("owner",-1)))
+	if life.workplace_staff.data().shops.has(shop_id) or entry.get("managed",false):
 		if owner.is_empty() or owner.get("dead",false): return result(false,"Dükkân sahibi burada değil.")
 		if selling and int(owner.get("money",0)) < price*quantity: return result(false,"Dükkânın kasası yetersiz.")
 	if selling:

@@ -1,4 +1,4 @@
-(()=>{'use strict';const get=id=>document.getElementById(id),canvas=get('map-canvas'),ctx=canvas.getContext('2d'),history=new StudioModel.History({});let selected='',drag=null,preview=false,serial=Date.now(),dirty=false,selectedAsset='',assetEntries=[],paintDrag=null,housingDrag=null;const images=new Map(),region=()=>get('map-region').value;let nativeBuildings=[],buildingAnchors={};
+(()=>{'use strict';const get=id=>document.getElementById(id),canvas=get('map-canvas'),ctx=canvas.getContext('2d'),history=new StudioModel.History({});let selected='',drag=null,preview=false,serial=Date.now(),dirty=false,selectedAsset='',assetEntries=[],paintDrag=null,housingDrag=null;const images=new Map(),region=()=>get('map-region').value;let nativeBuildings=[],buildingAnchors={},readyCatalog=null,mapLoaded=false,nativeLoaded=false;
 const palettes={door:[],building:['house_0','house_1','house_2','house_3','house_4'],prop:['well','lantern'],vegetation:['tree_0','tree_1','tree_2','tree_3','tree_4'],road:['earth'],spawn:['player','visitor']};
 const painterlyStyles=['cottage','farm','cottage','merchant','farm'];
 function nativeItem(v){const saved=history.data.maplayout?.native_positions?.[region()]?.[v.id],key='native.'+v.id,override=history.data.maplayout?.visual_overrides?.[region()]?.[key];return {...v,kind:'native',key,x:Array.isArray(saved)?saved[0]:v.x,y:Array.isArray(saved)?saved[1]:v.y,asset:override?.asset||'res://assets/visual/buildings/'+v.visual+'.png',overrideAsset:override?.asset||'',width:144,height:160,angle:0};}
@@ -27,7 +27,7 @@ function roomFor(item){
  if(item.kind==='home')return region()+'.home_'+item.id;
  if(item.kind==='native')return item.room_id?region()+'.'+item.room_id:'';
  if(item.kind==='door')return region()+'.toolkit_'+item.building_id;
- if(item.kind==='building'&&['house','worship','inn'].includes(item.service))return region()+'.toolkit_'+item.id;
+ if(item.kind==='building'&&['house','shop','worship','inn'].includes(item.service))return region()+'.toolkit_'+item.id;
  return '';
 }
 const homes={karakuyu:[[550,722],[752,711],[958,711],[1665,742],[1880,832],[518,1392],[757,1422],[1004,1430],[1760,1425],[2015,1432]],sile:[[630,820],[840,820],[1060,720],[1640,920],[1830,1320],[970,1320]]};
@@ -58,18 +58,25 @@ function items(){
 }
 function mutate(action){dirty=true;history.change(action);publish();}
 function publish(){ToolkitEditor.setDocuments(history.data);sync();}
-function sync(){const list=items();get('map-selection').replaceChildren(new Option('Seçim yok',''));for(const item of list)get('map-selection').add(new Option(item.kind==='housing'?item.name:item.kind==='native'?'Oyun binası · '+item.name+' ('+item.x+', '+item.y+')':item.kind==='home'?'NPC evi '+(Number(item.id)+1)+' ('+item.x+', '+item.y+')':item.kind+' · '+(item.name||item.id),item.key));get('map-selection').value=selected;const item=list.find(v=>v.key===selected);for(const field of ['width','height','angle']){get('map-'+field).value=item?.[field]|| (field==='angle'?0:100);get('map-'+field).disabled=!item||(!selected.startsWith('extra.')&&!selected.startsWith('housing.'))||(selected.startsWith('housing.')&&field==='angle');}get('map-roads').value=history.data.maplayout?.road_mode?.[region()]||'legacy';
+function readyOwners(){return typeof BuildingPresets==='undefined'?history.data.world?.regions?.[region()]?.npcs||[]:BuildingPresets.owners(region(),history.data.world?.regions?.[region()]?.npcs||[]);}
+function sync(){
+const ownerSelect=get('map-ready-owner'),previousOwner=ownerSelect.value;
+ownerSelect.replaceChildren();
+for(const npc of readyOwners())ownerSelect.add(new Option((npc.name||'NPC')+' · '+npc.id,String(npc.id)));
+if(Array.from(ownerSelect.options).some(option=>option.value===previousOwner))ownerSelect.value=previousOwner;
+get('map-ready-add').disabled=!readyCatalog||!mapLoaded||!nativeLoaded;
+const list=items();get('map-selection').replaceChildren(new Option('Seçim yok',''));for(const item of list)get('map-selection').add(new Option(item.kind==='housing'?item.name:item.kind==='native'?'Oyun binası · '+item.name+' ('+item.x+', '+item.y+')':item.kind==='home'?'NPC evi '+(Number(item.id)+1)+' ('+item.x+', '+item.y+')':item.kind+' · '+(item.name||item.id),item.key));get('map-selection').value=selected;const item=list.find(v=>v.key===selected);for(const field of ['width','height','angle']){get('map-'+field).value=item?.[field]|| (field==='angle'?0:100);get('map-'+field).disabled=!item||(!selected.startsWith('extra.')&&!selected.startsWith('housing.'))||(selected.startsWith('housing.')&&field==='angle');}get('map-roads').value=history.data.maplayout?.road_mode?.[region()]||'legacy';
 get('map-collision-custom').disabled=!item||!selected.startsWith('extra.')||!['building','prop','vegetation'].includes(item?.kind);
 get('map-collision-custom').checked=Boolean(item?.collision_custom);
 get('map-solid').checked=Boolean(item?.solid);get('map-solid').disabled=!item||!selected.startsWith('extra.')||Boolean(item?.kind==='building'&&['house','shop','worship','inn'].includes(item?.service));
-const houses=list.filter(x=>x.kind==='building'&&['house','worship','inn'].includes(x.service)&&x.key.startsWith('extra.'));
+const houses=list.filter(x=>x.kind==='building'&&['house','shop','worship','inn'].includes(x.service)&&x.key.startsWith('extra.'));
 const previouslyLinked=get('map-door-building').value;
 get('map-door-building').replaceChildren();
 for(const house of houses)get('map-door-building').add(new Option((house.name||house.id)+' · '+house.id,house.id));
-const linked=item?.kind==='door'?item.building_id:item?.kind==='building'&&['house','worship','inn'].includes(item.service)?item.id:previouslyLinked;
+const linked=item?.kind==='door'?item.building_id:item?.kind==='building'&&['house','shop','worship','inn'].includes(item.service)?item.id:previouslyLinked;
 if(houses.some(h=>h.id===linked))get('map-door-building').value=linked;
 const roomId=item?.kind==='home'?region()+'.home_'+item.id:item?.kind==='native'&&item.room_id?region()+'.'+item.room_id:region()+'.toolkit_'+(item?.kind==='door'?item.building_id:item?.kind==='building'?item.id:get('map-door-building').value);
-const canEditRoom=Boolean(item?.kind==='home'||(item?.kind==='native'&&item.room_id)||(item?.kind==='door')||(item?.kind==='building'&&['house','worship','inn'].includes(item.service)));
+const canEditRoom=Boolean(item?.kind==='home'||(item?.kind==='native'&&item.room_id)||(item?.kind==='door')||(item?.kind==='building'&&['house','shop','worship','inn'].includes(item.service)));
 get('map-open-room').hidden=!canEditRoom;
 get('map-open-room').href='interiors.html?room='+encodeURIComponent(roomId);
 const allRooms=list.filter(x=>roomFor(x));
@@ -88,6 +95,7 @@ get('map-service').disabled=!actualHouse;get('map-service').value=actualHouse?(i
 get('map-name').disabled=!actualHouse;get('map-name').value=actualHouse?(item.name||'Yeni köy evi'):'Yeni köy evi';
 get('map-price').disabled=!actualHouse;get('map-price').value=actualHouse?(item.price||25):25;
 get('map-shop-kind').disabled=!actualHouse||item?.service!=='shop';get('map-shop-kind').value=actualHouse?(item.shop_kind||'greengrocer'):'greengrocer';
+get('map-staff-capacity').disabled=!actualHouse||item?.service!=='shop';get('map-staff-capacity').value=actualHouse?(item.staff_capacity??0):0;
 get('map-owner-id').disabled=!actualHouse||item?.service!=='shop';get('map-owner-id').value=actualHouse?(item.owner_id??0):0;get('map-undo').disabled=!history.past.length;get('map-redo').disabled=!history.future.length;get('map-status').textContent=preview?'Önizleme: seçim ve ızgara gizli. Tekrar tıklayarak düzenle.':`${list.length} nesne · Sürükle / Delete · Ctrl+Z / Ctrl+Y · Paket indirilene kadar bu sekmede.`;
 get('map-native-count').textContent=nativeBuildings.length+' orijinal bina · '+homes[region()].length+' NPC evi · '+worldDecor.length+' yerleşik dekor · harita ve save kayıtları korunur';
 get('map-open-native-han').href='interiors.html?room='+encodeURIComponent(region()+'.native_han');
@@ -252,11 +260,12 @@ get('map-living-save').onclick=()=>get('map-save').click();get('map-region').onc
 	mutate(doc=>{doc.maplayout??={schema_version:1,regions:{karakuyu:[],sile:[]}};doc.maplayout.road_mode??={};doc.maplayout.road_mode[region()]=get('map-roads').value;});
 };get('map-preview').onclick=()=>{preview=!preview;sync();};get('map-selection').onchange=()=>{selected=get('map-selection').value;sync();};
 get('map-delete').onclick=()=>{if(!selected)return;const item=items().find(v=>v.key===selected);if(!item)return;if(item.kind==='housing'){mutate(doc=>doc.maplayout.housing_zones[region()]=doc.maplayout.housing_zones[region()].filter(v=>v.id!==item.id));selected='';sync();return;}if(item.kind==='native'){get('map-status').textContent='Orijinal bina silinemez. Üstteki Görseli Değiştir düğmesini kullan.';return;}if(item.kind==='decor'){get('map-status').textContent='Yerleşik obje oyun sistemi tarafından çiziliyor; silmek yerine görsel değiştir. Sokak fenerleri ayrıca gizlenebilir.';return;}if(item.kind==='building'&&['house','shop','worship','inn'].includes(item.service)){get('map-status').textContent='Tapu, işletme veya bağlı iç mekânı olan bina burada silinmez. Sadece PNG değiştirilebilir.';return;}if(item.kind==='home'){get('map-status').textContent='NPC evleri silinemez; konumlarını taşıyabilir veya ilk yerine döndürebilirsin.';return;}if(item.kind==='zone'){get('map-status').textContent='Zorunlu bölgeler korunur; konumunu değiştirebilirsin.';return;}mutate(doc=>{if(item.kind==='home'||item.kind==='npc'){const key=item.kind==='home'?'homes':'npcs';doc.world.regions[region()][key]=doc.world.regions[region()][key].filter(v=>v.id!==item.id);}else {doc.maplayout.regions[region()]=doc.maplayout.regions[region()].filter(v=>v.id!==item.id&&!(item.kind==='building'&&v.kind==='door'&&v.building_id===item.id));if(doc.maplayout.collision_paths?.[region()])doc.maplayout.collision_paths[region()]=doc.maplayout.collision_paths[region()].filter(s=>s.owner_id!==item.id);}});selected='';sync();};
-for(const key of ['shop-kind','owner-id'])get('map-'+key).onchange=()=>{
+for(const key of ['shop-kind','owner-id','staff-capacity'])get('map-'+key).onchange=()=>{
 	if(!selected.startsWith('extra.'))return;
 	const current=items().find(v=>v.key===selected);
 	if(!current||current.kind!=='building'||current.service!=='shop')return;
-	const field=key==='shop-kind'?'shop_kind':'owner_id',value=key==='owner-id'?Number(get('map-owner-id').value):get('map-shop-kind').value;
+	const field=key.replaceAll('-','_'),value=key==='shop-kind'?get('map-shop-kind').value:Number(get('map-'+key).value);
+	if(key==='staff-capacity'&&(!Number.isInteger(value)||value<0||value>12))return;
 	if(key==='owner-id'&&(!Number.isInteger(value)||value<0||value>31))return;
 	if(key==='shop-kind'&&!['greengrocer','bakery','grocer','fisher','woodcutter','miner','tailor','smith','butcher','farmer','rancher','carpenter','herbalist'].includes(value))return;
 	mutate(doc=>{doc.maplayout.regions[region()].find(v=>'extra.'+v.id===selected)[field]=value;});
@@ -286,7 +295,7 @@ Promise.all(['world','zones','maplayout'].map(async kind=>{
   if(response.ok)return [kind,await response.json()];
  }catch(error){if(kind==='maplayout')get('map-status').textContent='Kaydetme sunucusu bulunamadı: '+error.message;}
  return null;
-})).then(results=>{if(dirty)return;const data=Object.fromEntries(results.filter(Boolean));data.world??={schema_version:1,regions:Object.fromEntries(['karakuyu','sile'].map(r=>[r,{culture:r,prayer_offset:0,roof:'#b39168',ground:'#ffffff',homes:[],npcs:[]}]))};data.zones??=structuredClone(LivingSchema.defaults.zones);data.maplayout??={schema_version:1,regions:{karakuyu:[],sile:[]}};history.data=data;publish();});get('map-tool').onchange();get('map-example-house').onclick=()=>{
+})).then(results=>{if(dirty)return;const data=Object.fromEntries(results.filter(Boolean));data.world??={schema_version:1,regions:Object.fromEntries(['karakuyu','sile'].map(r=>[r,{culture:r,prayer_offset:0,roof:'#b39168',ground:'#ffffff',homes:[],npcs:[]}]))};data.zones??=structuredClone(LivingSchema.defaults.zones);data.maplayout??={schema_version:1,regions:{karakuyu:[],sile:[]}};history.data=data;mapLoaded=true;publish();});get('map-tool').onchange();get('map-example-house').onclick=()=>{
 	if(!selectedAsset){get('map-status').textContent='Önce PNG kütüphanesinden bir EV görseli seç.';return;}
 	const id='test_ev_'+(++serial),entry={id,kind:'building',service:'house',name:'Toolkit test evi',price:5,
 		asset:selectedAsset,x:1830,y:1060,width:174,height:165,angle:0,solid:true};
@@ -328,7 +337,7 @@ Promise.all([
  fetch('/assets/visual/buildings/anchors.json',{cache:'no-store'}).then(x=>x.ok?x.json():{})
 ]).then(([catalog,anchors])=>{
  nativeBuildings=Array.isArray(catalog.native_world_houses)?catalog.native_world_houses.filter(v=>v&&typeof v.id==='string'&&typeof v.visual==='string'):[];
- buildingAnchors=anchors&&typeof anchors==='object'?anchors:{};
+ buildingAnchors=anchors&&typeof anchors==='object'?anchors:{};nativeLoaded=nativeBuildings.length>0;
  sync();
 }).catch(()=>{get('map-status').textContent='Mevcut bina kataloğu yüklenemedi; oyunun yerleşik binaları henüz listelenmiyor.';});
 get('map-refresh-assets').onclick=refreshAssetLibrary;get('map-asset-query').oninput=renderAssetLibrary;get('map-door-building').onchange=()=>{
@@ -337,5 +346,22 @@ get('map-refresh-assets').onclick=refreshAssetLibrary;get('map-asset-query').oni
 	if(!chosen||chosen.kind!=='door')return;
 	mutate(doc=>{doc.maplayout.regions[region()].find(v=>'extra.'+v.id===selected).building_id=get('map-door-building').value;});
 };refreshAssetLibrary();
+get('map-ready-add').onclick=()=>{
+ try{
+  if(!mapLoaded||!nativeLoaded||!readyCatalog)throw Error('Harita ve bina kataloğunun yüklenmesini bekle.');
+  const ownerId=Number(get('map-ready-owner').value),preset=get('map-ready-preset').value;
+  const definition=(readyCatalog.presets||readyCatalog)[preset];
+  if(definition?.service==='shop'&&!readyOwners().some(npc=>npc.id===ownerId))throw Error('Bu köyde mevcut bir NPC sahibi seç.');
+  const pair=BuildingPresets.create(history.data.maplayout,region(),preset,readyCatalog,{ownerId,occupied:items()});
+  mutate(doc=>{doc.maplayout??={schema_version:1,regions:{karakuyu:[],sile:[]}};doc.maplayout.regions[region()].push(pair.building,pair.door);});
+  selected='extra.'+pair.building.id;get('map-tool').value='select';sync();
+  get('map-status').textContent=pair.building.name+' ve bağlı kapısı eklendi. Sürükleyerek taşı; ardından KAYDET.';
+ }catch(error){get('map-status').textContent=error.message;}
+};
+fetch('/content/living/ready_buildings.json',{cache:'no-store'}).then(response=>{if(!response.ok)throw Error('Katalog bulunamadı');return response.json();}).then(catalog=>{
+ if(typeof BuildingPresets==='undefined')return;
+ const presets=catalog.presets||catalog;
+ if(!BuildingPresets.ids.every(id=>presets[id]&&typeof presets[id].asset==='string'))throw Error('Bina kataloğu eksik');
+ readyCatalog=catalog;get('map-ready-help').textContent='Paket seç, EKLE: bağlı kapı ve hazır iç mekân. Boş konum otomatik seçilir; sürükleyerek taşıyabilirsin.';sync();
+}).catch(()=>{get('map-ready-help').textContent='Hazır bina kataloğu yüklenemedi; sayfayı yenile.';});
 })();
-

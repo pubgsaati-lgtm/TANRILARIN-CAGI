@@ -123,6 +123,7 @@ func assign(guests: Array) -> Array:
 			if selected.is_empty():
 				for key in slots:
 					if not occupants.has(key) and key!=player_seat:
+						if room.life!=null and room.life.personal_prayer.position_reserved(Vector2(slots[key].x,slots[key].y)): continue
 						selected = key
 						occupants[key] = int(guest.id)
 						break

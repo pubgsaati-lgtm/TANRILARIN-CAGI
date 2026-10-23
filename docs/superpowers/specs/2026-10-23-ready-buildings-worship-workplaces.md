@@ -2,7 +2,7 @@
 
 Tarih: 2026-10-23
 İncelenen main: ab6a17e12ab2b21b488974e0658bac1993276573
-Durum: Sohbette tasarım onaylandı; yazılı kapsam incelemesi bekleniyor. Üretim kodu değiştirilmedi.
+Durum: Kullanıcı kapsamı onayladı ve uygulamayı başlattı.
 
 ## Amaç ve korunacaklar
 
@@ -33,7 +33,7 @@ Kapıdan giriş, yatağa/masaya/kitaplığa erişim ve çıkış yolu test edili
 
 ## 2. Görsel çeşitlilik ve ışık
 
-Ev türlerinin mobilya yerleşimi, halısı, duvar/zemin materyali ve pencere konumu farklılaşır. Birbirinden farklı planlar aynı kapı ve oyuncu koordinat sistemiyle çalışır.
+Ev türleri parke/zemin dokusundan duvar kaplamasına, mobilya yerleşiminden halısına kadar farklılaşır; yalnız renk değiştirmek yeterli değildir. Birbirinden farklı planlar aynı kapı ve oyuncu koordinat sistemiyle çalışır.
 
 Pencere ışığı saatle değişir; gece azalır. Kandil, mum ve şömine yalnız kendi konumunda sıcak ışık üretir. Yanmadığında ışık ve alev görünmez. Duvar ve büyük eşyalar gölge oluşturur. Işık sayısı sınırlandırılır; sahneye her girişte birikmez.
 
@@ -69,7 +69,7 @@ Terzi, marangoz ve şifacı için yol ve bina çarpışmalarına uygun girilebil
 
 Bilgi kartı: işletme adı, ana sahip, çalışanlar, mesai, açık pozisyon ve kapalıysa neden. Tanışılmayan NPC'nin özel ilişki istatistikleri gösterilmez. Kart haritadan okunabilir; alışveriş için fiziksel olarak içeride uygun çalışanın yanında bulunmak gerekir.
 
-İlk sürümde işletme başına en fazla bir ücretli çalışan pozisyonu. İş arayan yetişkin, hayatta, başka iş sözleşmesi olmayan göçmen veya köylü uygun boşluğa başvurabilir. Aynı kişi iki işe atanamaz; çalışan olarak atanmak mülkiyet vermez. Sahip ölür, taşınır veya işletme kapanırsa ilişki sessizce başka NPC'ye kaymaz.
+Terzi, marangoz ve fırın: bir sahip ve üç çalışan; demirci, bakkal, kasap, şifacı: bir sahip ve iki çalışan. Kapasite Toolkit üzerinden değiştirilebilir. İş arayan yetişkin, hayatta, başka iş sözleşmesi olmayan göçmen veya köylü uygun boşluğa başvurabilir. Aynı kişi iki işe atanamaz; çalışan olarak atanmak mülkiyet vermez. Sahip ölür, taşınır veya işletme kapanırsa ilişki sessizce başka NPC'ye kaymaz.
 
 Ücret mevcut ekonomi üzerinden gerçek para transferidir; çalışma yapılmadan günlük para üretilmez. İş veren ödeme yapamıyorsa neden görünür. Sahip ile çalışan ayrı gösterilir; sahibi bulunmayan dükkân için hayalî sahip yaratılmaz. Yetkili çalışan da yoksa otomatik satış yapılmaz.
 

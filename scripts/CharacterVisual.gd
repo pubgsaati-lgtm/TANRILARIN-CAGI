@@ -2,12 +2,14 @@ extends RefCounted
 ## Generated source atlases stay intact; normalize each cell once at load time.
 ## Foot origin is (32, 60), with 4px transparent margin below every pose.
 const CELL := 64
+const PLAYER_PROFILE := {"appearance":"young_bearded_player","age":18,"gender":"male","uid":"player"}
 static var cache: Dictionary = {}
 # Cosmetic, deterministic tints give repeated base atlases distinct outfits.
 # The original PNG atlases remain untouched and UID fixes appearance on reload.
 const OUTFIT_TINTS := [Color.WHITE,Color("#cfd6e5"),Color("#e3d4bd"),Color("#c3dbc6"),Color("#e1c5c5"),Color("#d4cfe2"),Color("#d6caba"),Color("#c4d8dc")]
 
 static func outfit_tint(profile: Dictionary = {}, skin: int = 0) -> Color:
+	if profile.get("appearance","")=="young_bearded_player": return Color.WHITE
 	var identity: String = str(profile.get("appearance_seed",profile.get("uid",profile.get("id",skin))))
 	return OUTFIT_TINTS[posmod(identity.hash(),OUTFIT_TINTS.size())]
 
@@ -21,6 +23,7 @@ const SOURCE_ROWS := {
 }
 
 static func kind(profile: Dictionary = {}, skin: int = 0) -> String:
+	if profile.get("appearance","")=="young_bearded_player": return "young_bearded_player"
 	if int(profile.get("age",30)) < 16 or profile.get("is_child",false): return "child"
 	var gender := str(profile.get("gender",""))
 	var female := gender in ["female","woman","Kadın","kadın"] or (gender.is_empty() and posmod(skin,3)==1)
@@ -38,6 +41,7 @@ static func kind(profile: Dictionary = {}, skin: int = 0) -> String:
 
 static func texture(profile: Dictionary = {}, skin: int = 0) -> Texture2D:
 	var key := kind(profile,skin)
+	if key=="young_bearded_player": return player_atlas(false)
 	if cache.has(key): return cache[key]
 	var original: Texture2D = load("res://assets/characters/generated/"+key+".png")
 	var image := original.get_image()
@@ -94,6 +98,7 @@ static func clean_alpha(image: Image) -> void:
 
 static func seated_texture(profile: Dictionary = {}, skin: int = 0) -> Texture2D:
 	var identity := kind(profile,skin)
+	if identity=="young_bearded_player": return player_atlas(true)
 	var key := identity+"_seated"
 	if cache.has(key): return cache[key]
 	if identity in EXTENDED: return extended_seated(identity,key)
@@ -137,6 +142,31 @@ static func extended_seated(identity: String, key: String) -> Texture2D:
 		cropped.resize(target_width,42,Image.INTERPOLATE_LANCZOS)
 		var bounds := cropped.get_used_rect()
 		atlas.blit_rect(cropped,bounds,Vector2i(facing*64+(64-bounds.size.x)/2,60-bounds.size.y))
+	var result := ImageTexture.create_from_image(atlas)
+	cache[key] = result
+	return result
+
+static func player_atlas(seated: bool) -> Texture2D:
+	var key := "young_bearded_seated" if seated else "young_bearded_walk"
+	if cache.has(key): return cache[key]
+	var source: Texture2D = load("res://assets/characters/player/young_bearded_source.png")
+	var image := source.get_image()
+	# Source visually inspected: generous empty gutters, seated side order is right/left.
+	var columns := [90,330,560,790,1040]
+	var rows := [0,280,550,820,1100,1402]
+	var atlas := Image.create(256,64 if seated else 256,false,Image.FORMAT_RGBA8)
+	atlas.fill(Color.TRANSPARENT)
+	for row in range(1 if seated else 4):
+		for col in range(4):
+			var source_row := 4 if seated else row
+			var source_col: int = [0,2,1,3][col] if seated else col
+			var cell := image.get_region(Rect2i(columns[source_col],rows[source_row],columns[source_col+1]-columns[source_col],rows[source_row+1]-rows[source_row]))
+			clean_alpha(cell)
+			var cropped := cell.get_region(cell.get_used_rect())
+			var height := 42 if seated else 52
+			var width := clampi(roundi(float(cropped.get_width())*height/cropped.get_height()),1,60)
+			cropped.resize(width,height,Image.INTERPOLATE_LANCZOS)
+			atlas.blit_rect(cropped,cropped.get_used_rect(),Vector2i(col*64+(64-width)/2,row*64+60-height))
 	var result := ImageTexture.create_from_image(atlas)
 	cache[key] = result
 	return result

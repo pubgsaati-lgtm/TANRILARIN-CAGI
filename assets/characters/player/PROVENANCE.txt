@@ -1,0 +1,6 @@
+Generated with the built-in image_gen tool, 2026-10-23.
+Source retained intact: young_bearded_source.png (1122 x 1402, RGBA).
+Prompt: production transparent pixel-art 4-column x 5-row atlas; same slim youthful 18-year-old male villager, long dark brown beard to upper chest, short dark hair, teal belted tunic, brown trousers and shoes. Rows: down, left, right, back, each idle / left-step / passing / right-step. Last row: seated down, left, right, back on an invisible chair, bent knees and hands on thighs. Full bodies, no labels, no background, generous gutters.
+Inspected source: seated generated order is down/right/left/back, corrected in CharacterVisual.player_atlas. Source columns [90,330,560,790,1040], rows [0,280,550,820,1100,1402].
+ExportAtlas.gd reproducibly exports normalized PNGs using the runtime normalization. Both exports visually inspected. Walking 256x256 and seated 256x64 have equal 64x64 cells, foot baseline y=60, height 52 / 42. Source alpha preserved with existing alpha cleanup.
+Only explicit appearance young_bearded_player selects this art; ordinary adult NPC appearance is unchanged.

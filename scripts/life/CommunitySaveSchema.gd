@@ -48,6 +48,7 @@ static func validate(data: Dictionary) -> Array[String]:
 				if not seat is Dictionary or not time(seat.get("x")) or not time(seat.get("y")) or not seat.get("seated") is bool: errors.append("Oturma kaydı geçersiz")
 	for business in data.businesses.values():
 		if not business is Dictionary or not business.get("definition") is Dictionary: continue
+		if business.has("staff_capacity") and not CATALOG.integer(business.staff_capacity,0,12): errors.append("Çalışan kapasitesi geçersiz")
 		var definition: Dictionary = business.definition
 		if not definition.get("id") is String or definition.get("kind") != "shop" or definition.get("region") != business.get("region") or not definition.get("name") is String: errors.append("Dükkân tanımı geçersiz")
 		if not time(definition.get("x")) or not time(definition.get("y")) or not definition.get("goods") is Dictionary: errors.append("Dükkân ürün/konum geçersiz")

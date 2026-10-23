@@ -4,11 +4,15 @@ const CHARACTER = preload("res://scripts/CharacterVisual.gd")
 const BODY_FONT = preload("res://assets/fonts/SourceSans3.tres")
 const TITLE_FONT = preload("res://assets/fonts/Cinzel.tres")
 var visits
+var ready_style := "village"
+var ready_furniture: Array = []
 var door: Dictionary = {}
 var actor_position := Vector2(640,555)
 var keeper_position := Vector2(640,350)
 var target := Vector2(640,555)
 var message := ""
+var effect_time := 0.0
+var fire_lit := false
 var step_clock := 0.0
 var frame_clock := 0.0
 var facing := 0
@@ -22,17 +26,52 @@ func _ready() -> void:
 
 func open(config: Dictionary) -> void:
 	door = config
+	var preset_helper = preload("res://scripts/life/ReadyBuildings.gd")
+	var room_id: String = str(config.get("property_id",visits.state.data.region_id+".home_"+str(config.get("resident_id",config.get("owner_id",0)))))
+	if config.get("kind")=="shop":
+		room_id = str(config.get("room_id",config.get("shop_id","")))
+		var business: Dictionary = visits.state.data.businesses.get(str(config.get("shop_id","")),{})
+		if not str(business.get("map_site","")).is_empty():
+			for site in preload("res://scripts/life/WorldEditor.gd").read_document().get("regions",{}).get(visits.state.data.region_id,[]):
+				if str(site.get("id",""))==str(business.map_site): room_id = str(site.get("room_id",room_id))
+	ready_style = str(config.get("shop_type",preset_helper.style(room_id)))
+	if not preset_helper.catalog().has(ready_style): ready_style = preset_helper.style(room_id)
+	var property: Dictionary = visits.state.data.properties.get(room_id,{})
+	ready_furniture = property.get("layout",[]).duplicate(true)
+	if ready_furniture.is_empty() and config.get("kind")=="shop": ready_furniture = visits.life.interiors.rooms.get(room_id,[]).duplicate(true)
+	if ready_furniture.is_empty(): ready_furniture = preset_helper.catalog()[ready_style].items.duplicate(true)
 	actor_position = Vector2(640,555)
 	target = actor_position
 	message = "Yürü: WASD / yön tuşları / zemine tıkla · Konuş: E · Çıkış: Esc"
 	show()
 	queue_redraw()
 
+func preset_shop() -> bool:
+	return door.get("kind")=="shop" and str(door.get("shop_type","")) in ["tailor","carpenter","herbalist"]
+
+func draw_ready_furniture() -> void:
+	# Floor art precedes furniture; authored order preserves objects on tables.
+	for floor_pass in [true,false]:
+		for item in ready_furniture:
+			var is_floor: bool = preload("res://scripts/life/InteriorObjects.gd").render_layer(item)=="floor"
+			if is_floor!=floor_pass: continue
+			if item.has("asset"): visits.life.interiors.draw(self,item)
+			else: visits.life.visuals.draw_furniture(self,int(item.get("type",7)),Rect2(float(item.x)-55,float(item.y)-45,110,90))
+
 func walkable(at: Vector2) -> bool:
-	return Rect2(205,330,870,245).has_point(at) and (door.get("kind")!="shop" or not Rect2(480,300,320,130).grow(8).has_point(at)) and not Rect2(220,375,170,100).grow(16).has_point(at) and not Rect2(905,375,130,110).grow(16).has_point(at)
+	if not Rect2(205,330,870,245).has_point(at): return false
+	if door.get("kind")=="shop" and not preset_shop(): return not Rect2(480,300,320,130).grow(8).has_point(at)
+	for item in ready_furniture:
+		if not item.get("solid",true): continue
+		if item.has("asset"):
+			if preload("res://scripts/life/InteriorObjects.gd").render_layer(item)!="object": continue
+			if visits.life.interiors.rect(item).grow(10).has_point(at): return false
+		elif Rect2(float(item.x)-55,float(item.y)-25,110,50).grow(10).has_point(at): return false
+	return true
 
 func _process(delta: float) -> void:
 	if not visible: return
+	effect_time += delta
 	if visits.life.quick.visible or (visits.life.panel!=null and visits.life.panel.visible): return
 	var direction := Vector2(float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
 	if direction!=Vector2.ZERO: target = actor_position+direction.normalized()*30
@@ -81,32 +120,33 @@ func _draw() -> void:
 	if bg!=null: draw_texture_rect(bg,Rect2(165,115,950,500),false)
 	else:
 		MATERIALS.surface(self,Rect2(165,115,950,500),"wood",Vector2(160,120))
-	MATERIALS.surface(self,Rect2(190,180,900,400),"wood",Vector2(150,100))
-	MATERIALS.surface(self,Rect2(190,145,900,110),"wall",Vector2(160,110))
+	var ready: Dictionary = preload("res://scripts/life/ReadyBuildings.gd").catalog()[ready_style]
+	var material_paths: Dictionary = {"wood":"wood","planks":"wood","parquet":"imported_wood/color","stone":"stone","stonewall":"stone","wall":"wall","plaster":"lime_plaster"}
+	MATERIALS.surface(self,Rect2(190,180,900,400),material_paths[ready.floor],Vector2(180,130) if ready.floor!="planks" else Vector2(100,200))
+	MATERIALS.surface(self,Rect2(190,115,900,110),material_paths[ready.wall],Vector2(240,110))
 	if door.get("kind")!="shop": MATERIALS.surface(self,Rect2(455,365,370,170),"carpet",Vector2(370,170),Color(0.8,0.7,0.6))
-	var visuals = visits.life.visuals
 	var shop_type := str(door.get("shop_type",str(door.get("shop_id","")).get_slice(".",1)))
 	if door.get("kind")=="shop":
-		var keeper = visits.resident(door)
-		if keeper!=null and visits.shop_access(str(door.shop_id)).ok:
+		var keeper = visits.seller(str(door.shop_id))
+		if keeper!=null and visits.shop_access(str(door.shop_id)).ok and not preset_shop():
 			actor(keeper.sprite.texture,keeper_position,0,0)
-		var counter := "grocer_counter"
-		if shop_type=="smith":
-			counter = "smith_counter"
-			shop_prop("forge",Rect2(875,200,190,240))
-		elif shop_type=="butcher":
-			counter = "butcher_counter"
-			shop_prop("butcher_rack",Rect2(225,180,175,210))
+		if preset_shop():
+			draw_ready_furniture()
+			if keeper!=null and visits.shop_access(str(door.shop_id)).ok: actor(keeper.sprite.texture,keeper_position,0,0)
 		else:
-			shop_prop("grocer_shelf",Rect2(225,175,175,220))
-			shop_prop("grocer_shelf",Rect2(900,175,165,210))
-		shop_prop(counter,Rect2(480,300,320,130))
+			var counter := "grocer_counter"
+			if shop_type=="smith":
+				counter = "smith_counter"
+				shop_prop("forge",Rect2(875,200,190,240))
+			elif shop_type=="butcher":
+				counter = "butcher_counter"
+				shop_prop("butcher_rack",Rect2(225,180,175,210))
+			else:
+				shop_prop("grocer_shelf",Rect2(225,175,175,220))
+				shop_prop("grocer_shelf",Rect2(900,175,165,210))
+			shop_prop(counter,Rect2(480,300,320,130))
 	else:
-		visuals.draw_furniture(self,6,Rect2(230,200,160,120))
-		visuals.draw_furniture(self,5,Rect2(920,205,130,110))
-		visuals.draw_furniture(self,3,Rect2(220,375,170,100))
-		visuals.draw_furniture(self,4,Rect2(905,375,130,110))
-		visuals.draw_furniture(self,0,Rect2(430,185,220,130))
+		draw_ready_furniture()
 	var person = visits.resident(door)
 	var present: bool = visits.shop_access(str(door.get("shop_id",""))).ok if door.get("kind")=="shop" else visits.available_home(door)
 	if person!=null and present:

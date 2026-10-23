@@ -70,6 +70,8 @@ function validate(data){
  if(item.kind==='road'&&item.solid)errors.push(item.id+': yol çarpışması kapalı olmalı.');
  if(item.kind==='door'&&(item.solid||!id(item.building_id)))errors.push(item.id+': kapı için geçerli bina bağlantısı gerekli.');
  if(item.collision_custom!==undefined&&typeof item.collision_custom!=='boolean')errors.push(item.id+': çizimli çarpışma seçimi geçersiz.');
+ if(item.ready_preset!==undefined&&(item.kind!=='building'||!['village','farm','merchant','tailor','carpenter','herbalist','dergah'].includes(item.ready_preset)))errors.push(item.id+': hazır bina türü geçersiz.');
+ if(item.staff_capacity!==undefined&&(item.kind!=='building'||!Number.isInteger(item.staff_capacity)||item.staff_capacity<0||item.staff_capacity>12))errors.push(item.id+': çalışan kapasitesi 0–12 olmalı.');
  if(item.service!==undefined){
    if(item.kind!=='building'||!['decor','house','shop','worship','inn'].includes(item.service))errors.push(item.id+': bilinmeyen hizmet türü.');
    if(item.service==='house'&&(!item.solid||typeof item.name!=='string'||!item.name.trim()||item.name.length>64||!Number.isInteger(item.price)||item.price<1||item.price>1000))errors.push(item.id+': ev adı/fiyatı geçersiz.');
@@ -78,7 +80,7 @@ function validate(data){
  }
  }const linkedDoors=new Set();
  for(const door of items.filter(v=>v?.kind==='door')){
-   const building=items.find(v=>v?.id===door.building_id&&v.kind==='building'&&['house','worship','inn'].includes(v.service));
+   const building=items.find(v=>v?.id===door.building_id&&v.kind==='building'&&['house','shop','worship','inn'].includes(v.service));
    if(!building||Math.hypot(building.x-door.x,building.y-door.y)>190||linkedDoors.has(door.building_id))errors.push(door.id+': kapı gerçek bir eve en fazla 190 birim uzakta bağlanmalı (ev başına 1 kapı).');
    linkedDoors.add(door.building_id);
  }

@@ -60,11 +60,17 @@ func shop_access(identifier: String) -> Dictionary:
 	if state.data.businesses.has(identifier) and state.data.businesses[identifier].get("status","")!="open": return result(false,"Dükkân kapalı.")
 	var hour := int(game.minute/60)%24
 	if hour<int(door.get("opens",8)) or hour>=int(door.get("closes",19)): return result(false,"Dükkân kapalı · 08.00–19.00")
+	if life.workplace_staff.data().shops.has(identifier):
+		return result(true) if life.workplace_staff.seller(identifier)!=null else result(false,"Dükkân kapalı; yetkili sahibi veya çalışanı burada değil.")
 	var owner = resident(door)
 	if owner==null or owner.data.get("dead",false) or owner.data.get("inside",false) or owner.move_mode in ["attack","down","flee","dead"]: return result(false,"Dükkân sahibi şu anda burada değil.")
 	if owner.data.has("business_id") and str(owner.data.business_id)!=identifier: return result(false,"Dükkân sahibi başka bir işletmeye geçti.")
 	if owner.position.distance_to(door_point(door))>float(door.get("owner_radius",150)): return result(false,"Dükkân sahibi henüz iş yerine gelmedi.")
 	return result(true)
+
+func seller(identifier: String):
+	if life.workplace_staff.data().shops.has(identifier): return life.workplace_staff.seller(identifier)
+	return resident(shop_door(identifier))
 
 func trade_access(identifier: String) -> bool:
 	return not active_id.is_empty() and doors.get(active_id,{}).get("shop_id","")==identifier and shop_access(identifier).ok and room.actor_position.distance_to(room.keeper_position)<155
@@ -209,28 +215,30 @@ func configure_region() -> void:
 		{"suffix":"market","name":"Bakkal","job":"Tüccar","position":Vector2(2050,1126)},
 		{"suffix":"smith","name":"Demirci","job":"Demirci","position":Vector2(922,460)}]
 	for definition in definitions:
-		var owner = null
-		for person in people:
+		var identifier := region+"."+str(definition.suffix)
+		var saved: Dictionary = life.workplace_staff.data().shops.get(identifier,{})
+		var owner = npc(int(saved.get("owner",-1))) if not saved.is_empty() else null
+		for person in ([] if not saved.is_empty() else people):
 			if default_owner_eligible(person) and int(person.data.id) not in used and str(person.data.get("job",""))==definition.job:
 				owner = person
 				break
-		if owner==null:
+		if owner==null and saved.is_empty():
 			for person in people:
 				if default_owner_eligible(person) and int(person.data.id) not in used:
 					owner = person
 					break
-		var identifier := region+"."+str(definition.suffix)
+		var staffing: Dictionary = life.workplace_staff.register(identifier,region,int(owner.data.id) if owner!=null else -1,str(definition.suffix))
 		if not catalog.entries.has(identifier):
 			catalog.entries[identifier] = {"id":identifier,"kind":"shop","name":definition.name,"region":region,"x":definition.position.x,"y":definition.position.y,"goods":{"goods.tool":{"buy":8,"sell":3,"stock":6}}}
 		catalog.entries[identifier].x = definition.position.x
 		catalog.entries[identifier].y = definition.position.y
 		catalog.entries[identifier].name = definition.name
 		if not state.data.shops.has(identifier): state.data.shops[identifier] = {"day":-1,"stock":{}}
-		if owner!=null:
+		if owner!=null and not owner.data.has("business_id"):
 			used.append(int(owner.data.id))
 			owner.data.work_x = definition.position.x
 			owner.data.work_y = definition.position.y
-		register_door(identifier,{"kind":"shop","shop_id":identifier,"name":definition.name,"region":region,"position":definition.position,"owner_id":int(owner.data.id) if owner!=null else -1})
+		register_door(identifier,{"kind":"shop","shop_id":identifier,"name":definition.name,"region":region,"position":definition.position,"owner_id":int(staffing.owner)})
 	register_managed_shops()
 	life.chapter.configure()
 	for person in people:
@@ -250,7 +258,7 @@ func door_label(door: Dictionary) -> String:
 
 
 func default_owner_eligible(person) -> bool:
-	if person.data.get("dead",false) or person.data.has("business_id") or int(person.data.get("age",30))<18: return false
+	if life.workplace_staff.has_contract(person.data) or person.data.get("dead",false) or person.data.has("business_id") or int(person.data.get("age",30))<18: return false
 	for business in state.data.businesses.values():
 		if business.get("region","")==state.data.region_id and int(business.get("owner",-1))==int(person.data.id): return false
 	return true
@@ -283,7 +291,7 @@ func register_managed_shops() -> void:
 		var business: Dictionary = state.data.businesses[identifier]
 		if business.get("region","")!=state.data.region_id or business.get("status","")!="open": continue
 		var owner = npc(int(business.get("owner",-1)))
-		if owner==null or owner.data.get("dead",false): continue
 		var definition: Dictionary = business.get("definition",{})
 		if definition.is_empty(): continue
-		register_door(identifier,{"kind":"shop","shop_id":identifier,"shop_type":str(business.get("type","")),"name":str(definition.get("name","Dükkân")),"region":state.data.region_id,"position":point(definition),"owner_id":int(owner.data.id)})
+		life.workplace_staff.register(identifier,str(business.region),int(business.owner),str(business.get("type","")),int(business.get("staff_capacity",-1)))
+		register_door(identifier,{"kind":"shop","shop_id":identifier,"shop_type":str(business.get("type","")),"name":str(definition.get("name","Dükkân")),"region":state.data.region_id,"position":point(definition),"owner_id":int(business.owner)})

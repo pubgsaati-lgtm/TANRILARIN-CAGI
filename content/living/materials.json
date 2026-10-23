@@ -18,6 +18,102 @@
       },
       "source": "WoodFloor064_1K-PNG.zip",
       "ao": "absent-neutral-white"
+    },
+    "ready_wood": {
+      "maps": {
+        "color": {
+          "path": "res://assets/visual/materials/wood.png"
+        },
+        "normal": {
+          "path": "res://assets/visual/materials/wood_normal.png"
+        },
+        "roughness": {
+          "path": "res://assets/visual/materials/wood_roughness.png"
+        },
+        "ao": {
+          "path": "res://assets/visual/materials/wood_ao.png"
+        }
+      }
+    },
+    "ready_planks": {
+      "maps": {
+        "color": {
+          "path": "res://assets/visual/materials/wood.png"
+        },
+        "normal": {
+          "path": "res://assets/visual/materials/wood_normal.png"
+        },
+        "roughness": {
+          "path": "res://assets/visual/materials/wood_roughness.png"
+        },
+        "ao": {
+          "path": "res://assets/visual/materials/wood_ao.png"
+        }
+      }
+    },
+    "ready_stone": {
+      "maps": {
+        "color": {
+          "path": "res://assets/visual/materials/stone.png"
+        },
+        "normal": {
+          "path": "res://assets/visual/materials/stone_normal.png"
+        },
+        "roughness": {
+          "path": "res://assets/visual/materials/stone_roughness.png"
+        },
+        "ao": {
+          "path": "res://assets/visual/materials/stone_ao.png"
+        }
+      }
+    },
+    "ready_stonewall": {
+      "maps": {
+        "color": {
+          "path": "res://assets/visual/materials/stone.png"
+        },
+        "normal": {
+          "path": "res://assets/visual/materials/stone_normal.png"
+        },
+        "roughness": {
+          "path": "res://assets/visual/materials/stone_roughness.png"
+        },
+        "ao": {
+          "path": "res://assets/visual/materials/stone_ao.png"
+        }
+      }
+    },
+    "ready_wall": {
+      "maps": {
+        "color": {
+          "path": "res://assets/visual/materials/wall.png"
+        }
+      }
+    },
+    "ready_plaster": {
+      "maps": {
+        "color": {
+          "path": "res://assets/visual/materials/lime_plaster.png"
+        }
+      }
+    },
+    "ready_parquet": {
+      "maps": {
+        "color": {
+          "path": "res://assets/visual/materials/imported_wood/color.png"
+        },
+        "displacement": {
+          "path": "res://assets/visual/materials/imported_wood/displacement.png"
+        },
+        "normal": {
+          "path": "res://assets/visual/materials/imported_wood/normal.png"
+        },
+        "roughness": {
+          "path": "res://assets/visual/materials/imported_wood/roughness.png"
+        }
+      },
+      "source": "WoodFloor064_1K-PNG.zip",
+      "ao": "absent-neutral-white"
     }
   },
   "rooms": {

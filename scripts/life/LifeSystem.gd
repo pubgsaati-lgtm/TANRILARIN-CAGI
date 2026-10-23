@@ -50,6 +50,7 @@ var burials = preload("res://scripts/life/Burials.gd").new()
 var funerals = preload("res://scripts/life/Funerals.gd").new()
 var escort = preload("res://scripts/life/Escort.gd").new()
 var lessons = preload("res://scripts/life/Lessons.gd").new()
+var personal_prayer = preload("res://scripts/life/PersonalPrayer.gd").new()
 var worship = preload("res://scripts/life/Worship.gd").new()
 var career = preload("res://scripts/life/ReligiousCareer.gd").new()
 var demography = preload("res://scripts/life/Demography.gd").new()
@@ -66,6 +67,7 @@ var operations = preload("res://scripts/life/Operations.gd").new()
 var community = preload("res://scripts/life/Community.gd").new()
 var tailoring = preload("res://scripts/life/Tailoring.gd").new()
 var gatherings = preload("res://scripts/life/Gatherings.gd").new()
+var workplace_staff = preload("res://scripts/life/WorkplaceStaff.gd").new()
 var settlement = preload("res://scripts/life/Settlement.gd").new()
 var housing = preload("res://scripts/life/Housing.gd").new()
 var population = preload("res://scripts/life/Population.gd").new()
@@ -117,7 +119,7 @@ func setup(owner_game) -> void:
 	property_links.setup(self)
 	civic_links.setup(self)
 	seat_conversations.setup(self)
-	for service in [economy,storage,sleeping,needs,requests,calls,properties,effects,regions,messages,operations,community,tailoring,gatherings,settlement,housing,population,districts,construction,households,social_groups,supply,broadcast_network]: service.setup(self)
+	for service in [economy,storage,sleeping,needs,requests,calls,properties,effects,regions,messages,operations,community,tailoring,gatherings,workplace_staff,settlement,housing,population,districts,construction,households,social_groups,supply,broadcast_network]: service.setup(self)
 	needs.initialize()
 	requests.initialize_people()
 	properties.initialize_region()
@@ -173,6 +175,7 @@ func setup(owner_game) -> void:
 	escort.setup(self)
 	lessons.setup(self)
 	worship.setup(self)
+	personal_prayer.setup(self)
 	career.setup(self)
 	demography.setup(self)
 	relationships.setup(self)
@@ -199,6 +202,7 @@ func setup(owner_game) -> void:
 	chapter.setup(self)
 	for service in [doctrine,dialogue,home_visitors,exploration]: service.setup(self)
 	visits.setup(self)
+	settlement.seed_native_workplaces()
 	visits.configure_region()
 	refresh_markers()
 	# GUI hit testing uses sibling order, not CanvasItem.z_index.
@@ -221,6 +225,10 @@ func _process(_delta: float) -> void:
 	if state == null: return
 	first_chapter.tick(_delta)
 	faith_books.tick(_delta)
+	personal_prayer.tick()
+	if personal_prayer.active():
+		if player_action.action!="worship": player_action.play("worship",1)
+		else: player_action.remaining = 1
 	if village_map != null and village_map.visible:
 		sync_presentation()
 		return
@@ -309,6 +317,7 @@ func advance(from: float, to: float) -> void:
 	doctrine.advance(to)
 	requests.expire(exploration.data().player,to)
 	activities.advance(from,to)
+	personal_prayer.advance(from,to)
 	daily.advance(from,to)
 	stories.advance(to)
 	demography.advance(to)
@@ -329,6 +338,7 @@ func advance(from: float, to: float) -> void:
 	supply.advance(to)
 	# Migration is daily and throttled; construction progresses only when its
 	# stored stage deadline and worker/material requirements are satisfied.
+	workplace_staff.advance(to)
 	population.advance(to)
 	construction.advance(to)
 	narrative.advance(to)

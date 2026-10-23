@@ -69,9 +69,15 @@ static func make_material(entry: Dictionary, settings: Dictionary, size: Vector2
 	result.set_shader_parameter("parallax",float(settings.get("parallax",0)))
 	return result
 
+static func settings_for(room: String, slot: String) -> Dictionary:
+	if not loaded: reload()
+	var custom: Dictionary = document.get("rooms",{}).get(room,{}).get(slot,{})
+	if not custom.is_empty(): return custom
+	return preload("res://scripts/life/ReadyBuildings.gd").surface(room,slot)
+
 static func surface(canvas: CanvasItem, room: String, slot: String, area: Rect2, exclusions: Array[Rect2] = []) -> bool:
 	if not loaded: reload()
-	var settings: Dictionary = document.get("rooms",{}).get(room,{}).get(slot,{})
+	var settings: Dictionary = settings_for(room,slot)
 	var name := "ImportedSurface_"+slot+"_"+str(hash(str(area)))
 	var node := canvas.get_node_or_null(name)
 	if settings.is_empty():

@@ -15,6 +15,11 @@ func run() -> void:
 		game._v07_action("home_buy",{})
 		game._v07_enter_home()
 		life.state.data.properties[life.home_id].building_kind = "mescit"
+		# Exercise an explicitly configured private venue, independently of the
+		# native public mosque now installed in every fresh game.
+		life.worship.data().venues.clear()
+		life.worship.data().planned.clear()
+		life.state.data.meetings.clear()
 		check(life.worship.enable(life.home_id).ok,"worship schedule enabled")
 		var count: int = life.state.data.meetings.size()
 		check(count>=5,"five daily worship times generated")

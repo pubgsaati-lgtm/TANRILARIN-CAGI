@@ -357,7 +357,15 @@ func worship_page() -> void:
 		if life.worship.eligible(profile): eligible_count += 1
 	text(body,"Bu köyde ibadete uygun kişi: %d / %d · Diğerleri zorla ibadete sokulmaz." % [eligible_count,resident_count])
 	button(body,"Burada beş vakit takvimini başlat",func(): perform(func(): return life.worship.enable(life.home_id if life.game.inside_home else "square")))
-	button(body,"İmam yerine geç",func(): perform(func(): return life.worship.take_position()))
+	text(body,life.personal_prayer.status_text())
+	if not life.personal_prayer.data().active.is_empty():
+		button(body,"İbadeti iptal et",func(): perform(func(): return life.personal_prayer.cancel()))
+	elif life.personal_prayer.available().ok:
+		button(body,"İbadet et",func(): perform(func(): return life.personal_prayer.start()))
+	var leadership: Dictionary = life.worship.leadership_available()
+	text(body,leadership.reason)
+	if leadership.ok:
+		button(body,"Cemaate imamlık yap",func(): perform(func(): return life.worship.take_position()))
 	text(body,"Görev için altın renkli imam konumunda uyanık kal; yalnız evde bulunmak yetmez.")
 	var contract: Dictionary = life.career.data().contract
 	text(body,"Görev: "+("Yok" if contract.is_empty() else "%s · kazanılan %d altın · ihmal %d / %d" % [contract.venue,contract.paid,contract.missed,int(contract.get("miss_limit",5))]))

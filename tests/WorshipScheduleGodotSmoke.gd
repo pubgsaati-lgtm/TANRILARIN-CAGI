@@ -11,7 +11,7 @@ func _initialize() -> void:
 		return
 	var expected: Array = [300,720,870,1065,1230]
 	var config: Dictionary = worship.config
-	if config.get("times",[]) != expected or int(config.get("duration",0))!=30 or int(config.get("ceremony_minutes",0))!=60:
+	if config.get("times",[]).map(func(value): return int(value)) != expected or int(config.get("duration",0))!=30 or int(config.get("ceremony_minutes",0))!=60:
 		push_error("FAIL: five prayers must start 05:00,12:00,14:30,17:45,20:30 and last 30 min")
 		quit(1)
 		return

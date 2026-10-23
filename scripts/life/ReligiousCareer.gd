@@ -69,3 +69,7 @@ func duty(meeting: Dictionary, completed: bool) -> void:
 		if int(contract.missed)>=int(contract.get("miss_limit",5)):
 			data().contract = {}
 			game._event("Görev ihmal sınırı aşıldı; imamlık sözleşmesi sona erdi.")
+
+func authorized(meeting: Dictionary) -> bool:
+	var contract: Dictionary = data().contract
+	return not contract.is_empty() and contract.get("region","")==meeting.get("region","?") and contract.get("venue","")==meeting.get("venue","?") and float(meeting.get("starts_at",-1))>=float(contract.get("accepted",0))

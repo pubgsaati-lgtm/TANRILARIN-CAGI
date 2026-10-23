@@ -40,12 +40,12 @@ func fund(identifier: int, quantity: int) -> Dictionary:
 	life.community.remember(person.data,"business_funding","İş kurmam için bana sermaye verdi.",5)
 	return result(true,"İş kurma yardımı verildi; dükkân hemen açılmaz.")
 
-func propose(region: String, owner_id: int, kind: String, authored_site: Dictionary = {}) -> Dictionary:
+func propose(region: String, owner_id: int, kind: String, authored_site: Dictionary = {}, authored_door: Dictionary = {}) -> Dictionary:
 	initialize()
 	if config.is_empty() or not config.businesses.has(kind) or not life.community.data().enabled: return result(false,"Yerleşim ekonomisini etkinleştir.")
 	var owner: Dictionary = life.regions.profile(region,owner_id)
 	if int(owner.get("age",26))<18: return result(false,"İşletme açmak için yetişkin olmak gerekiyor.")
-	if owner.is_empty() or owner.get("dead",false) or owner.has("business_id"): return result(false,"İşletmeci uygun değil.")
+	if owner.is_empty() or owner.get("dead",false) or life.workplace_staff.has_contract(owner): return result(false,"İşletmeci uygun değil.")
 	var definition: Dictionary = config.businesses[kind]
 	if not definition.resource.is_empty() and definition.resource not in life.zones.resources(region): return result(false,"Bu köyde uygun doğal kaynak yok.")
 	var population := 0
@@ -70,10 +70,11 @@ func propose(region: String, owner_id: int, kind: String, authored_site: Diction
 			return result(false,"Bu bölgede dükkân kurulamaz.")
 		for business in state.data.businesses.values():
 			var target: Dictionary = business.get("definition",{})
-			if business.get("region","") == region and Vector2(float(target.get("x",-999)),float(target.get("y",-999))).distance_to(intended)<100.0:
+			if business.get("region","") == region and Vector2(float(business.get("building_x",target.get("x",-999))),float(business.get("building_y",target.get("y",-999)))).distance_to(intended)<100.0:
 				return result(false,"Bu ticaret parseli zaten dolu.")
 		plot_index = -2 - posmod(str(authored_site.get("id","")).hash(),1000000)
-		coordinates = [intended.x,intended.y]
+		var entrance: Dictionary = linked_shop_door(region,authored_site) if authored_door.is_empty() else authored_door
+		coordinates = [float(entrance.get("x",intended.x)),float(entrance.get("y",intended.y))]
 	else:
 		for index in range(plots.size()):
 			if index not in occupied and life.zones.permits_building(region,Vector2(plots[index][0],plots[index][1])):
@@ -86,8 +87,17 @@ func propose(region: String, owner_id: int, kind: String, authored_site: Diction
 	var identifier := region+".business_"+str(owner_id)
 	owner.business_id = identifier
 	var shop := {"id":identifier,"kind":"shop","name":owner.name+" · "+definition.name,"region":region,"x":coordinates[0],"y":coordinates[1],"goods":definition.goods.duplicate(true),"managed":true}
-	state.data.businesses[identifier] = {"region":region,"owner":owner_id,"type":kind,"plot":plot_index,"status":"construction","due":state.now()+1440,"started":state.now(),"definition":shop,"last_day":int(floorf(state.now()/1440)),"map_site":str(authored_site.get("id",""))}
+	state.data.businesses[identifier] = {"region":region,"owner":owner_id,"type":kind,"plot":plot_index,"status":"construction","due":state.now()+1440,"started":state.now(),"definition":shop,"last_day":int(floorf(state.now()/1440)),"map_site":str(authored_site.get("id","")),"staff_capacity":int(authored_site.get("staff_capacity",preload("res://scripts/life/WorkplaceStaff.gd").CAPACITY.get(kind,2)))}
+	if not authored_site.is_empty():
+		state.data.businesses[identifier].building_x = float(authored_site.x)
+		state.data.businesses[identifier].building_y = float(authored_site.y)
 	return result(true,"Dükkân hazırlığı başladı; bir gün sürecek.")
+
+func linked_shop_door(region: String, site: Dictionary, candidate: Dictionary = {}) -> Dictionary:
+	var layout: Dictionary = preload("res://scripts/life/WorldEditor.gd").read_document() if candidate.is_empty() else candidate
+	for entry in layout.get("regions",{}).get(region,[]):
+		if entry.get("kind","")=="door" and str(entry.get("building_id",""))==str(site.get("id","")): return entry
+	return site
 
 func ensure_authored_shops(candidate: Dictionary = {}) -> int:
 	if not life.community.data().enabled: return 0
@@ -97,10 +107,24 @@ func ensure_authored_shops(candidate: Dictionary = {}) -> int:
 	for region in ["karakuyu","sile"]:
 		for entry in layout.regions[region]:
 			if entry.get("kind")!="building" or entry.get("service","decor")!="shop": continue
+			var entrance: Dictionary = linked_shop_door(region,entry,layout)
 			var owner_id: int = int(entry.get("owner_id",-1))
 			var owner: Dictionary = life.regions.profile(region,owner_id)
-			if owner.is_empty() or owner.get("dead",false) or owner.has("business_id"): continue
-			if propose(region,owner_id,str(entry.get("shop_kind","")),entry).ok:
+			if owner.is_empty() or owner.get("dead",false): continue
+			if owner.has("business_id"):
+				var existing: Dictionary = state.data.businesses.get(str(owner.business_id),{})
+				if str(existing.get("map_site",""))==str(entry.id) and int(existing.get("owner",-1))==owner_id and str(existing.get("type",""))==str(entry.get("shop_kind","")):
+					if entry.has("staff_capacity"): existing.staff_capacity = int(entry.staff_capacity)
+					existing.building_x = float(entry.x)
+					existing.building_y = float(entry.y)
+					existing.definition.x = float(entrance.x)
+					existing.definition.y = float(entrance.y)
+					if existing.status=="open":
+						owner.work_x = float(entrance.x)
+						owner.work_y = float(entrance.y)
+						catalog.entries[str(owner.business_id)] = existing.definition.duplicate(true)
+				continue
+			if propose(region,owner_id,str(entry.get("shop_kind","")),entry,entrance).ok:
 				opened += 1
 	return opened
 
@@ -166,3 +190,39 @@ func supply_shop() -> void:
 	catalog.entries[identifier] = entry
 	life.economy.restock(game.day)
 	life.refresh_markers()
+
+# New-world composition only. Existing native footprints are reused; loading a
+# saved world restores its own business records and never invokes this method.
+func seed_native_workplaces() -> void:
+	if str(state.data.region_id)!="karakuyu" or not state.data.businesses.is_empty(): return
+	if config.is_empty() and not load_config(): return
+	for entry in [[3,"tailor",3],[6,"carpenter",4],[5,"herbalist",5]]:
+		var owner_id: int = int(entry[0])
+		var kind: String = str(entry[1])
+		var owner: Dictionary = life.regions.profile("karakuyu",owner_id)
+		var definition: Dictionary = config.businesses[kind]
+		if owner.is_empty() or owner.get("dead",false) or int(owner.get("age",26))<18 or life.workplace_staff.has_contract(owner): continue
+		if int(owner.get("money",0))<int(definition.capital): continue
+		var at: Vector2 = game.world.native_house_positions[int(entry[2])]+Vector2(0,31)
+		if game.world.find_route(Vector2(1250,900),at).is_empty(): continue
+		var overlaps: bool = false
+		for property in state.data.properties.values():
+			if property.get("region","")=="karakuyu" and point(property).distance_to(at)<90: overlaps = true
+		if overlaps: continue
+		var identifier: String = "karakuyu.business_"+str(owner_id)
+		owner.money = int(owner.money)-int(definition.capital)
+		owner.business_id = identifier
+		owner.employment = "owner"
+		owner.work_x = at.x
+		owner.work_y = at.y
+		var shop: Dictionary = {"id":identifier,"kind":"shop","name":str(owner.name)+" · "+str(definition.name),"region":"karakuyu","x":at.x,"y":at.y,"goods":definition.goods.duplicate(true),"managed":true}
+		var today: int = int(floorf(state.now()/1440))
+		state.data.businesses[identifier] = {"region":"karakuyu","owner":owner_id,"type":kind,"plot":-100-int(entry[2]),"status":"open","due":state.now(),"started":state.now(),"definition":shop,"last_day":today,"staff_capacity":int(preload("res://scripts/life/WorkplaceStaff.gd").CAPACITY[kind]),"native_site":"legacy_"+str(entry[2])}
+		catalog.entries[identifier] = shop.duplicate(true)
+		var stock: Dictionary = {}
+		for item in shop.goods:
+			var cost: int = maxi(1,int(shop.goods[item].sell))
+			var count: int = mini(2,int(owner.money)/cost)
+			stock[item] = count
+			owner.money -= count*cost
+		state.data.shops[identifier] = {"day":today,"stock":stock}
