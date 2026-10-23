@@ -84,7 +84,7 @@ func fit_content() -> void:
 			candidate = right if candidate==left else left
 		if candidate.intersects(actor_footprint):
 			# Short displays can only fit centrally; move the dialog vertically.
-			candidate.position.y = clampf(actor_screen.y-height-105.0,40.0,maxf(40.0,viewport_size.y-height-24.0))
+			candidate.position = Vector2(candidate.position.x,clampf(actor_screen.y-height-105.0,40.0,maxf(40.0,viewport_size.y-height-24.0)))
 		placed = candidate.position
 	position = placed
 
