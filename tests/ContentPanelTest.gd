@@ -44,6 +44,8 @@ func run() -> void:
 	await process_frame
 	assert(panel.use_button.size.y < 80,"Action row must not expand into a vertical strip")
 	assert(panel.page_label.size.y < 60,"Pagination must remain compact")
+	assert(panel.page_label.size.x > 100,"Pagination text must stay readable")
+	assert(panel.previous_button.size.x >= 38 and panel.next_button.size.x >= 38,"Pagination arrows remain clickable")
 	game.queue_free()
 	await process_frame
 	print("ContentPanelTest PASS")

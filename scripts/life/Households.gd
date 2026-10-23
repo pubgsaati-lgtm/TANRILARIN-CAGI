@@ -131,7 +131,8 @@ func advance(now: float) -> void:
 			var property: Dictionary = state.data.properties.get(home,{})
 			if property.is_empty() or int(property.get("damage",0))>0 or int(person.get("money",0))<2:
 				person.housing_distress = int(person.get("housing_distress",0))+1
-				if int(person.housing_distress)>=3: distressed[str(person.get("household_id",""))] = true
+				if life.get("seasonal")!=null: life.seasonal.request_help(person,region,now)
+				if int(person.housing_distress)>=3 and (life.get("seasonal")==null or life.seasonal.migration_ready(person)): distressed[str(person.get("household_id",""))] = true
 			else: person.housing_distress = 0
 			if not property.is_empty() and property.built and int(property.damage)==0:
 				if int(person.id) not in property.owners and int(person.money)>=60:

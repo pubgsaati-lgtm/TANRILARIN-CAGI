@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "carry": 24,
+  "dig": 12,
+  "lower": 5,
+  "cover": 8,
+  "prayer": 10,
+  "invitation_timeout": 120,
+  "mourning_days": 3
+}

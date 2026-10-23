@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Karakuyu Studio · Cenaze Töreni</title>
+<style>
+*{box-sizing:border-box}body{margin:28px auto;max-width:1040px;padding:0 24px;background:#12191e;color:#e8dfcd;font:16px system-ui;line-height:1.5}h1{font:32px Georgia;color:#e2bf83}a{color:#e2bf83}main{border:1px solid #5d5f55;border-radius:12px;padding:24px;background:#1b252b}#fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}label{display:flex;flex-direction:column;gap:8px}input,button{font:inherit;padding:12px;border:1px solid #827254;border-radius:6px;background:#121c22;color:#f0e0bd}input:read-only{opacity:.65}button{cursor:pointer;background:#403d2e}button:disabled{opacity:.4;cursor:not-allowed}.toolbar{display:flex;gap:14px;flex-wrap:wrap;align-items:end;margin:25px 0}#notice{border-left:3px solid #c9a362;padding:14px;white-space:pre-wrap;background:#263137}pre{white-space:pre-wrap;overflow-wrap:anywhere}footer{margin:25px 0;color:#bbc3bc}@media(max-width:680px){#fields{grid-template-columns:1fr}main{padding:16px}}</style>
+<h1>Cenaze Töreni</h1><p><a href="index.html">← Karakuyu Studio</a> · Taşıma, defin ve yas süreleri</p>
+<main><div id="fields"></div><div class="toolbar"><label>JSON aç<input id="import" type="file" accept=".json,application/json"></label><button id="export">Doğrula ve JSON indir</button><button id="reset">Varsayılana dön</button></div><p id="notice" role="status" aria-live="polite"></p><details><summary>JSON önizleme</summary><pre id="preview"></pre></details></main>
+<footer>Dosyayı <strong>content/living/funerals.json</strong> yoluna koyup oyunu yeniden başlat. Oyun kayıtları değişmez. Dua 10 oyun dakikası sürer. Amin kararı 45 gerçek saniye boyunca beklenir; yanıt gelmezse vekil imam tamamlar. Çağrı reddedildiğinde veya süresi dolduğunda da vekil imam görev alır.</footer>
+<script src="funerals.js"></script></html>

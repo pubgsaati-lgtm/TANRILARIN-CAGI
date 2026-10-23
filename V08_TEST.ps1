@@ -43,7 +43,14 @@ try {
     foreach ($test in @('HomeStorageTest','SleepScheduleTest','LivingLedgerTest','SpiritualPowerTest','EscortTest','LessonsTest','WorshipCareerTest','CivicClockTest','DemographyTest','BirthTest','RelationshipsTest','FuneralTest','StorageRecoveryTest','OrphanCareTest','ToolkitRuntimeTest','LivingTuningTest','PantryMigrationTest','DailyLifeTest','WorldStoriesTest','SocialLifeTest','ActionVisualTest','WorldBlueprintTest','LivingWorld2Test','PersonalityTest','JourneyTest','HomeChoiceTest','ProgressionTest','SeatTransitionTest')) {
         $tasks += @{Name=$test; Args="--headless --script res://tests/$test.gd"}
     }
+    foreach ($test in @('SeasonalSurvivalTest','FuneralCeremonyTest','CareerRewardsTest','MysteryChapterTest','WorkplaceIdentityTest','StartFlowTest','PersonalPrayerTest','WorkplaceStaffTest','VillageChapterSaveTest','MultiRoomInteriorTest','SermonLexiconTest','PlatinumReadabilityTest')) {
+        if (Test-Path (Join-Path $gameRoot "tests/$test.gd")) { $tasks += @{Name=$test; Args="--headless --script res://tests/$test.gd"} }
+    }
     foreach ($task in $tasks) {
+        # A prior test's disk saves must never become the next test's fixtures.
+        $env:APPDATA = Join-Path $testRoot ($task.Name + '/user')
+        $env:LOCALAPPDATA = Join-Path $testRoot ($task.Name + '/local')
+        New-Item -ItemType Directory -Force -Path $env:APPDATA,$env:LOCALAPPDATA | Out-Null
         $outPath = Join-Path $testRoot ($task.Name + '.log')
         $errPath = Join-Path $testRoot ($task.Name + '-errors.log')
         $arguments = $task.Args + ' --path "' + $gameRoot + '"'

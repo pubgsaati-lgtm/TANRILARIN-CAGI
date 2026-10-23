@@ -12,11 +12,19 @@ func scenario(sleeping: bool) -> Dictionary:
 	game._v07_action("home_buy",{})
 	game._v07_enter_home()
 	var life = game.life
-	life.worship.enable(life.home_id)
-	check(life.worship.take_position().ok,"imam explicitly takes designated position")
+	life.state.data.meetings.clear()
+	life.worship.data().venues.clear()
+	life.worship.data().planned.clear()
+	check(life.worship.enable(life.home_id).ok,"isolated home worship schedule enabled")
 	life.career.data().contract = {"region":life.state.data.region_id,"venue":life.home_id,"accepted":life.state.now(),"missed":0,"paid":0}
-	if sleeping: life.sleeping.hours(6,false)
-	else: game._advance_time(360)
+	var starts := INF
+	for meeting in life.state.data.meetings.values():
+		if meeting.region==life.state.data.region_id: starts = minf(starts,float(meeting.starts_at))
+	game._advance_time(starts-life.state.now())
+	game.v07_home.actor_position = life.worship.leader_position(life.home_id,life.state.data.region_id)
+	check(life.worship.take_position().ok,"imam explicitly takes designated position")
+	if sleeping: life.sleeping.hours(1,false)
+	else: game._advance_time(60)
 	var result: Dictionary = life.career.data().contract.duplicate(true)
 	var before: int = game.coins
 	life.worship.advance(life.state.now(),life.state.now())

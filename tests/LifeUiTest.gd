@@ -51,11 +51,20 @@ func run() -> void:
 	event.pressed = true
 	game._unhandled_key_input(event)
 	check(game.life.panel.visible and game.life.panel.page == "inventory","I inventory shortcut")
+	var conversation_caption: String = "Yanına geldin · "+str(game.villagers[0].data.name)+" ile konuş"
+	game.player.position = game.villagers[0].position
+	game.villagers[0].data.inside = false
+	game.villagers[0].visible = true
+	game.villagers[0].move_mode = "routine"
 	game.life.panel.open_page("people",{"npc":0})
-	check(buttons(game.life.panel,"Para ver").is_empty(),"unknown person details hidden")
+	check(buttons(game.life.panel,conversation_caption).is_empty(),"unknown person details hidden")
 	game.life.state.data.known_people[str(game.villagers[0].data.uid)] = true
 	game.life.panel.open_page("people",{"npc":0})
-	check(buttons(game.life.panel,"Para ver").size() == 1,"targeted conversation")
+	var conversation := buttons(game.life.panel,conversation_caption)
+	check(conversation.size() == 1,"targeted conversation")
+	if not conversation.is_empty(): conversation[0].pressed.emit()
+	check(game.life.quick.visible and game.life.quick.focus_actor==game.villagers[0],"targeted conversation opens correct person")
+	game.life.quick.hide()
 	game.life.panel.open_page("targets")
 	check(buttons(game.life.panel,"Hedef seç").size() == 1,"only introduced targets in UI")
 	buttons(game.life.panel,"Hedef seç")[0].pressed.emit()
@@ -66,9 +75,12 @@ func run() -> void:
 	game.voice_enabled = false
 	game.sermon_step = 0
 	game.audience.append(game.villagers[0])
+	game.life.requests.add_status(game.villagers[0].data,"illness",30,-1)
 	game.free_sermon_input.text = "Şifa isteyen gelsin"
 	game._choose_free_sermon()
-	check(game.sermon_step == -1 and not game.life.calls.queue.is_empty(),"three word special sermon executes")
+	check(game.sermon_speech_count==1 and not game.life.calls.queue.is_empty(),"three word special sermon executes")
+	game._end_sermon_by_player()
+	check(game.sermon_step == -1,"player explicitly finishes sermon")
 	game.free()
 	for failure in failures: push_error(failure)
 	if failures.is_empty(): print("LifeUiTest PASS")

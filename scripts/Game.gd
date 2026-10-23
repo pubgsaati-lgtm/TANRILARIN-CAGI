@@ -320,14 +320,14 @@ func _process(delta: float) -> void:
 		return
 	if life!=null: life.leadership.sync_actor()
 	var home_paused: bool = inside_home and (life == null or life.visits.active_id.is_empty()) and (life == null or (not life.home_visitors.active() and not life.activities.active() and not life.operations.has_active() and not life.gatherings.active() and not life.escort.active() and life.property_links.jobs().is_empty()))
-	var paused: bool = game_over or v08_panel.visible or v07_hub.visible or home_paused or _dialog_active() or (life != null and (life.panel.visible or life.quick.visible or life.village_map.visible or life.journey.data().active))
+	var paused: bool = (life!=null and life.funerals.decision_paused()) or game_over or v08_panel.visible or v07_hub.visible or home_paused or _dialog_active() or (life != null and (life.panel.visible or life.quick.visible or life.village_map.visible or life.journey.data().active))
 	for npc in villagers:
 		npc.simulation_paused = paused
 		npc.travel_scale = clampf(speed_multiplier,1.0,12.0)
 	if not paused:
 		# One in-game minute per real second at 1x (was three). Fast-forward
 		# buttons and persisted speed multipliers remain unchanged.
-		_advance_time(delta * 1.0 * speed_multiplier * (life.worship.interior_time_scale() if life!=null else 1.0))
+		_advance_time(delta * 1.0 * speed_multiplier * (life.worship.interior_time_scale()*life.funerals.time_scale() if life!=null else 1.0))
 		conflict.tick(delta)
 		_v07_combat(delta)
 	atmosphere_timer -= delta
@@ -368,6 +368,7 @@ func _advance_time(add_minutes: float) -> void:
 	if conflict != null and conflict.active() and add_minutes >= 60.0:
 		_toast("Kavga sürerken zamanı atlayamazsın.")
 		return
+	if life!=null: life.seasonal.begin_time_advance()
 	var end: float = _absolute_minutes()+add_minutes
 	while _absolute_minutes() < end-0.0001:
 		var now: float = _absolute_minutes()
@@ -375,6 +376,7 @@ func _advance_time(add_minutes: float) -> void:
 		if life != null: checkpoint = minf(checkpoint,life.next_checkpoint(now,end))
 		checkpoint = minf(checkpoint,(floorf(now/60.0)+1)*60.0)
 		_advance_time_segment(checkpoint-now,add_minutes >= 180.0)
+		if life!=null and life.seasonal.skip_interrupted: break
 		if _absolute_minutes() <= now:
 			break
 
@@ -545,6 +547,7 @@ func _update_routines() -> void:
 			if life.funerals.reserved(npc.data): continue
 			if life.home_visitors.reserved(npc.data): continue
 			if life.property_links.reserved(npc.data): continue
+			if life.seasonal.route(npc): continue
 			if int(npc.data.get("age",26))<18:
 				npc.go_to(Vector2(float(npc.data.home_x)+40*sin(float(day)),float(npc.data.home_y)+50),"life_child")
 				continue
@@ -1497,6 +1500,7 @@ func _update_all_ui() -> void:
 	var rain: int = roundi(float(climate.get("rain"))*100.0)
 	var wind: int = roundi(float(climate.get("wind"))*100.0)
 	top_status.text = "%s · Yağmur %d%% · Rüzgâr %d%% · Islak %d%% · Kar %d%%" % [weather,rain,wind,wet,snow]
+	if life!=null: top_status.text = life.seasonal.hud_text()+" · "+weather
 	_update_story_ui()
 	var follower_count: int = 0
 	var inside_count: int = 0
@@ -1536,7 +1540,7 @@ func _update_all_ui() -> void:
 		var stats: Dictionary={"day":day,"hour":hour,"minute":mins,"season":_season(),"weather":weather,
 			"region":life_catalog.entries.get(life_state.data.region_id,{}).get("name","Karakuyu"),
 			"player_name":founder_display_name,
-			"rain":rain,"wind":wind,"wet":wet,"age":player_age,"belief":belief_name,
+			"temperature":life.seasonal.hud_text() if life!=null else "","rain":rain,"wind":wind,"wet":wet,"age":player_age,"belief":belief_name,
 			"hp":player_hp,"mana":mana,"stamina":stamina,"wood":wood,"stone":stone,"coins":coins,
 			"respect":respect,"fame":fame,"fear":fear,"influence":influence,"followers":follower_count,
 			"citizen_texture":selected.sprite.texture if selected != null else null,
@@ -1784,6 +1788,9 @@ func _load_game() -> void:
 			for identifier in inventory_data:
 				if not omens.catalog.resource_exists(str(identifier),omens.catalog.entries) and omens.catalog.integer(inventory_data[identifier]):
 					life_state.data.quarantine[str(identifier)] = inventory_data[identifier]
+		life.seasonal.initialize()
+		if not life.career.data().contract.is_empty(): life.career.rewards.grant()
+		life.career.rewards.sync_visual()
 		life.needs.initialize()
 		life.requests.initialize_people()
 		life.properties.initialize_region()
@@ -2072,7 +2079,7 @@ func _open_v07(tab: int) -> void:
 			"stage":V07_SOCIAL.loyalty_stage(npc.data)}
 		list.append(row)
 	v07_hub.call("sync_state",{"npcs":list,"books":books,"learned":life.knowledge.learned_spells(),
-		"cult_name":cult_name,"outfit":robe_style,
+		"cult_name":cult_name,"outfit":robe_style,"cult_allowed":life.career.capability("create_cult").ok,
 		"report":"Saygınlık %d · Şöhret %d · Korku %d · Mana %d" % [respect,fame,fear,mana]})
 	v07_hub.call("switch_tab",tab)
 	if inside_home:
@@ -2101,6 +2108,9 @@ func _v07_action(action_name: String, payload: Dictionary) -> void:
 		"close":
 			_close_v07()
 		"cult_name":
+			if life!=null and not life.career.capability("create_cult").ok:
+				_toast(life.career.capability("create_cult").reason)
+				return
 			var chosen: String = str(payload.get("name","")).strip_edges().substr(0,48)
 			if chosen.length() < 3:
 				_toast("Tarikatına en az 3 harfli bir ad ver.")
@@ -2494,17 +2504,18 @@ func _v07_restore(data: Dictionary) -> void:
 	_v07_update_death_screen()
 
 func _v07_apply_outfit() -> void:
-	if not cult_created:
+	var career_outfit: bool = life!=null and life.career.rewards.equipped()
+	if not cult_created and not career_outfit:
 		var former: Node2D = player.get_node_or_null("CultRobe") as Node2D
 		if former != null:
 			former.queue_free()
-	if cult_created:
+	if cult_created or career_outfit:
 		var robe_node: Node2D = player.get_node_or_null("CultRobe") as Node2D
 		if robe_node == null:
 			robe_node = V07_ROBE.new()
 			robe_node.name = "CultRobe"
 			player.add_child(robe_node)
-		robe_node.call("set_style",robe_style)
+		robe_node.call("set_style",1 if career_outfit else robe_style)
 	for npc in villagers:
 		var follower: bool = bool(npc.data.get("follower",false)) and not bool(npc.data.get("dead",false))
 		var robe_node: Node2D = npc.get_node_or_null("CultRobe") as Node2D

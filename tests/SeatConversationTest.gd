@@ -14,6 +14,8 @@ func run() -> void:
 	var life = game.life
 	var room = game.v07_home
 	room.configure([{"type":9,"x":700,"y":400,"rotation":0}],false)
+	# Leave the doorway clear so the arriving guest can physically pass.
+	room.actor_position = Vector2(500,500)
 	var person = game.villagers[0]
 	person.data.merge({"dead":false,"follower":true,"escort_mode":"follow","escort_region":"karakuyu","escort_home":life.home_id,"gathering_venue":life.home_id,"trust":40,"loyalty":40},true)
 	check(life.get("seat_conversations")!=null,"seated dialogue module")

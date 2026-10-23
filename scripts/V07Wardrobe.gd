@@ -9,13 +9,18 @@ func set_style(index: int) -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	paint(self,Vector2.ZERO,style_index)
+
+static func paint(canvas: CanvasItem, at: Vector2, style_index: int) -> void:
+	canvas.draw_set_transform(at)
 	var robe: Color = ROBES[style_index]
 	var shadow: Color = robe.darkened(0.24)
-	draw_colored_polygon(PackedVector2Array([
+	canvas.draw_colored_polygon(PackedVector2Array([
 		Vector2(-10,-27),Vector2(10,-27),Vector2(15,-4),
 		Vector2(-15,-4)]),shadow)
-	draw_colored_polygon(PackedVector2Array([
+	canvas.draw_colored_polygon(PackedVector2Array([
 		Vector2(-7,-29),Vector2(7,-29),Vector2(12,-8),
 		Vector2(-12,-8)]),robe)
-	draw_rect(Rect2(-9,-35,18,6),Color("ddd0b0") if style_index == 4 else robe.lightened(0.19))
-	draw_rect(Rect2(-8,-29,16,3),Color("c4b08e"))
+	canvas.draw_rect(Rect2(-9,-51,18,6),Color("ddd0b0") if style_index == 4 else robe.lightened(0.19))
+	canvas.draw_rect(Rect2(-8,-45,16,3),Color("c4b08e"))
+	canvas.draw_set_transform(Vector2.ZERO)

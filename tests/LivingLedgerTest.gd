@@ -31,6 +31,8 @@ func run() -> void:
 		life.burials.advance(life.state.now())
 		check(records.size()==1,"death not duplicated")
 		life.burials.advance(life.state.now()+180)
+		# Burial is now a staged ceremony; the substitute completes it after the invitation window.
+		life.funerals.advance(float(records[str(dead.uid)].invite_until)+1000)
 		check(records[str(dead.uid)].buried,"burial advances")
 		var at: Vector2 = life.burials.position_for(records[str(dead.uid)])
 		check(not game.world.find_route(Vector2(1250,780),at+Vector2(0,24)).is_empty(),"cemetery reachable from square")

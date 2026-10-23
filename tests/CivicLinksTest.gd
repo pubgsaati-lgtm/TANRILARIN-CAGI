@@ -24,10 +24,19 @@ func run() -> void:
 		check(officials.get("karakuyu:outer")!=officials.get("karakuyu:central"),"district representatives differ")
 		game._v07_action("home_buy",{})
 		game._v07_enter_home()
-		life.worship.enable(life.home_id)
-		check(not life.worship.present({"region":"karakuyu","venue":life.home_id}),"standing at doorway does not count as leading")
+		var meeting: Dictionary = {}
+		for candidate in life.state.data.meetings.values():
+			if candidate.region==life.state.data.region_id and candidate.has("worship"):
+				meeting = candidate
+				break
+		meeting.venue = life.home_id
+		meeting.starts_at = life.state.now()
+		meeting.status = "gathering"
+		life.career.data().contract = {"region":life.state.data.region_id,"venue":life.home_id,"accepted":life.state.now(),"missed":0,"paid":0}
+		check(not life.worship.present(meeting),"standing at doorway does not count as leading")
+		game.v07_home.actor_position = life.worship.leader_position(life.home_id,life.state.data.region_id)
 		check(life.worship.take_position().ok,"designated imam position reachable")
-		check(life.worship.present({"region":"karakuyu","venue":life.home_id}),"leading at imam position counts")
+		check(life.worship.present(meeting),"leading at imam position counts")
 		var follower = game.villagers[1]
 		follower.data.follower = true
 		follower.data.age = 26

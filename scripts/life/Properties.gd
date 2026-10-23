@@ -45,7 +45,7 @@ func can_enter(identifier: String) -> bool:
 	if identifier == "karakuyu.founder_home" and game.home_owned and state.data.region_id == "karakuyu":
 		return int(state.data.properties.get(identifier,{}).get("damage",0)) == 0
 	var property: Dictionary = state.data.properties.get(identifier,{})
-	return property.get("region") == state.data.region_id and property.get("built",false) and (property.get("public_access",false) or -1 in property.get("owners",[])) and int(property.get("damage",0)) == 0
+	return property.get("region") == state.data.region_id and property.get("built",false) and (property.get("public_access",false) or -1 in property.get("owners",[]) or life.career.rewards.has_key(identifier)) and int(property.get("damage",0)) == 0
 
 func at_property(identifier: String) -> bool:
 	var property: Dictionary = state.data.properties.get(identifier,{})
@@ -125,7 +125,7 @@ func build(identifier: String) -> Dictionary:
 	if life.community.data().enabled: return life.construction.start(identifier,-1)
 	var property: Dictionary = state.data.properties[identifier]
 	if property.built or property.has("due") or -1 not in property.owners or game.wood < 10 or game.stone < 5: return result(false,"Parsel uygun değil veya 10 odun / 5 taş eksik.")
-	if not life.zones.permits_building(property.region,point(property)): return result(false,"Korunan özel bölgeye inşaat yapılamaz.")
+	if not life.zones.permits_building(property.region,point(property),false,identifier): return result(false,"Korunan özel bölgeye inşaat yapılamaz.")
 	game.wood -= 10
 	game.stone -= 5
 	property.started = state.now()

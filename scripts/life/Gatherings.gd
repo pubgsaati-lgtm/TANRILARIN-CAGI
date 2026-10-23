@@ -9,7 +9,7 @@ func anchor(meeting: Dictionary) -> Vector2:
 func venue_valid(venue: String) -> bool:
 	if venue == "square": return life.zones.allowed(state.data.region_id,"meeting")
 	var property: Dictionary = state.data.properties.get(venue,{})
-	return property.get("region") == state.data.region_id and property.get("built",false) and int(property.get("damage",0)) == 0 and (property.get("public_access",false) or -1 in property.get("owners",[]))
+	return property.get("region") == state.data.region_id and property.get("built",false) and int(property.get("damage",0)) == 0 and (property.get("public_access",false) or -1 in property.get("owners",[]) or life.career.rewards.has_key(venue))
 
 func schedule(clock: String, days: int, kind: String, venue: String, repeat: bool) -> Dictionary:
 	var parts := clock.split(":")
@@ -335,7 +335,7 @@ func advance(now: float) -> void:
 			meeting.status = "finished"
 			meeting.cancel_reason = "Özel alan kapatıldı."
 			continue
-		if meeting.venue != "square" and (property.is_empty() or int(property.get("damage",0)) > 0 or (not property.get("public_access",false) and -1 not in property.get("owners",[]))):
+		if meeting.venue != "square" and (property.is_empty() or int(property.get("damage",0)) > 0 or (not property.get("public_access",false) and -1 not in property.get("owners",[]) and not life.career.rewards.has_key(str(meeting.venue)))):
 			release(meeting)
 			meeting.status = "finished"
 			meeting.cancel_reason = "Mekân kullanılamıyor; yeniden duyuru gerekli."

@@ -21,8 +21,10 @@ static func statuses(value: Variant) -> bool:
 		if status.get("expires_at")!=-1 and not number(status.get("expires_at"),float(status.started_at),9000000000000): return false
 	return true
 static func valid(value: Variant) -> bool:
-	if not value is Dictionary or value.size() not in [5,6]: return false
-	if value.size()==6 and not value.has("cave"): return false
+	if not value is Dictionary or value.size()<5 or value.size()>7: return false
+	for key in value:
+		if key not in ["clues","stages","resolved","excavations","player","cave","mystery"]: return false
+	if value.has("mystery") and not load("res://scripts/life/MysterySchema.gd").valid(value.mystery): return false
 	if value.has("cave"):
 		var room = value.cave
 		if not room is Dictionary or room.size()!=3 or not room.get("inside") is bool: return false
@@ -42,4 +44,6 @@ static func valid(value: Variant) -> bool:
 	if ("dig" in value.resolved)!=(int(value.excavations)==1): return false
 	if (int(value.stages.get("dig",0))==2)!=("dig" in value.resolved): return false
 	if int(value.stages.get("dig",0))>0 and "treasure_map" not in value.clues: return false
+	if value.get("mystery",{}).get("mode","")=="tomb":
+		if not value.get("cave",{}).get("inside",false) or "cave" not in value.resolved: return false
 	return true

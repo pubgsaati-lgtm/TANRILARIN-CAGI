@@ -41,7 +41,8 @@ func run() -> void:
 		check(zones.grave_location("karakuyu",16).x>=2600,"configured cemetery capacity controls expansion")
 		smaller.regions.karakuyu.worship.x = 1900
 		check(zones.install(smaller),"separate worship site")
-		var meeting := {"venue":"square","region":"karakuyu","worship":"Sabah"}
+		life.career.data().contract = {"region":"karakuyu","venue":"square","accepted":life.state.now(),"missed":0,"paid":0}
+		var meeting := {"venue":"square","region":"karakuyu","worship":"Sabah","starts_at":life.state.now()}
 		game.player.position = life.worship.leader_position("square","karakuyu")
 		check(life.worship.present(meeting),"worship uses its own edited location")
 		check(not zones.permits_building("karakuyu",zones.center("karakuyu","cemetery")),"cemetery protected from building")

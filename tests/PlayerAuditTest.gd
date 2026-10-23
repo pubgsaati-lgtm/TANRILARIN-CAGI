@@ -25,7 +25,8 @@ func run() -> void:
 		event.pressed = pressed
 		root.push_input(event,true)
 		await process_frame
-	check(game.life.panel.page=="spells","real mouse click reaches category through scrim")
+	check(game.life.panel.page=="faith_books","real mouse click reaches category through scrim")
+	game.life.panel.open_page("spells")
 	for control in game.life.panel.body.get_children():
 		if control is Button:
 			check(not control.text.contains(str(game.villagers[0].data.name)),"spell page does not reveal stranger name")

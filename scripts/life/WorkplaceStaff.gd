@@ -15,10 +15,10 @@ func register(identifier: String, region: String, owner_id: int, kind: String, c
 	return data().shops[identifier]
 
 func contract(profile: Dictionary) -> String:
-	var uid: String = str(profile.get("uid",str(state.data.region_id)+":"+str(profile.get("id",-1))))
+	var uid: String = str(profile.get("uid",str(state.data.region_id)+":"+str(int(profile.get("id",-1)))))
 	for identifier in data().shops:
 		var record: Dictionary = data().shops[identifier]
-		if record.workers.has(str(profile.get("id",-1))) and uid==str(record.region)+":"+str(profile.get("id",-1)): return identifier
+		if record.workers.has(str(int(profile.get("id",-1)))) and uid==str(record.region)+":"+str(int(profile.get("id",-1))): return identifier
 	return ""
 
 func is_employee(profile: Dictionary) -> bool:
@@ -26,9 +26,9 @@ func is_employee(profile: Dictionary) -> bool:
 
 func has_contract(profile: Dictionary) -> bool:
 	if is_employee(profile) or profile.has("business_id"): return true
-	var uid: String = str(profile.get("uid",str(state.data.region_id)+":"+str(profile.get("id",-1))))
+	var uid: String = str(profile.get("uid",str(state.data.region_id)+":"+str(int(profile.get("id",-1)))))
 	for record in data().shops.values():
-		if uid==str(record.region)+":"+str(record.owner): return true
+		if uid==str(record.region)+":"+str(int(record.owner)): return true
 	return false
 
 func owner(identifier: String) -> Dictionary:
@@ -67,7 +67,7 @@ func available(identifier: String, person) -> bool:
 	if person==null or not active(identifier): return false
 	var record: Dictionary = data().shops[identifier]
 	if str(record.region)!=str(state.data.region_id): return false
-	if int(person.data.id)!=int(record.owner) and not record.workers.has(str(person.data.id)): return false
+	if int(person.data.id)!=int(record.owner) and not record.workers.has(str(int(person.data.id))): return false
 	var hour: int = int(game.minute/60)%24
 	var door: Dictionary = life.visits.shop_door(identifier)
 	if hour<int(door.get("opens",8)) or hour>=int(door.get("closes",19)): return false
@@ -91,7 +91,7 @@ func record_hour(person, clock_hour: int) -> void:
 	var identifier: String = contract(person.data)
 	if identifier.is_empty(): return
 	var record: Dictionary = data().shops[identifier]
-	var employment: Dictionary = record.workers[str(person.data.id)]
+	var employment: Dictionary = record.workers[str(int(person.data.id))]
 	var stamp: int = int(floorf(state.now()/1440))*24+clock_hour
 	if stamp<=int(employment.last_hour): return
 	employment.last_hour = stamp

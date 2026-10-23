@@ -157,7 +157,7 @@ func apply_fonts(node: Node) -> void:
 			if node.tooltip_text.is_empty(): node.tooltip_text = node.text
 		elif node is Label:
 			node.add_theme_font_size_override("font_size",20)
-			node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			# Preserve authored wrapping: compact HBox captions need their text width.
 			node.clip_text = false
 		else:
 			node.add_theme_font_size_override("font_size",20)

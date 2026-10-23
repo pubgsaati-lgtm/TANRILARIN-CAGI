@@ -29,6 +29,8 @@ func _run() -> void:
 			_fail("Missing navigation route solver")
 			return
 	var ahmet = game.villagers[0]
+	# This scenario follows a non-drinker; other villagers may visit the inn at 21:00.
+	ahmet.data.likes_alcohol = false
 	game._advance_time(180.0)
 	if int(game.minute/60.0) != 11 or ahmet.move_mode != "work":
 		_fail("Morning job schedule failed")

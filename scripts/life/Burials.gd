@@ -1,6 +1,6 @@
 extends "res://scripts/life/LifeService.gd"
 
-const CAUSES := {"unknown":"Bilinmiyor","fire":"Yangın","murder":"Öldürülme","ritual":"Ritüel","illness":"Hastalık","old_age":"Yaşlılık","hunger":"Açlık","accident":"Kaza"}
+const CAUSES := {"hypothermia":"Soğuk maruziyeti","unknown":"Bilinmiyor","fire":"Yangın","murder":"Öldürülme","ritual":"Ritüel","illness":"Hastalık","old_age":"Yaşlılık","hunger":"Açlık","accident":"Kaza"}
 
 func advance(now: float) -> void:
 	var deaths: Dictionary = life.powers.data().deaths
@@ -25,13 +25,7 @@ func advance(now: float) -> void:
 				if relative.get("dead",false) or deaths[uid].household.is_empty() or relative.get("household_id","")!=deaths[uid].household: continue
 				life.requests.add_status(relative,"grief",50,4320)
 				life.community.remember(relative,"death:"+uid,person.name+" hayatını kaybetti.",0)
-	for record in deaths.values():
-		if record.buried or now<float(record.burial_at): continue
-		record.buried = true
-		game._event(record.name+" köy mezarlığına defnedildi.")
-		if record.region==state.data.region_id:
-			life.districts.apply()
-			game.world._build_navigation()
+	life.funerals.advance(now)
 
 func position_for(record: Dictionary) -> Vector2:
 	if record.has("grave_x") and record.has("grave_y"): return Vector2(record.grave_x,record.grave_y)

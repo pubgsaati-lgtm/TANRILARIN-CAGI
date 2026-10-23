@@ -26,6 +26,7 @@ static func validate(state: Dictionary) -> Array[String]:
 			var contract: Dictionary = career.contract
 			if contract.has("miss_limit") and not CHECK.integer(contract.miss_limit,1,5): errors.append("Görev ihmal sınırı geçersiz")
 			if contract.get("region") not in ["karakuyu","sile"] or not contract.get("venue") is String or not numeric(contract.get("accepted")) or not CHECK.integer(contract.get("paid")) or not CHECK.integer(contract.get("missed"),0,5): errors.append("İmamlık sözleşmesi geçersiz")
+	if data.get("career",{}).has("rewards") and not preload("res://scripts/life/CareerRewards.gd").valid(data.career.rewards): errors.append("Görev ödülleri geçersiz")
 	if data.has("worship"):
 		var worship = data.worship
 		if not worship is Dictionary or not worship.get("venues") is Dictionary or not worship.get("planned") is Dictionary:

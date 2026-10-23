@@ -24,12 +24,16 @@ func run() -> void:
 	lessons.lessons.astronomy = {"name":"Gökyüzü","minutes":45,"required":5,"gain":3}
 	check(life.lessons.load_catalog(save_fixture(lessons)),"new lesson loads")
 	life.lessons.data().knowledge.astronomy = 5
-	var outcome: Dictionary = life.lessons.schedule("astronomy","18:00",1,"square")
+	var outcome: Dictionary = life.lessons.schedule("astronomy","10:00",1,"square")
 	check(outcome.ok,"new lesson can be scheduled")
 	if outcome.ok: check(life.state.data.meetings[outcome.id].duration==45,"edited duration used")
 	var worship: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/living/worship.json"))
 	worship.wage = 7
 	check(life.worship.load_config(save_fixture(worship)),"edited worship loads")
+	# Test a freshly enabled calendar; existing appointments retain their snapshot.
+	life.state.data.meetings.clear()
+	life.worship.data().venues.clear()
+	life.worship.data().planned.clear()
 	check(life.worship.enable("square").ok,"edited calendar executes")
 	for meeting in life.state.data.meetings.values():
 		if meeting.has("worship"): check(meeting.worship_wage==7,"edited wage snapshotted")

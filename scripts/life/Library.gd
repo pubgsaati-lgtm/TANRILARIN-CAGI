@@ -51,7 +51,7 @@ func deposit(identifier: String, shelf: String) -> Dictionary:
 	var property: Dictionary = state.data.properties.get(life.home_id,{})
 	if copy.borrowed:
 		if copy.origin_room!=life.home_id or copy.origin_shelf!=shelf: return result(false,"Ödünç kitabı alındığı kitaplığa iade et.")
-	elif -1 not in property.get("owners",[]): return result(false,"Bu kitaplığa kitap ekleme iznin yok.")
+	elif -1 not in property.get("owners",[]) and not life.career.rewards.has_key(life.home_id): return result(false,"Bu kitaplığa kitap ekleme iznin yok.")
 	if shelf_count(life.home_id,shelf)>=50: return result(false,"Kitaplık dolu: 50 nüsha.")
 	copy.room = life.home_id
 	copy.shelf = shelf
@@ -62,7 +62,7 @@ func take(identifier: String, steal: bool = false) -> Dictionary:
 	var copy: Dictionary = data().copies.get(identifier,{})
 	if copy.is_empty() or copy.room!=life.home_id or not nearby_shelf(str(copy.shelf)): return result(false,"Kitaplığın yanına gel.")
 	var property: Dictionary = state.data.properties.get(life.home_id,{})
-	var owned: bool = -1 in property.get("owners",[])
+	var owned: bool = -1 in property.get("owners",[]) or life.career.rewards.has_key(life.home_id)
 	if not owned and not property.get("library_lending",false) and not steal: return result(false,"Ödünç alma izni yok.")
 	copy.origin_room = life.home_id
 	copy.origin_shelf = copy.shelf

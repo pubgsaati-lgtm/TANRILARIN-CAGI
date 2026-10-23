@@ -19,7 +19,8 @@ static func valid(document: Variant) -> bool:
 		if seen.has(ANALYZER.fold(phrase)):
 			return false
 		seen.append(ANALYZER.fold(phrase))
-		if not rule.get("strength") is int or abs(int(rule.strength))>4:
+		var strength = rule.get("strength")
+		if not (strength is int or strength is float) or not is_finite(float(strength)) or float(strength)!=floorf(float(strength)) or abs(float(strength))>4:
 			return false
 	return true
 

@@ -29,7 +29,11 @@ func run() -> void:
 	var scheduled: Dictionary = life.messages.schedule("karakuyu",life.state.now()+120)
 	life.state.data.meetings[scheduled.id].merge({"custom":true,"venue":"square","kind":"vaaz","repeat":false,"decisions":{},"positions":{},"leader_present":false,"rewarded":false})
 	life.gatherings.announce(scheduled.id,[0])
-	check(life.broadcast_network.update_meeting(scheduled.id,life.home_id,life.state.now()+180).ok,"reschedule")
+	var rescheduled_at: float = life.state.now()+180
+	for attempt in range(96):
+		if life.messages.availability("karakuyu",rescheduled_at,120,scheduled.id).ok: break
+		rescheduled_at += 30
+	check(life.broadcast_network.update_meeting(scheduled.id,life.home_id,rescheduled_at).ok,"reschedule")
 	check(life.state.data.meetings[scheduled.id].notified_ids.is_empty(),"old notice invalidated")
 	check(life.broadcast_network.weekdays(scheduled.id,[4]).ok,"weekly cadence")
 	check(not life.broadcast_network.weekdays(scheduled.id,[]).ok,"empty cadence refused")
@@ -40,6 +44,8 @@ func run() -> void:
 	check(life.gatherings.broadcast("Şifa isteyen gelsin","speaker",50).ok,"healing broadcast")
 	life.gatherings.advance(life.state.now()+2)
 	check(person.data.get("gathering_venue","")==life.home_id,"sick invitee admitted")
+	game.v07_home._process(0.0)
+	check(game.v07_home.guest_frame.any(func(guest): return int(guest.id)==int(person.data.id)),"admitted guest appears in physical interaction frame")
 	game.v07_home.guest_positions[str(int(person.data.id))] = Vector2(640,280)
 	game.v07_home.actor_position = Vector2(640,220)
 	game.omens.rules.set_amount("core.herb",1)

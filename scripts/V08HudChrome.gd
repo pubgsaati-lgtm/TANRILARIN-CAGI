@@ -239,7 +239,7 @@ func update_view(info: Dictionary, selected: Dictionary, position: Vector2, peop
 	npcs = people.duplicate()
 	minimap.queue_redraw()
 	clock_label.text = "%d. GÜN  ·  %02d:%02d  ·  %s" % [state.get("day",1),state.get("hour",8),state.get("minute",0),state.get("season","")]
-	weather_label.text = "%s  ·  Yağmur %d%%  ·  Rüzgâr %d%%" % [state.get("weather",""),state.get("rain",0),state.get("wind",0)]
+	weather_label.text = "%s · %s · Yağmur %d%%" % [state.get("temperature",""),state.get("weather",""),state.get("rain",0)]
 	for index in range(resources.size()):
 		resources[index].text = str(state.get(["coins","wood","stone","followers"][index],0))
 	founder_name.text = str(state.get("player_name",state.get("belief","Kurucu")))

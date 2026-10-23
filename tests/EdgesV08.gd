@@ -18,6 +18,9 @@ func _run() -> void:
 	game.set_process(false)
 	game.voice_enabled = false
 	var society = game.society
+	# Established leader fixture: career unlock and teaching knowledge precede role delegation.
+	game.life.career.rewards.grant()
+	game.life.lessons.data().knowledge.faith = int(game.life.tuning.config.ranks.teacher)
 	game._v07_action("cult_name",{"name":"Sınama Topluluğu"})
 	game._v08_action("doctrine",{"values":["bilgi","baris","disiplin"]})
 	var member = game.villagers[0]

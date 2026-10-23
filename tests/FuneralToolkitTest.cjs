@@ -1,0 +1,11 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const rules=require('../toolkit/funerals.js');
+const source=JSON.parse(fs.readFileSync('content/living/funerals.json','utf8').replace(/^\uFEFF/,''));
+assert.deepEqual(rules.validate(source),[]);
+for(const [key,value] of [['prayer',9],['carry',0],['dig',1.5],['invitation_timeout',1441],['mourning_days',31],['cover','8']]) assert.ok(rules.validate({...source,[key]:value}).length,key);
+assert.ok(rules.validate(null).length);
+assert.deepEqual(rules.validate(rules.defaults),[]);
+assert.ok(fs.readFileSync('toolkit/index.html','utf8').includes('funerals.html'));
+console.log('FuneralToolkitTest PASS');

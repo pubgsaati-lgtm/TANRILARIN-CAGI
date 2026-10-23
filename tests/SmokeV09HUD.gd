@@ -47,6 +47,19 @@ func _run() -> void:
 		_fail("J society panel is not opening")
 		return
 	game._v08_action("close",{})
+	# Founding now follows accepting an eligible imam appointment.
+	game.life.lessons.data().knowledge.faith = 30
+	game.life.lessons.data().taught = 3
+	game.respect = 50
+	var official_id: int = game.life.career.official()
+	var official = game.life.requests.npc(official_id)
+	official.position = game.player.position
+	official.visible = true
+	official.data.inside = false
+	official.move_mode = "routine"
+	game.life.state.data.known_people[str(official.data.uid)] = true
+	var appointment: Dictionary = game.life.career.accept(official_id)
+	assert(appointment.ok, str(appointment.reason))
 	game._v07_action("cult_name",{"name":"Karakuyu Birliği"})
 	game._v08_action("doctrine",{"values":["bilgi","baris","paylasim"]})
 	if game.society.doctrine.size()!=3:

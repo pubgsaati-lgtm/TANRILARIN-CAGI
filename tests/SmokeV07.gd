@@ -60,6 +60,19 @@ func _run() -> void:
 	if not book_npc.data["read_books"].has(str(id_value)):
 		_fail("NPC did not actually read assigned book")
 		return
+	# Founding now follows accepting an eligible imam appointment.
+	game.life.lessons.data().knowledge.faith = 30
+	game.life.lessons.data().taught = 3
+	game.respect = 50
+	var official_id: int = game.life.career.official()
+	var official = game.life.requests.npc(official_id)
+	official.position = game.player.position
+	official.visible = true
+	official.data.inside = false
+	official.move_mode = "routine"
+	game.life.state.data.known_people[str(official.data.uid)] = true
+	var appointment: Dictionary = game.life.career.accept(official_id)
+	assert(appointment.ok, str(appointment.reason))
 	game._v07_action("cult_name",{"name":"Küllerin Kardeşliği"})
 	if not game.cult_created or game.cult_name != "Küllerin Kardeşliği":
 		_fail("Cult name and founding failed")
@@ -84,6 +97,7 @@ func _run() -> void:
 	if not game.life.sleeping.hours(8,false).ok:
 		_fail("Confirmed eight-hour sleep failed")
 		return
+	if game.life.mystery_panel.opened: game.life.mystery_panel._leave()
 	game.life.close()
 	if game.stamina != 100:
 		_fail("Sleeping did not replenish stamina")

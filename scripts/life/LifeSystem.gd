@@ -6,6 +6,9 @@ var first_chapter = preload("res://scripts/life/FirstChapter.gd").new()
 var narrative = preload("res://scripts/life/LivingNarrativeV2.gd").new()
 var history = preload("res://scripts/life/CommunityHistory.gd").new()
 var politics = preload("res://scripts/life/BeliefPolitics.gd").new()
+var seasonal = preload("res://scripts/life/SeasonalSurvival.gd").new()
+var mystery = preload("res://scripts/life/MysteryChapter.gd").new()
+var mystery_panel
 var leadership = preload("res://scripts/life/Leadership.gd").new()
 var consequences = preload("res://scripts/life/Consequences.gd").new()
 var doctrine = preload("res://scripts/life/Doctrine.gd").new()
@@ -201,6 +204,12 @@ func setup(owner_game) -> void:
 		power_bars[kind] = {"bar":bar,"caption":caption}
 	chapter.setup(self)
 	for service in [doctrine,dialogue,home_visitors,exploration]: service.setup(self)
+	seasonal.setup(self)
+	seasonal.initialize()
+	mystery.setup(self)
+	mystery_panel = preload("res://scripts/life/MysteryPanel.gd").new()
+	game.add_child(mystery_panel)
+	mystery_panel.setup(self)
 	visits.setup(self)
 	settlement.seed_native_workplaces()
 	visits.configure_region()
@@ -314,6 +323,7 @@ func sync_presentation() -> void:
 		else: player_action.remaining = 1
 
 func advance(from: float, to: float) -> void:
+	seasonal.advance(from,to)
 	doctrine.advance(to)
 	requests.expire(exploration.data().player,to)
 	activities.advance(from,to)

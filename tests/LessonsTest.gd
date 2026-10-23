@@ -16,7 +16,7 @@ func run() -> void:
 		game._v07_enter_home()
 		check(life.lessons.study("faith").ok,"library study")
 		check(not life.lessons.study("faith").ok,"same study cannot farm")
-		var outcome: Dictionary = life.lessons.schedule("faith","12:00",0,life.home_id)
+		var outcome: Dictionary = life.lessons.schedule("faith","10:00",0,life.home_id)
 		check(outcome.ok,"lesson scheduled")
 		if outcome.ok:
 			var meeting: Dictionary = life.state.data.meetings[outcome.id]

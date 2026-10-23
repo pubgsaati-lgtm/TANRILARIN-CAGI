@@ -597,6 +597,7 @@ func _remove_selected() -> void:
 func _draw_actor() -> void:
 	draw_rect(Rect2(actor_position-Vector2(15,3),Vector2(30,8)),Color("161c2155"))
 	CHARACTER.paint(self,actor_visual,CHARACTER.PLAYER_PROFILE,0,facing,animation_frame,1.0 if seated else 0.0)
+	if life!=null and life.career.rewards.equipped(): preload("res://scripts/V07Wardrobe.gd").paint(self,actor_visual,1)
 
 func _solid_order() -> Array[int]:
 	var ordered: Array[int] = []

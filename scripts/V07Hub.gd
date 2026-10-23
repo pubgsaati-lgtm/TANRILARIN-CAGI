@@ -16,6 +16,8 @@ var draft: Array[String] = ["",""]
 var spread: int = 0
 var title_input: LineEdit
 var name_input: LineEdit
+var cult_button: Button
+var cult_notice: Label
 var robe: OptionButton
 var target: OptionButton
 var magic_target: OptionButton
@@ -251,7 +253,8 @@ func _build_cult() -> void:
 	name_input.custom_minimum_size.x = 400
 	name_input.placeholder_text = "Tarikatının ismi..."
 	line.add_child(name_input)
-	_button(line,"TARİKAT KUR / İSMİNİ DEĞİŞTİR",func(): action_requested.emit("cult_name",{"name":name_input.text.strip_edges()}))
+	cult_button = _button(line,"TARİKAT KUR / İSMİNİ DEĞİŞTİR",func(): action_requested.emit("cult_name",{"name":name_input.text.strip_edges()}))
+	cult_notice = _label(page,"Tarikat kurmak için hocalık görevini kabul etmelisin.")
 	var outfit: HBoxContainer = _row(page)
 	_label(outfit,"Tarikat kıyafeti")
 	robe = OptionButton.new()
@@ -306,6 +309,8 @@ func _build_home() -> void:
 	_label(page,"Kitapların evindeki kitaplıkta da saklanabilir.")
 
 func sync_state(state: Dictionary) -> void:
+	cult_button.disabled = not bool(state.get("cult_allowed",false))
+	cult_notice.visible = cult_button.disabled
 	name_input.text = str(state.get("cult_name",""))
 	var outfit_index: int = clampi(int(state.get("outfit",0)),0,5)
 	robe.select(outfit_index)

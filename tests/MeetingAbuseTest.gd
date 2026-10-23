@@ -10,6 +10,7 @@ func run() -> void:
 	game.set_process(false)
 	var life = game.life
 	var starts: float = life.state.now()+240
+	while not life.messages.availability("karakuyu",starts).ok: starts += 30
 	var first: Dictionary = life.messages.schedule("karakuyu",starts)
 	check(first.ok,"first meeting allowed")
 	var accepted := 0

@@ -14,7 +14,8 @@ func advance(now: float) -> void:
 		for day in range(int(depot.day)+1,today+1):
 			for resource in life.zones.resources(region):
 				var zone: Dictionary = life.zones.entries(region)[resource]
-				depot.stock[resource] = mini(int(zone.capacity),int(depot.stock.get(resource,0))+int(zone.regrowth))
+				var multiplier: float = life.seasonal.resource_multiplier(resource,day) if life.get("seasonal")!=null else 1.0
+				depot.stock[resource] = mini(int(zone.capacity),int(depot.stock.get(resource,0))+int(float(zone.regrowth)*multiplier))
 				for person in life.regions.people(region):
 					if int(person.get("age",26))<18: continue
 					if person.get("dead",false) or life.workplace_staff.has_contract(person): continue

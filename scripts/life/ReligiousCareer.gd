@@ -1,6 +1,13 @@
 extends "res://scripts/life/LifeService.gd"
 
+var rewards = preload("res://scripts/life/CareerRewards.gd").new()
+
+func setup(system) -> void:
+	super.setup(system)
+	rewards.setup(system)
+
 func capability(action: String) -> Dictionary:
+	if action=="create_cult": return result(game.cult_created or bool(rewards.data().create_cult),"Topluluk kurma yetkisi imamlık görevini kabul edince açılır.")
 	if action in ["prayer","sermon","worship","study"]: return result(true,"")
 	if action in ["leader","leadership","rival","politics"]:
 		if not game.cult_created: return result(false,"Önce bir öğreti etrafında topluluk kurmalısın.")
@@ -51,8 +58,10 @@ func accept(identifier: int) -> Dictionary:
 	if not eligibility_result.ok: return eligibility_result
 	var venue: String = life.worship.data().venues.get(state.data.region_id,"")
 	var rules: Dictionary = life.tuning.config.official
+	var reward_result: Dictionary = rewards.grant()
+	if not reward_result.ok: return reward_result
 	data().contract = {"region":state.data.region_id,"venue":venue,"accepted":state.now(),"missed":0,"paid":0,"miss_limit":int(rules.misses)}
-	return result(true,"İmamlık görevini kabul ettin. Her tamamlanan vakit için ücret; %d ihmalde görev sona erer." % int(rules.misses))
+	return result(true,"İmamlık görevini kabul ettin. Dergâh anahtarı, cübbe ve sarık verildi; topluluk kurma yetkin açıldı. Her tamamlanan vakit için ücret; %d ihmalde görev sona erer." % int(rules.misses))
 
 func duty(meeting: Dictionary, completed: bool) -> void:
 	var contract: Dictionary = data().contract

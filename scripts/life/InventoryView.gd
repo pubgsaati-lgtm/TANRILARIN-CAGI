@@ -3,6 +3,11 @@ const ICONS = preload("res://scripts/HudIcons.gd")
 
 func render(panel) -> void:
 	var life = panel.life
+	var rewards = life.career.rewards
+	if rewards.data().granted:
+		panel.text(panel.body,"ANAHTARLIK · İmam Dergâhı — kalıcı kullanım hakkı")
+		panel.text(panel.body,"Cübbe ve sarık · "+("Üzerinde" if rewards.equipped() else "Çantanda")+" | Eski kıyafetlerin saklanıyor")
+		panel.button(panel.body,"Eski kıyafetleri giy" if rewards.equipped() else "Cübbe ve sarığı giy",func(): panel.perform(func(): return rewards.equip(not rewards.equipped())))
 	var items: Array[String] = []
 	for identifier in life.catalog.entries:
 		var entry: Dictionary = life.catalog.entries[identifier]

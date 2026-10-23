@@ -46,17 +46,19 @@ func run() -> void:
 	owner.data.dead = false
 	owner.data.attack_target = -1
 	game.coins = 10
-	var scheduled: Dictionary = life.messages.schedule("karakuyu",life.state.now()+180)
+	var starts: float = life.state.now()+180
+	while not life.messages.availability("karakuyu",starts).ok: starts += 30
+	var scheduled: Dictionary = life.messages.schedule("karakuyu",starts)
 	check(life.messages.send(scheduled.id).ok,"courier sent")
 	check(not life.messages.send(scheduled.id).ok and game.coins == 8,"single courier charge")
 	life.messages.advance(life.state.now()+119)
 	check(not life.state.data.messages[scheduled.id].delivered,"not delivered early")
 	life.messages.advance(life.state.now()+120)
 	check(life.state.data.meetings[scheduled.id].notified_ids.has(0),"delivery")
-	life.messages.advance(life.state.now()+180)
+	life.messages.advance(starts)
 	check(owner.move_mode == "life_meeting","meeting walks")
 	owner.position = Vector2(1285,1075)
-	life.messages.advance(life.state.now()+181)
+	life.messages.advance(starts+1)
 	check(life.state.data.meetings[scheduled.id].attendee_ids.has(0),"arrived attendance")
 	life.catalog.entries["spell.rain"].chance = 100
 	game.omens.rules.set_amount("core.herb",10)

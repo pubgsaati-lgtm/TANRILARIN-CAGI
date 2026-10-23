@@ -20,7 +20,7 @@ const GROUPS := {
 	"Topluluk":[["community","Kıyafet / Ekipman"],["gatherings","Vaaz / Takvim"],["meetings","Toplantı"],["stories","Sözler / Görevler"],["leadership","Liderlik / Halef"],["politics","Yorumlar / Gruplar"],["consequences","Kararların yankısı"],["history","Tarihçe"]],
 	"Mülk":[["properties","Mülk"],["housing","Göç / Yerleşim"],["hauling","Taşıma / Tereke"]],
 	"İnanç":[["faith_books","Kutsal / Dinî kitap"],["islam","İslam kaynakları"],["spells","Büyüler"],["doctrine","Öğreti / Yasaklar"],["targets","Hedef rehberi"],["operations","Operasyonlar"],["worship","İbadet / Meslek"]],
-	"Dünya":[["regions","Köyler"],["shops","Alışveriş"],["settlement","İşyerleri"],["zones","Özel bölgeler"]]
+	"Dünya":[["seasonal","Sıcaklık / Hazırlık"],["mystery","Gizemler"],["regions","Köyler"],["shops","Alışveriş"],["settlement","İşyerleri"],["zones","Özel bölgeler"]]
 }
 var categories: VBoxContainer
 var subnav: HFlowContainer
@@ -183,6 +183,11 @@ func render() -> void:
 		child.queue_free()
 	if not life.events.error.is_empty(): text(body,life.events.error)
 	match page:
+		"seasonal":
+			for line in life.seasonal.status_lines(): text(body,line)
+			button(body,"Hazırlık ve yardım ekranı",func(): life.close(); life.seasonal.open_panel())
+		"mystery":
+			button(body,"Rüyalar, eski metinler ve gizemler",func(): life.close(); life.mystery_panel.open_chapter())
 		"faith_books": preload("res://scripts/life/FaithBooksPanel.gd").render(self)
 		"faith_rule": preload("res://scripts/life/FaithBooksPanel.gd").rules(self)
 		"islam": preload("res://scripts/life/FaithBooksPanel.gd").sources(self)

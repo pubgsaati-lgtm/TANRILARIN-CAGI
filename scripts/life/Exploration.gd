@@ -54,7 +54,7 @@ func discover(place: String) -> String:
 
 func inspect(site: String) -> Dictionary:
 	if not near(site): return result(false,"Önce keşif noktasına yürü.")
-	if site in data().resolved: return result(false,"Bu karşılaşma tamamlandı; ödül yeniden alınamaz.")
+	if site in data().resolved: return result(false,"Mührün ardında eski tapınağa geçit var. Gizemler düğmesi → Gizli geçide gir." if site=="cave" else "Bu karşılaşma tamamlandı; ödül yeniden alınamaz.")
 	match site:
 		"cave":
 			if "cave_map" not in data().clues: return result(false,"Giriş mührünün yolunu bilmiyorsun. Çamlıkta ipucu ara veya bir tanıdığına sor.")
@@ -87,7 +87,7 @@ func choose(site: String, choice: int) -> Dictionary:
 				game.suspicion = mini(100,game.suspicion+5)
 			clue("treasure_map")
 			life.arcane.hint("exploration:cave","kara")
-			message = "Cin çekildi. Define haritası: höyük (2650,1250). Kara araştırma ipucu kazandın."
+			message = "Cin çekildi. Define haritası: höyük (2650,1250). Kara araştırma ipucu kazandın. Mührün ardında bir geçit açıldı: Gizemler → Gizli geçide gir."
 		"dig":
 			if choice!=2: return result(true,"Kazıdan uzaklaştın; ilerleme korunuyor.")
 			if game.mana<10: return result(false,"Kazı için 10 mana gerekiyor.")

@@ -43,7 +43,8 @@ func _run() -> void:
 	if game.villagers.size() != 10 or game.weather_overlay == null:
 		_fail("Missing player/NPC/weather startup")
 		return
-	if not game.story_label.text.contains("ANA GÖREV"):
+	var objective: Dictionary = game.life.first_chapter.objective()
+	if game.story_label.text != objective.title or game.story_info.text != objective.detail or game.story_label.text.is_empty():
 		_fail("Story HUD not present")
 		return
 	game._advance_time(180.0)

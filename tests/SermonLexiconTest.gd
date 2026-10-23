@@ -8,6 +8,16 @@ func run() -> void:
 		push_error("SermonLexicon valid rules refused")
 		quit(1)
 		return
+	if not RULES.valid(JSON.parse_string(JSON.stringify(document))) or RULES.load_rules().is_empty():
+		push_error("SermonLexicon JSON integer-valued numbers rejected")
+		quit(1)
+		return
+	var fractional := document.duplicate(true)
+	fractional.rules[0].strength = 1.5
+	if RULES.valid(fractional):
+		push_error("Fractional phrase strength accepted")
+		quit(1)
+		return
 	var hit: Dictionary = RULES.evaluate("Köylüler, birlikte çalışalım.",{"trait":"meraklı"},document.rules)
 	if int(hit.love)!=2 or int(hit.anger)!=0:
 		push_error("SermonLexicon match failed")

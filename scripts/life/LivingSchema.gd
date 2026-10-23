@@ -158,6 +158,7 @@ static func validate(data: Dictionary) -> Array[String]:
 		for field in ["at","burial_at","slot"]:
 			if not integer(death.get(field)): errors.append("ölüm."+field+" geçersiz")
 		if not death.get("buried") is bool: errors.append("defin bilgisi geçersiz")
+		if not preload("res://scripts/life/FuneralRules.gd").valid_record(death): errors.append("cenaze aşaması geçersiz")
 		if death.has("ceremony_window") and not integer(death.ceremony_window,15,60): errors.append("cenaze süresi geçersiz")
 		for coordinate in ["grave_x","grave_y"]:
 			if death.has(coordinate) and not integer(death[coordinate],0,100000): errors.append("mezar koordinatı geçersiz")

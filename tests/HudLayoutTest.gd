@@ -39,6 +39,9 @@ func run() -> void:
 	check(hud.citizen_card.visible,"Selected citizen is hidden")
 	check(not hud.warning.text.is_empty(),"Low health warning missing")
 	check(hud.objective_title.text == game.story_label.text.trim_prefix("ANA GÖREV • "),"Quest fallback missing")
+	# Ritual objectives take precedence after the playable introduction is done.
+	game.life.first_chapter.data().done = game.life.first_chapter.STEPS.map(func(step): return step[0])
+	game.inherited_key_pending = false
 	game.omens.runner.state = {"status":"performing","definition":{"name":"Mumların Çağrısı","steps":[{"type":"light_candles"}]},"index":0,"participants":[0],"sacrifices":[],"place":"forest","due":0.0}
 	game._update_all_ui()
 	check(hud.objective_title.text == "Mumların Çağrısı","Active ritual does not override quest")
@@ -54,14 +57,15 @@ func run() -> void:
 	check(hud.objective_title.text == game.story_label.text.trim_prefix("ANA GÖREV • "),"Finished ritual did not restore quest")
 	game.omens.ritual = {"status":"scheduled","due":game._absolute_minutes()+60,"place":"forest"}
 	hud.action_requested.emit("objective")
-	check(game.v08_panel.tabs.current_tab == 4,"Legacy ritual shortcut targets wrong page")
-	game._v08_action("close",{})
+	check(game.life.quick.visible and game.life.quick.content.get_child(0).text.contains("İlk bölüm"),"Objective shortcut must open the chapter journal")
+	game.life.quick.hide()
 	hud.action_requested.emit("catalog")
 	check(game.v08_panel.tabs.current_tab == 5,"Catalog shortcut should ignore legacy objective")
 	game._v08_action("close",{})
 	game.omens.ritual.clear()
 	game._event("HUD günlük kontrolü")
-	hud.action_requested.emit("objective")
+	hud.action_requested.emit("society")
+	game.v08_panel.tabs.current_tab = 3
 	check(game.v08_panel.journal.text.contains("HUD günlük kontrolü"),"Expired notifications missing from journal")
 	game._v08_action("close",{})
 	hud.action_requested.emit("zoom_in")

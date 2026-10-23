@@ -6,17 +6,28 @@ func check(value: bool, message: String) -> void:
 func simulate(chunk: int) -> Dictionary:
 	seed(412)
 	var game = load("res://scripts/Game.gd").new()
+	# Manual-clock fixture: no first-frame NPC activity before the initial snapshot.
+	game.process_mode = Node.PROCESS_MODE_DISABLED
 	root.add_child(game)
 	await process_frame
 	game.set_process(false)
 	game.life.set_process(false)
 	game.player_hp = 100000
+	# Both paths use the same offscreen night placement; ordinary walking is not batch-invariant.
+	game.speed_multiplier = 8.0
 	game.life.community.enable()
+	# Keep employment/population fixed; migrant physical arrival and wages have separate tests.
+	game.life.population.data().migration_trial_started = true
+	game.life.population.data().last_day = game.day+40
 	game.villagers[0].data.money = 100
 	game.life.settlement.propose("karakuyu",0,"bakery")
 	var started := Time.get_ticks_msec()
-	for iteration in range(43200/chunk):
-		game._advance_time(chunk)
+	var end: float = game._absolute_minutes()+43200
+	while game._absolute_minutes()<end and not game.game_over:
+		var before: float = game._absolute_minutes()
+		game._advance_time(minf(chunk,end-before))
+		if game._absolute_minutes()<=before: break
+	check(is_equal_approx(game._absolute_minutes(),end),"full thirty days simulated after acknowledging warning interruptions")
 	var wallets: Array = []
 	for person in game.villagers:
 		check(int(person.data.money)>=0,"nonnegative wallet after thirty days")
@@ -35,6 +46,8 @@ func run() -> void:
 	var small: Dictionary = await simulate(60)
 	check(bulk==small,"bulk and hourly simulation agree")
 	var game = load("res://scripts/Game.gd").new()
+	# Manual-clock fixture: no first-frame NPC activity before the initial snapshot.
+	game.process_mode = Node.PROCESS_MODE_DISABLED
 	root.add_child(game)
 	await process_frame
 	game.set_process(false)

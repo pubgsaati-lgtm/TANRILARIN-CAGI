@@ -42,4 +42,5 @@ func sleep_minutes(duration: float, alarm: bool) -> Dictionary:
 	if elapsed<duration: message += " Alarm veya bir olay uykuyu kesti."
 	if game.game_over: message = "Uyku sırasında yaşamını yitirdin."
 	game._toast(message)
+	if not game.game_over: life.mystery.after_sleep(elapsed)
 	return {"ok":true,"reason":message,"elapsed":elapsed}

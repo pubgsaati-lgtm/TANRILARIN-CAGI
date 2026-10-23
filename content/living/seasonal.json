@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "night_swing": 5,
+  "insulation_gain": 10,
+  "fire_gain": 20,
+  "clothing_gain": 7,
+  "cold_threshold": 8,
+  "warning_exposure": 90,
+  "lethal_exposure": 600,
+  "warning_grace_minutes": 240,
+  "fuel_minutes": 360,
+  "winter_food_extra": 8,
+  "summer_thirst_extra": 12,
+  "autumn_illness_percent": 8,
+  "preparation_days": 3,
+  "hardship_days": 5,
+  "summer_crop_percent": 50
+}

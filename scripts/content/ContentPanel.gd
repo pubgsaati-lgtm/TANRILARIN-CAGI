@@ -97,6 +97,7 @@ func _ready() -> void:
 	previous_button = button(pagination,"←",func(): page = maxi(0,page-1); refresh())
 	page_label = label(pagination,"")
 	next_button = button(pagination,"→",func(): page += 1; refresh())
+	for pager in [previous_button,next_button]: pager.custom_minimum_size.x = 38
 	var action_row: HBoxContainer = HBoxContainer.new()
 	add_child(action_row)
 	days_label = label(action_row,"Gerçekleşme süresi (gün):")
