@@ -15,6 +15,7 @@ on:
       - 'scripts/life/WorldZones.gd'
       - 'content/living/worship.json'
       - 'tests/VillageParkClockDialogueRegressionTest.cjs'
+      - 'tests/VillageCrowdFamilyVisualRegressionTest.cjs'
       - 'scripts/life/VisitorVisual.gd'
       - 'toolkit/**'
       - 'tools/studio-persist.cjs'
@@ -44,6 +45,7 @@ jobs:
           node tests/LivingZoneEditorTest.cjs
           node tests/MigrationLivingGrowthRegressionTest.cjs
           node tests/VillageParkClockDialogueRegressionTest.cjs
+          node tests/VillageCrowdFamilyVisualRegressionTest.cjs
           node tests/WorshipDoorQueueRegressionTest.cjs
           node tests/WorshipEarlyEntryRegressionTest.cjs
           node tests/WorshipFiveTimesRegressionTest.cjs
