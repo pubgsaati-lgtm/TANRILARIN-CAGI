@@ -484,9 +484,13 @@ func public_seats() -> Array[Vector2]:
 # Extra immigrants can join the park without sharing a seated chair.
 func park_standing_spot(identifier: int) -> Vector2:
 	var index: int = maxi(0,identifier-10)
-	var column: int = posmod(index,6)
-	var row: int = posmod(int(index/6),3)
-	var candidate: Vector2 = PARK_CENTER+Vector2(-115.0+column*45.0,-60.0+row*56.0)
+	# Deterministic rings keep waiting immigrants apart from occupied benches,
+	# instead of stacking them at the same market target.
+	var radial_slot: int = posmod(index,12)
+	var ring: int = int(index/12)
+	var angle: float = TAU*float(radial_slot)/12.0
+	var radius: float = 145.0+float(ring)*55.0
+	var candidate: Vector2 = PARK_CENTER+Vector2(cos(angle)*radius,sin(angle)*radius*0.82)
 	if nav_grid!=null:
 		var cell := Vector2i(int(candidate.x/32.0),int(candidate.y/32.0))
 		if nav_grid.is_in_boundsv(cell) and not nav_grid.is_point_solid(cell):
