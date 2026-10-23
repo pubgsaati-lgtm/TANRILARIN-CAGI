@@ -21,7 +21,7 @@ static func valid(value: Variant) -> bool:
 			if not uid is String: return false
 	for uid in value.dialogues:
 		var dialogue: Variant = value.dialogues[uid]
-		if not uid is String or not dialogue is Dictionary or not BASE.integer(dialogue.get("day")) or dialogue.get("choice") not in ["listen","ask","followup"] or not dialogue.get("topic") is String or not dialogue.get("text") is String: return false
+		if not uid is String or not dialogue is Dictionary or not BASE.integer(dialogue.get("day")) or not BASE.integer(dialogue.get("stage",0),0,3) or dialogue.get("choice") not in ["listen","ask","followup"] or not dialogue.get("topic") is String or not dialogue.get("text") is String: return false
 	for uid in value.post_sermon:
 		var question: Variant = value.post_sermon[uid]
 		if not uid is String or not question is Dictionary or not BASE.integer(question.get("sermon")) or not question.get("question") is String or not question.get("answered") is bool or not BASE.integer(question.get("until")): return false
