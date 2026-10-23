@@ -198,6 +198,10 @@ func request_scribe(book_id: int, copies: int) -> Dictionary:
 	for person in life.regions.people(str(state.data.region_id)):
 		if person.get("dead",false) or person.get("employment","")=="unemployed" or str(person.get("job","")) not in ["Dokumacı","Terzi"]: continue
 		if life.operations.reserved(str(person.get("uid",""))): continue
+		var occupied: bool = false
+		for pending in data().copy_jobs:
+			if str(pending.get("scribe",""))==str(person.get("uid","")): occupied = true
+		if occupied: continue
 		scribe = person
 		break
 	if scribe.is_empty(): return result(false,"Çalışan kâtip/terzi bulunamadı.")
