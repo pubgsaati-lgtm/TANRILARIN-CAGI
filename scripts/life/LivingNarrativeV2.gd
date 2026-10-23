@@ -144,6 +144,9 @@ func talk(identifier: int, choice: String) -> Dictionary:
 	var yesterday: int = int(state.now()/1440)
 	var prior: Dictionary = data().dialogues.get(uid,{})
 	if prior.get("day",-1)==yesterday and prior.get("choice","")!="": return result(false,"Bugün konuştunuz. Yarın devam edebilirsiniz.")
+	var progress: int = int(prior.get("stage",0))
+	if (choice=="listen" and progress!=0) or (choice=="ask" and progress!=1) or (choice=="followup" and progress!=2):
+		return result(false,"Konuşma aşaması henüz açık değil.")
 	if data().dialogues.size()>=MAX_DIALOGUES and not data().dialogues.has(uid):
 		data().dialogues.erase(data().dialogues.keys()[0])
 	var topic: String = life.personality.topic(person.data)
