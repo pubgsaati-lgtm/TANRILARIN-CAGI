@@ -5,6 +5,8 @@ var feedback: Label
 var scroller: ScrollContainer
 var effects_label: Label
 var fit_pending := false
+# An active NPC conversation is docked AWAY from the actor's screen location.
+var focus_actor: Node2D = null
 
 func _ready() -> void:
 	position = Vector2(335,100)
@@ -32,6 +34,7 @@ func _ready() -> void:
 	hide()
 
 func clear(title: String) -> void:
+	focus_actor = null
 	position = Vector2(335,100)
 	scroller.custom_minimum_size.y = 120
 	custom_minimum_size = Vector2(610,140)
@@ -67,7 +70,23 @@ func fit_content() -> void:
 	scroller.custom_minimum_size.y = height-20
 	custom_minimum_size.y = height
 	size = Vector2(610,height)
-	position = Vector2((viewport_size.x-610)/2,maxf(40,(viewport_size.y-height)/2))
+	# With a selected speaker, never place the dialogue window over their body.
+	var dialog_width: float = 610.0
+	var margin: float = 24.0
+	var placed: Vector2 = Vector2((viewport_size.x-dialog_width)/2.0,maxf(40.0,(viewport_size.y-height)/2.0))
+	if is_instance_valid(focus_actor) and viewport_size.x >= dialog_width+2.0*margin:
+		var actor_screen: Vector2 = focus_actor.get_global_transform_with_canvas().origin
+		var left: Rect2 = Rect2(Vector2(margin, maxf(65.0,(viewport_size.y-height)/2.0)),Vector2(dialog_width,height))
+		var right: Rect2 = Rect2(Vector2(viewport_size.x-dialog_width-margin,left.position.y),Vector2(dialog_width,height))
+		var actor_footprint: Rect2 = Rect2(actor_screen-Vector2(46.0,88.0),Vector2(92.0,125.0))
+		var candidate: Rect2 = left if actor_screen.x>=viewport_size.x*0.5 else right
+		if candidate.intersects(actor_footprint):
+			candidate = right if candidate==left else left
+		if candidate.intersects(actor_footprint):
+			# Short displays can only fit centrally; move the dialog vertically.
+			candidate.position.y = clampf(actor_screen.y-height-105.0,40.0,maxf(40.0,viewport_size.y-height-24.0))
+		placed = candidate.position
+	position = placed
 
 func button(title: String, callback: Callable) -> Button:
 	var control := Button.new()
@@ -119,6 +138,7 @@ func person(identifier: int) -> void:
 
 	if not life.requests.known(actor):
 		clear("Tanımadığın köylü")
+		focus_actor = actor
 		feedback.text = life.personality.greeting(actor.data)
 		button("Selam ver ve tanış",func():
 			var outcome: Dictionary = life.requests.introduce(identifier)
@@ -129,6 +149,7 @@ func person(identifier: int) -> void:
 		button("Şimdi değil · Esc",func(): life.calls.dismiss(identifier); hide())
 		return
 	clear(str(actor.data.name))
+	focus_actor = actor
 	feedback.text = life.personality.greeting(actor.data)
 	var status_row := HBoxContainer.new()
 	content.add_child(status_row)
@@ -169,6 +190,7 @@ func personal_requests(identifier: int) -> void:
 		show_outcome({"reason":"Bu konuşma için tanıdığın kişiyle yüz yüze gelmelisin."})
 		return
 	clear(str(actor.data.name)+" · Bir şey konuşalım")
+	focus_actor = actor
 	feedback.text = "Seni dinliyorum. Ne konuşmak istiyorsun?"
 	button("Bir süre bana eşlik eder misin?",func(): result(func(): return life.escort.invite(identifier)))
 	if life.escort.reserved(actor.data):
