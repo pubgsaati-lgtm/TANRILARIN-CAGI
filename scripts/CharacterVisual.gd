@@ -8,7 +8,7 @@ static var cache: Dictionary = {}
 const OUTFIT_TINTS := [Color.WHITE,Color("#cfd6e5"),Color("#e3d4bd"),Color("#c3dbc6"),Color("#e1c5c5"),Color("#d4cfe2"),Color("#d6caba"),Color("#c4d8dc")]
 
 static func outfit_tint(profile: Dictionary = {}, skin: int = 0) -> Color:
-	var identity: String = str(profile.get("uid",profile.get("id",skin)))
+	var identity: String = str(profile.get("appearance_seed",profile.get("uid",profile.get("id",skin))))
 	return OUTFIT_TINTS[posmod(identity.hash(),OUTFIT_TINTS.size())]
 
 
@@ -26,7 +26,7 @@ static func kind(profile: Dictionary = {}, skin: int = 0) -> String:
 	var female := gender in ["female","woman","Kadın","kadın"] or (gender.is_empty() and posmod(skin,3)==1)
 	var job := str(profile.get("job",""))
 	# UID is immutable across population ordering, movement and save reloads.
-	var identifier := str(profile.get("uid",profile.get("id","")))
+	var identifier := str(profile.get("appearance_seed",profile.get("uid",profile.get("id",""))))
 	var variant := posmod(identifier.hash(),2) if not identifier.is_empty() else 0
 	if female:
 		return "farmer" if job in ["Çiftçi","Şifacı","Terzi"] or variant==1 else "woman"
