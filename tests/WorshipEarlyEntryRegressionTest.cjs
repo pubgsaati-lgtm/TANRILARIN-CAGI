@@ -19,7 +19,7 @@ assert.match(gather,/var early_worship: bool = meeting\.has\("worship"\).*?now>=
 assert.match(gather,/if now<starts-early_window:/);
 assert.match(gather,/if not early_worship: continue/);
 assert.match(gather,/else:\s+meeting\.status = "gathering"/,"early entry cannot launch worship");
-assert.match(gather,/var leads: Array\\[int\\] = \\[28,25,22,19,16\\]/,"five spaced E arrivals have time to walk");
+assert.match(gather,/var leads: Array\[int\] = \[28,25,22,19,16\]/,"five spaced E arrivals have time to walk");
 assert.match(gather,/meeting\.approaching_id = int\(person_id\)/);
 assert.match(gather,/if approaching!=int\(person_id\): continue/,"one NPC owns the doorway");
 assert.match(gather,/person\.position\.distance_to\(entrance\)>22\.0/,"enter only at exterior E threshold");
