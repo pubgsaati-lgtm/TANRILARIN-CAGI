@@ -1,0 +1,38 @@
+EVE DÖNÜŞ — İLK BÖLÜM
+
+N: görev günlüğü (ev içinde de çalışır). Dışarıda HUD görev kartı,
+evde yazı masası menüsü de aynı günlüğü açar.
+
+Mevcut mekaniklere bağlı hedefler:
+Mektup → tanışma → yardım → kitaplıkta okuma → eser yazma → nüsha
+dağıtma → NPC'nin okuması → okuyucuyla konuşma → vaaz → ilk destekçi.
+Önceden tamamlanan işler yeniden istenmez. Tamamlanan adımlar kalıcıdır.
+Bu günlük mevcut hikâye ve katılım hesaplarını değiştirmez.
+
+Mektup yalnızca kendi evinde okunur. Eser üretmek mevcut masa, 40 kelime,
+2 altın ve 60 dakika koşullarını kullanır. Stand mevcut toplantı/pazar
+alanında, 3 odun ve bir nüshayla 30 dakikada kurulur. Hedef açıklamalarında
+bu koşullar yazılıdır. Harita günlükten açılabilir.
+
+Kitabı gerçekten okumuş tanıdık kişi yakındayken seslenir. Normal konuşma
+penceresinde Kitabım hakkında konuş seçeneği belirir. Bu ilk sürümde
+soru yazılmış bir okuyucu diyaloğudur; serbest metni anlayan yapay zekâ,
+ayet değerlendirmesi veya tam kutsal kitap sistemi değildir.
+Yanıt yakınlık ve görüş koşullarını yeniden denetler. Güven etkisi
+kişi/kitap başına bir kez uygulanır; kayıt yükleyerek tekrarlanamaz.
+Sonra konuşalım seçeneği soruyu tüketmez. NPC otomatik müride dönüşmez.
+
+Kayıt: isteğe bağlı first_chapter alanı. Alanı olmayan eski kayıtlar
+açılır. Gerçek kullanıcı kayıtlarına testler sırasında dokunulmaz.
+
+Doğrulama: chapter-release koşusunda import, dokuz seçili Godot testi
+ve ana sahne açılışı. FirstChapterTest gerçek stand/nüsha/okuma zinciri,
+ev içi N erişimi, uzak yanıt engeli, tekrar kazancı, disk kaydı/yükleme,
+eski kayıt uyumu ve erken yapılmış adımların tanınmasını kapsar.
+PreviewFirstChapter ile AMD GPU üzerinde günlük görünümü incelendi.
+Tam oyun regresyonu ve yeni kayıttan ilk müride kadar kesintisiz manuel
+oynanış bu teslimde tamamlanmış değildir.
+
+Sonraki ayrı işler: kutsal/dinî kitap ayrımı, yapılandırılmış din kuralları,
+kaynaklı İslam soru paketi, kitaba bağlı eve ziyaret ve cami sonrası
+sohbet. Bunlar bu değişiklikle eklenmiş sayılmaz.

@@ -123,6 +123,7 @@ func show_outcome(outcome: Dictionary) -> void:
 
 func desk() -> void:
 	clear("Yazı masası")
+	button("İlk bölüm günlüğü / babamın mektubu · N",func(): life.first_chapter.show_journal())
 	feedback.text = "Kitabını burada yazabilir ve düzenleyebilirsin. Yazım sürerken masanın yanında kal."
 	button("Kitap yaz / kitaplarını aç · B",func(): hide(); life.game._open_v07(0))
 	button("Kapat · Esc",hide)
@@ -160,6 +161,7 @@ func person(identifier: int) -> void:
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.tooltip_text = "%s · %s · Şiddet %d\n%s" % [status.name,status.duration_text,status.severity,status.description]
 		status_row.add_child(icon)
+	if life.first_chapter.reader_book(actor)>=0: button("Kitabım hakkında konuş",func(): life.first_chapter.show_reader(identifier))
 	if life.get("dialogue")!=null: button("Bağlama göre sohbet",func(): life.dialogue.show_person(identifier))
 	if life.get("doctrine")!=null:
 		if identifier==8 and life.state.data.region_id=="karakuyu": button("Handa şarap · 3 altın",func(): result(func(): return life.doctrine.buy_wine(identifier)))

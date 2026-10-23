@@ -1,6 +1,7 @@
 extends Node
 
 var game
+var first_chapter = preload("res://scripts/life/FirstChapter.gd").new()
 var history = preload("res://scripts/life/CommunityHistory.gd").new()
 var politics = preload("res://scripts/life/BeliefPolitics.gd").new()
 var leadership = preload("res://scripts/life/Leadership.gd").new()
@@ -89,6 +90,7 @@ func setup(owner_game) -> void:
 	game.player.add_child(player_action)
 	state = game.life_state
 	catalog = game.life_catalog
+	first_chapter.setup(self)
 	for service in [history,politics,leadership,consequences]: service.setup(self)
 	for service in [library,interiors,hidden_rooms,arcane]: service.setup(self)
 	activities.setup(self)
@@ -213,6 +215,7 @@ func sync_modal_input() -> void:
 
 func _process(_delta: float) -> void:
 	if state == null: return
+	first_chapter.tick(_delta)
 	if village_map != null and village_map.visible:
 		sync_presentation()
 		return
@@ -392,6 +395,12 @@ func close() -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo or panel.visible or quick.visible or village_map.visible or game._dialog_active(): return
+	if event.keycode==KEY_N and not game.v07_hub.visible and not game.v08_panel.visible and not first_chapter.busy():
+		var focused := get_viewport().gui_get_focus_owner()
+		if focused is LineEdit or focused is TextEdit: return
+		first_chapter.show_journal()
+		get_viewport().set_input_as_handled()
+		return
 	var mode: String = {KEY_F6:"follow",KEY_F7:"wait",KEY_F8:"dismiss"}.get(event.keycode,"")
 	if not mode.is_empty():
 		game._toast(escort.command(mode).reason)

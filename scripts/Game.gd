@@ -100,6 +100,7 @@ var archived_v03_residents: Array = []
 var weather_overlay: Control
 var climate: RefCounted
 var atmosphere_timer: float = 0.0
+var first_chapter_state: Dictionary = {}
 var story_step: int = 0
 var met_residents: Array[int] = []
 var helped_residents: Array[int] = []
@@ -1298,7 +1299,9 @@ func _hud_action(action: String) -> void:
 		"zoom_in": hud_chrome.change_map_zoom(0.35)
 		"zoom_out": hud_chrome.change_map_zoom(-0.35)
 		"society": _open_v08()
-		"catalog", "objective":
+		"objective":
+			life.first_chapter.show_journal()
+		"catalog":
 			_open_v08()
 			if v08_panel.visible:
 				var objective: Dictionary = _hud_objective()
@@ -1306,6 +1309,8 @@ func _hud_action(action: String) -> void:
 	if v07_hub.visible or v08_panel.visible: utility_popup.visible = false
 
 func _hud_objective() -> Dictionary:
+	if life != null and life.first_chapter.data().done.size()<life.first_chapter.STEPS.size():
+		return life.first_chapter.objective()
 	if inherited_key_pending:
 		return {"kind":"İLK GÖREV","title":"Baba yadigârı anahtar","detail":"Köy meydanının güneydoğusundaki eve git ve E ile anahtarı kullan.","ritual":false}
 	var result: Dictionary = {"kind":"ANA GÖREV","title":story_label.text.trim_prefix("ANA GÖREV • "),"detail":story_info.text,"ritual":false}
@@ -1620,6 +1625,7 @@ func _save_game() -> void:
 		"archived_v03_residents":archived_v03_residents,
 		"active_world_event":active_world_event,"event_dialog_active":dialog_mode == "world_event",
 		"influence":influence,"suspicion":suspicion,"last_event_day":last_event_day,"voice_enabled":voice_enabled,
+		"first_chapter":first_chapter_state.duplicate(true),
 		"story_step":story_step,"met_residents":met_residents,"helped_residents":helped_residents,
 		"sermon_history":sermon_history,"meeting_built":meeting_built,
 		"climate_v06":climate.call("snapshot"),"v07":_v07_snapshot(),
@@ -1678,6 +1684,7 @@ func _load_game() -> void:
 	suspicion = int(obj.get("suspicion", 0))
 	last_event_day = int(obj.get("last_event_day", 0))
 	voice_enabled = bool(obj.get("voice_enabled", true))
+	first_chapter_state = obj.get("first_chapter",{}).duplicate(true)
 	story_step = clampi(int(obj.get("story_step",0)),0,STORY.STEPS.size())
 	met_residents.clear()
 	for person_id in obj.get("met_residents",[]):
@@ -2024,6 +2031,11 @@ func _sync_story_progress() -> void:
 		_event("ÖNCEDEN TAMAMLANMIŞ GÖREV: " + str(earlier["title"]))
 
 func _update_story_ui() -> void:
+	if life != null and story_label != null and life.first_chapter.data().done.size()<life.first_chapter.STEPS.size():
+		var chapter_goal: Dictionary = life.first_chapter.objective()
+		story_label.text = chapter_goal.title
+		story_info.text = chapter_goal.detail
+		return
 	if story_label == null:
 		return
 	var mission: Dictionary = STORY.current(story_step)
@@ -2242,7 +2254,7 @@ func _v07_enter_home() -> void:
 	home_layout_started = true
 	v07_home.visible = true
 	player.sermon_locked = true
-	_toast("Evine hoş geldin. WASD ile yürü; yatağa yaklaş ve E ile uyu.")
+	_toast("Evine hoş geldin. N: görev günlüğü ve babanın mektubu. WASD: yürü; E: etkileşim.")
 
 func _v07_home_action(action_name: String, payload: Dictionary) -> void:
 	match action_name:

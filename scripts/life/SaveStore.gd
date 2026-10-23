@@ -2,6 +2,7 @@ extends RefCounted
 
 static func valid_game(data: Dictionary) -> bool:
 	if not valid(data) or data.get("version") != 1: return false
+	if data.has("first_chapter") and not preload("res://scripts/life/FirstChapterSchema.gd").valid(data.first_chapter): return false
 	if data.has("player_display_name") and (not data["player_display_name"] is String or data["player_display_name"].length()>24): return false
 	for key_flag in ["inherited_key_pending","inherited_key_on_ring"]:
 		if data.has(key_flag) and not data[key_flag] is bool: return false
