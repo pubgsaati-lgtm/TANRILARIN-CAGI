@@ -51,13 +51,34 @@ func _seed_rumor(source: Dictionary, topic: String, message: String) -> void:
 	data().rumors.append({"key":key,"region":str(state.data.region_id),"topic":topic,"text":message.left(200),"holders":[uid],"told":{},"at":int(state.now())})
 	if data().rumors.size()>MAX_RUMORS: data().rumors.pop_front()
 
+# Text-based motifs: deterministic, offline, and never claims to understand
+# arbitrary free prose. Old books without metadata remain valid.
+func book_theme(book: Dictionary) -> String:
+	var prose: String = " ".join(PackedStringArray(book.get("pages",[]))).to_lower()
+	for entry in [["merhamet","dayanışma"],["yardım","dayanışma"],["adalet","adalet"],["eşitlik","adalet"],["bilgi","bilgi"],["öğren","bilgi"],["gizem","gizem"],["rüya","gizem"]]:
+		if str(entry[0]) in prose: return str(entry[1])
+	return "düşünce"
+
+func on_book_created(book_id: int) -> void:
+	var index: int = game._v07_book_index(book_id)
+	if index<0: return
+	var book: Dictionary = game.books[index]
+	book.theme = book_theme(book)
+	book.edition = int(book.get("edition",1))
+	record("book","published:"+str(book_id),str(book.get("title","Eser"))+" yazıldı · konu: "+str(book.theme)+".")
+
+func reader_comment(book: Dictionary, person) -> String:
+	var theme: String = str(book.get("theme",book_theme(book)))
+	var reply: String = {"dayanışma":"Yardım etmeyi yazmışsın. Bununla yalnızca sözünü mü kastediyorsun, davranışını da mı?","adalet":"Adaleti anlatmışsın. Peki bir anlaşmazlıkta iki tarafı da dinler misin?","bilgi":"Bilgiden söz etmişsin. Bir düşüncenin yanlış olduğunu anlarsan değiştirir misin?","gizem":"Gizemlerden bahsetmişsin. Emin olmadığımız konularda nasıl konuşmalıyız?","düşünce":"Yazdıklarını okudum. Katılmadığım yerde beni de dinler misin?"}.get(theme,"Yazdıklarını okudum. Sorularımı dinler misin?")
+	return str(person.data.name)+": "+reply
+
 func on_book_read(person, book_id: int) -> void:
 	if person==null or not person.data.get("read_books",{}).has(str(book_id)): return
 	var index: int = game._v07_book_index(book_id)
 	if index<0: return
 	var book: Dictionary = game.books[index]
 	record("book","read:"+str(person.data.uid)+":"+str(book_id),str(person.data.name)+" ‘"+str(book.get("title","Eser"))+"’ kitabını okudu.")
-	_seed_rumor(person.data,"book:"+str(book_id),str(person.data.name)+" ‘"+str(book.get("title","Eser"))+"’ hakkında farklı sorular soruyor.")
+	_seed_rumor(person.data,"book:"+str(book_id),str(person.data.name)+" ‘"+str(book.get("title","Eser"))+"’ kitabının "+book_theme(book)+" yönü hakkında düşünüyor.")
 
 func gossip(speaker, listener) -> void:
 	if speaker==null or listener==null or speaker==listener or not speaker.visible or not listener.visible: return
