@@ -1,0 +1,21 @@
+// Static regression: does not execute a save, scene or create NPCs.
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const read=name=>fs.readFileSync(path.join(__dirname,"..",name),"utf8");
+const npc=read("scripts/Villager.gd"),art=read("scripts/CharacterVisual.gd"),visitor=read("scripts/life/VisitorVisual.gd"),migration=read("scripts/life/Population.gd");
+assert.match(npc,/add_to_group\("cagi_village_npc"\)/);
+assert.match(npc,/func _nonoverlapping_step\(next_position: Vector2, delta: float\) -> Vector2/);
+assert.match(npc,/move_mode in \["life_gathering","worship_depart","worship_to_meeting","inside","construction","arriving"\]/,"prayer queue and building trips remain unaltered");
+assert.match(npc,/other==self or not other.visible/,"ignore hidden neighbors");
+assert.match(npc,/nav.is_point_solid\(cell\)/,"side steps never enter blocked grid");
+assert.match(npc,/position = _nonoverlapping_step\(next_position,delta\)/,"walker actually uses avoidance");
+assert.match(art,/const OUTFIT_TINTS := \[/);
+assert.match(art,/identity.hash\(\)/,"palette tied to saved UID, not current list index");
+assert.match(npc,/outfit_tint\(data,visual_skin\)/);
+assert.match(visitor,/CHARACTER.paint\(/,"migrant uses standard full citizen art");
+assert.doesNotMatch(visitor,/koylu_3\.png/,"old mob-looking arrival atlas must remain removed");
+assert.match(visitor,/"gender":str\(visitor.get\("gender"/);
+assert.match(migration,/"gender":"female" if serial%2==1 else "male"/);
+assert.match(migration,/partner.gender = "female" if str\(record.gender\)=="male" else "male"/);
+assert.match(migration,/state.data.households\[str\(record.household_id\)\]/);
+assert.match(migration,/partner.social_links = \{str\(record.uid\):"family"\}/);
+console.log("VillageCrowdFamilyVisualRegressionTest PASS: non-pushing separation, stable visuals, household links");
