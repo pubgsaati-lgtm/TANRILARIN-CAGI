@@ -224,6 +224,7 @@ func _install_public_benches() -> void:
 	# Public rest spots do not create new collisions that might block old saves.
 	for index in range(PUBLIC_SEATS.size()):
 		var at: Vector2 = PUBLIC_SEATS[index]
+		if region_id!="karakuyu" and PARK_SEATS.has(at): continue
 		var texture: Texture2D = load(_visual_asset("decor.bench."+str(index),"res://assets/visual/props/bench.png"))
 		var cell := Vector2i(int(at.x/32),int(at.y/32))
 		if nav_grid == null or not nav_grid.is_in_boundsv(cell) or nav_grid.is_point_solid(cell): continue
@@ -472,6 +473,13 @@ func work_site(job: String) -> Vector2:
 
 func market_spot(npc_id: int) -> Vector2:
 	return MARKET + Vector2((npc_id % 5 - 2) * 30, int(npc_id / 5) * 34)
+
+func public_seats() -> Array[Vector2]:
+	var result: Array[Vector2] = []
+	for at in PUBLIC_SEATS:
+		if region_id!="karakuyu" and PARK_SEATS.has(at): continue
+		result.append(at)
+	return result
 
 # Extra immigrants can join the park without sharing a seated chair.
 func park_standing_spot(identifier: int) -> Vector2:
