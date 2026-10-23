@@ -1,7 +1,8 @@
 extends Node2D
-## Eight pooled real 2D lights maximum. Outdoor climate never enters this layer.
+## Bounded pooled lights; partitions and closed doors cast indoor shadows.
 const VISUALS = preload("res://scripts/visual/MainVisuals.gd")
 const EFFECTS = preload("res://scripts/life/InteriorEffects.gd")
+const FLOORPLAN = preload("res://scripts/life/FloorplanRooms.gd")
 const LAYOUT_INTERVAL := 0.25
 var room
 var windows: Array[PointLight2D] = []
@@ -35,7 +36,7 @@ func setup(home) -> void:
 		light.position = Vector2(x,175)
 		windows.append(light)
 	fire = lamp(1.8,Color("ffad63"),35)
-	for index in 5: effects.append(lamp(0.9,Color("ffd19a"),24))
+	for index in 16: effects.append(lamp(0.9,Color("ffd19a"),24))
 	occluders = Node2D.new()
 	add_child(occluders)
 
@@ -69,7 +70,7 @@ func _process(delta: float) -> void:
 		surface.self_modulate = Color(0.55,0.59,0.67).lerp(Color.WHITE,daylight)
 	for light in windows:
 		light.enabled = true
-		light.energy = lerpf(0.025,0.30,daylight)
+		light.energy = lerpf(0.06,0.30,daylight)
 		light.color = Color("9fbbdf").lerp(Color("fff0cc"),daylight)
 	fire.enabled = not hearth.is_empty() and room.fire_lit
 	if not hearth.is_empty(): fire.position = Vector2(hearth.x,hearth.y)+Vector2(0,12)
@@ -93,7 +94,8 @@ func refresh_layout() -> void:
 	surface_nodes.clear()
 	for child in room.get_children():
 		if child is CanvasItem and (child.name=="InteriorBackplate" or str(child.name).begins_with("ImportedSurface_")): surface_nodes.append(child)
-	var next: String = str(room.furniture.hash())+str(room.building_kind())
+	var walls: Array = FLOORPLAN.obstacles(room) if room.get("floorplan_id")!=null and FLOORPLAN.active(room) else preload("res://scripts/life/BuildingInteriors.gd").walls(room.building_kind())
+	var next: String = str(room.furniture.hash())+str(room.building_kind())+str(walls.hash())
 	if next==signature: return
 	signature = next
 	source_items.clear()
@@ -111,4 +113,4 @@ func refresh_layout() -> void:
 		var rect: Rect2 = room._item_rect(item)
 		var foot := Rect2(Vector2(rect.position.x,rect.end.y-12),Vector2(rect.size.x,12))
 		VISUALS.occluder(occluders,foot)
-	for wall in preload("res://scripts/life/BuildingInteriors.gd").walls(room.building_kind()): VISUALS.occluder(occluders,wall)
+	for wall in walls: VISUALS.occluder(occluders,wall)

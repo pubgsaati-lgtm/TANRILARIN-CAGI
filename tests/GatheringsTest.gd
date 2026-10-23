@@ -43,7 +43,10 @@ func run() -> void:
 	life.gatherings.advance(float(meeting.starts_at)+121)
 	check(participant.visible and participant.data.trust == trust+2,"release and memory reward")
 	life.gatherings.advance(float(meeting.starts_at)+122)
-	check(participant.data.trust == trust+2 and life.state.data.meetings.size() == 2,"repeat without duplicate reward")
+	var custom_meetings: Array = life.state.data.meetings.values().filter(func(entry): return not entry.has("worship"))
+	check(participant.data.trust == trust+2 and custom_meetings.size() == 2,"repeat without duplicate reward")
+	var repeated: Array = custom_meetings.filter(func(entry): return entry.status=="scheduled" and entry.get("repeat",false) and entry.venue==meeting.venue)
+	check(repeated.size()==1 and float(repeated[0].starts_at)==float(meeting.starts_at)+1440 and repeated[0].notified_ids==meeting.notified_ids,"exactly one next-day repeat preserves invitees")
 	game.coins = 100
 	life.community.install("microphone")
 	life.community.install("speaker")

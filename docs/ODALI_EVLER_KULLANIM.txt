@@ -1,0 +1,27 @@
+ODALI EVLER VE İKİ KATLI DERGÂH
+
+Toolkit > Harita > HAZIR BİNA + KAPI: 5 zengin ev, 3 normal ev,
+İki Katlı Dergâh. Şablonu seçip ekleyin; eşyalar ve odalar hazır gelir.
+İlk zengin evde orta salon, sol üst mutfak, sağ üst depo, sol alt yatak
+odası, sağ alt çalışma odası bulunur. Diğer planlar farklıdır.
+Mevcut eski döşeli evler otomatik silinmez veya değiştirilmez.
+
+Kapıya yaklaşıp E: aç/kapat. Merdivene yaklaşıp E: kat değiştir.
+Dergâh alt katı sohbet/ibadet, üst katı yatak, kitaplık ve yaşam alanıdır.
+Üst katta yatak ve kitaplık mevcut oyun işlevlerini kullanır.
+Alt kat cemaati üst katta görünmez; üst kattan cemaate vaaz verilmez.
+Katların eşyaları, kitapları, ışıkları ve kapı durumları ayrı kaydedilir.
+
+İçeride sağ üst IŞIK / YAĞMUR: lambaları tek tek aç/kapat;
+yağmur seviyesi, iç ses seviyesi ve boğukluğu ayarla.
+Yağmur sesi gerçek PCM üreten sentetik bir atmosfer döngüsüdür.
+Dışarıda açık, içeride düşük geçiren filtreyle boğuk duyulur; kuru havada susar.
+Pencere ışıkları saatle sıcak gün ışığı/soğuk ay ışığı arasında değişir.
+Gerçek 2D ışık/gölge kullanılır; 3D global aydınlatma iddiası yoktur.
+
+Kontroller: FloorplanRoomsTest, FloorplanSafetyTest, UpstairsPrivacyTest,
+InteriorAtmosphereTest, InteriorLightCycleTest, ReadyBuildingsTest,
+PersonalPrayerTest, PersonalPrayerNpcTest, DefaultPrayerMatTest,
+GatheringsTest, WorshipCareerTest, StorageRecoveryTest, ReadyShopRoomTest,
+InteriorNavigationCacheGodotSmoke geçti. Toolkit Node testleri ve beş GPU
+oda görüntüsü kontrol edildi. Tam kesintisiz oyuncu turu ayrıca yapılmalıdır.

@@ -16,6 +16,7 @@ func build(shelf: String) -> Dictionary:
 	game.stone -= 8
 	var room: Dictionary = property.duplicate(true)
 	room.merge({"name":"Gizli ayin odası","secret_parent":life.home_id,"secret_shelf":shelf,"known_by":["player"],"secret_access":[],"layout":[],"furnished":true,"fire_lit":false,"price":0,"residents":[],"history":[],"pantry_migrated":true},true)
+	for field in ["floorplan","floor_layouts","floor_doors","active_floor","ready_preset"]: room.erase(field)
 	room.erase("studio_signature")
 	room.erase("visual_items")
 	room.erase("offer")

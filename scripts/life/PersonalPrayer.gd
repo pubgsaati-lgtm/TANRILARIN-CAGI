@@ -20,7 +20,7 @@ func is_mat(item: Dictionary) -> bool:
 
 func reserved(position: Vector2) -> bool:
 	if not npc_visit.is_empty() and Vector2(npc_visit.x,npc_visit.y).distance_to(position)<42: return true
-	for guest in game.v07_home.guest_frame:
+	for guest in (game.v07_home.guest_frame if game.v07_home.current_floor==0 else []):
 		var key: String = str(int(guest.get("id",-1)))
 		var feet: Vector2 = game.v07_home.guest_positions.get(key,Vector2(-1000,-1000))
 		if feet.distance_to(position)<42: return true
@@ -45,7 +45,7 @@ func start() -> Dictionary:
 	if not data().active.is_empty(): return result(false,"Zaten ibadet ediyorsun.")
 	var option: Dictionary = available()
 	if not option.ok: return option
-	data().active = {"venue":life.home_id,"region":state.data.region_id,"mat":option.mat,"x":option.x,"y":option.y,"last":state.now(),"minutes":0.0}
+	data().active = {"venue":life.home_id,"floor":game.v07_home.current_floor,"region":state.data.region_id,"mat":option.mat,"x":option.x,"y":option.y,"last":state.now(),"minutes":0.0}
 	return result(true,"İbadete başladın. 30 oyun dakikası seccadenin yanında kal; ayrılmak ibadeti iptal eder.")
 
 func cancel() -> Dictionary:
@@ -56,7 +56,7 @@ func tick() -> void:
 	tick_npc()
 	var active: Dictionary = data().active
 	if active.is_empty(): return
-	if not game.inside_home or life.home_id!=active.venue or state.data.region_id!=active.region:
+	if game.v07_home.current_floor!=int(active.get("floor",0)) or not game.inside_home or life.home_id!=active.venue or state.data.region_id!=active.region:
 		cancel()
 		return
 	var option: Dictionary = available()
@@ -74,7 +74,7 @@ func advance(from: float, to: float) -> void:
 	if int(data().rewarded.get("player",-1))!=day:
 		game.stamina = mini(100,game.stamina+5)
 		data().rewarded["player"] = day
-	for guest in game.v07_home.guest_frame:
+	for guest in (game.v07_home.guest_frame if game.v07_home.current_floor==0 else []):
 		var person = npc(int(guest.get("id",-1)))
 		if person==null or not known(person) or not life.worship.eligible(person.data): continue
 		var feet: Vector2 = game.v07_home.guest_positions.get(str(int(person.data.id)),Vector2(-1000,-1000))
@@ -108,7 +108,7 @@ func npc_free(person) -> bool:
 	return true
 
 func request_npc(person) -> bool:
-	if not npc_visit.is_empty() or not game.inside_home or not npc_free(person) or life.gatherings.reserved(int(person.data.id)): return false
+	if game.v07_home.current_floor>0 or not npc_visit.is_empty() or not game.inside_home or not npc_free(person) or life.gatherings.reserved(int(person.data.id)): return false
 	if person.data.get("inside",false) or person.data.has("gathering_venue"): return false
 	if int(data().rewarded.get(str(person.data.uid),-1))==int(state.now()/1440): return false
 	var property: Dictionary = state.data.properties.get(life.home_id,{})
@@ -141,7 +141,7 @@ func tick_npc() -> void:
 			if request_npc(person): break
 		return
 	var person = npc(int(npc_visit.id))
-	if person==null or not game.inside_home or life.home_id!=npc_visit.venue or state.data.region_id!=npc_visit.region:
+	if game.v07_home.current_floor>0 or person==null or not game.inside_home or life.home_id!=npc_visit.venue or state.data.region_id!=npc_visit.region:
 		dismiss_npc()
 		return
 	var property: Dictionary = state.data.properties.get(life.home_id,{})

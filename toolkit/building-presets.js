@@ -1,6 +1,6 @@
 (function(root){'use strict';
-const ids=Object.freeze(['village','farm','merchant','tailor','carpenter','herbalist','dergah']);
-const labels={village:'Köy evi',farm:'Çiftlik',merchant:'Tüccar',tailor:'Terzi',carpenter:'Marangoz',herbalist:'Şifacı',dergah:'Dergâh'};
+const ids=Object.freeze(['village','farm','merchant','tailor','carpenter','herbalist','dergah','rich_1','rich_2','rich_3','rich_4','rich_5','normal_1','normal_2','normal_3','dergah_2floor']);
+const labels={village:'Köy evi',farm:'Çiftlik',merchant:'Tüccar',tailor:'Terzi',carpenter:'Marangoz',herbalist:'Şifacı',dergah:'Dergâh',rich_1:'Zengin 1 · Şömineli konak',rich_2:'Zengin 2 · Galerili konak',rich_3:'Zengin 3 · Kütüphaneli konak',rich_4:'Zengin 4 · Geniş salonlu konak',rich_5:'Zengin 5 · Yan sofalı konak',normal_1:'Normal 1 · İki odalı ev',normal_2:'Normal 2 · Üç odalı aile evi',normal_3:'Normal 3 · Ön sofalı taş ev',dergah_2floor:'Dergâh · İki katlı, döşeli'};
 // Karakuyu's world.json is an override document; its empty NPC list retains Game.gd's ten authored residents.
 function owners(region,overrides=[]){
  const base=region==='karakuyu'?['Ahmet','Leyla','İlyas','Meryem','Hasan','Zehra','Davut','Suna','Emre','Ayla'].map((name,id)=>({id,name})):[];

@@ -239,7 +239,7 @@ static func property_record(region: String, entry: Dictionary) -> Dictionary:
 		"damage":0,"history":[],"price":0 if public_place else int(entry.get("price",25)),
 		"fire_lit":false,"built":true,"extra":true,
 		"ready_preset":str(entry.get("ready_preset","")),
-		"building_kind":"dergah" if entry.get("ready_preset","")=="dergah" else ("han" if inn else ("mescit" if public_place else "house")),"capacity":20 if inn else (18 if public_place else 8),
+		"building_kind":"dergah" if preload("res://scripts/life/ReadyBuildings.gd").catalog().get(entry.get("ready_preset",""),{}).get("building_kind","")=="dergah" else ("han" if inn else ("mescit" if public_place else "house")),"capacity":20 if inn else (18 if public_place else 8),
 		"public_access":public_place,"visual_from_map":true}
 
 static func ensure_properties(life, candidate: Dictionary = {}) -> int:

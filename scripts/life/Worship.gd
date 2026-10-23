@@ -144,7 +144,7 @@ func advance(from: float, to: float) -> void:
 # A mosque prayer plays at half the normal world-clock rate while the
 # player is inside. The 60-minute local ceremony still consumes 30 world minutes.
 func interior_time_scale() -> float:
-	if not game.inside_home or life.home_id.is_empty(): return 1.0
+	if not game.inside_home or life.home_id.is_empty() or game.v07_home.current_floor>0: return 1.0
 	var now: float = state.now()
 	for meeting in state.data.meetings.values():
 		if not meeting is Dictionary or not meeting.has("worship"): continue
@@ -164,11 +164,13 @@ func leader_position(venue: String, region: String) -> Vector2:
 	return life.zones.center(region,"worship")+Vector2(0,-65) if venue=="square" else Vector2(640,220)
 
 func present(meeting: Dictionary) -> bool:
+	if game.inside_home and game.v07_home.current_floor>0: return false
 	if not life.career.authorized(meeting) or not life.lessons.present(meeting): return false
 	var position: Vector2 = game.v07_home.actor_position if game.inside_home else game.player.position
 	return position.distance_to(leader_position(meeting.venue,meeting.region))<=65
 
 func leadership_available() -> Dictionary:
+	if game.inside_home and game.v07_home.current_floor>0: return result(false,"Cemaate imamlık için alt kattaki ibadet alanına in.")
 	if busy() or not game.inside_home: return result(false,"İmamlık için görevli olduğun ibadethaneye gir.")
 	var contract: Dictionary = life.career.data().contract
 	if contract.is_empty(): return result(false,"Cemaate imamlık için imamlık sözleşmesi gerekiyor.")

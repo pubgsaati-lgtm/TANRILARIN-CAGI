@@ -15,7 +15,7 @@ func run() -> void:
 	room.add_child(lighting)
 	lighting.setup(room)
 	lighting.set_process(false)
-	for i in 12:
+	for i in 20:
 		room.furniture.append({"x":300+i*30,"y":300,"solid":false,"angle":90,"flip_x":false,"effect":{"kind":"candle","enabled":true,"x":10,"y":0,"scale":1.0}})
 	room.furniture.append({"type":4,"x":900,"y":230,"solid":false})
 	var surface := Node2D.new()
@@ -24,8 +24,8 @@ func run() -> void:
 	var label := Label.new()
 	room.add_child(label)
 	lighting._process(0.3)
-	assert(lighting.active_light_count()==8,"GPU light budget includes hearth and candles")
-	assert(lighting.effects.size()==5)
+	assert(lighting.active_light_count()==19,"GPU light budget includes hearth and candles")
+	assert(lighting.effects.size()==16)
 	assert(lighting.effects[0].position.distance_to(Vector2(300,310))<0.01,"Effect follows rotated furniture")
 	var noon: float = lighting.windows[0].energy
 	room.life.game.minute = 0
@@ -44,6 +44,6 @@ func run() -> void:
 	lighting._process(0.3)
 	assert(lighting.active_light_count()==2,"Removed effects do not accumulate")
 	lighting.setup(room)
-	assert(lighting.get_child_count()==9,"Repeated setup is bounded: 8 lights plus occluder parent")
-	print("INTERIOR_LIGHT_CYCLE_PASS: time, transforms, cap8, hidden disable, removal and repeated setup")
+	assert(lighting.get_child_count()==20,"Repeated setup is bounded: 19 lights plus occluder parent")
+	print("INTERIOR_LIGHT_CYCLE_PASS: time, transforms, cap19, hidden disable, removal and repeated setup")
 	quit()

@@ -62,6 +62,26 @@ func restore(saved: Dictionary) -> Array[String]:
 		if property.get("layout") is Array:
 			for item in property.layout:
 				if item is Dictionary and item.has("studio_id") and not preload("res://scripts/life/InteriorObjects.gd").valid(item): errors.append("Studio nesnesi geçersiz.")
+		if property.has("floorplan"):
+			if not property.floorplan is String or not preload("res://scripts/life/FloorplanRooms.gd").catalog().has(property.floorplan): errors.append("Kat planı geçersiz.")
+			if not property.get("floor_layouts") is Dictionary or not property.get("floor_doors") is Dictionary:
+				errors.append("Kat kayıtları geçersiz.")
+			else:
+				var count: int = preload("res://scripts/life/FloorplanRooms.gd").catalog().get(property.floorplan,{}).get("floors",[]).size()
+				var active = property.get("active_floor",0)
+				if not (active is int or active is float) or int(active)!=active or active<0 or active>=count: errors.append("Etkin kat geçersiz.")
+				for index in range(count):
+					var layout = property.floor_layouts.get(str(index))
+					if not layout is Array or layout.size()>100:
+						errors.append("Kat eşyaları geçersiz.")
+						continue
+					for item in layout:
+						if not preload("res://scripts/life/FloorplanRooms.gd").valid_saved_item(item): errors.append("Kat eşyası geçersiz.")
+					var doors = property.floor_doors.get(str(index))
+					if not doors is Dictionary: errors.append("Kat kapıları geçersiz.")
+					else:
+						for opened in doors.values():
+							if not opened is bool: errors.append("Kat kapı durumu geçersiz.")
 		if property.has("visual_items"):
 			if not property.visual_items is Array or property.visual_items.size()>100: errors.append("Dekor listesi geçersiz")
 			else:

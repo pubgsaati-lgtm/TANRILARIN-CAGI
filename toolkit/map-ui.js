@@ -362,6 +362,8 @@ fetch('/content/living/ready_buildings.json',{cache:'no-store'}).then(response=>
  if(typeof BuildingPresets==='undefined')return;
  const presets=catalog.presets||catalog;
  if(!BuildingPresets.ids.every(id=>presets[id]&&typeof presets[id].asset==='string'))throw Error('Bina kataloğu eksik');
- readyCatalog=catalog;get('map-ready-help').textContent='Paket seç, EKLE: bağlı kapı ve hazır iç mekân. Boş konum otomatik seçilir; sürükleyerek taşıyabilirsin.';sync();
+ readyCatalog=catalog;
+ get('map-ready-preset').replaceChildren(...BuildingPresets.ids.map(id=>new Option(BuildingPresets.labels[id]||presets[id].name,id)));
+ get('map-ready-help').textContent='5 zengin ev, 3 normal ev ve iki katlı dergâh hazır döşelidir. Paket seç, EKLE, KAYDET: odalar ve mobilyalar oyunda otomatik kurulur.';sync();
 }).catch(()=>{get('map-ready-help').textContent='Hazır bina kataloğu yüklenemedi; sayfayı yenile.';});
 })();

@@ -4,11 +4,16 @@ class FakeWorship:
 	extends RefCounted
 	func data() -> Dictionary: return {"venues":{"karakuyu":"karakuyu.test_room"}}
 
+class FakePersonalPrayer:
+	extends RefCounted
+	func position_reserved(_at: Vector2) -> bool: return false
+
 class FakeLife:
 	extends RefCounted
 	var home_id: String = "karakuyu.test_room"
 	var state: Dictionary = {"data":{"region_id":"karakuyu"}}
 	var worship = FakeWorship.new()
+	var personal_prayer = FakePersonalPrayer.new()
 
 class FakeRoom:
 	extends RefCounted
@@ -67,6 +72,7 @@ func _initialize() -> void:
 		return
 	var guests: Array = [{"id":0},{"id":2},{"id":4}]
 	var assigned: Array = seats.assign(guests)
+	assert(assigned.size()==guests.size(),"Every manual-seat guest must be assigned")
 	var used: Dictionary = {}
 	for guest in assigned:
 		if not guest.seated or used.has(str(guest.seat_id)):

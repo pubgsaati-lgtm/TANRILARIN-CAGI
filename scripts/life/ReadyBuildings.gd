@@ -37,3 +37,5 @@ static func furnish(property: Dictionary, preset_id: String) -> void:
 	property.layout = result
 	property.furnished = true
 	property.ready_preset = preset_id
+	if preset.has("floorplan"):
+		preload("res://scripts/life/FloorplanRooms.gd").install(property,str(preset.floorplan))

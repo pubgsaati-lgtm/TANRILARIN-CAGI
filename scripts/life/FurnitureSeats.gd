@@ -70,7 +70,7 @@ func available() -> Dictionary:
 				if approach.x < -1000: continue
 				var key: String = str(item.seat_id) if index==0 else str(item.seat_id)+":"+str(index)
 				found[key] = {"x":approach.x,"y":approach.y,"draw_x":spot.x,"draw_y":spot.y,"facing":final_facing}
-		continue
+			continue
 		# One stool keeps its legacy seat ID. Wider floor carpets may hold up to
 		# six separate citizens, each with an exclusive stable suffix.
 		# Cami: one person at the exact center of each individual seccade.

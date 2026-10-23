@@ -48,6 +48,7 @@ func announce_audience(identifier: String) -> Dictionary:
 	return announce(identifier,heard)
 
 func broadcast(message: String, mode: String, volume: int) -> Dictionary:
+	if game.inside_home and game.v07_home.current_floor>0: return result(false,"Sohbet ve vaaz için alt kattaki salona in.")
 	if not game.inside_home or not venue_valid(life.home_id) or busy() or message.strip_edges().length() < 3 or message.length() > 450: return result(false,"Kendi evinde 3–450 karakterlik bir vaaz yaz.")
 	if mode not in ["normal","megaphone","speaker"] or volume < 0 or volume > 100: return result(false,"Yayın ayarı geçersiz.")
 	if mode == "megaphone" and not life.community.installed("megaphone"): return result(false,"Megafon gerekiyor.")
@@ -204,7 +205,7 @@ func slots(meeting: Dictionary) -> Array:
 		return positions
 	if meeting.has("worship"):
 		var limit: int = mini(18,int(state.data.properties.get(meeting.venue,{}).get("capacity",18)))
-		var local_room: bool = game.inside_home and life.home_id==meeting.venue
+		var local_room: bool = game.inside_home and game.v07_home.current_floor==0 and life.home_id==meeting.venue
 		if local_room:
 			var sit_spots: Dictionary = game.v07_home.seats.available()
 			for identifier in sit_spots:
@@ -228,7 +229,7 @@ func slots(meeting: Dictionary) -> Array:
 		var property: Dictionary = state.data.properties.get(meeting.venue,{})
 		capacity = int(property.get("capacity",12))
 	if capacity <= 0: return positions
-	var local_room: bool = game.inside_home and life.home_id == meeting.venue
+	var local_room: bool = game.inside_home and game.v07_home.current_floor==0 and life.home_id == meeting.venue
 	if local_room:
 		var seats: Dictionary = game.v07_home.seats.available()
 		for identifier in seats:
@@ -383,7 +384,7 @@ func advance(now: float) -> void:
 		var available := slots(meeting)
 		var active_region: bool = meeting.region == state.data.region_id
 		var entrance: Vector2 = worship_door(meeting) if meeting.has("worship") else (point(property) if meeting.venue != "square" else anchor(meeting))
-		var present: bool = active_region and not life.sleeping.active and ((game.inside_home and life.home_id == meeting.venue) or (meeting.venue == "square" and not game.inside_home and game.player.position.distance_to(entrance)<100))
+		var present: bool = active_region and not life.sleeping.active and ((game.inside_home and game.v07_home.current_floor==0 and life.home_id == meeting.venue) or (meeting.venue == "square" and not game.inside_home and game.player.position.distance_to(entrance)<100))
 		var end: float = float(meeting.starts_at)+float(meeting.get("duration",120))
 		# Waiting inside is not prayer time and cannot count as leading worship.
 		var checked_at: float = maxf(starts,minf(now,end)) if early_worship else minf(now,end)
@@ -511,6 +512,7 @@ func release(meeting: Dictionary) -> void:
 			person.go_to(person.position,"routine")
 
 func guests() -> Array:
+	if game.inside_home and game.v07_home.current_floor>0: return []
 	var found: Array = []
 	for meeting in state.data.meetings.values():
 		# After the 30-minute ceremony, remain visible in the interior until

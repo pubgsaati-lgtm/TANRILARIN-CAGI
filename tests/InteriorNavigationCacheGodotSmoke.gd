@@ -1,7 +1,7 @@
 extends SceneTree
 # Godot 4.7.1: --headless --path . --script res://tests/InteriorNavigationCacheGodotSmoke.gd
 const ROUTES = preload("res://scripts/life/BuildingInteriors.gd")
-const HOME = preload("res://scripts/V07Home.gd")
+const HOME: Script = preload("res://scripts/V07Home.gd")
 
 class FakeRoom:
 	extends RefCounted
@@ -10,6 +10,8 @@ class FakeRoom:
 	var guest_nav_grid: AStarGrid2D = null
 	var guest_nav_signature: String = ""
 	var checks: int = 0
+	var current_floor := 0
+	func interior_walls() -> Array: return []
 	func building_kind() -> String:
 		return "mescit"
 	func walkable(_point: Vector2) -> bool:

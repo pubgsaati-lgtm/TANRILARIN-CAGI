@@ -1,0 +1,2 @@
+stairs.png: OpenAI imagegen, 2026-10-23. Transparent oak staircase generated for elevated top-down painterly RPG, horizontal steps rising north, rails both sides, no background. Source exec-f3524334-05c2-456e-9609-9058336c05e7.png retained.
+limestone.png: OpenAI imagegen 2026-10-23, seamless overhead warm cream/terracotta limestone kitchen tile texture, no moss or wetness. Source exec-6c8edf07-45d7-4453-aa84-23c3c8be7516.png retained.

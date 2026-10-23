@@ -8,6 +8,7 @@ static func valid(data: Variant) -> bool:
 			if not key is String or not preload("res://scripts/life/LivingSchema.gd").integer(data[field][key]): return false
 	var active: Dictionary = data.active
 	if active.is_empty(): return true
+	if active.has("floor") and not preload("res://scripts/life/LivingSchema.gd").integer(active.floor,0,7): return false
 	for field in ["venue","region","mat"]:
 		if not active.get(field) is String or active[field].is_empty(): return false
 	for field in ["x","y","last","minutes"]:

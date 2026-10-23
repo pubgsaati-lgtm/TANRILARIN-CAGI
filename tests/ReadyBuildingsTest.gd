@@ -10,7 +10,7 @@ func run():
 		quit(1)
 		return
 	var presets: Dictionary = helper.catalog()
-	check(presets.size()==7,"seven furnished building packages")
+	check(presets.size()==16,"seven legacy and nine multi-room furnished building packages")
 	var game = load("res://scripts/Game.gd").new()
 	root.add_child(game)
 	await process_frame
@@ -40,6 +40,11 @@ func run():
 		life.state.data.properties[room_id] = property
 		life.home_id = room_id
 		room.configure(property.layout,false)
+		if property.has("floorplan"):
+			var floorplan = load("res://scripts/life/FloorplanRooms.gd")
+			for door in floorplan.floor_data(room).doors:
+				property.floor_doors["0"][str(door.id)] = true
+			room.refresh_routes()
 		check(room.walkable(room.ENTRY),"real runtime entry is walkable: "+key)
 		check(room.route_warning.is_empty(),"real runtime furniture is reachable: "+key+" "+room.route_warning)
 		var snapshot: Array = room.snapshot()
@@ -65,7 +70,7 @@ func run():
 	var saved: Dictionary = {"layout":[{"type":6,"books":[42]}],"furnished":true}
 	helper.furnish(saved,"village")
 	check(saved.layout[0].books==[42],"saved shelf content preserved")
-	check(editor.valid(document),"all seven authored presets validate")
+	check(editor.valid(document),"all authored presets validate")
 	var invalid: Dictionary = document.duplicate(true)
 	invalid.regions.karakuyu[0].ready_preset = "unknown_preset"
 	check(not editor.valid(invalid),"unknown runtime ready_preset is rejected")

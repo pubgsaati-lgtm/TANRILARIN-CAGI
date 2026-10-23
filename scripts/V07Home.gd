@@ -4,6 +4,10 @@ signal home_action(action_name: String, payload: Dictionary)
 const SKIN = preload("res://scripts/V08Skin.gd")
 const IMPORTED = preload("res://scripts/visual/ImportedMaterials.gd")
 const ART = preload("res://scripts/CottageInteriorArt.gd")
+const FLOORPLANS = preload("res://scripts/life/FloorplanRooms.gd")
+var floorplan_id: String = ""
+var current_floor: int = 0
+var atmosphere: Node
 const BUILDINGS = preload("res://scripts/life/BuildingInteriors.gd")
 const CHARACTER = preload("res://scripts/CharacterVisual.gd")
 const INTERIOR_LAYERS = preload("res://scripts/life/InteriorObjects.gd")
@@ -92,6 +96,9 @@ func _ready() -> void:
 	material_lighting = preload("res://scripts/visual/InteriorLighting.gd").new()
 	add_child(material_lighting)
 	material_lighting.setup(self)
+	atmosphere = preload("res://scripts/visual/InteriorAtmosphere.gd").new()
+	add_child(atmosphere)
+	atmosphere.setup(self)
 	size = Vector2(1280,720)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
@@ -172,9 +179,14 @@ func configure(items: Array, start_furnished: bool = true) -> void:
 	chest_open = false
 	opened_chest = -1
 	actor_position = ENTRY
-	if life!=null: life.interiors.apply(self)
-	_migrate_pantry()
-	if life!=null: life.personal_prayer.ensure_public_mats(self)
+	FLOORPLANS.restore(self)
+	if FLOORPLANS.active(self) and building_title!=null:
+		var preset_id: String = str(life.state.data.properties.get(life.home_id,{}).get("ready_preset",floorplan_id))
+		var preset: Dictionary = preload("res://scripts/life/ReadyBuildings.gd").catalog().get(preset_id,{})
+		building_title.text = str(preset.get("name",floorplan_id)).to_upper()
+	if life!=null and not FLOORPLANS.active(self): life.interiors.apply(self)
+	if not FLOORPLANS.active(self): _migrate_pantry()
+	if life!=null and current_floor==0: life.personal_prayer.ensure_public_mats(self)
 	seats.reset(self)
 	_ensure_free_position()
 	_sync_edit_controls()
@@ -183,6 +195,7 @@ func configure(items: Array, start_furnished: bool = true) -> void:
 	queue_redraw()
 
 func snapshot() -> Array:
+	FLOORPLANS.capture(self)
 	return furniture.duplicate(true)
 
 func _migrate_pantry() -> void:
@@ -228,9 +241,9 @@ func _item_rect(item: Dictionary) -> Rect2:
 	return Rect2(Vector2(float(item.x),float(item.y))-dimensions*0.5,dimensions)
 
 func walkable(point: Vector2) -> bool:
-	if life!=null and life.interiors.stroke_blocked(str(life.home_id),point): return false
+	if life!=null and not FLOORPLANS.active(self) and life.interiors.stroke_blocked(str(life.home_id),point): return false
 	if not Rect2(ROOM.position+Vector2(15,66),ROOM.size-Vector2(30,78)).has_point(point): return false
-	for wall in BUILDINGS.walls(building_kind()):
+	for wall in interior_walls():
 		if wall.grow(10).has_point(point): return false
 	for item in furniture:
 		if item.has("studio_id"):
@@ -240,6 +253,9 @@ func walkable(point: Vector2) -> bool:
 		if int(item.type) != 7 and _item_rect(item).grow(10).has_point(point): return false
 		if item.has("studio_id") and item.get("solid",false) and _item_rect(item).grow(10).has_point(point): return false
 	return true
+
+func interior_walls() -> Array[Rect2]:
+	return FLOORPLANS.obstacles(self) if FLOORPLANS.active(self) else BUILDINGS.walls(building_kind())
 
 func building_kind() -> String:
 	if life == null: return "house"
@@ -336,7 +352,7 @@ func _process(delta: float) -> void:
 	if not visible: return
 	effect_time = fposmod(effect_time+delta,3600)
 	if life != null:
-		var guests: Array = life.gatherings.guests()
+		var guests: Array = life.gatherings.guests() if current_floor==0 else []
 		guest_frame = guests
 		var present: Array = []
 		for guest in guests: present.append(str(guest.id))
@@ -411,6 +427,7 @@ func refresh_routes() -> void:
 
 func interact() -> void:
 	if editing: return
+	if not seated and FLOORPLANS.interact(self): return
 	if life!=null and life.visual_props.pickup(): return
 	if life != null:
 		for guest in guest_frame:
@@ -424,7 +441,7 @@ func interact() -> void:
 		_ensure_free_position()
 		_set_status("Ayağa kalktın.")
 		return
-	if actor_position.distance_to(ENTRY) < 30:
+	if current_floor==0 and actor_position.distance_to(ENTRY) < 30:
 		home_action.emit("exit",{})
 		return
 	selected = nearest_item()
@@ -498,7 +515,7 @@ func _valid_placement(index: int) -> bool:
 	var bounds := Rect2(ROOM.position+Vector2(8,60),ROOM.size-Vector2(16,68))
 	if not bounds.encloses(area) or area.intersects(Rect2(570,535,140,80)): return false
 	if int(furniture[index].type) == 7: return true
-	for wall in BUILDINGS.walls(building_kind()):
+	for wall in interior_walls():
 		if area.grow(12).intersects(wall): return false
 	if building_kind() != "house" and area.intersects(Rect2(600,260,80,355)): return false
 	for other in range(furniture.size()):
@@ -637,15 +654,16 @@ func _draw() -> void:
 		IMPORTED.surface(self,material_room,"floor",Rect2(165,171,950,444))
 		var holes: Array[Rect2] = [Rect2(430,97,72,55),Rect2(720,97,72,55)]
 		IMPORTED.surface(self,material_room,"wall",Rect2(155,83,970,82),holes)
-		for wall in BUILDINGS.walls(building_kind()):
+		for wall in interior_walls():
 			var wall_imported := IMPORTED.surface(self,material_room,"wall",wall)
 			if wall_imported: draw_rect(wall.grow(2),Color("382a20"),false,2)
 			else: draw_rect(wall.grow(2),Color("382a20"))
 			if not wall_imported: draw_rect(wall,Color("927653"))
 	else:
-		ART.room(self,ROOM,material_room,BUILDINGS.walls(building_kind()))
-		BUILDINGS.paint(self,building_kind(),material_room)
-	if life!=null and life.worship.data().venues.get(life.state.data.region_id,"")==life.home_id:
+		ART.room(self,ROOM,material_room,interior_walls())
+		if not FLOORPLANS.active(self): BUILDINGS.paint(self,building_kind(),material_room)
+	if FLOORPLANS.active(self): FLOORPLANS.draw(self)
+	if life!=null and current_floor==0 and life.worship.data().venues.get(life.state.data.region_id,"")==life.home_id:
 		var imam: Vector2 = life.worship.leader_position(life.home_id,life.state.data.region_id)
 		draw_circle(imam,28,Color(0.8,0.65,0.3,0.3))
 		draw_string(ThemeDB.fallback_font,imam+Vector2(-35,-35),"İMAM YERİ",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("dec993"))

@@ -9,7 +9,7 @@ static func valid(value: Variant) -> bool:
 
 static func active(item: Dictionary, fire_lit: bool) -> bool:
 	var effect: Dictionary = item.get("effect",{})
-	if effect.is_empty() or not effect.get("enabled",true) or effect.get("kind","none")=="none": return false
+	if not item.get("lamp_on",true) or effect.is_empty() or not effect.get("enabled",true) or effect.get("kind","none")=="none": return false
 	if effect.kind=="fire" or item.get("behavior","")=="fireplace": return fire_lit
 	return true
 

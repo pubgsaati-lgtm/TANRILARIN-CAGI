@@ -114,6 +114,13 @@
       },
       "source": "WoodFloor064_1K-PNG.zip",
       "ao": "absent-neutral-white"
+    },
+    "ready_limestone": {
+      "maps": {
+        "color": {
+          "path": "res://assets/packs/multiroom/limestone.png"
+        }
+      }
     }
   },
   "rooms": {

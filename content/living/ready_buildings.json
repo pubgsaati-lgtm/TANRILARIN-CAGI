@@ -881,6 +881,2557 @@
           }
         }
       ]
+    },
+    "rich_1": {
+      "name": "Şömineli konak",
+      "asset": "res://assets/visual/buildings/merchant.png",
+      "service": "house",
+      "building_kind": "house",
+      "floor": "parquet",
+      "wall": "wall",
+      "floorplan": "rich_1",
+      "items": [
+        {
+          "id": "rich_1_ground_hall_fireplace_unlit_640_245",
+          "asset": "res://assets/packs/room-kit/fireplace_unlit.png",
+          "behavior": "fireplace",
+          "x": 640,
+          "y": 245,
+          "width": 110,
+          "height": 90,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_1_ground_hall_rug_640_380",
+          "asset": "res://assets/packs/room-kit/rug.png",
+          "behavior": "decor",
+          "x": 640,
+          "y": 380,
+          "width": 240,
+          "height": 120,
+          "angle": 0,
+          "z": -1,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_1_ground_hall_divan_546_535",
+          "asset": "res://assets/packs/room-kit/divan.png",
+          "behavior": "seat",
+          "x": 546,
+          "y": 535,
+          "width": 125,
+          "height": 66,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_1_ground_hall_table_546_470",
+          "asset": "res://assets/packs/room-kit/table.png",
+          "behavior": "decor",
+          "x": 546,
+          "y": 470,
+          "width": 86,
+          "height": 62,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 55.9,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_1_ground_hall_candle_unlit_546_460",
+          "asset": "res://assets/packs/room-kit/candle_unlit.png",
+          "behavior": "decor",
+          "x": 546,
+          "y": 460,
+          "width": 22,
+          "height": 40,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 14.3,
+            "height": 18
+          },
+          "effect": {
+            "kind": "candle",
+            "x": 0,
+            "y": -12,
+            "scale": 0.6,
+            "enabled": true
+          }
+        },
+        {
+          "id": "rich_1_ground_kitchen_cauldron_228_238",
+          "asset": "res://assets/packs/room-kit/cauldron.png",
+          "behavior": "decor",
+          "x": 228,
+          "y": 238,
+          "width": 64,
+          "height": 58,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 41.6,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_1_ground_kitchen_table_402_238",
+          "asset": "res://assets/packs/room-kit/table.png",
+          "behavior": "decor",
+          "x": 402,
+          "y": 238,
+          "width": 86,
+          "height": 62,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 55.9,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_1_ground_kitchen_mortar_402_228",
+          "asset": "res://assets/packs/room-kit/mortar.png",
+          "behavior": "decor",
+          "x": 402,
+          "y": 228,
+          "width": 28,
+          "height": 26,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 18.2,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_1_ground_kitchen_herbs_228_355",
+          "asset": "res://assets/packs/room-kit/herbs.png",
+          "behavior": "decor",
+          "x": 228,
+          "y": 355,
+          "width": 48,
+          "height": 40,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 31.200000000000003,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_1_ground_store_cabinet_858_245",
+          "asset": "res://assets/packs/room-kit/cabinet.png",
+          "behavior": "decor",
+          "x": 858,
+          "y": 245,
+          "width": 70,
+          "height": 88,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 45.5,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_1_ground_store_cabinet_1052_245",
+          "asset": "res://assets/packs/room-kit/cabinet.png",
+          "behavior": "decor",
+          "x": 1052,
+          "y": 245,
+          "width": 70,
+          "height": 88,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 45.5,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_1_ground_store_herbs_858_355",
+          "asset": "res://assets/packs/room-kit/herbs.png",
+          "behavior": "decor",
+          "x": 858,
+          "y": 355,
+          "width": 48,
+          "height": 40,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 31.200000000000003,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_1_ground_bedroom_bed_260_445",
+          "asset": "res://assets/packs/room-kit/bed.png",
+          "behavior": "bed",
+          "x": 260,
+          "y": 445,
+          "width": 128,
+          "height": 88,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_1_ground_bedroom_cabinet_422_445",
+          "asset": "res://assets/packs/room-kit/cabinet.png",
+          "behavior": "decor",
+          "x": 422,
+          "y": 445,
+          "width": 70,
+          "height": 88,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 45.5,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_1_ground_bedroom_rug_325_552",
+          "asset": "res://assets/packs/room-kit/rug.png",
+          "behavior": "decor",
+          "x": 325,
+          "y": 552,
+          "width": 150,
+          "height": 60,
+          "angle": 0,
+          "z": -1,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_1_ground_study_bookshelf_865_440",
+          "asset": "res://assets/packs/room-kit/bookshelf.png",
+          "behavior": "bookshelf",
+          "x": 865,
+          "y": 440,
+          "width": 88,
+          "height": 86,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 57.2,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_1_ground_study_table_1035_438",
+          "asset": "res://assets/packs/room-kit/table.png",
+          "behavior": "decor",
+          "x": 1035,
+          "y": 438,
+          "width": 86,
+          "height": 62,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 55.9,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_1_ground_study_candle_unlit_1035_428",
+          "asset": "res://assets/packs/room-kit/candle_unlit.png",
+          "behavior": "decor",
+          "x": 1035,
+          "y": 428,
+          "width": 22,
+          "height": 40,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 14.3,
+            "height": 18
+          },
+          "effect": {
+            "kind": "candle",
+            "x": 0,
+            "y": -12,
+            "scale": 0.6,
+            "enabled": true
+          }
+        },
+        {
+          "id": "rich_1_ground_study_cushion_1035_490",
+          "asset": "res://assets/packs/room-kit/cushion.png",
+          "behavior": "seat",
+          "x": 1035,
+          "y": 490,
+          "width": 42,
+          "height": 30,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 27.3,
+            "height": 18
+          }
+        }
+      ]
+    },
+    "rich_2": {
+      "name": "Galerili konak",
+      "asset": "res://assets/visual/buildings/merchant.png",
+      "service": "house",
+      "building_kind": "house",
+      "floor": "parquet",
+      "wall": "wall",
+      "floorplan": "rich_2",
+      "items": [
+        {
+          "id": "rich_2_ground_bedroom_bed_260_245",
+          "asset": "res://assets/packs/room-kit/bed.png",
+          "behavior": "bed",
+          "x": 260,
+          "y": 245,
+          "width": 128,
+          "height": 88,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_2_ground_bedroom_cabinet_442_245",
+          "asset": "res://assets/packs/room-kit/cabinet.png",
+          "behavior": "decor",
+          "x": 442,
+          "y": 245,
+          "width": 70,
+          "height": 88,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 45.5,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_2_ground_bedroom_rug_335_322",
+          "asset": "res://assets/packs/room-kit/rug.png",
+          "behavior": "decor",
+          "x": 335,
+          "y": 322,
+          "width": 150,
+          "height": 60,
+          "angle": 0,
+          "z": -1,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_2_ground_study_bookshelf_545_240",
+          "asset": "res://assets/packs/room-kit/bookshelf.png",
+          "behavior": "bookshelf",
+          "x": 545,
+          "y": 240,
+          "width": 88,
+          "height": 86,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 57.2,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_2_ground_study_table_725_238",
+          "asset": "res://assets/packs/room-kit/table.png",
+          "behavior": "decor",
+          "x": 725,
+          "y": 238,
+          "width": 86,
+          "height": 62,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 55.9,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_2_ground_study_candle_unlit_725_228",
+          "asset": "res://assets/packs/room-kit/candle_unlit.png",
+          "behavior": "decor",
+          "x": 725,
+          "y": 228,
+          "width": 22,
+          "height": 40,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 14.3,
+            "height": 18
+          },
+          "effect": {
+            "kind": "candle",
+            "x": 0,
+            "y": -12,
+            "scale": 0.6,
+            "enabled": true
+          }
+        },
+        {
+          "id": "rich_2_ground_study_cushion_725_290",
+          "asset": "res://assets/packs/room-kit/cushion.png",
+          "behavior": "seat",
+          "x": 725,
+          "y": 290,
+          "width": 42,
+          "height": 30,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 27.3,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_2_ground_kitchen_cauldron_838_238",
+          "asset": "res://assets/packs/room-kit/cauldron.png",
+          "behavior": "decor",
+          "x": 838,
+          "y": 238,
+          "width": 64,
+          "height": 58,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 41.6,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_2_ground_kitchen_table_1032_238",
+          "asset": "res://assets/packs/room-kit/table.png",
+          "behavior": "decor",
+          "x": 1032,
+          "y": 238,
+          "width": 86,
+          "height": 62,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 55.9,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_2_ground_kitchen_mortar_1032_228",
+          "asset": "res://assets/packs/room-kit/mortar.png",
+          "behavior": "decor",
+          "x": 1032,
+          "y": 228,
+          "width": 28,
+          "height": 26,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 18.2,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_2_ground_kitchen_herbs_838_335",
+          "asset": "res://assets/packs/room-kit/herbs.png",
+          "behavior": "decor",
+          "x": 838,
+          "y": 335,
+          "width": 48,
+          "height": 40,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 31.200000000000003,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_2_ground_salon_divan_270_515",
+          "asset": "res://assets/packs/room-kit/divan.png",
+          "behavior": "seat",
+          "x": 270,
+          "y": 515,
+          "width": 125,
+          "height": 66,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_2_ground_salon_rug_430_545",
+          "asset": "res://assets/packs/room-kit/rug.png",
+          "behavior": "decor",
+          "x": 430,
+          "y": 545,
+          "width": 220,
+          "height": 70,
+          "angle": 0,
+          "z": -1,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_2_ground_salon_candle_unlit_645_510",
+          "asset": "res://assets/packs/room-kit/candle_unlit.png",
+          "behavior": "decor",
+          "x": 645,
+          "y": 510,
+          "width": 22,
+          "height": 40,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 14.3,
+            "height": 18
+          },
+          "effect": {
+            "kind": "candle",
+            "x": 0,
+            "y": -12,
+            "scale": 0.6,
+            "enabled": true
+          }
+        },
+        {
+          "id": "rich_2_ground_dining_table_890_530",
+          "asset": "res://assets/packs/room-kit/table.png",
+          "behavior": "decor",
+          "x": 890,
+          "y": 530,
+          "width": 110,
+          "height": 62,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 55.9,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_2_ground_dining_cushion_825_570",
+          "asset": "res://assets/packs/room-kit/cushion.png",
+          "behavior": "seat",
+          "x": 825,
+          "y": 570,
+          "width": 42,
+          "height": 30,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 27.3,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_2_ground_dining_cushion_955_570",
+          "asset": "res://assets/packs/room-kit/cushion.png",
+          "behavior": "seat",
+          "x": 955,
+          "y": 570,
+          "width": 42,
+          "height": 30,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 27.3,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_2_ground_dining_candle_unlit_890_520",
+          "asset": "res://assets/packs/room-kit/candle_unlit.png",
+          "behavior": "decor",
+          "x": 890,
+          "y": 520,
+          "width": 22,
+          "height": 40,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 14.3,
+            "height": 18
+          },
+          "effect": {
+            "kind": "candle",
+            "x": 0,
+            "y": -12,
+            "scale": 0.6,
+            "enabled": true
+          }
+        }
+      ]
+    },
+    "rich_3": {
+      "name": "Kütüphaneli konak",
+      "asset": "res://assets/visual/buildings/merchant.png",
+      "service": "house",
+      "building_kind": "house",
+      "floor": "parquet",
+      "wall": "wall",
+      "floorplan": "rich_3",
+      "items": [
+        {
+          "id": "rich_3_ground_salon_fireplace_unlit_380_245",
+          "asset": "res://assets/packs/room-kit/fireplace_unlit.png",
+          "behavior": "fireplace",
+          "x": 380,
+          "y": 245,
+          "width": 110,
+          "height": 90,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_3_ground_salon_rug_380_380",
+          "asset": "res://assets/packs/room-kit/rug.png",
+          "behavior": "decor",
+          "x": 380,
+          "y": 380,
+          "width": 240,
+          "height": 120,
+          "angle": 0,
+          "z": -1,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_3_ground_salon_divan_256_535",
+          "asset": "res://assets/packs/room-kit/divan.png",
+          "behavior": "seat",
+          "x": 256,
+          "y": 535,
+          "width": 125,
+          "height": 66,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_3_ground_salon_table_256_470",
+          "asset": "res://assets/packs/room-kit/table.png",
+          "behavior": "decor",
+          "x": 256,
+          "y": 470,
+          "width": 86,
+          "height": 62,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 55.9,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_3_ground_salon_candle_unlit_256_460",
+          "asset": "res://assets/packs/room-kit/candle_unlit.png",
+          "behavior": "decor",
+          "x": 256,
+          "y": 460,
+          "width": 22,
+          "height": 40,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 14.3,
+            "height": 18
+          },
+          "effect": {
+            "kind": "candle",
+            "x": 0,
+            "y": -12,
+            "scale": 0.6,
+            "enabled": true
+          }
+        },
+        {
+          "id": "rich_3_ground_library_bookshelf_795_240",
+          "asset": "res://assets/packs/room-kit/bookshelf.png",
+          "behavior": "bookshelf",
+          "x": 795,
+          "y": 240,
+          "width": 88,
+          "height": 86,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 57.2,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_3_ground_library_table_1035_238",
+          "asset": "res://assets/packs/room-kit/table.png",
+          "behavior": "decor",
+          "x": 1035,
+          "y": 238,
+          "width": 86,
+          "height": 62,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 55.9,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_3_ground_library_candle_unlit_1035_228",
+          "asset": "res://assets/packs/room-kit/candle_unlit.png",
+          "behavior": "decor",
+          "x": 1035,
+          "y": 228,
+          "width": 22,
+          "height": 40,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 14.3,
+            "height": 18
+          },
+          "effect": {
+            "kind": "candle",
+            "x": 0,
+            "y": -12,
+            "scale": 0.6,
+            "enabled": true
+          }
+        },
+        {
+          "id": "rich_3_ground_library_cushion_1035_290",
+          "asset": "res://assets/packs/room-kit/cushion.png",
+          "behavior": "seat",
+          "x": 1035,
+          "y": 290,
+          "width": 42,
+          "height": 30,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 27.3,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_3_ground_kitchen_cauldron_788_378",
+          "asset": "res://assets/packs/room-kit/cauldron.png",
+          "behavior": "decor",
+          "x": 788,
+          "y": 378,
+          "width": 64,
+          "height": 58,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 41.6,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_3_ground_kitchen_table_1032_378",
+          "asset": "res://assets/packs/room-kit/table.png",
+          "behavior": "decor",
+          "x": 1032,
+          "y": 378,
+          "width": 86,
+          "height": 62,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 55.9,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_3_ground_kitchen_mortar_1032_368",
+          "asset": "res://assets/packs/room-kit/mortar.png",
+          "behavior": "decor",
+          "x": 1032,
+          "y": 368,
+          "width": 28,
+          "height": 26,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 18.2,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_3_ground_kitchen_herbs_788_425",
+          "asset": "res://assets/packs/room-kit/herbs.png",
+          "behavior": "decor",
+          "x": 788,
+          "y": 425,
+          "width": 48,
+          "height": 40,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 31.200000000000003,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_3_ground_bedroom_bed_820_515",
+          "asset": "res://assets/packs/room-kit/bed.png",
+          "behavior": "bed",
+          "x": 820,
+          "y": 515,
+          "width": 128,
+          "height": 88,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_3_ground_bedroom_cabinet_1052_515",
+          "asset": "res://assets/packs/room-kit/cabinet.png",
+          "behavior": "decor",
+          "x": 1052,
+          "y": 515,
+          "width": 70,
+          "height": 88,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 45.5,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_3_ground_bedroom_rug_920_552",
+          "asset": "res://assets/packs/room-kit/rug.png",
+          "behavior": "decor",
+          "x": 920,
+          "y": 552,
+          "width": 150,
+          "height": 60,
+          "angle": 0,
+          "z": -1,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        }
+      ]
+    },
+    "rich_4": {
+      "name": "Geniş salonlu konak",
+      "asset": "res://assets/visual/buildings/merchant.png",
+      "service": "house",
+      "building_kind": "house",
+      "floor": "parquet",
+      "wall": "wall",
+      "floorplan": "rich_4",
+      "items": [
+        {
+          "id": "rich_4_ground_salon_fireplace_unlit_640_465",
+          "asset": "res://assets/packs/room-kit/fireplace_unlit.png",
+          "behavior": "fireplace",
+          "x": 640,
+          "y": 465,
+          "width": 110,
+          "height": 90,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_4_ground_salon_rug_640_509",
+          "asset": "res://assets/packs/room-kit/rug.png",
+          "behavior": "decor",
+          "x": 640,
+          "y": 509,
+          "width": 240,
+          "height": 57.0,
+          "angle": 0,
+          "z": -1,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_4_ground_salon_divan_256_535",
+          "asset": "res://assets/packs/room-kit/divan.png",
+          "behavior": "seat",
+          "x": 256,
+          "y": 535,
+          "width": 125,
+          "height": 66,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_4_ground_salon_table_256_470",
+          "asset": "res://assets/packs/room-kit/table.png",
+          "behavior": "decor",
+          "x": 256,
+          "y": 470,
+          "width": 86,
+          "height": 62,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 55.9,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_4_ground_salon_candle_unlit_256_460",
+          "asset": "res://assets/packs/room-kit/candle_unlit.png",
+          "behavior": "decor",
+          "x": 256,
+          "y": 460,
+          "width": 22,
+          "height": 40,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 14.3,
+            "height": 18
+          },
+          "effect": {
+            "kind": "candle",
+            "x": 0,
+            "y": -12,
+            "scale": 0.6,
+            "enabled": true
+          }
+        },
+        {
+          "id": "rich_4_ground_bedroom_bed_260_245",
+          "asset": "res://assets/packs/room-kit/bed.png",
+          "behavior": "bed",
+          "x": 260,
+          "y": 245,
+          "width": 128,
+          "height": 88,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_4_ground_bedroom_cabinet_432_245",
+          "asset": "res://assets/packs/room-kit/cabinet.png",
+          "behavior": "decor",
+          "x": 432,
+          "y": 245,
+          "width": 70,
+          "height": 88,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 45.5,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_4_ground_bedroom_rug_330_362",
+          "asset": "res://assets/packs/room-kit/rug.png",
+          "behavior": "decor",
+          "x": 330,
+          "y": 362,
+          "width": 150,
+          "height": 60,
+          "angle": 0,
+          "z": -1,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_4_ground_study_bookshelf_535_240",
+          "asset": "res://assets/packs/room-kit/bookshelf.png",
+          "behavior": "bookshelf",
+          "x": 535,
+          "y": 240,
+          "width": 88,
+          "height": 86,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 57.2,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_4_ground_study_table_735_238",
+          "asset": "res://assets/packs/room-kit/table.png",
+          "behavior": "decor",
+          "x": 735,
+          "y": 238,
+          "width": 86,
+          "height": 62,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 55.9,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_4_ground_study_candle_unlit_735_228",
+          "asset": "res://assets/packs/room-kit/candle_unlit.png",
+          "behavior": "decor",
+          "x": 735,
+          "y": 228,
+          "width": 22,
+          "height": 40,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 14.3,
+            "height": 18
+          },
+          "effect": {
+            "kind": "candle",
+            "x": 0,
+            "y": -12,
+            "scale": 0.6,
+            "enabled": true
+          }
+        },
+        {
+          "id": "rich_4_ground_study_cushion_735_290",
+          "asset": "res://assets/packs/room-kit/cushion.png",
+          "behavior": "seat",
+          "x": 735,
+          "y": 290,
+          "width": 42,
+          "height": 30,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 27.3,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_4_ground_kitchen_cauldron_848_238",
+          "asset": "res://assets/packs/room-kit/cauldron.png",
+          "behavior": "decor",
+          "x": 848,
+          "y": 238,
+          "width": 64,
+          "height": 58,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 41.6,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_4_ground_kitchen_table_1032_238",
+          "asset": "res://assets/packs/room-kit/table.png",
+          "behavior": "decor",
+          "x": 1032,
+          "y": 238,
+          "width": 86,
+          "height": 62,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 55.9,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_4_ground_kitchen_mortar_1032_228",
+          "asset": "res://assets/packs/room-kit/mortar.png",
+          "behavior": "decor",
+          "x": 1032,
+          "y": 228,
+          "width": 28,
+          "height": 26,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 18.2,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_4_ground_kitchen_herbs_848_375",
+          "asset": "res://assets/packs/room-kit/herbs.png",
+          "behavior": "decor",
+          "x": 848,
+          "y": 375,
+          "width": 48,
+          "height": 40,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 31.200000000000003,
+            "height": 18
+          }
+        }
+      ]
+    },
+    "rich_5": {
+      "name": "Yan sofalı konak",
+      "asset": "res://assets/visual/buildings/merchant.png",
+      "service": "house",
+      "building_kind": "house",
+      "floor": "parquet",
+      "wall": "stonewall",
+      "floorplan": "rich_5",
+      "items": [
+        {
+          "id": "rich_5_ground_hall_fireplace_unlit_925_245",
+          "asset": "res://assets/packs/room-kit/fireplace_unlit.png",
+          "behavior": "fireplace",
+          "x": 925,
+          "y": 245,
+          "width": 110,
+          "height": 90,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_5_ground_hall_rug_925_380",
+          "asset": "res://assets/packs/room-kit/rug.png",
+          "behavior": "decor",
+          "x": 925,
+          "y": 380,
+          "width": 240,
+          "height": 120,
+          "angle": 0,
+          "z": -1,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_5_ground_hall_divan_826_535",
+          "asset": "res://assets/packs/room-kit/divan.png",
+          "behavior": "seat",
+          "x": 826,
+          "y": 535,
+          "width": 125,
+          "height": 66,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_5_ground_hall_table_826_470",
+          "asset": "res://assets/packs/room-kit/table.png",
+          "behavior": "decor",
+          "x": 826,
+          "y": 470,
+          "width": 86,
+          "height": 62,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 55.9,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_5_ground_hall_candle_unlit_826_460",
+          "asset": "res://assets/packs/room-kit/candle_unlit.png",
+          "behavior": "decor",
+          "x": 826,
+          "y": 460,
+          "width": 22,
+          "height": 40,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 14.3,
+            "height": 18
+          },
+          "effect": {
+            "kind": "candle",
+            "x": 0,
+            "y": -12,
+            "scale": 0.6,
+            "enabled": true
+          }
+        },
+        {
+          "id": "rich_5_ground_bedroom_bed_260_245",
+          "asset": "res://assets/packs/room-kit/bed.png",
+          "behavior": "bed",
+          "x": 260,
+          "y": 245,
+          "width": 128,
+          "height": 88,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_5_ground_bedroom_cabinet_417_245",
+          "asset": "res://assets/packs/room-kit/cabinet.png",
+          "behavior": "decor",
+          "x": 417,
+          "y": 245,
+          "width": 70,
+          "height": 88,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 45.5,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_5_ground_bedroom_rug_322_347",
+          "asset": "res://assets/packs/room-kit/rug.png",
+          "behavior": "decor",
+          "x": 322,
+          "y": 347,
+          "width": 150,
+          "height": 60,
+          "angle": 0,
+          "z": -1,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_5_ground_study_bookshelf_520_240",
+          "asset": "res://assets/packs/room-kit/bookshelf.png",
+          "behavior": "bookshelf",
+          "x": 520,
+          "y": 240,
+          "width": 88,
+          "height": 86,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 57.2,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_5_ground_study_table_685_238",
+          "asset": "res://assets/packs/room-kit/table.png",
+          "behavior": "decor",
+          "x": 685,
+          "y": 238,
+          "width": 86,
+          "height": 62,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 55.9,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_5_ground_study_candle_unlit_685_228",
+          "asset": "res://assets/packs/room-kit/candle_unlit.png",
+          "behavior": "decor",
+          "x": 685,
+          "y": 228,
+          "width": 22,
+          "height": 40,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 14.3,
+            "height": 18
+          },
+          "effect": {
+            "kind": "candle",
+            "x": 0,
+            "y": -12,
+            "scale": 0.6,
+            "enabled": true
+          }
+        },
+        {
+          "id": "rich_5_ground_study_cushion_685_290",
+          "asset": "res://assets/packs/room-kit/cushion.png",
+          "behavior": "seat",
+          "x": 685,
+          "y": 290,
+          "width": 42,
+          "height": 30,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 27.3,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_5_ground_kitchen_cauldron_228_443",
+          "asset": "res://assets/packs/room-kit/cauldron.png",
+          "behavior": "decor",
+          "x": 228,
+          "y": 443,
+          "width": 64,
+          "height": 58,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 41.6,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_5_ground_kitchen_table_397_443",
+          "asset": "res://assets/packs/room-kit/table.png",
+          "behavior": "decor",
+          "x": 397,
+          "y": 443,
+          "width": 86,
+          "height": 62,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 55.9,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_5_ground_kitchen_mortar_397_433",
+          "asset": "res://assets/packs/room-kit/mortar.png",
+          "behavior": "decor",
+          "x": 397,
+          "y": 433,
+          "width": 28,
+          "height": 26,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 18.2,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_5_ground_kitchen_herbs_228_565",
+          "asset": "res://assets/packs/room-kit/herbs.png",
+          "behavior": "decor",
+          "x": 228,
+          "y": 565,
+          "width": 48,
+          "height": 40,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 31.200000000000003,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_5_ground_dining_table_608_455",
+          "asset": "res://assets/packs/room-kit/table.png",
+          "behavior": "decor",
+          "x": 608,
+          "y": 455,
+          "width": 110,
+          "height": 62,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 55.9,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_5_ground_dining_cushion_542_495",
+          "asset": "res://assets/packs/room-kit/cushion.png",
+          "behavior": "seat",
+          "x": 542,
+          "y": 495,
+          "width": 42,
+          "height": 30,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 27.3,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_5_ground_dining_cushion_672_495",
+          "asset": "res://assets/packs/room-kit/cushion.png",
+          "behavior": "seat",
+          "x": 672,
+          "y": 495,
+          "width": 42,
+          "height": 30,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 27.3,
+            "height": 18
+          }
+        },
+        {
+          "id": "rich_5_ground_dining_candle_unlit_608_445",
+          "asset": "res://assets/packs/room-kit/candle_unlit.png",
+          "behavior": "decor",
+          "x": 608,
+          "y": 445,
+          "width": 22,
+          "height": 40,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 14.3,
+            "height": 18
+          },
+          "effect": {
+            "kind": "candle",
+            "x": 0,
+            "y": -12,
+            "scale": 0.6,
+            "enabled": true
+          }
+        }
+      ]
+    },
+    "normal_1": {
+      "name": "İki odalı köy evi",
+      "asset": "res://assets/visual/buildings/cottage.png",
+      "service": "house",
+      "building_kind": "house",
+      "floor": "planks",
+      "wall": "plaster",
+      "floorplan": "normal_1",
+      "items": [
+        {
+          "id": "normal_1_ground_bedroom_bed_260_245",
+          "asset": "res://assets/packs/room-kit/bed.png",
+          "behavior": "bed",
+          "x": 260,
+          "y": 245,
+          "width": 128,
+          "height": 88,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "normal_1_ground_bedroom_cabinet_462_245",
+          "asset": "res://assets/packs/room-kit/cabinet.png",
+          "behavior": "decor",
+          "x": 462,
+          "y": 245,
+          "width": 70,
+          "height": 88,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 45.5,
+            "height": 18
+          }
+        },
+        {
+          "id": "normal_1_ground_bedroom_rug_345_552",
+          "asset": "res://assets/packs/room-kit/rug.png",
+          "behavior": "decor",
+          "x": 345,
+          "y": 552,
+          "width": 150,
+          "height": 60,
+          "angle": 0,
+          "z": -1,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "normal_1_ground_hall_fireplace_unlit_805_245",
+          "asset": "res://assets/packs/room-kit/fireplace_unlit.png",
+          "behavior": "fireplace",
+          "x": 805,
+          "y": 245,
+          "width": 110,
+          "height": 90,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "normal_1_ground_hall_rug_805_380",
+          "asset": "res://assets/packs/room-kit/rug.png",
+          "behavior": "decor",
+          "x": 805,
+          "y": 380,
+          "width": 240,
+          "height": 120,
+          "angle": 0,
+          "z": -1,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "normal_1_ground_hall_divan_586_535",
+          "asset": "res://assets/packs/room-kit/divan.png",
+          "behavior": "seat",
+          "x": 586,
+          "y": 535,
+          "width": 125,
+          "height": 66,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "normal_1_ground_hall_table_586_470",
+          "asset": "res://assets/packs/room-kit/table.png",
+          "behavior": "decor",
+          "x": 586,
+          "y": 470,
+          "width": 86,
+          "height": 62,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 55.9,
+            "height": 18
+          }
+        },
+        {
+          "id": "normal_1_ground_hall_candle_unlit_586_460",
+          "asset": "res://assets/packs/room-kit/candle_unlit.png",
+          "behavior": "decor",
+          "x": 586,
+          "y": 460,
+          "width": 22,
+          "height": 40,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 14.3,
+            "height": 18
+          },
+          "effect": {
+            "kind": "candle",
+            "x": 0,
+            "y": -12,
+            "scale": 0.6,
+            "enabled": true
+          }
+        }
+      ]
+    },
+    "normal_2": {
+      "name": "Üç odalı aile evi",
+      "asset": "res://assets/visual/buildings/cottage.png",
+      "service": "house",
+      "building_kind": "house",
+      "floor": "wood",
+      "wall": "plaster",
+      "floorplan": "normal_2",
+      "items": [
+        {
+          "id": "normal_2_ground_bedroom_bed_260_245",
+          "asset": "res://assets/packs/room-kit/bed.png",
+          "behavior": "bed",
+          "x": 260,
+          "y": 245,
+          "width": 128,
+          "height": 88,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "normal_2_ground_bedroom_cabinet_532_245",
+          "asset": "res://assets/packs/room-kit/cabinet.png",
+          "behavior": "decor",
+          "x": 532,
+          "y": 245,
+          "width": 70,
+          "height": 88,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 45.5,
+            "height": 18
+          }
+        },
+        {
+          "id": "normal_2_ground_bedroom_rug_380_347",
+          "asset": "res://assets/packs/room-kit/rug.png",
+          "behavior": "decor",
+          "x": 380,
+          "y": 347,
+          "width": 150,
+          "height": 60,
+          "angle": 0,
+          "z": -1,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "normal_2_ground_kitchen_cauldron_228_443",
+          "asset": "res://assets/packs/room-kit/cauldron.png",
+          "behavior": "decor",
+          "x": 228,
+          "y": 443,
+          "width": 64,
+          "height": 58,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 41.6,
+            "height": 18
+          }
+        },
+        {
+          "id": "normal_2_ground_kitchen_table_512_443",
+          "asset": "res://assets/packs/room-kit/table.png",
+          "behavior": "decor",
+          "x": 512,
+          "y": 443,
+          "width": 86,
+          "height": 62,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 55.9,
+            "height": 18
+          }
+        },
+        {
+          "id": "normal_2_ground_kitchen_mortar_512_433",
+          "asset": "res://assets/packs/room-kit/mortar.png",
+          "behavior": "decor",
+          "x": 512,
+          "y": 433,
+          "width": 28,
+          "height": 26,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 18.2,
+            "height": 18
+          }
+        },
+        {
+          "id": "normal_2_ground_kitchen_herbs_228_565",
+          "asset": "res://assets/packs/room-kit/herbs.png",
+          "behavior": "decor",
+          "x": 228,
+          "y": 565,
+          "width": 48,
+          "height": 40,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 31.200000000000003,
+            "height": 18
+          }
+        },
+        {
+          "id": "normal_2_ground_hall_fireplace_unlit_840_245",
+          "asset": "res://assets/packs/room-kit/fireplace_unlit.png",
+          "behavior": "fireplace",
+          "x": 840,
+          "y": 245,
+          "width": 110,
+          "height": 90,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "normal_2_ground_hall_rug_840_380",
+          "asset": "res://assets/packs/room-kit/rug.png",
+          "behavior": "decor",
+          "x": 840,
+          "y": 380,
+          "width": 240,
+          "height": 120,
+          "angle": 0,
+          "z": -1,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "normal_2_ground_hall_divan_656_535",
+          "asset": "res://assets/packs/room-kit/divan.png",
+          "behavior": "seat",
+          "x": 656,
+          "y": 535,
+          "width": 125,
+          "height": 66,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "normal_2_ground_hall_table_656_470",
+          "asset": "res://assets/packs/room-kit/table.png",
+          "behavior": "decor",
+          "x": 656,
+          "y": 470,
+          "width": 86,
+          "height": 62,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 55.9,
+            "height": 18
+          }
+        },
+        {
+          "id": "normal_2_ground_hall_candle_unlit_656_460",
+          "asset": "res://assets/packs/room-kit/candle_unlit.png",
+          "behavior": "decor",
+          "x": 656,
+          "y": 460,
+          "width": 22,
+          "height": 40,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 14.3,
+            "height": 18
+          },
+          "effect": {
+            "kind": "candle",
+            "x": 0,
+            "y": -12,
+            "scale": 0.6,
+            "enabled": true
+          }
+        }
+      ]
+    },
+    "normal_3": {
+      "name": "Ön sofalı taş ev",
+      "asset": "res://assets/visual/buildings/cottage.png",
+      "service": "house",
+      "building_kind": "house",
+      "floor": "stone",
+      "wall": "stonewall",
+      "floorplan": "normal_3",
+      "items": [
+        {
+          "id": "normal_3_ground_hall_fireplace_unlit_640_475",
+          "asset": "res://assets/packs/room-kit/fireplace_unlit.png",
+          "behavior": "fireplace",
+          "x": 640,
+          "y": 475,
+          "width": 110,
+          "height": 90,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "normal_3_ground_hall_rug_640_514",
+          "asset": "res://assets/packs/room-kit/rug.png",
+          "behavior": "decor",
+          "x": 640,
+          "y": 514,
+          "width": 240,
+          "height": 54.0,
+          "angle": 0,
+          "z": -1,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "normal_3_ground_hall_divan_256_535",
+          "asset": "res://assets/packs/room-kit/divan.png",
+          "behavior": "seat",
+          "x": 256,
+          "y": 535,
+          "width": 125,
+          "height": 66,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "normal_3_ground_hall_table_256_470",
+          "asset": "res://assets/packs/room-kit/table.png",
+          "behavior": "decor",
+          "x": 256,
+          "y": 470,
+          "width": 86,
+          "height": 62,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 55.9,
+            "height": 18
+          }
+        },
+        {
+          "id": "normal_3_ground_hall_candle_unlit_256_460",
+          "asset": "res://assets/packs/room-kit/candle_unlit.png",
+          "behavior": "decor",
+          "x": 256,
+          "y": 460,
+          "width": 22,
+          "height": 40,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 14.3,
+            "height": 18
+          },
+          "effect": {
+            "kind": "candle",
+            "x": 0,
+            "y": -12,
+            "scale": 0.6,
+            "enabled": true
+          }
+        },
+        {
+          "id": "normal_3_ground_bedroom_bed_260_245",
+          "asset": "res://assets/packs/room-kit/bed.png",
+          "behavior": "bed",
+          "x": 260,
+          "y": 245,
+          "width": 128,
+          "height": 88,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "normal_3_ground_bedroom_cabinet_592_245",
+          "asset": "res://assets/packs/room-kit/cabinet.png",
+          "behavior": "decor",
+          "x": 592,
+          "y": 245,
+          "width": 70,
+          "height": 88,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 45.5,
+            "height": 18
+          }
+        },
+        {
+          "id": "normal_3_ground_bedroom_rug_410_372",
+          "asset": "res://assets/packs/room-kit/rug.png",
+          "behavior": "decor",
+          "x": 410,
+          "y": 372,
+          "width": 150,
+          "height": 60,
+          "angle": 0,
+          "z": -1,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "normal_3_ground_kitchen_cauldron_688_238",
+          "asset": "res://assets/packs/room-kit/cauldron.png",
+          "behavior": "decor",
+          "x": 688,
+          "y": 238,
+          "width": 64,
+          "height": 58,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 41.6,
+            "height": 18
+          }
+        },
+        {
+          "id": "normal_3_ground_kitchen_table_1032_238",
+          "asset": "res://assets/packs/room-kit/table.png",
+          "behavior": "decor",
+          "x": 1032,
+          "y": 238,
+          "width": 86,
+          "height": 62,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 55.9,
+            "height": 18
+          }
+        },
+        {
+          "id": "normal_3_ground_kitchen_mortar_1032_228",
+          "asset": "res://assets/packs/room-kit/mortar.png",
+          "behavior": "decor",
+          "x": 1032,
+          "y": 228,
+          "width": 28,
+          "height": 26,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 18.2,
+            "height": 18
+          }
+        },
+        {
+          "id": "normal_3_ground_kitchen_herbs_688_385",
+          "asset": "res://assets/packs/room-kit/herbs.png",
+          "behavior": "decor",
+          "x": 688,
+          "y": 385,
+          "width": 48,
+          "height": 40,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 31.200000000000003,
+            "height": 18
+          }
+        }
+      ]
+    },
+    "dergah_2floor": {
+      "name": "İki katlı dergâh",
+      "asset": "res://assets/packs/dergah-kit/exterior.png",
+      "service": "house",
+      "building_kind": "dergah",
+      "floor": "wood",
+      "wall": "stonewall",
+      "floorplan": "dergah_2floor",
+      "items": [
+        {
+          "id": "dergah_2floor_ground_social_fireplace_unlit_380_245",
+          "asset": "res://assets/packs/room-kit/fireplace_unlit.png",
+          "behavior": "fireplace",
+          "x": 380,
+          "y": 245,
+          "width": 110,
+          "height": 90,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "dergah_2floor_ground_social_rug_380_380",
+          "asset": "res://assets/packs/room-kit/rug.png",
+          "behavior": "decor",
+          "x": 380,
+          "y": 380,
+          "width": 240,
+          "height": 120,
+          "angle": 0,
+          "z": -1,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "dergah_2floor_ground_social_divan_256_535",
+          "asset": "res://assets/packs/room-kit/divan.png",
+          "behavior": "seat",
+          "x": 256,
+          "y": 535,
+          "width": 125,
+          "height": 66,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 65,
+            "height": 18
+          }
+        },
+        {
+          "id": "dergah_2floor_ground_social_table_256_470",
+          "asset": "res://assets/packs/room-kit/table.png",
+          "behavior": "decor",
+          "x": 256,
+          "y": 470,
+          "width": 86,
+          "height": 62,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 55.9,
+            "height": 18
+          }
+        },
+        {
+          "id": "dergah_2floor_ground_social_candle_unlit_256_460",
+          "asset": "res://assets/packs/room-kit/candle_unlit.png",
+          "behavior": "decor",
+          "x": 256,
+          "y": 460,
+          "width": 22,
+          "height": 40,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 14.3,
+            "height": 18
+          },
+          "effect": {
+            "kind": "candle",
+            "x": 0,
+            "y": -12,
+            "scale": 0.6,
+            "enabled": true
+          }
+        },
+        {
+          "id": "dergah_2floor_ground_prayer_mihrab_920_245",
+          "asset": "res://assets/packs/dergah-kit/mihrab.png",
+          "behavior": "decor",
+          "x": 920,
+          "y": 245,
+          "width": 95,
+          "height": 100,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 61.75,
+            "height": 18
+          }
+        },
+        {
+          "id": "dergah_2floor_ground_prayer_prayer_mat_830_335",
+          "asset": "res://assets/packs/dergah-kit/prayer_mat.png",
+          "behavior": "decor",
+          "x": 830,
+          "y": 335,
+          "width": 75,
+          "height": 65,
+          "angle": 0,
+          "z": -1,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 48.75,
+            "height": 18
+          }
+        },
+        {
+          "id": "dergah_2floor_ground_prayer_prayer_mat_1010_335",
+          "asset": "res://assets/packs/dergah-kit/prayer_mat.png",
+          "behavior": "decor",
+          "x": 1010,
+          "y": 335,
+          "width": 75,
+          "height": 65,
+          "angle": 0,
+          "z": -1,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "collision": {
+            "width": 48.75,
+            "height": 18
+          }
+        },
+        {
+          "id": "dergah_2floor_ground_prayer_rahle_795_250",
+          "asset": "res://assets/packs/dergah-kit/rahle.png",
+          "behavior": "decor",
+          "x": 795,
+          "y": 250,
+          "width": 58,
+          "height": 48,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "collision": {
+            "width": 37.7,
+            "height": 18
+          }
+        }
+      ]
     }
   }
 }
