@@ -67,7 +67,7 @@ func invite(job: String, family_size: int = 1) -> Dictionary:
 		var cell := Vector2i(int(configured.x/32.0),int(configured.y/32.0))
 		if game.world.nav_grid.is_in_boundsv(cell) and not game.world.nav_grid.is_point_solid(cell):
 			arrival = configured
-	data().visitors[identifier] = {"name":["Deniz","Aysel","Orhan","Narin","Kemal","Sevda"][serial%6]+" "+str(serial),"job":job,"region":state.data.region_id,"money":25,"expires":state.now()+4320,"arrival_at":state.now()+120,"status":"visiting","family_size":family_size,"purpose":"göçmen" if job != "Tüccar" else "tüccar","x":arrival.x,"y":arrival.y}
+	data().visitors[identifier] = {"name":["Deniz","Aysel","Orhan","Narin","Kemal","Sevda"][serial%6]+" "+str(serial),"job":job,"region":state.data.region_id,"money":25,"expires":state.now()+4320,"arrival_at":state.now()+120,"status":"visiting","family_size":family_size,"gender":"female" if serial%2==1 else "male","purpose":"göçmen" if job != "Tüccar" else "tüccar","x":arrival.x,"y":arrival.y}
 	return {"ok":true,"id":identifier,"reason":"Göçmen köy yoluna geldi; önce ev, sonra iş arayacak."}
 
 # Every counted plot is already checked against authored Living, protected zones,
@@ -155,7 +155,7 @@ func admit(identifier: String, home: String) -> Dictionary:
 	var record: Dictionary = life.regions.templates[0].duplicate(true)
 	var accepted_job: String = _find_job(str(state.data.region_id),str(visitor.job))
 	var workplace: Vector2 = game.world.work_site(accepted_job if not accepted_job.is_empty() else str(visitor.job))
-	record.merge({"id":local_id,"uid":str(state.data.region_id)+":"+str(local_id),"name":visitor.name,"job":accepted_job if not accepted_job.is_empty() else visitor.job,"employment":"employed" if not accepted_job.is_empty() else "unemployed","work_x":workplace.x,"work_y":workplace.y,"money":int(visitor.money)-(0 if owns_new_home else 5),"follower":false,"loyalty":0,"trust":40,"interest":20,"dead":false,"inside":false,"x":float(property.x)-24.0,"y":float(property.y)+46.0,"home_x":float(property.x),"home_y":float(property.y),"residence":home,"household_id":str(state.data.region_id)+".family_new_"+str(local_id),"life_statuses":{},"life_hunger":0,"life_aid":0,"community_memories":[],"community_role":"","attack_target":-1},true)
+	record.merge({"id":local_id,"uid":str(state.data.region_id)+":"+str(local_id),"name":visitor.name,"gender":str(visitor.get("gender","female" if int(identifier.trim_prefix("visitor_"))%2==1 else "male")),"job":accepted_job if not accepted_job.is_empty() else visitor.job,"employment":"employed" if not accepted_job.is_empty() else "unemployed","work_x":workplace.x,"work_y":workplace.y,"money":int(visitor.money)-(0 if owns_new_home else 5),"follower":false,"loyalty":0,"trust":40,"interest":20,"dead":false,"inside":false,"x":float(property.x)-24.0,"y":float(property.y)+46.0,"home_x":float(property.x),"home_y":float(property.y),"residence":home,"household_id":str(state.data.region_id)+".family_new_"+str(local_id),"life_statuses":{},"life_hunger":0,"life_aid":0,"community_memories":[],"community_role":"","attack_target":-1},true)
 	var person = load("res://scripts/Villager.gd").new()
 	person.setup(record,local_id)
 	person.set_path_solver(Callable(game.world,"find_route"))
@@ -182,6 +182,8 @@ func admit(identifier: String, home: String) -> Dictionary:
 		partner.id = local_id+1
 		partner.uid = str(state.data.region_id)+":"+str(local_id+1)
 		partner.name = str(visitor.name)+" ailesi"
+		# A partner must not inherit the lead visitor's visual/gender profile.
+		partner.gender = "female" if str(record.gender)=="male" else "male"
 		partner.money = 10
 		partner.x = float(property.x)+24.0
 		partner.y = float(property.y)+46.0
