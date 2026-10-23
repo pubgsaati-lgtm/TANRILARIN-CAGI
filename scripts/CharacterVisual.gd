@@ -3,6 +3,14 @@ extends RefCounted
 ## Foot origin is (32, 60), with 4px transparent margin below every pose.
 const CELL := 64
 static var cache: Dictionary = {}
+# Cosmetic, deterministic tints give repeated base atlases distinct outfits.
+# The original PNG atlases remain untouched and UID fixes appearance on reload.
+const OUTFIT_TINTS := [Color.WHITE,Color("#cfd6e5"),Color("#e3d4bd"),Color("#c3dbc6"),Color("#e1c5c5"),Color("#d4cfe2"),Color("#d6caba"),Color("#c4d8dc")]
+
+static func outfit_tint(profile: Dictionary = {}, skin: int = 0) -> Color:
+	var identity: String = str(profile.get("uid",profile.get("id",skin)))
+	return OUTFIT_TINTS[posmod(identity.hash(),OUTFIT_TINTS.size())]
+
 
 const EXTENDED := ["elder", "farmer", "smith"]
 # Inspected transparent row gutters; generation does not guarantee equal row spacing.
@@ -73,10 +81,10 @@ static func paint(canvas: CanvasItem, at: Vector2, profile: Dictionary, skin: in
 	var tex := texture(profile,skin)
 	var src := Rect2(Vector2(frame%4,clampi(facing,0,3))*CELL,Vector2(CELL,CELL))
 	if seated<=0.01:
-		canvas.draw_texture_rect_region(tex,Rect2(at-Vector2(32,60),Vector2(64,64)),src)
+		canvas.draw_texture_rect_region(tex,Rect2(at-Vector2(32,60),Vector2(64,64)),src,outfit_tint(profile,skin))
 		return
 	var sitting := seated_texture(profile,skin)
-	canvas.draw_texture_rect_region(sitting,Rect2(at-Vector2(32,60),Vector2(64,64)),Rect2(Vector2(clampi(facing,0,3)*64,0),Vector2(64,64)))
+	canvas.draw_texture_rect_region(sitting,Rect2(at-Vector2(32,60),Vector2(64,64)),Rect2(Vector2(clampi(facing,0,3)*64,0),Vector2(64,64)),outfit_tint(profile,skin))
 
 static func clean_alpha(image: Image) -> void:
 	for y in range(image.get_height()):
