@@ -107,6 +107,17 @@ func worship_door(meeting: Dictionary) -> Vector2:
 		if str(hotspot.get("id",""))==str(meeting.get("venue","")): return hotspot.position
 	return at
 
+# The authored E marker can be a few pixels inside a solid building foot.
+# Approach its closest navigable cell while still requiring physical proximity.
+func worship_entry_approach(door: Vector2) -> Vector2:
+	if game.world.nav_grid==null: return door
+	for offset in [Vector2.ZERO,Vector2(0,14),Vector2(-14,8),Vector2(14,8),Vector2(0,-14)]:
+		var option: Vector2 = door+offset
+		var cell := Vector2i(int(option.x/32.0),int(option.y/32.0))
+		if game.world.nav_grid.is_in_boundsv(cell) and not game.world.nav_grid.is_point_solid(cell):
+			return option
+	return door
+
 func worship_queue_spot(door: Vector2, order: int) -> Vector2:
 	var column: int = posmod(order,5)
 	var row: int = int(order/5)
@@ -418,7 +429,7 @@ func advance(now: float) -> void:
 				if meeting.has("worship") and meeting.venue!="square":
 					# Citizens enter naturally at different lead times (28,19,11,7 min),
 					# rather than all charging the threshold exactly 30 minutes early.
-					var leads: Array[int] = [28,19,11,7]
+					var leads: Array[int] = [28,25,22,19,16]
 					var lead: float = minf(early_window,float(leads[posmod(int(person_id)+int(floorf(starts/1440.0)),leads.size())]))
 					if now<starts-lead: continue
 					# Only one candidate owns the doorway at a time. Others hold
@@ -438,7 +449,7 @@ func advance(now: float) -> void:
 						person.go_to(back,"life_gathering")
 						meeting.approaching_id = -1
 						continue
-					person.go_to(entrance,"life_gathering")
+					person.go_to(worship_entry_approach(entrance),"life_gathering")
 					if person.position.distance_to(entrance)>22.0: continue
 					meeting.next_entry_at = now+float(life.worship.config.get("entry_interval_minutes",4))
 					meeting.approaching_id = -1
