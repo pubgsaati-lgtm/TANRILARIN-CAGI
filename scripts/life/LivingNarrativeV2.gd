@@ -149,6 +149,16 @@ func family_info(identifier: int) -> Dictionary:
 	record("family","family_talk:"+str(person.data.uid)+":"+str(int(state.now()/1440)),str(person.data.name)+" ailesinden söz etti.")
 	return result(true,"Aynı hanede: "+", ".join(names)+". Ev: "+str(state.data.properties.get(home,{}).get("name","Bilgi yok"))+". Yakınların kendi görüşleri olabilir.")
 
+func invite_neighbor() -> Dictionary:
+	if not game.inside_home: return result(false,"Komşunu davet etmek için evine gir.")
+	for person in game.villagers:
+		if not known(person) or int(person.data.get("trust",0))<45: continue
+		if not life.home_visitors.available(person): continue
+		var outcome: Dictionary = life.home_visitors.request(int(person.data.id))
+		if outcome.ok: record("family","visit:"+str(person.data.uid)+":"+str(int(state.now()/1440)),str(person.data.name)+" ev ziyaretine davet edildi.")
+		return outcome
+	return result(false,"Davet edilebilecek uygun komşu bulunamadı.")
+
 func request_scribe(book_id: int, copies: int) -> Dictionary:
 	if copies<1 or copies>MAX_COPIES or busy(): return result(false,"Kâtip siparişi için köyde ol ve 1–8 nüsha seç.")
 	var index: int = game._v07_book_index(book_id)
