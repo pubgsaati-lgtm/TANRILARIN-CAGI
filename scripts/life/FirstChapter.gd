@@ -76,6 +76,10 @@ func show_journal() -> void:
 			life.quick.feedback.text = outcome.reason)
 	else:
 		life.quick.button("Mektubu tekrar oku",func(): life.quick.feedback.text = read_letter().reason)
+	life.quick.button("Köyün yaşam günlüğü · olaylar / söylentiler",func(): life.narrative.journal())
+	life.quick.button("Tanıdık komşumu evime davet et",func():
+		var response: Dictionary = life.narrative.invite_neighbor()
+		life.quick.feedback.text = response.reason)
 	life.quick.button("Köy haritası · M",func():
 		life.quick.hide()
 		life.village_map.show_map())
