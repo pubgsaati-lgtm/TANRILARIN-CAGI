@@ -31,7 +31,7 @@ func _draw() -> void:
 		if visitor.get("status","") != "visiting" or visitor.get("region","") != life.state.data.region_id: continue
 		var at := Vector2(float(visitor.get("x",1250)),float(visitor.get("y",1460)))
 		var skin: int = int(str(visitor_id).trim_prefix("visitor_"))
-		var profile: Dictionary = {"uid":str(visitor_id),"job":str(visitor.get("job","")),"gender":str(visitor.get("gender","female" if skin%2==1 else "male")),"age":28}
+		var profile: Dictionary = {"uid":str(visitor_id),"appearance_seed":str(visitor.get("appearance_seed",visitor_id)),"job":str(visitor.get("job","")),"gender":str(visitor.get("gender","female" if skin%2==1 else "male")),"age":28}
 		var frame: int = int(Time.get_ticks_msec()/180)%4 if bool(visitor.get("walking",false)) else 0
 		CHARACTER.paint(self,at,profile,skin,int(visitor.get("facing",0)),frame)
 		var activity: String = "Gezgin tüccar" if str(visitor.get("purpose",""))=="tüccar" else ("Ev yaptırıyor" if not str(visitor.get("building_site","")).is_empty() else "Ev / iş arıyor")
