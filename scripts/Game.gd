@@ -2283,6 +2283,9 @@ func _v07_enter_home() -> void:
 	_toast("Evine hoş geldin. N: görev günlüğü ve babanın mektubu. WASD: yürü; E: etkileşim.")
 
 func _v07_home_action(action_name: String, payload: Dictionary) -> void:
+	if action_name in ["layout","add_furniture"] and (life==null or not life.properties.can_edit(life.home_id)):
+		_toast("Bu mekânı düzenleme yetkin yok.")
+		return
 	match action_name:
 		"desk":
 			if life != null: life.quick.desk()

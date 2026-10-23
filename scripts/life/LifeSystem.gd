@@ -479,11 +479,12 @@ func capture_home() -> void:
 	if visits != null and not visits.active_id.is_empty(): return
 	if not game.inside_home or not state.data.properties.has(home_id): return
 	var property: Dictionary = state.data.properties[home_id]
-	if game.v07_home.FLOORPLANS.active(game.v07_home):
-		game.v07_home.FLOORPLANS.capture(game.v07_home)
-	else:
-		property.layout = game.v07_home.snapshot()
-	property.furnished = not property.layout.is_empty()
+	if properties.can_edit(home_id):
+		if game.v07_home.FLOORPLANS.active(game.v07_home):
+			game.v07_home.FLOORPLANS.capture(game.v07_home)
+		else:
+			property.layout = game.v07_home.snapshot()
+		property.furnished = not property.layout.is_empty()
 	property.fire_lit = game.fire_lit
 
 func exit_home() -> void:

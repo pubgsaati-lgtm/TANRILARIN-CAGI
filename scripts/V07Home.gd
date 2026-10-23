@@ -213,6 +213,7 @@ func set_fire_lit(value: bool) -> void:
 	queue_redraw()
 
 func add_piece(kind: int) -> bool:
+	if not can_edit(): return false
 	var item: Dictionary = {"type":clampi(kind,0,NAMES.size()-1),"x":600.0,"y":300.0,"rotation":0}
 	furniture.append(item)
 	var index: int = furniture.size()-1
@@ -494,7 +495,19 @@ func _set_status(message: String) -> void:
 	if status != null: status.text = message
 	feedback_seconds = 6.0
 
+func can_edit() -> bool:
+	return life!=null and life.properties.can_edit(str(life.home_id))
+
+func deny_edit() -> void:
+	editing = false
+	dragging = false
+	_sync_edit_controls()
+	_set_status("Burayı düzenleme yetkin yok. Yalnızca kendi mülkünü veya sana tahsis edilen dergâhı düzenleyebilirsin.")
+
 func toggle_edit() -> void:
+	if not can_edit():
+		deny_edit()
+		return
 	if dragging: _finish_drag()
 	editing = not editing
 	seated = false
@@ -505,6 +518,10 @@ func toggle_edit() -> void:
 	queue_redraw()
 
 func _sync_edit_controls() -> void:
+	var allowed := can_edit()
+	if not allowed: editing = false
+	edit_button.disabled = not allowed
+	edit_button.tooltip_text = "Yalnızca kendi mülkün veya sana tahsis edilen dergâh düzenlenebilir." if not allowed else "Eşyaları düzenle"
 	edit_tools.visible = editing
 	use_button.visible = not editing
 	walk_hint.visible = not editing
@@ -525,6 +542,10 @@ func _valid_placement(index: int) -> bool:
 	return true
 
 func _finish_drag() -> void:
+	if not can_edit():
+		if selected>=0 and selected<furniture.size() and not drag_original.is_empty(): furniture[selected] = drag_original.duplicate(true)
+		deny_edit()
+		return
 	if selected >= 0 and selected < furniture.size():
 		if not _valid_placement(selected):
 			furniture[selected] = drag_original.duplicate(true)
@@ -535,7 +556,7 @@ func _finish_drag() -> void:
 	dragging = false
 
 func _gui_input(event: InputEvent) -> void:
-	if not editing: return
+	if not editing or not can_edit(): return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			selected = -1
@@ -575,7 +596,7 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 func _rotate_selected() -> void:
-	if not editing or selected < 0 or selected >= furniture.size(): return
+	if not can_edit() or not editing or selected < 0 or selected >= furniture.size(): return
 	var previous: int = int(furniture[selected].rotation)
 	furniture[selected].rotation = posmod(previous+1,4)
 	if not _valid_placement(selected):
@@ -585,7 +606,7 @@ func _rotate_selected() -> void:
 	queue_redraw()
 
 func _remove_selected() -> void:
-	if not editing or selected < 0 or selected >= furniture.size(): return
+	if not can_edit() or not editing or selected < 0 or selected >= furniture.size(): return
 	if life!=null and int(furniture[selected].type)==6 and life.library.shelf_count(life.home_id,life.library.shelf_id(furniture[selected]))>0:
 		_set_status("Önce kitaplıktaki nüshaları al.")
 		return

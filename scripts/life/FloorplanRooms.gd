@@ -61,7 +61,7 @@ static func floor_data(home) -> Dictionary:
 	if not active(home): return {}
 	return catalog()[home.floorplan_id].floors[home.current_floor]
 static func capture(home) -> void:
-	if not active(home): return
+	if not active(home) or not home.can_edit(): return
 	var property: Dictionary = property_for(home)
 	property.floor_layouts[str(home.current_floor)] = home.furniture.duplicate(true)
 	property.active_floor = home.current_floor
