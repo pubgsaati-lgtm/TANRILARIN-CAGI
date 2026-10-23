@@ -105,6 +105,7 @@ func show_person(identifier: int) -> void:
 	for memory in history:
 		if memory.topic==view.topic and state.now()-float(memory.at)<720: repeated = true
 	life.quick.clear((str(person.data.name) if known(person) else "Tanımadığın köylü")+" · Bağlama göre sohbet")
+	life.quick.focus_actor = person
 	life.quick.feedback.text = life.personality.repeat_response(person.data) if repeated else view.line
 	remember(str(person.data.uid),view.topic,view.line)
 	for reply in view.replies:
