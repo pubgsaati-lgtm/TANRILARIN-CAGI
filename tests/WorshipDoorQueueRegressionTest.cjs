@@ -5,7 +5,7 @@ const gather=read("scripts/life/Gatherings.gd"),room=read("scripts/V07Home.gd"),
 assert.match(gather,/func worship_door\(meeting: Dictionary\)/,"must use real E hotspot");
 assert.match(gather,/game\.world\.get_meta\("toolkit_doors",\[\]\)/);
 assert.match(gather,/func worship_queue_spot\(door: Vector2, order: int\)/,"exterior queue must have stable positions");
-assert.match(gather,/func worship_entry_approach\\(door: Vector2\\)/,"door target must be navigable");
+assert.match(gather,/func worship_entry_approach\(door: Vector2\)/,"door target must be navigable");
 assert.match(gather,/for person_id in meeting\.notified_ids:[\s\S]*?actor\.go_to\(spot,"life_gathering"\)/);
 assert.match(gather,/person\.position\.distance_to\(entrance\)>22\.0/,"entrance must require actual threshold");
 assert.match(gather,/meeting\.next_entry_at = now\+float\(life\.worship\.config\.get\("entry_interval_minutes",4\)\)/,"enter one at a time with configurable spacing");
