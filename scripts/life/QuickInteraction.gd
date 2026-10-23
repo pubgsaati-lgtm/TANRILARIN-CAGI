@@ -195,10 +195,20 @@ func narrative_menu(identifier: int) -> void:
 	if not life.requests.nearby(actor) or not life.requests.known(actor): return
 	clear(str(actor.data.name)+" · Uzun sohbet")
 	focus_actor = actor
-	feedback.text = "Daha önceki konuşmalarımızı ve günlük hayatı hatırlayalım. Bugün bir konu seç."
-	button("Söylediklerini dinle",func(): show_outcome(life.narrative.talk(identifier,"listen")))
-	button("Neden böyle düşündüğünü sor",func(): show_outcome(life.narrative.talk(identifier,"ask")))
-	button("Dünkü konuyu sürdür",func(): show_outcome(life.narrative.talk(identifier,"followup")))
+	var prior: Dictionary = life.narrative.data().dialogues.get(str(actor.data.uid),{})
+	var stage: int = int(prior.get("stage",0))
+	var last_day: int = int(prior.get("day",-1))
+	feedback.text = "Aşama %d/3. Her yeni görüşme için başka bir oyun günü gerekir." % stage
+	if last_day>=int(life.state.now()/1440):
+		feedback.text += " Bugünkü sohbetinizi yaptınız."
+	elif stage==0:
+		button("Derdini dinle",func(): show_outcome(life.narrative.talk(identifier,"listen")))
+	elif stage==1:
+		button("Bunun nedenini sor",func(): show_outcome(life.narrative.talk(identifier,"ask")))
+	elif stage==2:
+		button("Önceki konuşmaya dön",func(): show_outcome(life.narrative.talk(identifier,"followup")))
+	else:
+		feedback.text += " Bu üç aşamalı konuşma tamamlandı; diğer sohbet seçenekleri açık."
 	button("Köylüye dön",func(): person(identifier))
 
 func sermon_menu(identifier: int) -> void:
