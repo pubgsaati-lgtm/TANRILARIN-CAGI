@@ -324,7 +324,9 @@ func _process(delta: float) -> void:
 		npc.simulation_paused = paused
 		npc.travel_scale = clampf(speed_multiplier,1.0,12.0)
 	if not paused:
-		_advance_time(delta * 3.0 * speed_multiplier * (life.worship.interior_time_scale() if life!=null else 1.0))
+		# One in-game minute per real second at 1x (was three). Fast-forward
+		# buttons and persisted speed multipliers remain unchanged.
+		_advance_time(delta * 1.0 * speed_multiplier * (life.worship.interior_time_scale() if life!=null else 1.0))
 		conflict.tick(delta)
 		_v07_combat(delta)
 	atmosphere_timer -= delta
