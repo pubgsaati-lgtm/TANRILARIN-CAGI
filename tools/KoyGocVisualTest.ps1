@@ -16,7 +16,7 @@ if (-not $GodotExe -or -not (Test-Path $GodotExe)) {
 $failures = New-Object System.Collections.ArrayList
 Write-Host '[GOC-V2] Yerel save dosyalarindan ayri, yeni test profili kullaniliyor.'
 Write-Host ('[GOC-V2] Loglar: '+$logRoot)
-foreach ($test in @('WorldVisualOverridesTest','StudioDirectSaveTest','LivingZoneEditorTest','MigrationLivingGrowthRegressionTest','VillageParkClockDialogueRegressionTest','VillageCrowdFamilyVisualRegressionTest','WorshipDoorQueueRegressionTest,'WorshipEarlyEntryRegressionTest','WorshipFiveTimesRegressionTest','UiTalkWorshipFixRegressionTest')) {
+foreach ($test in @('WorldVisualOverridesTest','StudioDirectSaveTest','LivingZoneEditorTest','MigrationLivingGrowthRegressionTest','VillageParkClockDialogueRegressionTest','VillageCrowdFamilyVisualRegressionTest','WorshipDoorQueueRegressionTest','WorshipEarlyEntryRegressionTest','WorshipFiveTimesRegressionTest','UiTalkWorshipFixRegressionTest')) {
     Write-Host ('[Node] '+$test)
     & node (Join-Path $projectRoot ('tests/'+$test+'.cjs')) *> (Join-Path $logRoot ($test+'.log'))
     if ($LASTEXITCODE -ne 0) { [void]$failures.Add($test) }
@@ -44,7 +44,7 @@ function Invoke-IsolatedGodot([string]$label,[string]$arguments) {
     }
 }
 Invoke-IsolatedGodot 'Import' ('--headless --editor --path "'+$projectRoot+'" --import --quit')
-foreach($test in @('WorldVisualOverridesGodotSmoke','MigrantConstructionSaveGodotTest','MigrationFirstArrivalGodotTest','MigrationLivingNoMapGodotTest')) {
+foreach($test in @('WorldVisualOverridesGodotSmoke','MigrantConstructionSaveGodotTest','MigrationFirstArrivalGodotTest','MigrationLivingNoMapGodotTest','FirstChapterTest','LivingNarrativeV2Test')) {
     Invoke-IsolatedGodot $test ('--headless --path "'+$projectRoot+'" --script res://tests/'+$test+'.gd')
 }
 Invoke-IsolatedGodot 'Start120Frames' ('--headless --path "'+$projectRoot+'" --quit-after 120')
