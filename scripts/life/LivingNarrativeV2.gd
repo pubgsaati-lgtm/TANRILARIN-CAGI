@@ -150,7 +150,7 @@ func family_info(identifier: int) -> Dictionary:
 	return result(true,"Aynı hanede: "+", ".join(names)+". Ev: "+str(state.data.properties.get(home,{}).get("name","Bilgi yok"))+". Yakınların kendi görüşleri olabilir.")
 
 func request_scribe(book_id: int, copies: int) -> Dictionary:
-	if copies<1 or copies>MAX_COPIES or busy() or game.inside_home: return result(false,"Kâtip siparişi için köyde ol ve 1–8 nüsha seç.")
+	if copies<1 or copies>MAX_COPIES or busy(): return result(false,"Kâtip siparişi için köyde ol ve 1–8 nüsha seç.")
 	var index: int = game._v07_book_index(book_id)
 	if index<0 or not game.books[index] is Dictionary: return result(false,"Yalnız kendi yazdığın mevcut bir eser çoğaltılabilir.")
 	if game.coins<copies*2 or data().copy_jobs.size()>=12: return result(false,"Kâtip için her nüsha 2 altın ve boş sipariş yeri gerekiyor.")
