@@ -237,6 +237,14 @@ func _causal_event(day: int) -> void:
 		if data().keys.has(key): continue
 		record("need",key,description)
 		return
+	# Real damaged properties may need attention even if no human need was raised.
+	for identifier in state.data.properties:
+		var property: Dictionary = state.data.properties[identifier]
+		if str(property.get("region",""))!=str(state.data.region_id) or int(property.get("damage",0))<=0: continue
+		var damage_key: String = "roof:"+str(identifier)+":"+str(int(day/3))
+		if data().keys.has(damage_key): continue
+		record("need",damage_key,str(property.get("name","Köy binası"))+" hasarlı. Onarım gereksinimi sürüyor.")
+		return
 
 func advance(now: float) -> void:
 	_finish_copies(now)
@@ -245,19 +253,20 @@ func advance(now: float) -> void:
 	data().last_day = day
 	_causal_event(day)
 
-func journal() -> void:
+func journal(offset: int = 0) -> void:
 	life.quick.clear("KÖYÜN YAŞAM GÜNLÜĞÜ · HİKÂYE V2")
-	life.quick.feedback.text = "Bu günlük gerçekten yaşananları kaydeder. Söylentiler doğrulanmış olay sayılmaz."
 	var events: Array = data().entries.duplicate()
 	events.reverse()
-	if events.is_empty():
-		life.quick.button("Henüz olay yok · Kapat",func(): life.quick.hide())
-		return
-	for entry in events.slice(0,20):
+	var page: int = clampi(offset,0,maxi(0,events.size()-1))
+	life.quick.feedback.text = "Gün %d · %d yaşanmış kayıt · %d söylenti izi · %d kâtip siparişi. Söylentiler doğrulanmış olay sayılmaz." % [game.day,events.size(),data().rumors.size(),data().copy_jobs.size()]
+	if events.is_empty(): life.quick.feedback.text += "\nHenüz yeni hikâye kaydı oluşmadı."
+	for entry in events.slice(page,mini(page+12,events.size())):
 		var label := Label.new()
 		label.text = "Gün %d · %s · %s" % [int(entry.at/1440)+1,str(entry.kind),str(entry.text)]
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.custom_minimum_size.x = 550
 		life.quick.content.add_child(label)
+	if page>0: life.quick.button("Daha yeni olaylar",func(): journal(maxi(0,page-12)))
+	if page+12<events.size(): life.quick.button("Daha eski olaylar",func(): journal(page+12))
 	life.quick.button("İlk bölüm günlüğüne dön",func(): life.first_chapter.show_journal())
 	life.quick.button("Kapat",func(): life.quick.hide())
