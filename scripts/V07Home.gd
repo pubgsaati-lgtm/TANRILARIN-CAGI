@@ -516,10 +516,12 @@ func _valid_placement(index: int) -> bool:
 	if not bounds.encloses(area) or area.intersects(Rect2(570,535,140,80)): return false
 	if int(furniture[index].type) == 7: return true
 	for wall in interior_walls():
-		if area.grow(12).intersects(wall): return false
-	if building_kind() != "house" and area.intersects(Rect2(600,260,80,355)): return false
+		if area.grow(2).intersects(wall): return false
+	if building_kind() != "house" and not FLOORPLANS.active(self) and area.intersects(Rect2(600,260,80,355)): return false
 	for other in range(furniture.size()):
-		if other != index and int(furniture[other].type) != 7 and area.grow(3).intersects(_item_rect(furniture[other])): return false
+		if other == index or int(furniture[other].type)==7: continue
+		if furniture[other].has("studio_id") and (not furniture[other].get("solid",false) or INTERIOR_LAYERS.render_layer(furniture[other])!="object"): continue
+		if area.grow(3).intersects(_item_rect(furniture[other])): return false
 	return true
 
 func _finish_drag() -> void:
@@ -594,10 +596,31 @@ func _remove_selected() -> void:
 	home_action.emit("layout",{"items":snapshot()})
 	queue_redraw()
 
+const INTERIOR_ACTOR_SCALE := 1.4
+
+func seated_depth(at: Vector2, sitting: bool) -> float:
+	var depth := at.y
+	if sitting:
+		for item in furniture:
+			if int(item.type) not in [1,2,9]: continue
+			var area := _item_rect(item)
+			if area.grow(12).has_point(at): depth = maxf(depth,area.end.y+1)
+	return depth
+
 func _draw_actor() -> void:
 	draw_rect(Rect2(actor_position-Vector2(15,3),Vector2(30,8)),Color("161c2155"))
-	CHARACTER.paint(self,actor_visual,CHARACTER.PLAYER_PROFILE,0,facing,animation_frame,1.0 if seated else 0.0)
-	if life!=null and life.career.rewards.equipped(): preload("res://scripts/V07Wardrobe.gd").paint(self,actor_visual,1)
+	var praying: bool = life!=null and (not life.personal_prayer.data().active.is_empty() or (life.player_action!=null and life.player_action.action in ["prayer","worship"]))
+	if praying:
+		facing = 3
+		preload("res://scripts/life/ActionVisual.gd").paint_prayer(self,actor_visual,CHARACTER.PLAYER_PROFILE,0,Time.get_ticks_msec()/1000.0,INTERIOR_ACTOR_SCALE)
+	else:
+		draw_set_transform(actor_visual,0,Vector2.ONE*INTERIOR_ACTOR_SCALE)
+		CHARACTER.paint(self,Vector2.ZERO,CHARACTER.PLAYER_PROFILE,0,facing,animation_frame,1.0 if seated else 0.0)
+		draw_set_transform(Vector2.ZERO)
+	if life!=null and life.career.rewards.equipped() and not praying:
+		draw_set_transform(actor_visual,0,Vector2.ONE*INTERIOR_ACTOR_SCALE)
+		preload("res://scripts/V07Wardrobe.gd").paint(self,Vector2.ZERO,1)
+		draw_set_transform(Vector2.ZERO)
 
 func _solid_order() -> Array[int]:
 	var ordered: Array[int] = []
@@ -626,9 +649,18 @@ func _draw_guest(guest: Dictionary) -> void:
 	var person = life.requests.npc(int(guest.id))
 	var profile: Dictionary = person.data if person!=null else {}
 	var look: int = int(guest.get("facing",0)) if seated_guest else int(guest_facing.get(key,0))
-	CHARACTER.paint(self,at,profile,int(guest.id),look,int(guest_frames.get(key,0)),sitting_blend)
-	if profile.has("uniform") and profile.get("uniform_mode","")!="hidden" and (profile.get("uniform_mode","daily")=="daily" or profile.has("gathering_venue")):
-		preload("res://scripts/life/UniformVisual.gd").paint(self,at+Vector2(0,7*sitting_blend),profile.uniform,look,0,int(profile.get("age",30))<16)
+	var praying: bool = str(guest.get("action","")) in ["prayer","worship"] and standing.distance_to(Vector2(float(guest.x),float(guest.y)))<5.0
+	if praying:
+		look = 3
+		preload("res://scripts/life/ActionVisual.gd").paint_prayer(self,at,profile,int(guest.id),Time.get_ticks_msec()/1000.0,INTERIOR_ACTOR_SCALE)
+	else:
+		draw_set_transform(at,0,Vector2.ONE*INTERIOR_ACTOR_SCALE)
+		CHARACTER.paint(self,Vector2.ZERO,profile,int(guest.id),look,int(guest_frames.get(key,0)),sitting_blend)
+		draw_set_transform(Vector2.ZERO)
+	if not praying and profile.has("uniform") and profile.get("uniform_mode","")!="hidden" and (profile.get("uniform_mode","daily")=="daily" or profile.has("gathering_venue")):
+		draw_set_transform(at,0,Vector2.ONE*INTERIOR_ACTOR_SCALE)
+		preload("res://scripts/life/UniformVisual.gd").paint(self,Vector2(0,7*sitting_blend),profile.uniform,look,0,int(profile.get("age",30))<16)
+		draw_set_transform(Vector2.ZERO)
 	if guest.get("action","")!="" and standing.distance_to(Vector2(float(guest.x),float(guest.y)))<5.0:
 		preload("res://scripts/life/ActionVisual.gd").paint(self,at,str(guest.action),Time.get_ticks_msec()/1000.0,look)
 
@@ -652,9 +684,11 @@ func _draw() -> void:
 			material_backplate.texture_area = background_area
 			material_backplate.queue_redraw()
 	if room_texture!=null:
-		IMPORTED.surface(self,material_room,"floor",Rect2(165,171,950,444))
-		var holes: Array[Rect2] = [Rect2(430,97,72,55),Rect2(720,97,72,55)]
-		IMPORTED.surface(self,material_room,"wall",Rect2(155,83,970,82),holes)
+		if building_kind() not in ["mescit","worship","mosque","chapel"] or IMPORTED.has_custom_surface(material_room,"floor"):
+			IMPORTED.surface(self,material_room,"floor",Rect2(165,171,950,444))
+		if building_kind() not in ["mescit","worship","mosque","chapel"] or IMPORTED.has_custom_surface(material_room,"wall"):
+			IMPORTED.surface(self,material_room,"wall",Rect2(155,83,970,82))
+			ART.windows(self,ROOM)
 		for wall in interior_walls():
 			var wall_imported := IMPORTED.surface(self,material_room,"wall",wall)
 			if wall_imported: draw_rect(wall.grow(2),Color("382a20"),false,2)
@@ -705,10 +739,10 @@ func _draw() -> void:
 	for index in _solid_order():
 		var area: Rect2 = _item_rect(furniture[index])
 		render_order.append({"kind":0,"y":area.end.y,"index":index})
-	render_order.append({"kind":1,"y":actor_visual.y,"index":-1})
+	render_order.append({"kind":1,"y":seated_depth(actor_visual,seated),"index":-1})
 	if life!=null:
 		for guest in guest_frame:
-			render_order.append({"kind":2,"y":guest_render_point(guest).y,"guest":guest})
+			render_order.append({"kind":2,"y":seated_depth(guest_render_point(guest),float(guest_sitting.get(str(guest.id),0))>0.5),"guest":guest})
 	render_order.sort_custom(func(a: Dictionary,b: Dictionary) -> bool:
 		if is_equal_approx(float(a.y),float(b.y)): return int(a.kind)<int(b.kind)
 		return float(a.y)<float(b.y))
@@ -719,9 +753,9 @@ func _draw() -> void:
 				var area: Rect2 = _item_rect(furniture[index])
 				if furniture[index].has("studio_id") and life!=null:
 					life.interiors.draw(self,furniture[index])
-				elif life==null or (int(furniture[index].type)==4 and not fire_lit) or (int(furniture[index].type)==5 and chest_open and opened_chest==index) or not life.visuals.draw_furniture(self,int(furniture[index].type),area):
+				elif life==null or (int(furniture[index].type)==5 and chest_open and opened_chest==index) or not life.visuals.draw_furniture(self,int(furniture[index].type),area):
 					ART.furniture(self,int(furniture[index].type),area,fire_lit,chest_open and opened_chest==index)
-				if index==selected: draw_rect(area.grow(4),Color("d8ba79"),false,1)
+				if editing and index==selected: draw_rect(area.grow(4),Color("d8ba79"),false,1)
 			1:
 				_draw_actor()
 			2:
@@ -750,10 +784,6 @@ func _draw() -> void:
 		if life.community.installed("workshop"):
 			draw_rect(Rect2(1030,300,65,35),Color("977344"))
 			draw_rect(Rect2(1045,290,30,18),Color("41484b"))
-	if seated and selected >= 0 and int(furniture[selected].type) in [1,2]:
-		var seat := _item_rect(furniture[selected])
-		draw_rect(Rect2(seat.position+Vector2(4,seat.size.y-13),Vector2(seat.size.x-8,9)),Color("926343"))
-		draw_rect(Rect2(seat.position+Vector2(4,seat.size.y-13),Vector2(seat.size.x-8,2)),Color("c59866"))
 	if life!=null:
 		# Ceiling ornaments composite after actors and respect editor z-order.
 		var overhead: Array[Dictionary] = []

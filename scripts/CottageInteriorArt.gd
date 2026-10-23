@@ -33,14 +33,7 @@ static func room(canvas: CanvasItem, area: Rect2, room_id: String = "", partitio
 		canvas.draw_rect(Rect2(beam_x+2,area.position.y-32,3,82),EDGE)
 	canvas.draw_rect(Rect2(area.position.x-10,area.position.y-36,area.size.x+20,10),WOOD)
 	canvas.draw_rect(Rect2(area.position.x,area.position.y+46,area.size.x,10),WOOD)
-	for window_x in [430,720]:
-		canvas.draw_rect(Rect2(window_x,area.position.y-18,72,55),INK)
-		canvas.draw_rect(Rect2(window_x+6,area.position.y-13,60,42),Color("7e9b95"))
-		canvas.draw_rect(Rect2(window_x+8,area.position.y-11,20,36),Color("afc4ad"))
-		canvas.draw_rect(Rect2(window_x+33,area.position.y-15,5,48),WOOD)
-		canvas.draw_rect(Rect2(window_x+4,area.position.y+8,64,4),WOOD)
-		canvas.draw_rect(Rect2(window_x-5,area.position.y+33,82,8),EDGE)
-		canvas.draw_colored_polygon(PackedVector2Array([Vector2(window_x+5,area.position.y+56),Vector2(window_x+65,area.position.y+56),Vector2(window_x+160,area.position.y+164),Vector2(window_x+65,area.position.y+164)]),Color("f8df9b0b"))
+	windows(canvas,area)
 	MATERIALS.warmth(canvas, Vector2(466,area.position.y+145), 140, 0.7)
 	MATERIALS.warmth(canvas, Vector2(756,area.position.y+145), 140, 0.7)
 	for wall_x in [area.position.x-12,area.end.x]:
@@ -64,6 +57,21 @@ static func room(canvas: CanvasItem, area: Rect2, room_id: String = "", partitio
 		canvas.draw_rect(Rect2(984+bundle*24,124,3,12),Color("88916a"))
 	canvas.draw_rect(Rect2(area.position.x,area.position.y+56,area.size.x,13),Color("171c1e25"))
 	for edge in range(3): canvas.draw_rect(area.grow(-edge*7),Color("151b2110"),false,7)
+
+static func windows(canvas: CanvasItem, area: Rect2) -> void:
+	var texture: Texture2D = preload("res://scripts/visual/ImportedMaterials.gd").texture({"path":"res://assets/packs/lodge-demo/room.png"})
+	if texture!=null:
+		for window_x in [430,720]:
+			canvas.draw_texture_rect_region(texture,Rect2(window_x-7,area.position.y-24,86,76),Rect2(378,45,143,132))
+		return
+	for window_x in [430,720]:
+		canvas.draw_rect(Rect2(window_x,area.position.y-18,72,55),INK)
+		canvas.draw_rect(Rect2(window_x+6,area.position.y-13,60,42),Color("7e9b95"))
+		canvas.draw_rect(Rect2(window_x+8,area.position.y-11,20,36),Color("afc4ad"))
+		canvas.draw_rect(Rect2(window_x+33,area.position.y-15,5,48),WOOD)
+		canvas.draw_rect(Rect2(window_x+4,area.position.y+8,64,4),WOOD)
+		canvas.draw_rect(Rect2(window_x-5,area.position.y+33,82,8),EDGE)
+		canvas.draw_colored_polygon(PackedVector2Array([Vector2(window_x+5,area.position.y+56),Vector2(window_x+65,area.position.y+56),Vector2(window_x+160,area.position.y+164),Vector2(window_x+65,area.position.y+164)]),Color("f8df9b0b"))
 
 static func furniture(canvas: CanvasItem, kind: int, area: Rect2, lit: bool, opened: bool) -> void:
 	if kind == 4 and lit: MATERIALS.warmth(canvas, area.get_center()+Vector2(0,25), 115, 1.5)

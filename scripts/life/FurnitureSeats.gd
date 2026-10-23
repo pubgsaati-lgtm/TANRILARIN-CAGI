@@ -131,6 +131,8 @@ func assign(guests: Array) -> Array:
 				guest.merge(slots[selected],true)
 				guest.seat_id = selected
 				guest.seated = true
+		# Prayer direction belongs to the ritual, never an authored chair rotation.
+		if guest.get("worship_seated",false): guest.facing = 3
 		result.append(guest)
 	return result
 

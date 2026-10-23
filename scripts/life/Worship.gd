@@ -38,6 +38,25 @@ func ensure_public_schedule() -> void:
 	if config.is_empty(): return
 	var venues: Dictionary = data().venues
 	for region in ["karakuyu","sile"]:
+		var preferred: String = region+".native_legacy_6"
+		var native: Dictionary = state.data.properties.get(preferred,{})
+		var current: String = str(venues.get(region,""))
+		var old: Dictionary = state.data.properties.get(current,{})
+		var native_ready: bool = native.get("built",false) and native.get("public_access",false) and int(native.get("damage",0))==0
+		# Repair only the old automatic alphabetical selection of an unowned
+		# authored public chapel. Explicit player venues and live services stay put.
+		var legacy_auto: bool = old.get("visual_from_map",false) and not old.get("native_world",false) and old.get("public_access",false) and old.get("owners",[]).is_empty() and not data().get("explicit_venues",{}).get(region,false)
+		var occupied := false
+		for meeting in state.data.meetings.values():
+			if meeting.get("region","")==region and meeting.has("worship") and (meeting.get("status","")=="gathering" or not meeting.get("attendee_ids",[]).is_empty() and meeting.get("status","")=="scheduled" or not meeting.get("exiting_ids",[]).is_empty()): occupied = true
+		if native_ready and (current.is_empty() or legacy_auto and not occupied):
+			venues[region] = preferred
+			for meeting in state.data.meetings.values():
+				if meeting.get("region","")==region and meeting.has("worship") and meeting.get("status","")=="scheduled" and meeting.get("attendee_ids",[]).is_empty():
+					meeting.venue = preferred
+					meeting.positions = {}
+			var contract: Dictionary = life.career.data().contract
+			if contract.get("region","")==region and contract.get("venue","")==current: contract.venue = preferred
 		if venues.has(region): continue
 		var candidates: Array[String] = []
 		for identifier in state.data.properties:
@@ -92,6 +111,8 @@ func enable(venue: String) -> Dictionary:
 	if config.is_empty() or not valid: return result(false,"Geçerli ibadet mekânı seç.")
 	if data().venues.get(state.data.region_id,"")==venue: return result(false,"Bu mekânın takvimi zaten etkin.")
 	if data().venues.has(state.data.region_id): return result(false,"Etkin köy takvimi var; önce mevcut görevleri bitir.")
+	if not data().has("explicit_venues"): data().explicit_venues = {}
+	data().explicit_venues[state.data.region_id] = true
 	data().venues[state.data.region_id] = venue
 	advance(state.now(),state.now())
 	return result(true,"Beş vakit takvimi açıldı. Köylüler uygunluklarına göre katılır.")

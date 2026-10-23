@@ -32,6 +32,11 @@ static func validate(state: Dictionary) -> Array[String]:
 		if not worship is Dictionary or not worship.get("venues") is Dictionary or not worship.get("planned") is Dictionary:
 			errors.append("İbadet takvimi geçersiz")
 		else:
+			if not worship.get("explicit_venues",{}) is Dictionary:
+				errors.append("Invalid explicit worship venues")
+			else:
+				for region in worship.get("explicit_venues",{}):
+					if region not in ["karakuyu","sile"] or not worship.explicit_venues[region] is bool: errors.append("Invalid explicit worship venue")
 			for region in worship.venues:
 				if region not in ["karakuyu","sile"] or not worship.venues[region] is String: errors.append("İbadet mekânı geçersiz")
 			for value in worship.planned.values():

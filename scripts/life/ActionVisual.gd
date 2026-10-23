@@ -51,6 +51,8 @@ static func work_tool(job: String, time: float, facing: int) -> Dictionary:
 	return {"kind":kind,"grip":Vector2(9*side,-24),"angle":angle,"side":side}
 
 static func paint(canvas: CanvasItem, origin: Vector2, kind: String, time: float, facing: int = 0, job: String = "") -> void:
+	# The actor renderer paints a complete prayer pose; no duplicate arms.
+	if kind in ["prayer","worship"]: return
 	if kind in ["woodcutting","production"]:
 		var profession := "Oduncu" if kind=="woodcutting" and job.is_empty() else job
 		preload("res://scripts/HeldWorkTool.gd").paint(canvas,origin,work_tool(profession,time,facing))
@@ -61,3 +63,16 @@ static func paint(canvas: CanvasItem, origin: Vector2, kind: String, time: float
 	canvas.draw_line(origin+Vector2(0,-22),origin+hand,Color("d3ab83"),3)
 	if kind in ["prayer","worship","grave"]:
 		canvas.draw_line(origin+Vector2(0,-22),origin+Vector2(-hand.x,hand.y),Color("d3ab83"),3)
+
+static func prayer_posture(time: float) -> Dictionary:
+	var phase := fposmod(time,16.0)
+	if phase<6.0: return {"scale":Vector2(1,1),"kneeling":false}
+	if phase<9.0: return {"scale":Vector2(1,0.76),"kneeling":false}
+	return {"scale":Vector2(1,0.82),"kneeling":true}
+
+# Use the actual character atlas, anchored to the mat, facing the mihrab.
+static func paint_prayer(canvas: CanvasItem, at: Vector2, profile: Dictionary, skin: int, time: float, actor_scale: float = 1.0) -> void:
+	var posture := prayer_posture(time)
+	canvas.draw_set_transform(at,0,posture.scale*actor_scale)
+	preload("res://scripts/CharacterVisual.gd").paint(canvas,Vector2.ZERO,profile,skin,3,0,1.0 if posture.kneeling else 0.0)
+	canvas.draw_set_transform(Vector2.ZERO)

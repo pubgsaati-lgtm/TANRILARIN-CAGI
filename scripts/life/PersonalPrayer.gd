@@ -173,7 +173,7 @@ func npc_guests() -> Array:
 	if npc_visit.is_empty() or npc_visit.stage=="travel" or not game.inside_home or life.home_id!=npc_visit.venue: return []
 	var leaving: bool = npc_visit.stage=="exit"
 	var spot: Vector2 = game.v07_home.ENTRY if leaving else Vector2(npc_visit.x,npc_visit.y)
-	return [{"id":int(npc_visit.id),"x":spot.x,"y":spot.y,"seated":false,"can_sit":false,"action":"" if leaving else "worship","worship_seated":true}]
+	return [{"id":int(npc_visit.id),"x":spot.x,"y":spot.y,"seated":false,"can_sit":false,"action":"" if leaving else "worship","worship_seated":true,"facing":3}]
 
 func advance_npc(from: float, to: float) -> void:
 	if npc_visit.is_empty() or npc_visit.stage!="inside": return

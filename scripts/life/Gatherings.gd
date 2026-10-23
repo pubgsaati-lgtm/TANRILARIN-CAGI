@@ -419,6 +419,7 @@ func advance(now: float) -> void:
 					var seat: Dictionary = meeting.positions.get(key,{})
 					if not seat.is_empty(): attendee.go_to(Vector2(seat.x,seat.y),"life_gathering")
 					if meeting.has("worship") and not seat.is_empty() and attendee.position.distance_to(Vector2(seat.x,seat.y))<10:
+						attendee.facing = 3
 						if attendee.action_visual.action!="worship": attendee.action_visual.play("worship",2)
 						else: attendee.action_visual.remaining = 2
 				continue

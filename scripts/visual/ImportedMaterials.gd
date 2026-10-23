@@ -69,6 +69,10 @@ static func make_material(entry: Dictionary, settings: Dictionary, size: Vector2
 	result.set_shader_parameter("parallax",float(settings.get("parallax",0)))
 	return result
 
+static func has_custom_surface(room: String, slot: String) -> bool:
+	if not loaded: reload()
+	return not document.get("rooms",{}).get(room,{}).get(slot,{}).is_empty()
+
 static func settings_for(room: String, slot: String) -> Dictionary:
 	if not loaded: reload()
 	var custom: Dictionary = document.get("rooms",{}).get(room,{}).get(slot,{})

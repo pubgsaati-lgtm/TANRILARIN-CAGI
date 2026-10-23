@@ -9,6 +9,7 @@
     "furniture.4": {"world": {"path": "res://assets/packs/lodge-demo/furniture.png", "cell": [0,1,4,2]}},
     "furniture.5": {"world": {"path": "res://assets/packs/lodge-demo/furniture.png", "cell": [1,1,4,2]}},
     "furniture.6": {"world": {"path": "res://assets/packs/lodge-demo/furniture.png", "cell": [2,1,4,2]}},
+    "furniture.8": {"world": {"path": "res://assets/packs/room-kit/cabinet.png"}},
     "furniture.7": {"world": {"path": "res://assets/packs/lodge-demo/kilim.png"}, "width": 320, "height": 220}
   }
 }

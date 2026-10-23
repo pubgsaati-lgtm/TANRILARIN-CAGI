@@ -22,7 +22,11 @@ static func surface(room_id: String, slot: String) -> Dictionary:
 	if room_id.is_empty(): return {}
 	var entry: Dictionary = catalog().get(style(room_id),{})
 	if entry.is_empty() or slot not in ["floor","wall"]: return {}
-	return {"material":"ready_"+str(entry[slot]),"tile":190 if slot=="floor" else 240,"angle":90 if entry[slot]=="planks" else 0,"wetness":0,"parallax":0}
+	var material: String = str(entry[slot])
+	# Interior finishes must not reuse outdoor cobblestones or damaged plaster.
+	if material in ["stone","stonewall"]: material = "limestone"
+	elif material=="plaster": material = "wall"
+	return {"material":"ready_"+material,"tile":190 if slot=="floor" else 240,"angle":90 if entry[slot]=="planks" else 0,"wetness":0,"parallax":0}
 static func furnish(property: Dictionary, preset_id: String) -> void:
 	if property.get("furnished",false) or not property.get("layout",[]).is_empty(): return
 	var preset: Dictionary = catalog().get(preset_id,{})
