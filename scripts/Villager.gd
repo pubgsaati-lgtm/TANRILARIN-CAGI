@@ -35,6 +35,38 @@ var public_seat_active: bool = false
 var work_cycle_active := false
 var work_animation_time := 0.0
 
+func _ready() -> void:
+	add_to_group("cagi_village_npc")
+
+# Light pedestrian sidestep, NOT physical pushing. Door-prayer queues have
+# their own exclusive positions and must remain untouched by this steering.
+func _nonoverlapping_step(next_position: Vector2, delta: float) -> Vector2:
+	if move_mode in ["life_gathering","worship_depart","worship_to_meeting","inside","construction","arriving"] or not is_inside_tree(): return next_position
+	var adjustment := Vector2.ZERO
+	for node in get_tree().get_nodes_in_group("cagi_village_npc"):
+		if not node is CagiVillager: continue
+		var other: CagiVillager = node as CagiVillager
+		if other==self or not other.visible or other.data.get("dead",false) or other.data.get("inside",false): continue
+		var offset: Vector2 = next_position-other.position
+		var distance: float = offset.length()
+		if distance>=30.0: continue
+		if distance<0.001:
+			offset = Vector2(1,0) if int(data.get("id",0))>int(other.data.get("id",0)) else Vector2(-1,0)
+		else:
+			offset /= distance
+		adjustment += offset*(30.0-distance)
+	if adjustment.length_squared()<0.001: return next_position
+	var candidate: Vector2 = next_position+adjustment.limit_length(40.0*delta)
+	# Sidestepping must never route an NPC into a building or off the world.
+	var parent_node: Node = get_parent()
+	var world_node: Node = parent_node.get_parent() if parent_node!=null else null
+	if world_node==null: return next_position
+	var nav: AStarGrid2D = world_node.get("nav_grid")
+	if nav==null: return next_position
+	var cell := Vector2i(int(candidate.x/32.0),int(candidate.y/32.0))
+	if not nav.is_in_boundsv(cell) or nav.is_point_solid(cell): return next_position
+	return candidate
+
 func setup(profile: Dictionary, skin: int) -> void:
 	visual_skin = skin
 	data = profile.duplicate(true)
@@ -215,7 +247,8 @@ func _process(delta: float) -> void:
 	if walking:
 		var condition_speed: float = status_speed
 		var step: Vector2 = dv.normalized() * walk_speed * VILLAGE_WALK_MULTIPLIER * condition_speed * travel_scale * delta
-		position += step if step.length() < dv.length() else dv
+		var next_position: Vector2 = position+(step if step.length() < dv.length() else dv)
+		position = _nonoverlapping_step(next_position,delta)
 		if absf(dv.x) > absf(dv.y):
 			facing = 2 if dv.x > 0.0 else 1
 		else:
