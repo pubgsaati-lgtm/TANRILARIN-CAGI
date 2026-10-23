@@ -162,6 +162,10 @@ func person(identifier: int) -> void:
 		icon.tooltip_text = "%s · %s · Şiddet %d\n%s" % [status.name,status.duration_text,status.severity,status.description]
 		status_row.add_child(icon)
 	if life.first_chapter.reader_book(actor)>=0: button("Kitabım hakkında konuş",func(): life.first_chapter.show_reader(identifier))
+	button("Uzun sohbet · geçmişini konuş",func(): narrative_menu(identifier))
+	button("Ailesini ve evini sor",func(): result(func(): return life.narrative.family_info(identifier)))
+	if life.narrative.sermon_question(actor):
+		button("Son vaaz hakkında sorusunu dinle",func(): sermon_menu(identifier))
 	if life.get("dialogue")!=null: button("Bağlama göre sohbet",func(): life.dialogue.show_person(identifier))
 	if life.get("doctrine")!=null:
 		if identifier==8 and life.state.data.region_id=="karakuyu": button("Handa şarap · 3 altın",func(): result(func(): return life.doctrine.buy_wine(identifier)))
@@ -185,6 +189,27 @@ func person(identifier: int) -> void:
 	if int(need.food)>0: button("Bir ekmek ver",func(): result(func(): return life.requests.aid(identifier,"food.bread",1)))
 	button("Yardım, sözler ve kişisel teklifler",func(): personal_requests(identifier))
 	button("Şimdilik görüşürüz · Esc",hide)
+
+func narrative_menu(identifier: int) -> void:
+	var actor = life.requests.npc(identifier)
+	if not life.requests.nearby(actor) or not life.requests.known(actor): return
+	clear(str(actor.data.name)+" · Uzun sohbet")
+	focus_actor = actor
+	feedback.text = "Daha önceki konuşmalarımızı ve günlük hayatı hatırlayalım. Bugün bir konu seç."
+	button("Söylediklerini dinle",func(): show_outcome(life.narrative.talk(identifier,"listen")))
+	button("Neden böyle düşündüğünü sor",func(): show_outcome(life.narrative.talk(identifier,"ask")))
+	button("Dünkü konuyu sürdür",func(): show_outcome(life.narrative.talk(identifier,"followup")))
+	button("Köylüye dön",func(): person(identifier))
+
+func sermon_menu(identifier: int) -> void:
+	var actor = life.requests.npc(identifier)
+	if not life.requests.nearby(actor) or not life.narrative.sermon_question(actor): return
+	clear(str(actor.data.name)+" · Vaaz sonrası")
+	focus_actor = actor
+	feedback.text = str(life.narrative.data().post_sermon[str(actor.data.uid)].question)
+	button("Düşüncelerini dinle",func(): show_outcome(life.narrative.answer_sermon(identifier,"listen")))
+	button("Karşı çık, tartış",func(): show_outcome(life.narrative.answer_sermon(identifier,"argue")))
+	button("Sonra konuşuruz",func(): person(identifier))
 
 func personal_requests(identifier: int) -> void:
 	var actor = life.requests.npc(identifier)
