@@ -10,7 +10,10 @@ const STAGE_POSITION := Vector2(1250,780)
 const MAIN_GROUND := preload("res://scripts/visual/MainGround.gd")
 const COTTAGE_SITE := Vector2(1518,1163)
 # Village bench positions remain visual; NPCs only sit if navigable and unreserved.
+const PARK_CENTER := Vector2(950,1040)
+const PARK_SEATS: Array[Vector2] = [Vector2(900,1000),Vector2(984,1000),Vector2(900,1080),Vector2(984,1080)]
 const PUBLIC_SEATS: Array[Vector2] = [
+	Vector2(900,1000),Vector2(984,1000),Vector2(900,1080),Vector2(984,1080),
 	Vector2(1090,1070),Vector2(1188,1144),Vector2(1435,1055),
 	Vector2(1570,980),Vector2(1050,807),Vector2(1530,806)
 ]
@@ -104,6 +107,10 @@ func _ready() -> void:
 	painterly_ground.replace_legacy_roads = preload("res://scripts/life/WorldEditor.gd").use_custom_roads(region_id)
 	painterly_ground.modulate = Color(blueprint.region(region_id).get("ground","#ffffff"))
 	add_child(painterly_ground)
+	if region_id=="karakuyu":
+		var garden = preload("res://scripts/life/VillagePark.gd").new()
+		garden.position = PARK_CENTER
+		painterly_ground.add_child(garden)
 	surface_sun = DirectionalLight2D.new()
 	surface_sun.name = "SurfaceSun"
 	surface_sun.energy = 0.28
@@ -168,6 +175,8 @@ func _ready() -> void:
 		var y := rng.randf_range(115.0, 1550.0)
 		if preload("res://scripts/life/WorldSites.gd").CEMETERY.grow(45).has_point(Vector2(x,y)): continue
 		if Rect2(2110,1190,300,260).has_point(Vector2(x,y)): continue
+		# Let the social garden stay clear of random procedural forest trees.
+		if region_id=="karakuyu" and Rect2(798,910,305,248).has_point(Vector2(x,y)): continue
 		if region_id=="karakuyu" and Rect2(1990,1070,250,240).has_point(Vector2(x,y)): continue
 		if pow((x - 1260.0) / 445.0, 2.0) + pow((y - 810.0) / 350.0, 2.0) < 1.0: continue
 		var beside_house := Vector2(x,y).distance_to(COTTAGE_SITE) < 145.0
@@ -463,6 +472,18 @@ func work_site(job: String) -> Vector2:
 
 func market_spot(npc_id: int) -> Vector2:
 	return MARKET + Vector2((npc_id % 5 - 2) * 30, int(npc_id / 5) * 34)
+
+# Extra immigrants can join the park without sharing a seated chair.
+func park_standing_spot(identifier: int) -> Vector2:
+	var index: int = maxi(0,identifier-10)
+	var column: int = posmod(index,6)
+	var row: int = posmod(int(index/6),3)
+	var candidate: Vector2 = PARK_CENTER+Vector2(-115.0+column*45.0,-60.0+row*56.0)
+	if nav_grid!=null:
+		var cell := Vector2i(int(candidate.x/32.0),int(candidate.y/32.0))
+		if nav_grid.is_in_boundsv(cell) and not nav_grid.is_point_solid(cell):
+			return candidate
+	return market_spot(identifier)
 
 func announce_work(job: String, position_on_map: Vector2) -> void:
 	if job == "Oduncu" and not harvest_trees.is_empty():
