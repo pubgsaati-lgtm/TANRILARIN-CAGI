@@ -375,10 +375,10 @@ func worship_page() -> void:
 			text(body,"Cami durumu · çağrılan %d · içeri giren %d · sırada/yolda %d · gelmeyen %d" % [expected,entered,waiting,rejected])
 			for person_id in meeting.get("notified_ids",[]):
 				if meeting.get("attendee_ids",[]).has(int(person_id)): continue
-				var profile: Dictionary = life.regions.profile(str(meeting.region),int(person_id))
+				var attendee_profile: Dictionary = life.regions.profile(str(meeting.region),int(person_id))
 				var reason: String = str(meeting.get("decisions",{}).get(str(int(person_id)),"Yolda veya sıra bekliyor."))
 				if reason=="Katılıyorum.": reason = "Sırada / E kapısına yürüyor."
-				text(body,"  "+str(profile.get("name","NPC #"+str(person_id)))+" · "+reason)
+				text(body,"  "+str(attendee_profile.get("name","NPC #"+str(person_id)))+" · "+reason)
 			if entered<expected and meeting.get("status","")=="gathering":
 				text(body,"Yetişemeyen NPC'ler kayıtlarından silinmez; günlük iş veya ev rotasına döner.")
 
