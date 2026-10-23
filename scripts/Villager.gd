@@ -76,6 +76,7 @@ func setup(profile: Dictionary, skin: int) -> void:
 	walk_speed = float(data.get("walk_speed", 59))
 	sprite = Sprite2D.new()
 	preload("res://scripts/CharacterVisual.gd").setup(sprite,data,skin)
+	sprite.modulate = preload("res://scripts/CharacterVisual.gd").outfit_tint(data,skin)
 	sprite.hframes = 4
 	sprite.vframes = 4
 	sprite.frame = 0
@@ -230,7 +231,8 @@ func _process(delta: float) -> void:
 		return
 	health_bar.value = int(data.get("hp",100))
 	var statuses: Dictionary = data.get("life_statuses",{})
-	sprite.modulate = Color("b8a7c9") if statuses.has("nightmare") else (Color("b0c4a4") if statuses.has("illness") else Color.WHITE)
+	var condition_tint: Color = Color("b8a7c9") if statuses.has("nightmare") else (Color("b0c4a4") if statuses.has("illness") else Color.WHITE)
+	sprite.modulate = preload("res://scripts/CharacterVisual.gd").outfit_tint(data,visual_skin)*condition_tint
 	health_bar.visible = int(data.get("hp",100)) < 100 or move_mode == "attack"
 	if bubble_timer > 0.0:
 		bubble_timer -= delta
