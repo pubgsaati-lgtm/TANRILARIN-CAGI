@@ -56,6 +56,7 @@ static func validate(data: Dictionary) -> Array[String]:
 	if data.has("dialogue") and not preload("res://scripts/life/DialogueSchema.gd").valid_state(data.dialogue): errors.append("Diyalog kaydı geçersiz.")
 	if data.has("village_chapter") and not preload("res://scripts/life/VillageChapterSchema.gd").valid(data.village_chapter):
 		errors.append("Köylü hikâyeleri kaydı geçersiz.")
+	if data.has("story_v2") and not preload("res://scripts/life/LivingNarrativeSchema.gd").valid(data.story_v2): errors.append("Yaşayan hikâye V2 kaydı geçersiz.")
 	for field in ["deaths","powers","cooldowns"]:
 		if not data.get(field) is Dictionary: errors.append("living."+field+" nesne gerekli")
 	if not errors.is_empty(): return errors
