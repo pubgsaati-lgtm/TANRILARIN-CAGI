@@ -249,8 +249,29 @@ func _causal_event(day: int) -> void:
 		record("need",damage_key,str(property.get("name","Köy binası"))+" hasarlı. Onarım gereksinimi sürüyor.")
 		return
 
+func family_evening() -> void:
+	# Rumours can pass through a real household only while both members
+	# are actually resting at home. No offscreen actor is invented or moved.
+	var residents: Array = life.regions.people(str(state.data.region_id))
+	for first in residents:
+		if first.get("dead",false) or not first.get("inside",false) or str(first.get("household_id","")).is_empty(): continue
+		for second in residents:
+			if second==first or second.get("dead",false) or not second.get("inside",false): continue
+			if str(first.get("household_id",""))!=str(second.get("household_id","")): continue
+			if str(first.get("residence",""))!=str(second.get("residence","")): continue
+			for rumor in data().rumors:
+				var from_uid: String = str(first.get("uid",""))
+				var to_uid: String = str(second.get("uid",""))
+				if from_uid not in rumor.holders or to_uid in rumor.holders or rumor.holders.size()>=24: continue
+				rumor.holders.append(to_uid)
+				rumor.told["home:"+from_uid+">"+to_uid] = true
+				life.community.remember(second,"heard:"+str(rumor.key),"Evde duyduğum: "+str(rumor.text),0)
+				record("gossip","home:"+str(rumor.key)+":"+to_uid,str(first.get("name",""))+" evinde "+str(second.get("name",""))+" ile konuştu.")
+				return
+
 func advance(now: float) -> void:
 	_finish_copies(now)
+	if int(fposmod(now,1440.0)/60.0)>=20: family_evening()
 	var day: int = int(now/1440)
 	if day<=int(data().last_day): return
 	data().last_day = day
