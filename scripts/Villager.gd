@@ -148,7 +148,7 @@ func sync_after_load() -> void:
 		move_mode = "dead"
 		return
 	if bool(data.get("inside",false)):
-		position = Vector2(float(data["home_x"]),float(data["home_y"]))
+		position = Vector2(float(data.get("shelter_door_x",data["home_x"])),float(data.get("shelter_door_y",data["home_y"])))
 		_set_inside_home()
 	else:
 		visible = true
@@ -177,7 +177,8 @@ func go_to(where: Vector2, mode_name: String) -> void:
 	if bool(data.get("inside", false)):
 		if mode_name in ["home", "inside"]:
 			return
-		position = Vector2(float(data["home_x"]), float(data["home_y"]))
+		position = Vector2(float(data.get("shelter_door_x",data["home_x"])),float(data.get("shelter_door_y",data["home_y"])))
+		for key in ["shelter_venue","shelter_door_x","shelter_door_y"]: data.erase(key)
 		data["inside"] = false
 		visible = true
 		say("Evden çıkıyorum...", 2.4)

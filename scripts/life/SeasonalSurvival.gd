@@ -124,22 +124,64 @@ func prepare(profile: Dictionary, region: String, season: String) -> void:
 		var missing: int = maxi(0,int(goals[item])-stocks(family,item))
 		if missing>0: purchase(buyer,region,item,missing)
 
+func dangerous_weather() -> bool:
+	var precipitation: float = maxf(float(game.climate.rain),float(game.climate.snowfall))
+	return precipitation>=0.70 or float(game.climate.wind)*precipitation>=0.45
+
+func ensure_dormitories() -> void:
+	for region in ["karakuyu","sile"]:
+		var inn: Dictionary = state.data.properties.get(region+".native_han",{})
+		if inn.is_empty() or not inn.get("owners",[]).is_empty(): continue
+		inn.public_shelter = true
+		inn.shelter_capacity = 8
+		# A finite municipal starting stock; never replenish it every tick/load.
+		if not inn.get("shelter_supplied",false):
+			inn.shelter_supplied = true
+			inn.shelter_fuel = 12
+		if not inn.get("layout",[]).is_empty(): continue
+		var items: Array = []
+		for side in [280,1000]:
+			for row in range(4):
+				items.append({"type":0,"x":float(side),"y":235.0+row*95,"rotation":0})
+		items.append_array([{"type":4,"x":640.0,"y":220.0,"rotation":0},{"type":3,"x":490.0,"y":330.0,"rotation":0},{"type":1,"x":780.0,"y":330.0,"rotation":0},{"type":7,"x":640.0,"y":450.0,"rotation":0},{"type":8,"x":830.0,"y":220.0,"rotation":0}])
+		inn.layout = items
+		inn.furnished = true
+		inn.ready_preset = "village"
+
+func vacancy(identifier: String, profile: Dictionary) -> bool:
+	var property: Dictionary = state.data.properties.get(identifier,{})
+	if not property.get("built",false) or int(property.get("damage",0))>0: return false
+	if not property.get("public_shelter",false) and not property.get("public_access",false): return false
+	var occupied: int = property.get("residents",[]).size()
+	for uid in data().people:
+		if uid!=str(profile.get("uid","")) and data().people[uid].shelter==identifier: occupied += 1
+	return occupied<int(property.get("shelter_capacity",property.get("capacity",8)))
+
+func guests() -> Array:
+	var found: Array = []
+	if not game.inside_home: return found
+	for person in game.villagers:
+		if person.data.get("dead",false) or person.data.get("shelter_venue","")!=life.home_id or not person.data.get("inside",false): continue
+		var index: int = found.size()
+		found.append({"id":int(person.data.id),"x":430.0+(index%4)*130.0,"y":420.0+floori(index/4.0)*85.0,"seated":false,"can_sit":true,"action":""})
+	return found
+
 func shelter(profile: Dictionary, region: String) -> String:
 	var home: String = life.households.home_of(region,int(profile.id))
 	var property: Dictionary = state.data.properties.get(home,{})
 	if property.get("built",false) and int(property.get("damage",0))==0: return home
-	# Try the existing paid rental transaction before emergency public shelter.
+	# Emergency accommodation is free; it never transfers a deed or charges rent.
+	var inn_id := region+".native_han"
+	if vacancy(inn_id,profile): return inn_id
+	# Ordinary rental remains an option when public accommodation is full.
 	for identifier in state.data.properties:
 		var candidate: Dictionary = state.data.properties[identifier]
 		if candidate.get("region")!=region or not candidate.get("built",false) or int(candidate.get("damage",0))>0: continue
 		if candidate.get("residents",[]).is_empty() and life.households.rent(identifier,region,int(profile.id)).ok: return identifier
 		if candidate.get("building_kind","") not in ["han","mescit","tekke","dergah","village_house"]: continue
 		# Private player buildings only offer shelter with explicit permission.
-		if -1 in candidate.get("owners",[]) and not candidate.get("public_shelter",false): continue
-		var occupied: int = candidate.get("residents",[]).size()
-		for other in data().people:
-			if other!=str(profile.get("uid","")) and data().people[other].shelter==identifier: occupied += 1
-		if occupied<int(candidate.get("capacity",8)): return identifier
+		if not candidate.get("public_access",false) and not candidate.get("public_shelter",false): continue
+		if vacancy(identifier,profile): return identifier
 	return ""
 
 func heated(home: String, family: Array, now: float) -> bool:
@@ -148,6 +190,11 @@ func heated(home: String, family: Array, now: float) -> bool:
 	if float(data().homes[home].heated_until)>now: return true
 	var property: Dictionary = state.data.properties.get(home,{})
 	if not property.get("layout",[]).any(func(item): return int(item.get("type",-1))==4): return false
+	if property.get("public_shelter",false) and int(property.get("shelter_fuel",0))>0:
+		property.shelter_fuel -= 1
+		property.fire_lit = true
+		data().homes[home].heated_until = now+float(config.fuel_minutes)
+		return true
 	if take_stock(family,"goods.plank") or take_stock(family,"wood"):
 		data().homes[home].heated_until = now+float(config.fuel_minutes)
 		return true
@@ -183,22 +230,63 @@ func migration_ready(profile: Dictionary) -> bool:
 
 func route(person) -> bool:
 	if person.data.get("dead",false) or life.leadership.represented(person.data): return false
-	if life.operations.reserved(str(person.data.get("uid",""))) or life.gatherings.reserved(int(person.data.id)) or life.escort.reserved(person.data): return false
 	if person.move_mode in ["attack","down","flee","dead","defend"] or int(person.data.get("attack_target",-1))!=-1: return false
 	var subject: Dictionary = record(person.data)
-	if float(subject.cold)<float(config.warning_exposure) or str(subject.shelter).is_empty(): return false
-	var property: Dictionary = state.data.properties.get(subject.shelter,{})
-	if property.is_empty(): return false
+	var own_id: String = life.households.home_of(state.data.region_id,int(person.data.id))
+	var residence: Dictionary = state.data.properties.get(own_id,{})
+	var homeless: bool = not residence.get("built",false) or int(residence.get("damage",0))>0
+	var night: bool = game.minute>=1200 or game.minute<420
+	var needs_shelter: bool = dangerous_weather() or float(subject.cold)>=float(config.warning_exposure) or (homeless and night)
+	if not needs_shelter:
+		if person.data.has("shelter_venue"):
+			person.data.inside = false
+			person.visible = true
+			person.move_mode = "routine"
+			person.data.erase("shelter_venue")
+			person.data.erase("shelter_door_x")
+			person.data.erase("shelter_door_y")
+			if homeless: subject.shelter = ""
+		return false
+	# Do not pull a participant out of an ongoing indoor ceremony.
+	if life.funerals.reserved(person.data) or life.home_visitors.reserved(person.data) or life.property_links.reserved(person.data): return false
+	if life.gatherings.reserved(int(person.data.id)) or life.operations.reserved(str(person.data.get("uid",""))) or life.escort.reserved(person.data): return false
+	ensure_dormitories()
+	var identifier: String = shelter(person.data,state.data.region_id)
+	if identifier.is_empty(): return false
+	subject.shelter = identifier
+	var property: Dictionary = state.data.properties[identifier]
 	var own_home: bool = int(person.data.id) in property.get("residents",[])
-	person.go_to(point(property)+Vector2(0,45),"home" if own_home else "life_shelter")
+	if own_home:
+		if person.data.has("shelter_venue"):
+			person.data.inside = false
+			person.visible = true
+			for key in ["shelter_venue","shelter_door_x","shelter_door_y"]: person.data.erase(key)
+		person.data.daily_action = "home"
+		person.go_to(Vector2(float(person.data.home_x),float(person.data.home_y)),"home")
+		return true
+	if person.data.get("inside",false) and person.data.get("shelter_venue","")==identifier: return true
+	var door: Vector2 = point(property)+Vector2(0,45)
+	person.data.daily_action = "shelter"
+	person.go_to(door,"life_shelter")
+	if person.position.distance_to(door)<18:
+		person.data.shelter_venue = identifier
+		person.data.shelter_door_x = person.position.x
+		person.data.shelter_door_y = person.position.y
+		person._set_inside_home()
 	return true
 
 func advance(from: float, to: float) -> void:
+	ensure_dormitories()
+	# Check on simulation advances, not only the next hourly work schedule.
+	for person in game.villagers: route(person)
 	var start: float = maxf(from,float(data().last_at))
 	if to<=start: return
 	# Long skips resolve the final two hours, preserving a real warning/action window.
 	var minutes: float = minf(120,to-start)
 	data().last_at = to
+	for identifier in data().homes:
+		var property: Dictionary = state.data.properties.get(identifier,{})
+		if property.get("public_shelter",false) and float(data().homes[identifier].heated_until)<=to: property.fire_lit = false
 	var season: String = game._season()
 	var day: int = int(to/1440)
 	var outside: float = outdoor_temperature(to)
@@ -224,8 +312,8 @@ func advance(from: float, to: float) -> void:
 			var at_shelter: bool = false
 			if region==state.data.region_id:
 				var actor = npc(int(profile.id))
-				at_shelter = actor!=null and actor.position.distance_to(point(property)+Vector2(0,45))<70 and (float(subject.cold)>=float(config.warning_exposure) or actor.move_mode=="life_shelter")
-			else: at_shelter = float(subject.cold)>=float(config.warning_exposure)
+				at_shelter = actor!=null and actor.position.distance_to(point(property)+Vector2(0,45))<70 and bool(profile.get("inside",false)) and str(profile.get("shelter_venue",""))==home
+			else: at_shelter = dangerous_weather() or float(subject.cold)>=float(config.warning_exposure)
 			var indoors: bool = not home.is_empty() and ((owns_residence and profile.get("inside",false)) or at_shelter)
 			var temperature: float = indoor_temperature(outside,property,indoor_temperature(outside,property,false)<12.0 and heated(home,family,to)) if indoors else outside
 			var clothing: float = float(config.clothing_gain) if stocks(family,"goods.cloth")>=family.size() else 2.0

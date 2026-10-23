@@ -1,5 +1,5 @@
 extends "res://scripts/life/LifeService.gd"
-const LABELS := {"sleep":"Uyku","breakfast":"Kahvaltı","work":"İş","seek_work":"İş arıyor","shopping":"Alışveriş","home":"Eve dönüş","hungry":"Yiyeceği yok","routine":"Günlük düzen"}
+const LABELS := {"sleep":"Uyku","shelter":"Handa sığınıyor","breakfast":"Kahvaltı","work":"İş","seek_work":"İş arıyor","shopping":"Alışveriş","home":"Eve dönüş","hungry":"Yiyeceği yok","routine":"Günlük düzen"}
 
 func phase(profile: Dictionary, minute: float) -> String:
 	var hour := int(minute/60)%24

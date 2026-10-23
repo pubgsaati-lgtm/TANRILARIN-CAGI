@@ -560,6 +560,8 @@ func guests() -> Array:
 				seat.can_sit = false
 			found.append(seat)
 	found.append_array(life.escort.guests(found))
+	for sheltered in life.seasonal.guests():
+		if not found.any(func(guest): return int(guest.id)==int(sheltered.id)): found.append(sheltered)
 	# An authored public inn hosts optional evening visitors, even without
 	# a scheduled sermon. A scheduled meeting still takes priority by NPC ID.
 	if game.inside_home and state.data.properties.get(life.home_id,{}).get("building_kind","")=="han":

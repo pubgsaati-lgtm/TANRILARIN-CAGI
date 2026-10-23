@@ -34,7 +34,7 @@ func run() -> void:
 		check(chapter.present(person,chapter.INN_DOOR),"natural walk reaches inn "+str(identifier))
 	game.player.position=chapter.INN_DOOR+Vector2(0,30)
 	var target=game.life.INTERACTIONS.target(game.life)
-	check(str(target.get("id"))=="karakuyu.inn","inn door target not hidden by host")
+	check(str(target.get("id"))=="karakuyu.native_han" and "Hana" in str(target.get("label","")),"native inn dormitory door target not hidden by host")
 	check(visits.enter("karakuyu.inn").ok,"enter inn")
 	check(chapter.room_people().size()>=3,"only arrived people projected inside")
 	check(not game.life.properties.can_enter(game.life.home_id),"venue cannot impersonate player home")
