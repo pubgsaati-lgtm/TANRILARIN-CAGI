@@ -157,7 +157,7 @@ func talk(identifier: int, choice: String) -> Dictionary:
 		"listen": message = life.personality.response_line(person.data,"listen")+family_line
 		"ask": message = "Bunu düşünmemin nedeni yaşadıklarım ve köyde gördüklerim. "+life.personality.response_line(person.data,"values")+family_line
 		"followup": message = "Dünkü sözümüz aklımda. Birlikte konuşmaya devam edebiliriz."+family_line
-	data().dialogues[uid] = {"day":yesterday,"choice":choice,"topic":topic,"text":message.left(360)}
+	data().dialogues[uid] = {"day":yesterday,"choice":choice,"stage":mini(3,progress+1),"topic":topic,"text":message.left(360)}
 	life.community.remember(person.data,"deep_chat:"+str(yesterday),message.left(200),0)
 	record("conversation","talk:"+uid+":"+str(yesterday),str(person.data.name)+" ile "+str(topic)+" üzerine konuşuldu.")
 	return result(true,message)
