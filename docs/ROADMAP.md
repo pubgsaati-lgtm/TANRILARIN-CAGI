@@ -92,3 +92,17 @@ Açılış yolları, içerik kapsamı ve kayıt davranışı: [Paket kullanım n
 - [ ] Ekran / gerçek Godot testi: Toolkit Living kutusu çiz → yerel JSON kaydet → oyun yükle → uygun arsa seç → göçmen gelir → aile ev inşa eder → ev biter → işe/evine gider. Windows gerçek oynanış PASS gereklidir.
 
 Durum özeti (22.10.2026): **Göç sistemi = KODLANDI AMA DURAKLATILDI**; **Living editörü = KODLANDI, KAYDEDİLMİŞ HARİTA VE PARSEL DOĞRULAMASI BEKLİYOR**; **kendi kendine büyüyen köy = HENÜZ PASS DEĞİL**.
+
+
+## 2026-10-23 — YAŞAYAN HİKÂYE V2 (3 / 4 / 5 / 6 / 8 / 9 / 10)
+
+- [x] Kod entegrasyonu: üç günlük NPC sohbet aşamaları, park ve aile söylentisi, ev daveti, kitap teması / gerçek okuyucu soruları, ücretli kâtip, durumdan türeyen ihtiyaç olayları, vaaz sonrası tekil soru, paginalı yaşam günlüğü.
+- [x] `life.living.story_v2` isteğe bağlı kaydedilen yeni sistem. Eski save, tapu, aile, göçmen, ev ve Toolkit haritaları kod tarafından dönüştürülmez.
+- [x] `tests/LivingNarrativeV2Test.gd` ile `tests/LivingNarrativeV2SourceTest.cjs` eklendi; yerel toplu test komutuna bağlandı.
+- [ ] Godot Windows import, kayıt/yükle ve oyun başlangıcı testleri; iki günün diğer bütün patchleriyle birlikte **gerçek PASS**.
+- [ ] Gerçek oyuncu testi: kitap → stand → okur → aile/park dedikodusu → vaaz → yeni diyalog → günlüğe yansıma.
+- [ ] Serbest metin yapay zekâsı, görsel atlasların artırılması, aile olaylarının kapsamlı dallanması ve çok kuşaklı yeni hikâye şablonları ayrıca geliştirilebilir.
+
+Ayrıntılar ve deneme adımları: `docs/YASAYAN_HIKAYE_V2_2026_10_23.md`.
+
+**Önceki 22.10.2026 göç bölümündeki `MIGRATION_PAUSED=true` notu artık güncel değildir:** güncel `Population.gd` içinde bayrak `false`. Bu, göç ve tüm şantiyelerin gerçek oyunda PASS olduğu anlamına gelmez. Yaşayan köy / göç Windows kabul testi hâlâ açıktır.
