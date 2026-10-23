@@ -110,7 +110,7 @@ func show_reader(identifier: int) -> void:
 	var book: Dictionary = game.books[game._v07_book_index(id)]
 	life.quick.clear(str(person.data.name)+" · Okuyucu sohbeti")
 	life.quick.focus_actor = person
-	life.quick.feedback.text = "‘%s’ kitabını okudum. Yazdıklarına itiraz edersem beni de dinler misin?" % str(book.title)
+	life.quick.feedback.text = life.narrative.reader_comment(book,person)
 	life.quick.button("Evet, düşüncelerini duymak isterim.",func(): finish_reply(identifier,id,"listen"))
 	life.quick.button("İtirazlarını dinlemek istemiyorum.",func(): finish_reply(identifier,id,"dismiss"))
 	life.quick.button("Şimdi vaktim yok; sonra konuşalım.",func(): life.quick.hide())
