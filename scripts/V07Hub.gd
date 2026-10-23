@@ -158,6 +158,10 @@ func _build_book() -> void:
 	page.add_child(book_title)
 	var fresh: Button=_button(page,"✎  YENİ KİTAP",_new_book)
 	fresh.position=Vector2(505,95);fresh.size=Vector2(152,38)
+	var scribe_button: Button = _button(page,"KÂTİBE NÜSHA YAZDIR · 2 ALTIN/ADET",func(): action_requested.emit("scribe_copy",{"book_id":active_book_id,"amount":int(copies.value)}))
+	scribe_button.position = Vector2(665,95)
+	scribe_button.size = Vector2(395,38)
+	scribe_button.tooltip_text = "Seçtiğin kitabın 1–8 kopyası, çalışan köy kâtibi tarafından 1 oyun gününde üretilir."
 	page_left=_make_parchment(page)
 	page_left.custom_minimum_size=Vector2.ZERO
 	page_left.position=Vector2(83,172);page_left.size=Vector2(446,202)
