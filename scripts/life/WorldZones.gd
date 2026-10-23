@@ -78,6 +78,9 @@ func grave_location(region: String, slot: int) -> Vector2:
 func permits_building(region: String, position: Vector2, residential := false, exclude_property: String = "") -> bool:
 	var layout: Dictionary = preload("res://scripts/life/WorldEditor.gd").read_document()
 	if residential:
+		# Permanent public gathering garden is visual-only; no immigrant house
+		# should be placed over its benches or walking path.
+		if region=="karakuyu" and Rect2(808,936,284,208).grow(76.0).has_point(position): return false
 		var allowed_plots: Array = layout.get("housing_zones",{}).get(region,[])
 		# Newly arriving households need an explicitly drawn Living area.
 		# This branch does not affect existing property construction (residential=false).
