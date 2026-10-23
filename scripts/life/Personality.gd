@@ -9,6 +9,15 @@ func latest(profile: Dictionary) -> Dictionary:
 			return memory
 	return {}
 
+# A rumor enters this response only if this NPC actually heard it.
+# It must remain explicitly uncertain; repeated hearsay is not evidence.
+func last_heard_rumor(profile: Dictionary) -> String:
+	var memories: Array = profile.get("community_memories",[])
+	for index in range(memories.size()-1,-1,-1):
+		var memory: Dictionary = memories[index]
+		if str(memory.get("key","")).begins_with("heard:"): return str(memory.get("text","")).left(190)
+	return ""
+
 func reluctant(profile: Dictionary) -> bool:
 	var memories: Array = profile.get("community_memories",[])
 	for index in range(memories.size()-1,-1,-1):
@@ -75,6 +84,8 @@ func contextual_greeting(profile: Dictionary) -> String:
 		return "Ben %s. Mesleğim %s; yolun buralara yeni mi düştü?" % [profile.get("name",""),profile.get("job","köy işleri")]
 	var event := personal_event(profile)
 	if not event.is_empty(): return "Aklımda kalan bir şey var: "+str(event.text)
+	var rumor: String = last_heard_rumor(profile)
+	if not rumor.is_empty(): return "Köyde bir haber duydum; doğruluğundan emin değilim. "+rumor
 	if int(profile.get("trust",0))>=75:
 		return line(profile,["Sana güveniyorum; gelecek kaygımı herkesle paylaşamıyorum. Biraz dinler misin?","Bazen yarına dair kaygılarımı içime atıyorum. Seninle konuşmak iyi geliyor."])
 	match str(profile.get("belief_stance","")):
@@ -140,6 +151,8 @@ func response_line(profile: Dictionary, choice: String) -> String:
 	if subject.begins_with("aid_"): return "Yardımın o gün işimi kolaylaştırdı. Şimdi yeniden kendi düzenimi kurmaya çalışıyorum."
 	if subject.begins_with("quest:"): return "Sözünle davranışın birbirini tuttu. Bir dahaki sıkıntımda konuşabileceğimizi bilmek iyi geliyor."
 	if not personal_event(profile).is_empty(): return "Yaşadığım o olay hâlâ aklımda. Herkes aynı şeyi hissetmeyebilir; ben biraz sindirmeye çalışıyorum."
+	var hearsay: String = last_heard_rumor(profile)
+	if not hearsay.is_empty(): return "Komşulardan bir şey duydum ama emin değilim: "+hearsay
 	return line(profile,["Günün çoğu işlerle geçti. Biraz durup birinin hâlimi sorması iyi geliyor; senin günün nasıldı?","Bazen iş güç arasında komşularla bile konuşamıyoruz. Şu birkaç sakin dakika bana iyi geldi.","Bugün aklım yarım kalan işlerimdeydi. Senin anlatmak istediğin bir şey var mı?"])
 
 func converse(identifier: int, choice: String, seated: bool = false) -> Dictionary:
