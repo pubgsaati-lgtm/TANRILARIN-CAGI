@@ -2,6 +2,7 @@ extends Node
 
 var game
 var first_chapter = preload("res://scripts/life/FirstChapter.gd").new()
+var narrative = preload("res://scripts/life/LivingNarrativeV2.gd").new()
 var history = preload("res://scripts/life/CommunityHistory.gd").new()
 var politics = preload("res://scripts/life/BeliefPolitics.gd").new()
 var leadership = preload("res://scripts/life/Leadership.gd").new()
@@ -91,6 +92,7 @@ func setup(owner_game) -> void:
 	state = game.life_state
 	catalog = game.life_catalog
 	first_chapter.setup(self)
+	narrative.setup(self)
 	for service in [history,politics,leadership,consequences]: service.setup(self)
 	for service in [library,interiors,hidden_rooms,arcane]: service.setup(self)
 	activities.setup(self)
@@ -326,6 +328,7 @@ func advance(from: float, to: float) -> void:
 	# stored stage deadline and worker/material requirements are satisfied.
 	population.advance(to)
 	construction.advance(to)
+	narrative.advance(to)
 	politics.advance(to)
 	consequences.advance(to)
 	leadership.advance(to)
