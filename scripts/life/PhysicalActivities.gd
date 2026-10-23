@@ -37,6 +37,7 @@ func start(kind: String, payload: Dictionary) -> Dictionary:
 	if kind in ["finish_book","copy_book"]:
 		if not at_desk(): return result(false,"Evde gerçek bir yazı masasına yaklaş.")
 		if kind=="finish_book":
+			if payload.get("faith_kind","general")=="sacred" and not game.cult_created: return result(false,"Kutsal kitap yazmadan önce B → Tarikat ve Müritler ekranında inancına ad ver.")
 			var pages = payload.get("pages",[])
 			if not pages is Array or pages.is_empty() or pages.size()>100: return result(false,"Geçerli sayfalar gerekiyor.")
 			var words := 0

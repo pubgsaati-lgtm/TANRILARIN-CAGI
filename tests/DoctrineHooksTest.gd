@@ -51,6 +51,9 @@ func run() -> void:
 		check(life.library.deposit(minted.id,shelf_id).ok,"actual copy on shelf")
 		life.state.data.properties[life.home_id].owners = [int(target.data.id)]
 		target.data.gathering_venue = life.home_id
+		# Indoor presence is authoritative; a stale exterior node/coordinate alone
+		# must not become an omniscient witness. The guest is really in this room.
+		game.v07_home.guest_frame = [{"id":int(target.data.id),"name":str(target.data.name),"x":game.v07_home.actor_position.x+25,"y":game.v07_home.actor_position.y}]
 		game.v07_home.guest_positions[str(int(target.data.id))] = game.v07_home.actor_position+Vector2(25,0)
 		check(not life.library.take(minted.id,false).ok,"unauthorized borrowing rejected")
 		check(life.doctrine.data().seen.size()==1,"failed take emits no violation")

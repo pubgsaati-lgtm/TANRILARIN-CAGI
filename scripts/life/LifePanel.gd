@@ -19,7 +19,7 @@ const GROUPS := {
 	"Karakter":[["inventory","Çanta"],["status","Durum"],["people","Tanıdıklar"],["lessons","Dersler / Kitaplık"],["alchemy","Şifacılık / Simya"]],
 	"Topluluk":[["community","Kıyafet / Ekipman"],["gatherings","Vaaz / Takvim"],["meetings","Toplantı"],["stories","Sözler / Görevler"],["leadership","Liderlik / Halef"],["politics","Yorumlar / Gruplar"],["consequences","Kararların yankısı"],["history","Tarihçe"]],
 	"Mülk":[["properties","Mülk"],["housing","Göç / Yerleşim"],["hauling","Taşıma / Tereke"]],
-	"İnanç":[["spells","Büyüler"],["doctrine","Öğreti / Yasaklar"],["targets","Hedef rehberi"],["operations","Operasyonlar"],["worship","İbadet / Meslek"]],
+	"İnanç":[["faith_books","Kutsal / Dinî kitap"],["islam","İslam kaynakları"],["spells","Büyüler"],["doctrine","Öğreti / Yasaklar"],["targets","Hedef rehberi"],["operations","Operasyonlar"],["worship","İbadet / Meslek"]],
 	"Dünya":[["regions","Köyler"],["shops","Alışveriş"],["settlement","İşyerleri"],["zones","Özel bölgeler"]]
 }
 var categories: VBoxContainer
@@ -110,7 +110,7 @@ func refresh_navigation() -> void:
 	var title := page.capitalize()
 	for group in GROUPS:
 		for entry in GROUPS[group]:
-			if entry[0]==page:
+			if entry[0]==page or (page=="faith_rule" and entry[0]=="faith_books"):
 				active = group
 				title = entry[1]
 	for child in subnav.get_children():
@@ -183,6 +183,9 @@ func render() -> void:
 		child.queue_free()
 	if not life.events.error.is_empty(): text(body,life.events.error)
 	match page:
+		"faith_books": preload("res://scripts/life/FaithBooksPanel.gd").render(self)
+		"faith_rule": preload("res://scripts/life/FaithBooksPanel.gd").rules(self)
+		"islam": preload("res://scripts/life/FaithBooksPanel.gd").sources(self)
 		"leadership": preload("res://scripts/life/LeadershipPanel.gd").render(self)
 		"politics": preload("res://scripts/life/BeliefPoliticsPanel.gd").render(self)
 		"consequences": preload("res://scripts/life/ConsequencesPanel.gd").render(self)

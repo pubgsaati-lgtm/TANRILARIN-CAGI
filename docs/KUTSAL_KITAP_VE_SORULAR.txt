@@ -1,0 +1,53 @@
+KUTSAL KİTAP VE İSLAM SORU PAKETİ — İLK SÜRÜM
+
+Kullanım
+- B → Kitap Yaz: sağ üstten Genel eser / Dinî kitap / Kutsal kitap seç.
+- Kutsal kitap için önce mevcut Tarikat ve Müritler sayfasında inancına ad ver.
+- Eseri mevcut masa, yazım süresi, kelime ve malzeme koşullarıyla tamamla.
+- I → İnanç → Kutsal / Dinî kitap: tamamlanmış eski kendi eserlerini de sınıflandır.
+- Kutsal eserin Emirler ve yasaklar düğmesi: gece yasağı, alkol, şiddet,
+  kitap hırsızlığı, saatli oruç ve açıkça etkisiz olarak belirtilen özel metin.
+- Lidere düzenli katkı: 1–10 altın, 1–30 gün; yalnız kitabı benimsemiş
+  mensuplardan gerçek para aktarır. Kişide en az 5 altın kalır. Emir kaldırılabilir.
+- Kuralları düzenle / istisnalar: mevcut kural panelini kullanır. Bağlı kuralın
+  değişmesi, açılıp kapanması ve istisnaları yeni kitap sürümüne kaydedilir.
+- Kitabı gerçekten okuyan tanıdık yetişkine yüz yüze katılım teklif edebilirsin.
+  İlgi, güven ve şüphe koşullarını karşılamayan reddeder; müritlik verilmez.
+- Eski baskı arşivi değişmez. Yeni kurallar mevcut ilan mekanizmasını kullanır;
+  her baskının fiziksel nüshasına ayrı okuma/öğrenme takibi bu sürümde yoktur.
+
+İslam soruları
+- I → İnanç → İslam kaynakları: 3 kaynak kartı ve 6 başlangıç sorusu.
+- Kaynaklar Diyanet Kur’an Yolu meal/tefsir sayfalarıdır: Bakara 2:256,
+  Zümer 39:53, Hucurât 49:12. URL ve kısa meal alıntısı JSON'dadır.
+- Cevaplar ve NPC cümleleri oyun için yazılmış açıklamalardır; tam meal/fetva
+  veya bütün İslam bilgisini kapsayan paket değildir. Tartışmalı fıkıh konuları
+  otomatik doğru/yanlış değerlendirilmez.
+- Tanışılmış, meraklı veya inanç bilgisi/inancı olan kişi yakında seslenir.
+  Konuşma menüsünde İnanç hakkındaki sorusunu dinle açılır.
+- Serbest metnin yalnız hazırlanmış tam cümleleri tanınır. Oyuncu anlamını
+  seçeneklerle doğrular. Tanınmayan metin tek başına ceza veya ödül doğurmaz.
+- Bilgili NPC açık kaynak çelişkisine güven kaybıyla tepki verir; bilgisi az
+  kişi emin olmadığını söyler. Bilmiyorum seçeneği cezalandırılmaz.
+- Kişi/soru başına tek sonuç, kişi/gün başına en fazla +4 güven. İnanç değişmez.
+- Kendi kurmaca kutsal kitabının emirleri bu İslam kaynaklarına karıştırılmaz.
+- Soru içeriği: content/living/islam_questions.json. Henüz görsel Toolkit soru
+  editörü veya yerel/çevrimiçi dil modeli yoktur.
+
+Kayıt ve sınırlar
+- life.living.faith_books isteğe bağlı, doğrulanan kayıt alanıdır. Eski kayıtlar
+  alan olmadan açılır. Oyuncu kayıtları testlerde kullanılmaz.
+- 64 sınıflandırılmış eser, 128 baskı kaydı, 256 mensup, 512 tek seferlik cevap.
+- Arşiv dolunca değişiklik reddedilir; önceki baskılar sessizce silinmez.
+- Otomatik ev ziyareti/cami sonrası soru sırası bu pakette eklenmedi.
+
+Doğrulama
+- Seçili Godot testleri: FaithBooksTest, DoctrineTest, DoctrineHooksTest,
+  FirstChapterTest, HomeBookInputTest, ShortBookStandTest, KnowledgeHealingTest,
+  StorageRecoveryTest, StartFlowTest, DialogueVisitorTest, SerMonSessionTest,
+  LibraryResearchTest; ayrıca import ve ana sahne açılışı.
+- GPU: kitap türü seçimi, emirler ve soru ekranı render edilip incelendi.
+- Eski DoctrineHooksTest başarısızlığı eski Doctrine koduyla da tekrarlandı.
+  Testte gerçek iç mekân tanığı konuk listesine eklenerek düzeltildi; üretimde
+  görüş/yakınlık koşulları gevşetilmedi.
+- Tam oyunun kesintisiz manuel kabul testi ve tüm test paketi yapılmış değildir.

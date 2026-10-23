@@ -5,6 +5,7 @@ const SKIN := preload("res://scripts/V08Skin.gd")
 const BOOK_ART := preload("res://scripts/V08BookChrome.gd")
 const ICONS := preload("res://scripts/HudIcons.gd")
 var tabs: TabContainer
+var book_kind: OptionButton
 var book_title: LineEdit
 var page_left: TextEdit
 var page_right: TextEdit
@@ -151,6 +152,11 @@ func _build_book() -> void:
 	var art: Control=BOOK_ART.new()
 	art.position=Vector2(13,0)
 	page.add_child(art)
+	book_kind=OptionButton.new()
+	book_kind.position=Vector2(700,44)
+	book_kind.size=Vector2(360,36)
+	for label in ["Genel eser","Dinî kitap","Kutsal kitap (kendi öğretin)"]: book_kind.add_item(label)
+	page.add_child(book_kind)
 	book_title=LineEdit.new()
 	book_title.position=Vector2(118,95)
 	book_title.size=Vector2(373,38)
@@ -225,7 +231,7 @@ func _finish_book() -> void:
 	if pages.is_empty() or book_title.text.strip_edges().is_empty():
 		report.text = "Kitabın bir adı ve en az bir dolu sayfası olmalı."
 		return
-	action_requested.emit("finish_book",{"title":book_title.text.strip_edges().substr(0,90),"pages":pages})
+	action_requested.emit("finish_book",{"title":book_title.text.strip_edges().substr(0,90),"pages":pages,"faith_kind":["general","religious","sacred"][book_kind.selected]})
 
 func _selected_book(index: int) -> void:
 	if index >= 0 and index < books.size():
@@ -332,7 +338,7 @@ func switch_tab(index: int) -> void:
 
 func draft_snapshot() -> Dictionary:
 	_save_pages()
-	return {"draft":draft.duplicate(),"spread":spread,"title":book_title.text}
+	return {"draft":draft.duplicate(),"spread":spread,"title":book_title.text,"faith_kind":book_kind.selected}
 
 func restore_draft(value: Dictionary) -> void:
 	var stored: Array = value.get("draft",[])
@@ -346,4 +352,5 @@ func restore_draft(value: Dictionary) -> void:
 	if spread % 2 == 1:
 		spread -= 1
 	book_title.text = str(value.get("title",""))
+	book_kind.select(clampi(int(value.get("faith_kind",0)),0,2))
 	_show_pages()

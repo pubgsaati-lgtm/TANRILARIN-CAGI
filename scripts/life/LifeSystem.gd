@@ -1,6 +1,7 @@
 extends Node
 
 var game
+var faith_books = preload("res://scripts/life/FaithBooks.gd").new()
 var first_chapter = preload("res://scripts/life/FirstChapter.gd").new()
 var narrative = preload("res://scripts/life/LivingNarrativeV2.gd").new()
 var history = preload("res://scripts/life/CommunityHistory.gd").new()
@@ -92,6 +93,7 @@ func setup(owner_game) -> void:
 	state = game.life_state
 	catalog = game.life_catalog
 	first_chapter.setup(self)
+	faith_books.setup(self)
 	narrative.setup(self)
 	for service in [history,politics,leadership,consequences]: service.setup(self)
 	for service in [library,interiors,hidden_rooms,arcane]: service.setup(self)
@@ -218,6 +220,7 @@ func sync_modal_input() -> void:
 func _process(_delta: float) -> void:
 	if state == null: return
 	first_chapter.tick(_delta)
+	faith_books.tick(_delta)
 	if village_map != null and village_map.visible:
 		sync_presentation()
 		return

@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "scope": "Kaynaklı başlangıç paketi. Cevaplar oyun için açıklamadır; tam meal veya fetva değildir.",
+  "sources": {
+    "bakara": {
+      "reference": "Bakara 2:256",
+      "source": "Diyanet · Kur’an Yolu meal ve tefsiri",
+      "url": "https://kuran.diyanet.gov.tr/tefsir/bakara-suresi/263/256-ayet-tefsiri",
+      "excerpt": "Dinde zorlama yoktur.",
+      "summary": "Bu kart, inancın zorla içten benimsetilemeyeceği açıklamasını ele alır. Tarihsel ve fıkhî tartışmalar bu başlangıç sorularının kapsamı dışındadır."
+    },
+    "zumer": {
+      "reference": "Zümer 39:53",
+      "source": "Diyanet · Kur’an Yolu meal ve tefsiri",
+      "url": "https://kuran.diyanet.gov.tr/tefsir/Z%C3%BCmer-suresi/4111/53-ayet-tefsiri",
+      "excerpt": "Allah’ın rahmetinden ümit kesmeyin.",
+      "summary": "Kart, ilahî rahmetten ümit kesmeme çağrısıyla sınırlıdır. Bir kişinin bağışlandığına kesin hüküm vermez."
+    },
+    "hucurat": {
+      "reference": "Hucurât 49:12",
+      "source": "Diyanet · Kur’an Yolu meal ve tefsiri",
+      "url": "https://kuran.diyanet.gov.tr/kuran?ayet=12&mode=tefsir&sure=49",
+      "excerpt": "Gizlilikleri araştırmayın, birbirinizin gıybetini yapmayın",
+      "summary": "Kart, kötü zan, gizlilikleri araştırma ve arkadan çekiştirme uyarılarını ele alır. Gerçek bir tehlikeyi bildirme gibi özel durumlara otomatik hüküm üretmez."
+    }
+  },
+  "questions": [
+    {
+      "id": "belief_force",
+      "source_id": "bakara",
+      "motive": "Seni sınayan",
+      "question": "İnanmayan komşumu zorlayarak gerçekten inandırabilir miyim?",
+      "correct": "İnanç zorla benimsetilemez.",
+      "contradiction": "Zor kullanarak içten inanmasını sağlayabilirsin.",
+      "followup": "Birinin korkudan kabul etmesiyle içten inanması aynı şey mi?"
+    },
+    {
+      "id": "belief_words",
+      "source_id": "bakara",
+      "motive": "Öğrenmek isteyen",
+      "question": "Korktuğu için inandığını söylemesi, içten inandığını gösterir mi?",
+      "correct": "Korkuyla söylenen söz içten inancın kanıtı değildir.",
+      "contradiction": "Korkuyla söylenen söz mutlaka içten inancı kanıtlar.",
+      "followup": "İçinden ne geçtiğini kesin olarak bilebilir miyiz?"
+    },
+    {
+      "id": "hope",
+      "source_id": "zumer",
+      "motive": "Dertli",
+      "question": "Geçmişim yüzünden Allah’ın rahmetinden tamamen ümit kesmeli miyim?",
+      "correct": "Allah’ın rahmetinden ümit kesmemelisin.",
+      "contradiction": "Allah’ın rahmetinden tamamen ümit kesmelisin.",
+      "followup": "Yeniden iyi bir adım atmamın anlamı var mı?"
+    },
+    {
+      "id": "hope_meaning",
+      "source_id": "zumer",
+      "motive": "Bilgisini artıran",
+      "question": "Zümer 53 bana umudu bırakmamı mı söylüyor?",
+      "correct": "Bu ayet rahmetten ümit kesmemeye çağırır.",
+      "contradiction": "Bu ayet rahmetten ümit kesmeye çağırır.",
+      "followup": "Rahmet ve ümit arasındaki bağlantıyı biraz açar mısın?"
+    },
+    {
+      "id": "privacy",
+      "source_id": "hucurat",
+      "motive": "Öğrenmek isteyen",
+      "question": "Sırf merak ettiğim için komşumun gizliliklerini araştırmam doğru mu?",
+      "correct": "Sırf merak için insanların gizliliklerini araştırmamalıyız.",
+      "contradiction": "Sırf merak için insanların gizliliklerini araştırmalıyız.",
+      "followup": "Bir şeyi merak etmem onu öğrenmeye hakkım olduğu anlamına gelir mi?"
+    },
+    {
+      "id": "gossip",
+      "source_id": "hucurat",
+      "motive": "Seni sınayan",
+      "question": "Hucurât 12 arkadan çekiştirmeyi teşvik mi ediyor?",
+      "correct": "Ayet arkadan çekiştirmeye karşı uyarır.",
+      "contradiction": "Ayet arkadan çekiştirmeyi teşvik eder.",
+      "followup": "O zaman konuşurken başkasının hakkını nasıl gözetelim?"
+    }
+  ]
+}

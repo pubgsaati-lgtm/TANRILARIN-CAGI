@@ -22,6 +22,7 @@ func buy_wine(identifier: int) -> Dictionary:
 
 func rule(title: String, kind: String, enabled: bool, start: int = 21, finish: int = 6, identifier: String = "", item_filter: String = "") -> Dictionary:
 	if not allowed(): return result(false,"Önce topluluğunu kur; devam eden işini bitir.")
+	if not life.faith_books.can_revise_rule(identifier): return result(false,"Kutsal kitap baskı arşivi dolu; önceki baskı korunuyor.")
 	title = title.strip_edges()
 	if title.length()<3 or title.length()>80 or kind not in SCHEMA.KINDS or start<0 or start>23 or finish<0 or finish>23 or (kind in ["curfew","fasting"] and start==finish): return result(false,"Başlık 3–80 karakter; saatler farklı ve 0–23 arasında olmalı.")
 	if not SCHEMA.filter_valid(kind,item_filter): return result(false,"Bu kural için geçerli bir eşya seç.")
@@ -36,6 +37,7 @@ func rule(title: String, kind: String, enabled: bool, start: int = 21, finish: i
 	var old: Dictionary = data().rules.get(identifier,{})
 	if not old.is_empty() and old.title==title and old.kind==kind and old.enabled==enabled and old.start==start and old.finish==finish and old.get("item_filter","")==item_filter: return result(false,"Kural değişmedi.")
 	data().rules[identifier] = {"title":title,"kind":kind,"enabled":enabled,"start":start,"finish":finish,"item_filter":item_filter,"exceptions":old.get("exceptions",{}),"revision":int(old.get("revision",0))+1}
+	life.faith_books.revised_rule(identifier)
 	life.history.record("rule:"+identifier+":"+str(data().rules[identifier].revision),"Öğreti değişti",title+(" · yürürlükte" if enabled else " · kaldırıldı"),"belief")
 	if not old.is_empty():
 		var witness_ids: Array=[]
@@ -56,10 +58,12 @@ func log_entry(message: String) -> void:
 func exception(identifier: String, person_id: int, reason: String) -> Dictionary:
 	var person = npc(person_id)
 	if not allowed() or not data().rules.has(identifier) or person==null or not known(person): return result(false,"Bilinen kişi ve geçerli kural seç.")
+	if not life.faith_books.can_revise_rule(identifier): return result(false,"Kutsal kitap baskı arşivi dolu.")
 	reason = reason.strip_edges()
 	if reason.length()<3 or reason.length()>120: return result(false,"İstisna gerekçesi 3–120 karakter olmalı.")
 	if data().rules[identifier].exceptions.size()>=100 and not data().rules[identifier].exceptions.has(str(person.data.uid)): return result(false,"İstisna kaydı dolu.")
 	data().rules[identifier].exceptions[str(person.data.uid)] = reason
+	life.faith_books.revised_rule(identifier)
 	var witness_ids: Array=[]
 	for witness in witnesses():
 		if witness!=person: witness_ids.append(str(witness.data.uid))
@@ -69,7 +73,9 @@ func exception(identifier: String, person_id: int, reason: String) -> Dictionary
 
 func revoke_exception(identifier: String, uid: String) -> Dictionary:
 	if not allowed() or not data().rules.has(identifier) or not data().rules[identifier].exceptions.has(uid): return result(false,"İstisna bulunamadı.")
+	if not life.faith_books.can_revise_rule(identifier): return result(false,"Kutsal kitap baskı arşivi dolu.")
 	data().rules[identifier].exceptions.erase(uid)
+	life.faith_books.revised_rule(identifier)
 	log_entry("Kişiye tanınmış istisna kaldırıldı.")
 	return result(true,"İstisna kaldırıldı.")
 
@@ -79,12 +85,22 @@ func night(rule_data: Dictionary, hour: int) -> bool:
 func active_rule(kind: String, uid: String, item_id: String = "") -> String:
 	for identifier in data().rules:
 		var item: Dictionary = data().rules[identifier]
+		if uid!="player" and not life.faith_books.rule_owner(identifier).is_empty() and not life.faith_books.follows(uid,identifier): continue
+		if life.faith_books.data().members.has(uid) and life.faith_books.rule_owner(identifier).is_empty():
+			var follower := false
+			for person in game.villagers:
+				if str(person.data.uid)==uid:
+					follower = bool(person.data.get("follower",false))
+					break
+			if not follower: continue
 		if item.kind==kind and item.enabled and not item.exceptions.has(uid) and (kind not in ["curfew","fasting"] or night(item,int(game.minute/60)%24)) and (str(item.get("item_filter","")).is_empty() or item.get("item_filter")==item_id): return identifier
 	return ""
 
 func route(person) -> bool:
-	if not person.data.get("follower",false) or active_rule("curfew",str(person.data.uid)).is_empty(): return false
-	if int(person.data.get("loyalty",0))<45: return false
+	var rule_id := active_rule("curfew",str(person.data.uid))
+	var member: bool = life.faith_books.follows(str(person.data.uid),rule_id)
+	if (not person.data.get("follower",false) and not member) or rule_id.is_empty(): return false
+	if not member and int(person.data.get("loyalty",0))<45: return false
 	person.go_to(Vector2(float(person.data.home_x),float(person.data.home_y)),"home")
 	return true
 
@@ -129,7 +145,7 @@ func event(action: String, subject = null, item_id: String = "") -> bool:
 func violation(kind: String, subject = null, item_id: String = "") -> bool:
 	if kind not in ["alcohol","curfew","violence","theft","fasting"]: return false
 	var uid := "player" if subject==null else str(subject.data.uid)
-	if subject!=null and not subject.data.get("follower",false): return false
+	if subject!=null and not subject.data.get("follower",false) and not life.faith_books.data().members.has(uid): return false
 	var identifier := active_rule(kind,uid,item_id)
 	if identifier.is_empty(): return false
 	var observers := witnesses(subject)

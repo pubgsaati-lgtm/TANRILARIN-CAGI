@@ -162,6 +162,10 @@ func person(identifier: int) -> void:
 		icon.tooltip_text = "%s · %s · Şiddet %d\n%s" % [status.name,status.duration_text,status.severity,status.description]
 		status_row.add_child(icon)
 	if life.first_chapter.reader_book(actor)>=0: button("Kitabım hakkında konuş",func(): life.first_chapter.show_reader(identifier))
+	if not life.faith_books.question_for(actor).is_empty(): button("İnanç hakkındaki sorusunu dinle",func(): preload("res://scripts/life/FaithBooksPanel.gd").question(life.faith_books,identifier))
+	for book_id in life.faith_books.data().books:
+		if life.faith_books.data().books[book_id].kind=="sacred" and actor.data.get("read_books",{}).has(book_id):
+			button("Öğretiye katılmayı teklif et · "+str(life.faith_books.data().books[book_id].title),func(): result(func(): return life.faith_books.join(identifier,int(book_id))))
 	button("Uzun sohbet · geçmişini konuş",func(): narrative_menu(identifier))
 	button("Ailesini ve evini sor",func(): result(func(): return life.narrative.family_info(identifier)))
 	if life.narrative.sermon_question(actor):

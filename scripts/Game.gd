@@ -2123,6 +2123,9 @@ func _v07_action(action_name: String, payload: Dictionary) -> void:
 			books.append({"id":next_book_id,"title":book_title,"pages":passages.duplicate(true),
 				"copies":1,"readers":[],"created_day":day})
 			if life!=null: life.narrative.on_book_created(next_book_id)
+			if life!=null and payload.get("faith_kind","general") in ["sacred","religious"]:
+				var classified: Dictionary = life.faith_books.publish(next_book_id,str(payload.faith_kind))
+				_event(classified.reason)
 			next_book_id += 1
 			v07_hub._new_book()
 			respect = clampi(respect+1,0,100)
