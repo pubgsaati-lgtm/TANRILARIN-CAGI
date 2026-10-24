@@ -11,11 +11,10 @@ const MAIN_GROUND := preload("res://scripts/visual/MainGround.gd")
 const COTTAGE_SITE := Vector2(1518,1163)
 # Village bench positions remain visual; NPCs only sit if navigable and unreserved.
 const PARK_CENTER := Vector2(950,1040)
-const PARK_SEATS: Array[Vector2] = [Vector2(900,1000),Vector2(984,1000),Vector2(900,1080),Vector2(984,1080)]
+const PARK_SEATS: Array[Vector2] = [Vector2(900,1080),Vector2(1030,1080)]
 const PUBLIC_SEATS: Array[Vector2] = [
-	Vector2(900,1000),Vector2(984,1000),Vector2(900,1080),Vector2(984,1080),
-	Vector2(1090,1070),Vector2(1188,1144),Vector2(1435,1055),
-	Vector2(1570,980),Vector2(1050,807),Vector2(1530,806)
+	Vector2(900,1080),Vector2(1030,1080),
+	Vector2(1050,807),Vector2(1530,806)
 ]
 var player_cottage: Node2D
 ## Visible landscape and non-destructive collision footprints.

@@ -771,11 +771,9 @@ func _show_sermon_choices() -> void:
 	if sermon_step < 0:
 		return
 	var message := _sermon_status() + " · Vaazı Bitir ile tamamla."
-	if sermon_speech_count >= 10:
-		message = "Bu oturumun konuşma sınırına ulaştın. Vaazı Bitir."
 	_show_choices("SERBEST VAAZ",message,[])
 	_set_free_sermon_visible(true)
-	free_sermon_button.disabled = sermon_speech_count >= 10
+	free_sermon_button.disabled = false
 
 func _v07_arrivals(delta: float) -> void:
 	if sermon_step == -1:
@@ -1539,7 +1537,7 @@ func _update_all_ui() -> void:
 		var note: String=_safe_player_message(event_log[event_log.size()-1]) if not event_log.is_empty() else "Karakuyu seni bekliyor."
 		var stats: Dictionary={"day":day,"hour":hour,"minute":mins,"season":_season(),"weather":weather,
 			"region":life_catalog.entries.get(life_state.data.region_id,{}).get("name","Karakuyu"),
-			"player_name":founder_display_name,
+			"player_name":founder_display_name,"player_rank":life.career.rank_name() if life!=null else "Köylü","player_texture":player.sprite.texture,
 			"temperature":life.seasonal.hud_text() if life!=null else "","rain":rain,"wind":wind,"wet":wet,"age":player_age,"belief":belief_name,
 			"hp":player_hp,"mana":mana,"stamina":stamina,"wood":wood,"stone":stone,"coins":coins,
 			"respect":respect,"fame":fame,"fear":fear,"influence":influence,"followers":follower_count,
@@ -1867,12 +1865,13 @@ func _speak_sermon(text: String) -> void:
 	DisplayServer.tts_speak(text, voices[0], 70, 1.0, 0.92, 0, true)
 
 func _choose_free_sermon() -> void:
-	if sermon_step < 0 or sermon_speech_count >= 10:
+	if sermon_step < 0:
+		free_sermon_caption.text = "Önce vaaza başla."
 		return
 	var text: String = free_sermon_input.text.strip_edges().substr(0, 450)
 	var result: Dictionary = SERMON_ANALYZER.analyze(text)
-	if int(result["words"]) < 2 and (life == null or life.calls.match_calls(text).is_empty()):
-		_toast("En az iki kelimelik anlamlı bir söz yaz.")
+	if text.is_empty():
+		free_sermon_caption.text = "Söylemek istediğin sözü yaz."
 		return
 	var strong: int = 0
 	var leaving: int = 0
@@ -1953,6 +1952,7 @@ func _choose_free_sermon() -> void:
 		for person in audience: listener_ids.append(int(person.data.id))
 		life.calls.proclaim(text,listener_ids)
 	_show_sermon_choices()
+	free_sermon_caption.text = "Söyledin · Şu an dinleyen yok." if audience.is_empty() else "Söyledin · %d kişi dinliyor, %d kişi etkilendi." % [audience.size(),strong]
 
 func _maybe_world_event() -> void:
 	if day < 16 or day % 4 != 0 or last_event_day == day:

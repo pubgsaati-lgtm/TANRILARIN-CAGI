@@ -9,6 +9,9 @@ uniform float wetness : hint_range(0.0, 1.0) = 0.0;
 uniform float snow_amount : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 season_tint : source_color = vec4(1.0);
 uniform bool water = false;
+uniform float detail_contrast = 1.0;
+uniform float color_saturation = 1.0;
+uniform float soil_blend = 0.0;
 varying float surface_rough;
 varying float wet;
 
@@ -19,6 +22,11 @@ float noise(vec2 p) {
 }
 void fragment() {
 	vec4 albedo = COLOR;
+	float luminance = dot(albedo.rgb,vec3(.299,.587,.114));
+	albedo.rgb = mix(vec3(luminance),albedo.rgb,color_saturation);
+	albedo.rgb = (albedo.rgb-vec3(.3))*detail_contrast+vec3(.3);
+	vec3 earth = vec3(.34,.255,.17)*(0.85+noise(UV*.8)*.3);
+	albedo.rgb = mix(albedo.rgb,earth,soil_blend);
 	float ao = texture(ao_map,UV).r;
 	vec3 n = texture(normal_map,UV).rgb;
 	wet = wetness * smoothstep(0.27,0.65,noise(UV*5.0));

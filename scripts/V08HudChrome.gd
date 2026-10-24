@@ -3,7 +3,7 @@ extends Control
 signal action_requested(action: String)
 const SKIN = preload("res://scripts/V08Skin.gd")
 const ICONS = preload("res://scripts/HudIcons.gd")
-const FOUNDER = preload("res://assets/characters/kurucu.png")
+const CHARACTER = preload("res://scripts/CharacterVisual.gd")
 const GOLD := Color("c89b50")
 const LIGHT := Color("f2d394")
 const MUTED := Color("aaa79d")
@@ -13,6 +13,9 @@ var actions: Dictionary = {}
 var clock_label: Label
 var weather_label: Label
 var resources: Array[Label] = []
+var founder_portrait: TextureRect
+var founder_atlas := AtlasTexture.new()
+var founder_rank: Label
 var founder_name: Label
 var health: ProgressBar
 var fatigue: ProgressBar
@@ -54,19 +57,19 @@ func _ready() -> void:
 	var settings := action(top,"settings","",Rect2(1196,7,46,40),"settings")
 	settings.tooltip_text = "Yönetim · mürit görevlendirme, kayıt ve oyun hızı"
 	var founder := card("FounderCard",Rect2(16,576,268,128))
-	var portrait := TextureRect.new()
-	var atlas := AtlasTexture.new()
-	atlas.atlas = FOUNDER
-	atlas.region = Rect2(0,0,FOUNDER.get_width()/4.0,FOUNDER.get_height()/4.0)
-	portrait.texture = atlas
-	portrait.position = Vector2(13,15)
-	portrait.size = Vector2(48,48)
-	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	founder.add_child(portrait)
-	founder_name = text(founder,"KURUCU",Rect2(71,10,180,23),15,LIGHT)
-	founder_detail = text(founder,"",Rect2(71,36,180,20),11,MUTED)
+	founder_portrait = TextureRect.new()
+	founder_portrait.texture = founder_atlas
+	founder_portrait.position = Vector2(13,10)
+	founder_portrait.size = Vector2(48,48)
+	founder_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	founder_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	founder_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	founder_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	founder.add_child(founder_portrait)
+	founder_name = text(founder,"",Rect2(71,6,180,22),15,LIGHT)
+	founder_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	founder_rank = text(founder,"",Rect2(71,27,180,17),12,GOLD)
+	founder_detail = text(founder,"",Rect2(71,45,180,16),10,MUTED)
 	health_text = text(founder,"Sağlık",Rect2(14,65,88,18),11)
 	fatigue_text = text(founder,"Yorgunluk",Rect2(14,87,88,18),11)
 	health = meter(founder,Rect2(105,69,147,7),Color("a25555"))
@@ -242,13 +245,20 @@ func update_view(info: Dictionary, selected: Dictionary, position: Vector2, peop
 	weather_label.text = "%s · %s · Yağmur %d%%" % [state.get("temperature",""),state.get("weather",""),state.get("rain",0)]
 	for index in range(resources.size()):
 		resources[index].text = str(state.get(["coins","wood","stone","followers"][index],0))
-	founder_name.text = str(state.get("player_name",state.get("belief","Kurucu")))
+	founder_name.text = str(state.get("player_name","İsimsiz"))
+	founder_name.tooltip_text = founder_name.text
+	founder_rank.text = str(state.get("player_rank","Köylü"))
+	var face: Texture2D = state.get("player_texture",CHARACTER.texture(CHARACTER.PLAYER_PROFILE,0))
+	if face!=null and founder_atlas.atlas!=face:
+		founder_atlas.atlas = face
+		var bounds: Rect2i = face.get_image().get_region(Rect2i(0,0,64,64)).get_used_rect()
+		founder_atlas.region = Rect2(bounds.position,Vector2(bounds.size.x,maxi(1,roundi(bounds.size.y*0.5))))
 	founder_detail.text = "%d yaş · Mana %d" % [state.get("age",26),state.get("mana",0)]
 	health.value = state.get("hp",100)
 	fatigue.value = 100-clampf(float(state.get("stamina",100)),0,100)
 	health_text.text = "Sağlık  %d" % health.value
 	fatigue_text.text = "Yorgunluk  %d" % fatigue.value
-	warning.text = "AĞIR YARALI · Dikkatli ol" if health.value <= 35 else ("YORGUN · Dinlenmen gerek" if fatigue.value >= 75 else "KURUCU · Saygınlık %d · Ün %d" % [state.get("respect",0),state.get("fame",0)])
+	warning.text = "AĞIR YARALI · Dikkatli ol" if health.value <= 35 else ("YORGUN · Dinlenmen gerek" if fatigue.value >= 75 else "Saygınlık %d · Ün %d" % [state.get("respect",0),state.get("fame",0)])
 	warning.add_theme_color_override("font_color",Color("ef9d88") if health.value <= 35 or fatigue.value >= 75 else MUTED)
 	get_node("FounderCard").visible = true
 	var objective: Dictionary = state.get("objective",{})
