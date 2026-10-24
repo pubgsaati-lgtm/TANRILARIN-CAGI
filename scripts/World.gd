@@ -417,6 +417,7 @@ func _build_navigation() -> void:
 	var blocking: Array[Rect2] = []
 	blocking.append_array(property_footprints)
 	blocking.append_array(prop_footprints)
+	for fence in get_meta("cemetery_barriers",[]): blocking.append(fence.grow(12.0))
 	if is_instance_valid(player_cottage):
 		blocking.append(Rect2(player_cottage.position+COTTAGE.FOOTPRINT.position,COTTAGE.FOOTPRINT.size))
 	for center in native_house_positions:

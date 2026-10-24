@@ -564,7 +564,7 @@ func _update_routines() -> void:
 		if npc.move_mode in ["life_call","life_meeting","life_escape","construction"]: continue
 		if omens.reserved(npc):
 			continue
-		if npc == visitor or audience.has(npc) or npc.move_mode == "arriving":
+		if npc == visitor or audience.has(npc) or pending_audience.has(npc) or npc.move_mode == "arriving":
 			continue
 		if life != null and life.civic_links.route(npc): continue
 		if life != null and not (npc.data.get("follower",false) and npc.data.get("task","") in ["Odun topla","Taş topla"]) and life.daily.route(npc): continue
@@ -732,7 +732,7 @@ func _try_sermon() -> void:
 			npc.data["sermon_delay"] = 2.0+float(int(npc.data["id"])%5)*2.6
 			pending_audience.append(npc)
 	_event("%d. vaaz başladı. %d kişi uzaktan ilgilendi; dinleyenler zamanla gelecek." % [sermon_count,pending_audience.size()])
-	_show_choices("VAZ BAŞLIYOR","İnsanlar işini bırakmak zorunda değil. Merak edenler yavaş yavaş yaklaşabilir.",[])
+	_show_choices("VAAZ BAŞLIYOR","İnsanlar işini bırakmak zorunda değil. Merak edenler yavaş yavaş yaklaşabilir.",[])
 	_toast("Vaaz başlıyor. Yalnızca kendi sözlerini söyleyeceksin.")
 
 func _sermon_person_busy(npc: CagiVillager) -> bool:
@@ -765,7 +765,12 @@ func _sermon_status() -> String:
 	for person in pending_audience:
 		if is_instance_valid(person) and person.move_mode == "listening": travelling += 1
 	var candidate: int = maxi(0,pending_audience.size()-travelling)
-	return "Söz %d · Aday %d · Yolda %d · Dinliyor %d · Ayrıldı %d" % [sermon_speech_count,candidate,travelling,audience.size(),sermon_left_count]
+	var status := "Söz %d · Aday %d · Yolda %d · Dinliyor %d · Ayrıldı %d" % [sermon_speech_count,candidate,travelling,audience.size(),sermon_left_count]
+	if pending_audience.is_empty() and audience.is_empty():
+		status += "\nKatılan yok: mesafe, boş vakit, hava ve ilgi etkili. Ayrıntı için üzerine gel."
+	if choice_subtext != null:
+		choice_subtext.tooltip_text = "\n".join(society.feedback)
+	return status
 
 func _show_sermon_choices() -> void:
 	if sermon_step < 0:

@@ -2,6 +2,23 @@ extends Node2D
 var life
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var area: Rect2 = life.zones.bounds(life.state.data.region_id,"cemetery")
+	var barriers: Array[Rect2] = []
+	# Ground footprints follow the painted fence; the central entrance stays open.
+	for relative in [Rect2(0.035,0.12,0.93,0.045),Rect2(0.025,0.14,0.055,0.80),Rect2(0.92,0.14,0.055,0.80),Rect2(0.025,0.90,0.405,0.045),Rect2(0.57,0.90,0.405,0.045)]:
+		var footprint := Rect2(area.position+relative.position*area.size,relative.size*area.size)
+		barriers.append(footprint)
+		var body := StaticBody2D.new()
+		body.collision_layer = 2
+		body.collision_mask = 0
+		body.position = footprint.get_center()
+		var collider := CollisionShape2D.new()
+		var shape := RectangleShape2D.new()
+		shape.size = footprint.size
+		collider.shape = shape
+		body.add_child(collider)
+		add_child(body)
+	life.game.world.set_meta("cemetery_barriers",barriers)
 static func record_visible(record: Dictionary, region: String) -> bool:
 	return record.get("region", "") == region and bool(record.get("buried",false))
 func _process(_delta: float) -> void: queue_redraw()

@@ -3,13 +3,29 @@ extends Node2D
 # Visual changes never create or delete an NPC or modify a save slot.
 const CHARACTER := preload("res://scripts/CharacterVisual.gd")
 var life
+var bodies: Dictionary = {}
 
 func _process(delta: float) -> void:
 	if life == null: return
+	var present: Array = []
 	for visitor_id in life.population.data().visitors:
 		var visitor: Dictionary = life.population.data().visitors[visitor_id]
 		if visitor.get("status","") != "visiting" or visitor.get("region","") != life.state.data.region_id: continue
 		var at := Vector2(float(visitor.get("x",1250)),float(visitor.get("y",1460)))
+		present.append(visitor_id)
+		if not bodies.has(visitor_id):
+			var body := StaticBody2D.new()
+			body.collision_layer = 2
+			body.collision_mask = 0
+			var collider := CollisionShape2D.new()
+			var capsule := CapsuleShape2D.new()
+			capsule.radius = 10.0
+			capsule.height = 23.0
+			collider.shape = capsule
+			collider.position.y = -10
+			body.add_child(collider)
+			add_child(body)
+			bodies[visitor_id] = body
 		var target := Vector2(1570,560)
 		var route: PackedVector2Array = life.game.world.find_route(at,target)
 		var movement := Vector2.ZERO
@@ -22,6 +38,12 @@ func _process(delta: float) -> void:
 		visitor.walking = movement.length_squared()>0.0001
 		visitor.x = at.x
 		visitor.y = at.y
+		bodies[visitor_id].position = at
+	for identifier in bodies.keys():
+		if not present.has(identifier):
+			bodies[identifier].collision_layer = 0
+			bodies[identifier].queue_free()
+			bodies.erase(identifier)
 	queue_redraw()
 
 func _draw() -> void:
