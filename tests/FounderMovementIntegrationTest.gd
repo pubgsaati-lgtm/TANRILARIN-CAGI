@@ -18,7 +18,7 @@ func run() -> void:
 	await physics_frame
 	var delta: Vector2 = player.position-Vector2(200,200)
 	var ok: bool = delta.x>5 and delta.y< -5 and absf(absf(delta.x)-absf(delta.y))<0.5 and player.facing==6
-	ok = ok and player.move_speed==100 and player.sprite.vframes==8
+	ok = ok and player.move_speed==75 and player.sprite.vframes==8
 	var wall := StaticBody2D.new()
 	wall.collision_layer = 2
 	wall.position = player.position+Vector2(40,0)

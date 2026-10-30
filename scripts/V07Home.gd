@@ -333,7 +333,7 @@ func move_actor(direction: Vector2, delta: float) -> void:
 			_ensure_free_position()
 			actor_visual = actor_position
 		return
-	var motion: Vector2 = direction.normalized()*90.0*clampf(delta,0,1)
+	var motion: Vector2 = direction.normalized()*67.5*clampf(delta,0,1)
 	var steps: int = maxi(1,int(ceil(motion.length()/5.0)))
 	var increment: Vector2 = motion/steps
 	for step in range(steps):

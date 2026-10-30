@@ -5,7 +5,7 @@ var sprite: Sprite2D
 var pose_timer := 0.0
 var frame_idx := 0
 var facing := 0
-var move_speed := 100.0
+var move_speed := 75.0
 var condition_speed := 1.0
 var world_size := Vector2(2496,1664)
 var founder_animation = preload("res://scripts/visual/FounderAnimation.gd").new()
