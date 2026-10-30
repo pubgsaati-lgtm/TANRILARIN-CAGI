@@ -38,7 +38,9 @@ func run() -> void:
 	event.keycode = KEY_V
 	event.pressed = true
 	game._unhandled_key_input(event)
-	check(game.life.panel.visible and game.life.panel.page=="gatherings","V opens indoor sermon panel")
+	check(game.life.conversation_panel.visible,"V opens indoor sermon panel")
+	game.life.conversation_panel.hide()
+	game.life.conversation.end()
 	game.life.close()
 	var planned: Dictionary = game.life.gatherings.schedule("21:00",1,"sohbet",game.life.home_id,false)
 	check(planned.ok,"meeting can be planned")

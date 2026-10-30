@@ -1,0 +1,41 @@
+CANLI SOHBET - 30 Ekim 2026
+
+Kullanım:
+- Ev veya dergâh içinde V: odayı kapatmayan sohbet paneli.
+- Konu seç, hazır konu metnini kullan veya kendi cümleni yaz. Enter gönderir.
+- Gizle/Esc yalnız paneli gizler; Bitir sohbeti ve sesi durdurur.
+- Normal ses, megafon, mikrofon/hoparlör farklı ses filtreleri kullanır.
+- Ses cihazları düğmesinden ekipmanı satın alıp o mekâna kur.
+- Mikrofonu yanıma yerleştir düğmesi konumunu kaydeder. Hoparlör kapı tarafındadır.
+- PNG görselleri assets/packs/broadcast içindedir; Toolkit asset tarayıcısında da bulunurlar.
+- Dekor olarak PNG yerleştirmek ücretli cihazı kendiliğinden vermez.
+
+NPC davranışı:
+- Yalnız odaya gerçekten gelen NPC soru sorar; soru sorarken kendini tanıtır.
+- Sağlık, açlık ve geçim soruları mevcut NPC ihtiyacından üretilir.
+- Bilgi seviyesi education.faith üzerinden basit/orta/kaynak sorgulayan soruyu belirler.
+- Seçenekli cevaplar güven, ilgi, şüphe ve varsa mürit sadakatini etkiler.
+- Kendi öğreti mensubunun kanaati, aynı kitap üzerine konuşuyorsan ayrıca değişir.
+- Yardım sözü hastalığı iyileştirmez veya para vermez. Gerçek yardımı mevcut NPC etkileşiminden yap.
+- Serbest metin mevcut çağrı kelimelerini kullanır. Anlamı sınırsız bir dil modeliyle yorumlanmaz.
+- Aynı NPC/soru günde bir kez değerlendirilir; kayıt yüklemek cevabı tekrar ödüllendirmez.
+- Kendi yayımlanmış dinî/kutsal kitabın ve kurulmuş inancın varsa öğretin konu listesinde görünür.
+- Dinî soru seçeneği mevcut islam_questions.json kaynak paketini kullanır.
+
+İçerik ekleme:
+content/living/live_conversation.json içindeki topics listesine benzersiz id,
+name, need (health/money/food veya boş), min/max bilgi, question, text ve answers ekle.
+Cevap alanları: text, trust, interest, doubt, reply.
+Mevcut ihtiyaç türleri kodsuz kullanılır; yeni ihtiyaç/mekanik kod gerektirir.
+
+Ses:
+Windows SpeechSynthesis ile kurulu Türkçe erkek ses seçilir (bu bilgisayarda Tolga).
+Metin internet servisine gönderilmez. Ses yoksa metin devam eder, uyarı çıkar.
+Kuyruk en fazla 8 mesajdır; Sesi durdur bekleyen konuşmaları da temizler.
+
+Testler:
+./tests/RunContent.ps1 LiveConversationTest
+./tests/RunContent.ps1 VoiceBroadcastTest
+./tests/RunContent.ps1 InteriorWorkflowTest
+./tests/RunContent.ps1 CommunityTest
+./tests/RunContent.ps1 CommunityPersistenceTest

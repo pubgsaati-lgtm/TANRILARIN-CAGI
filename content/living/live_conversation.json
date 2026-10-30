@@ -1,0 +1,155 @@
+{
+  "version": 1,
+  "topics": [
+    {
+      "id": "health",
+      "name": "Şifa ve dayanışma",
+      "need": "health",
+      "min": 0,
+      "max": 100,
+      "question": "Hastalığım geçmedi. Dua ederken tedavi de aramalı mıyım?",
+      "text": "Dert dinlemek ve hastaya destek olmak sohbetin bir parçasıdır. Söz vermek tek başına tedavi değildir.",
+      "answers": [
+        {
+          "text": "Duanın yanında bakım ve tedavi de arayalım.",
+          "trust": 2,
+          "interest": 2,
+          "doubt": -1,
+          "reply": "Derdimi ciddiye alman iyi geldi. Tedavi için ayrıca konuşalım."
+        },
+        {
+          "text": "Sadece beni dinle, kesin iyileşirsin.",
+          "trust": -3,
+          "interest": -2,
+          "doubt": 4,
+          "reply": "Bunu nasıl garanti ediyorsun? Hâlâ hastayım."
+        }
+      ]
+    },
+    {
+      "id": "aid",
+      "name": "Yardımlaşma",
+      "need": "money",
+      "min": 0,
+      "max": 100,
+      "question": "Geçim sıkıntım var. Bana gerçekten yardım edebilir misiniz?",
+      "text": "Yardım, insanların gerçek ihtiyacını dinlemekle başlar. Kimseye yerine getiremeyeceğimiz bir söz vermeyelim.",
+      "answers": [
+        {
+          "text": "Önce ihtiyacını konuşalım; verebileceğim yardımı birlikte belirleyelim.",
+          "trust": 2,
+          "interest": 1,
+          "doubt": -1,
+          "reply": "Sohbetten sonra ihtiyacımı anlatmak isterim."
+        },
+        {
+          "text": "Yardımı hak etmek için önce bütün malını bize ver.",
+          "trust": -4,
+          "interest": -3,
+          "doubt": 4,
+          "reply": "Zaten geçinemiyorum; bu bana yardım gibi gelmedi."
+        }
+      ]
+    },
+    {
+      "id": "food",
+      "name": "Açlık ve paylaşmak",
+      "need": "food",
+      "min": 0,
+      "max": 100,
+      "question": "Bugün doğru düzgün yemek yiyemedim. Paylaşabileceğiniz bir lokma var mı?",
+      "text": "Aç olanın ihtiyacı yalnız güzel söz değildir. Elimizde ne olduğunu bilerek paylaşalım.",
+      "answers": [
+        {
+          "text": "Yiyecek durumumu kontrol edip seninle paylaşmayı konuşalım.",
+          "trust": 2,
+          "interest": 1,
+          "doubt": 0,
+          "reply": "Sağ ol. Yemeğe hâlâ ihtiyacım var."
+        },
+        {
+          "text": "Açlığını düşünme, sadece konuşmamı dinle.",
+          "trust": -3,
+          "interest": -2,
+          "doubt": 2,
+          "reply": "Dinlemek karnımı doyurmuyor."
+        }
+      ]
+    },
+    {
+      "id": "mercy",
+      "name": "Merhamet",
+      "need": "",
+      "min": 0,
+      "max": 24,
+      "question": "Bizim gibi düşünmeyene de iyi davranmalı mıyız?",
+      "text": "Bu sohbetin konusu merhamet: farklı düşünen bir komşuyla nasıl yaşayacağımızı konuşalım.",
+      "answers": [
+        {
+          "text": "Onun derdini de dinleyip hakkını gözetebiliriz.",
+          "trust": 2,
+          "interest": 2,
+          "doubt": -1,
+          "reply": "Böyle bir toplulukta kendimi daha rahat hissederim."
+        },
+        {
+          "text": "Bizden olmayan kimseyi dinlemeyelim.",
+          "trust": -2,
+          "interest": -2,
+          "doubt": 2,
+          "reply": "Komşularımdan vazgeçmemi istemen beni düşündürdü."
+        }
+      ]
+    },
+    {
+      "id": "justice",
+      "name": "Adalet ve sorumluluk",
+      "need": "",
+      "min": 25,
+      "max": 59,
+      "question": "Öğretimizde adalet varsa lider de aynı kurallara uymalı değil mi?",
+      "text": "Adalet üzerine düşünürken yalnız başkalarının değil, kendi davranışımızın da hesabını vermeyi konuşalım.",
+      "answers": [
+        {
+          "text": "Evet, beni de aynı ölçüyle sorgulayabilirsiniz.",
+          "trust": 2,
+          "interest": 2,
+          "doubt": -2,
+          "reply": "Bunu davranışlarında da görmek isterim."
+        },
+        {
+          "text": "Liderin davranışı sorgulanmaz.",
+          "trust": -3,
+          "interest": -2,
+          "doubt": 4,
+          "reply": "Kuralların herkese aynı uygulanmadığını düşünüyorum."
+        }
+      ]
+    },
+    {
+      "id": "evidence",
+      "name": "Bilgi ve yorum",
+      "need": "",
+      "min": 60,
+      "max": 100,
+      "question": "Söylediğinin kaynağı nedir; kişisel yorumla öğretiyi nasıl ayırıyorsun?",
+      "text": "Bilmediğimiz yerde bunu söylemek, bir yorumu kesin bilgi diye sunmaktan daha dürüsttür. Kaynakları birlikte inceleyebiliriz.",
+      "answers": [
+        {
+          "text": "Bu benim yorumum; kaynağı birlikte inceleyip tartışalım.",
+          "trust": 2,
+          "interest": 2,
+          "doubt": -2,
+          "reply": "Kaynağı açıkça ayırman güven veriyor."
+        },
+        {
+          "text": "Kaynak arama, benim söylemem yeterli.",
+          "trust": -4,
+          "interest": -3,
+          "doubt": 4,
+          "reply": "Bu cevap bilgimi ve sorumu önemsemiyor."
+        }
+      ]
+    }
+  ]
+}

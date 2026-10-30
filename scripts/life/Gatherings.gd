@@ -49,12 +49,28 @@ func announce_audience(identifier: String) -> Dictionary:
 
 func broadcast(message: String, mode: String, volume: int) -> Dictionary:
 	if game.inside_home and game.v07_home.current_floor>0: return result(false,"Sohbet ve vaaz için alt kattaki salona in.")
-	if not game.inside_home or not venue_valid(life.home_id) or busy() or message.strip_edges().length() < 3 or message.length() > 450: return result(false,"Kendi evinde 3–450 karakterlik bir vaaz yaz.")
+	if not game.inside_home or not venue_valid(life.home_id) or busy() or message.strip_edges().length() < 3 or message.length() > 450: return result(false,"İzinli bir iç mekânda 3–450 karakterlik konuşma yaz.")
 	if mode not in ["normal","megaphone","speaker"] or volume < 0 or volume > 100: return result(false,"Yayın ayarı geçersiz.")
 	if mode == "megaphone" and not life.community.installed("megaphone"): return result(false,"Megafon gerekiyor.")
 	if mode == "speaker" and (not life.community.installed("microphone") or not life.community.installed("speaker")): return result(false,"Mikrofon ve kapı hoparlörü gerekiyor.")
+	if mode=="speaker" and not life.broadcast_equipment.microphone_near(): return result(false,"Mikrofona yaklaş veya Ses cihazları bölümünden yanına yerleştir.")
 	var data: Dictionary = life.community.data()
-	if not data.broadcast.is_empty() and float(data.broadcast.until) > state.now(): return result(false,"Mevcut yayını bitir veya kapat.")
+	if not data.broadcast.is_empty() and float(data.broadcast.until) > state.now():
+		if not life.conversation.data().active or data.broadcast.get("venue","")!=life.home_id: return result(false,"Mevcut yayını bitir veya kapat.")
+		var existing: Dictionary = state.data.meetings.get(data.broadcast.get("meeting",""),{})
+		if existing.is_empty(): return result(false,"Sohbet toplantısı bulunamadı; oturumu bitirip yeniden aç.")
+		data.settings = {"mode":mode,"volume":volume}
+		data.broadcast.text = message
+		data.broadcast.until = state.now()+60
+		var listeners: Array = []
+		for person in game.villagers:
+			if not person.data.get("dead",false) and life.broadcast_network.hears(person,state.data.properties[life.home_id],mode,volume):
+				listeners.append(int(person.data.id))
+				if not existing.notified_ids.has(int(person.data.id)): existing.notified_ids.append(int(person.data.id))
+		life.calls.proclaim(message,listeners)
+		life.voice.configure(mode,volume)
+		life.voice.speak(message)
+		return result(true,"Sohbet devam ediyor.")
 	var outcome: Dictionary = life.messages.schedule(state.data.region_id,state.now()+1,60)
 	if not outcome.ok: return outcome
 	data.settings = {"mode":mode,"volume":volume}

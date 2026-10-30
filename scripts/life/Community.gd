@@ -27,13 +27,15 @@ func installed(kind: String) -> bool:
 	return data().equipment.get(life.home_id,{}).get(kind,false)
 
 func install(kind: String) -> Dictionary:
-	if not EQUIPMENT.has(kind) or not game.inside_home or not life.properties.can_enter(life.home_id) or busy(): return result(false,"Ekipmanı kendi evinde kur.")
+	if not EQUIPMENT.has(kind) or not game.inside_home or -1 not in state.data.properties.get(life.home_id,{}).get("owners",[]) or busy(): return result(false,"Ekipmanı sahibi olduğun ev veya dergâhta kur.")
 	if installed(kind): return result(false,"Bu ekipman zaten kurulu.")
 	if game.coins < int(EQUIPMENT[kind]): return result(false,"Altın yetersiz.")
 	game.coins -= int(EQUIPMENT[kind])
 	if not data().equipment.has(life.home_id): data().equipment[life.home_id] = {}
 	data().equipment[life.home_id][kind] = true
-	return result(true,"Ekipman kuruldu: "+kind)
+	if kind=="microphone": life.broadcast_equipment.move_microphone()
+	game.v07_home.queue_redraw()
+	return result(true,"Ekipman kuruldu: "+str({"megaphone":"Megafon","microphone":"Mikrofon","speaker":"Hoparlör","workshop":"Atölye"}.get(kind,kind)))
 
 func design(style: String, primary: String, secondary: String, emblem: String) -> Dictionary:
 	return life.tailoring.design(style,primary,secondary,emblem)
@@ -76,6 +78,7 @@ func spread(message: String) -> void:
 func advance(now: float) -> void:
 	data()
 	life.tailoring.advance(now)
+	life.conversation.keep_alive(now)
 	life.gatherings.advance(now)
 	life.broadcast_network.advance(now)
 	if data().enabled:

@@ -319,7 +319,7 @@ func _process(delta: float) -> void:
 		for npc in villagers: npc.simulation_paused = true
 		return
 	if life!=null: life.leadership.sync_actor()
-	var home_paused: bool = inside_home and (life == null or life.visits.active_id.is_empty()) and (life == null or (not life.home_visitors.active() and not life.activities.active() and not life.operations.has_active() and not life.gatherings.active() and not life.escort.active() and life.property_links.jobs().is_empty()))
+	var home_paused: bool = inside_home and (life == null or life.visits.active_id.is_empty()) and (life == null or (not life.conversation.data().active and not life.home_visitors.active() and not life.activities.active() and not life.operations.has_active() and not life.gatherings.active() and not life.escort.active() and life.property_links.jobs().is_empty()))
 	var paused: bool = (life!=null and life.funerals.decision_paused()) or game_over or v08_panel.visible or v07_hub.visible or home_paused or _dialog_active() or (life != null and (life.panel.visible or life.quick.visible or life.village_map.visible or life.journey.data().active))
 	for npc in villagers:
 		npc.simulation_paused = paused
@@ -1154,6 +1154,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if not key_event.pressed or key_event.echo:
 		return
 	if game_over: return
+	if life != null and life.conversation_panel != null and life.conversation_panel.visible: return
 	if life != null and life.village_map.visible: return
 	if life != null and (life.panel.visible or life.quick.visible or life.journey.data().active): return
 	if key_event.keycode == KEY_I and life != null:
@@ -1177,7 +1178,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_open_v08()
 		return
 	if inside_home:
-		if key_event.keycode == KEY_V and life != null: life.open("gatherings")
+		if key_event.keycode == KEY_V and life != null: life.conversation_panel.open_chat()
 		return
 	match key_event.keycode:
 		KEY_J:

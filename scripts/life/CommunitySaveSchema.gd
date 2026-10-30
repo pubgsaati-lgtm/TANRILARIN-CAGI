@@ -33,6 +33,18 @@ static func validate(data: Dictionary) -> Array[String]:
 		if community.get("rumors") is Array:
 			for rumor in community.rumors:
 				if not rumor is Dictionary or not time(rumor.get("due")) or not rumor.get("id") is String or not rumor.get("text") is String or rumor.get("region") not in ["karakuyu","sile"]: errors.append("Söylenti kaydı geçersiz")
+		if community.has("conversation"):
+			var chat = community.conversation
+			if not chat is Dictionary: errors.append("Sohbet kaydı geçersiz")
+			else:
+				if not chat.get("active") is bool or not chat.get("venue") is String or not chat.get("topic") is String or not chat.get("book") is String: errors.append("Sohbet başlığı geçersiz")
+				for field in ["asked","pending","resolved"]:
+					if not chat.get(field,{}) is Dictionary: errors.append("Sohbet durum kaydı geçersiz")
+				if not chat.get("log") is Array or chat.get("log",[]).size()>80: errors.append("Sohbet geçmişi geçersiz")
+				else:
+					for line in chat.log:
+						if not line is Dictionary or not line.get("who") is String or not line.get("text") is String: errors.append("Sohbet satırı geçersiz")
+				if not chat.get("present") is Array or not CATALOG.integer(chat.get("serial",0),0,1000000): errors.append("Sohbet katılım kaydı geçersiz")
 	for meeting in data.meetings.values():
 		if not meeting is Dictionary or not meeting.get("custom",false): continue
 		for field in ["decisions","positions"]:

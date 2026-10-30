@@ -320,6 +320,7 @@ func guest_step_clear(identifier: String, point: Vector2) -> bool:
 	return true
 
 func move_actor(direction: Vector2, delta: float) -> void:
+	if life!=null and life.conversation_panel!=null and life.conversation_panel.visible: return
 	if editing or direction.length_squared() < 0.01: return
 	if founder_animation.locked(): return
 	if seated:
@@ -622,7 +623,7 @@ func _gui_input(event: InputEvent) -> void:
 
 func _input(event: InputEvent) -> void:
 	if not visible or not event is InputEventKey or not event.pressed or event.echo: return
-	if life != null and (life.quick.visible or life.panel.visible): return
+	if life != null and (life.quick.visible or life.panel.visible or (life.conversation_panel!=null and life.conversation_panel.visible)): return
 	match event.keycode:
 		KEY_ESCAPE:
 			if editing: toggle_edit()
@@ -769,6 +770,7 @@ func _draw() -> void:
 	if FLOORPLANS.active(self): FLOORPLANS.draw(self)
 	elif life!=null:
 		preload("res://scripts/visual/InteriorWindowLight.gd").draw(self,float(life.game.minute),float(life.game.climate.rain))
+	if life!=null: life.broadcast_equipment.draw(self)
 	if life!=null and current_floor==0 and life.worship.data().venues.get(life.state.data.region_id,"")==life.home_id:
 		var imam: Vector2 = life.worship.leader_position(life.home_id,life.state.data.region_id)
 		draw_circle(imam,28,Color(0.8,0.65,0.3,0.3))

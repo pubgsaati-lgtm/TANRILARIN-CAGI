@@ -32,7 +32,7 @@ func draw(page: String) -> void:
 		"housing": housing()
 
 func equipment() -> void:
-	panel.text(panel.body,"Ekipman kendi evinde kurulur. Kıyafet için önce tarikatını kur.")
+	panel.text(panel.body,"Ekipman sahibi olduğun ev veya dergâhta kurulur. Kıyafet için önce tarikatını kur.")
 	for kind in life.community.EQUIPMENT:
 		panel.button(panel.body,{"megaphone":"Megafon","microphone":"Mikrofon standı","speaker":"Kapı hoparlörü / amfi","workshop":"Terzi tezgâhı"}[kind]+" · %d altın" % life.community.EQUIPMENT[kind],func(): panel.perform(func(): return life.community.install(kind)))
 	for slot in ["door","courtyard","street"]:
@@ -92,21 +92,7 @@ func gatherings() -> void:
 			panel.button(actions,"Seçili mekâna al / 1 saat ertele",func(): panel.perform(func(): return life.broadcast_network.update_meeting(identifier,selections.venue,maxf(life.state.now()+60,float(meeting.starts_at)+60))))
 			panel.button(actions,"İptal et",func(): panel.perform(func(): return life.messages.cancel(identifier)))
 
-	panel.text(panel.body,"Evde oturarak yayın: cihaz kur, metni yaz, yayın türünü seç.")
-	var sermon := TextEdit.new()
-	sermon.custom_minimum_size = Vector2(700,85)
-	sermon.placeholder_text = "Vaaz metni (en fazla 450 karakter)"
-	panel.body.add_child(sermon)
-	var audio := row()
-	choice(audio,"audio",{"normal":"Normal ses","megaphone":"Megafon","speaker":"Mikrofon / kapı hoparlörü"})
-	var volume := SpinBox.new()
-	volume.max_value = 100
-	volume.value = 50
-	audio.add_child(volume)
-	panel.button(audio,"Vaazı yayınla",func():
-		var outcome: Dictionary = life.community.broadcast(sermon.text,selections.audio,int(volume.value))
-		panel.notice.text = outcome.reason
-		if outcome.ok: life.close(); life.game._toast(outcome.reason))
+	panel.button(panel.body,"Canlı sohbeti aç · V",func(): life.conversation_panel.open_chat())
 	for index in range(life.community.data().complaints.size()):
 		var complaint: Dictionary = life.community.data().complaints[index]
 		if complaint.resolved: continue

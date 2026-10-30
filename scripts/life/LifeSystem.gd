@@ -1,6 +1,9 @@
 extends Node
 
 var game
+var conversation = preload("res://scripts/life/LiveConversation.gd").new()
+var broadcast_equipment = preload("res://scripts/life/BroadcastEquipment.gd").new()
+var conversation_panel
 var faith_books = preload("res://scripts/life/FaithBooks.gd").new()
 var first_chapter = preload("res://scripts/life/FirstChapter.gd").new()
 var narrative = preload("res://scripts/life/LivingNarrativeV2.gd").new()
@@ -213,6 +216,11 @@ func setup(owner_game) -> void:
 	visits.setup(self)
 	settlement.seed_native_workplaces()
 	visits.configure_region()
+	conversation.setup(self)
+	broadcast_equipment.setup(self)
+	conversation_panel = preload("res://scripts/life/LiveConversationPanel.gd").new()
+	conversation_panel.life = self
+	game.ui.add_child(conversation_panel)
 	refresh_markers()
 	# GUI hit testing uses sibling order, not CanvasItem.z_index.
 	game.ui.move_child(quick,-1)
@@ -232,6 +240,7 @@ func sync_modal_input() -> void:
 
 func _process(_delta: float) -> void:
 	if state == null: return
+	conversation.tick(_delta)
 	first_chapter.tick(_delta)
 	faith_books.tick(_delta)
 	personal_prayer.tick()
