@@ -13,8 +13,8 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var config: Dictionary = data
-	if int(config.get("early_entry_minutes",0))!=30 or int(config.get("travel_lead_minutes",0))!=90:
-		push_error("FAIL: worship window must approach at 90min, admit from 30min before start")
+	if int(config.get("early_entry_minutes",0))!=30 or int(config.get("travel_lead_minutes",0))!=40:
+		push_error("FAIL: worship window must approach at 40min, admit from 30min before start")
 		quit(1)
 		return
 	if int(config.get("entry_interval_minutes",0))<2 or int(config.get("door_timeout_minutes",0))<5:
@@ -36,5 +36,5 @@ func _initialize() -> void:
 			quit(1)
 			return
 		locations[key]=true
-	print("WORSHIP EARLY GODOT SMOKE PASS: 90-minute approach, 30-minute pre-admission, 15 unique queue points")
+	print("WORSHIP EARLY GODOT SMOKE PASS: 40-minute approach, 30-minute pre-admission, 15 unique queue points")
 	quit(0)

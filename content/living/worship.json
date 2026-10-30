@@ -9,10 +9,10 @@
   ],
   "names": [
     "Sabah",
-    "Öğle",
-    "İkindi",
-    "Akşam",
-    "Yatsı"
+    "Ã–ÄŸle",
+    "Ä°kindi",
+    "AkÅŸam",
+    "YatsÄ±"
   ],
   "season_offsets": [
     0,
@@ -23,8 +23,8 @@
   "duration": 30,
   "wage": 2,
   "ceremony_minutes": 60,
-  "travel_lead_minutes": 90,
+  "travel_lead_minutes": 40,
   "early_entry_minutes": 30,
   "entry_interval_minutes": 2,
-  "door_timeout_minutes": 30
+  "door_timeout_minutes": 5
 }

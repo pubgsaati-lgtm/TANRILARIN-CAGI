@@ -113,7 +113,7 @@ func reserved(identifier: int) -> bool:
 	if walker!=null and walker.move_mode=="worship_to_meeting": return true
 	for meeting in state.data.meetings.values():
 		if meeting.has("worship") and meeting.get("status","")=="finished" and meeting.region==state.data.region_id and meeting.get("exiting_ids",[]).has(identifier): return true
-		if meeting.get("custom",false) and meeting.region == state.data.region_id and meeting.notified_ids.has(identifier) and (meeting.status=="gathering" or meeting.has("worship") and meeting.status=="scheduled" and state.now()>=float(meeting.starts_at)-90.0 and state.now()<float(meeting.starts_at)) and meeting.decisions.get(str(identifier),"Katılıyorum.")=="Katılıyorum.": return true
+		if meeting.get("custom",false) and meeting.region == state.data.region_id and meeting.notified_ids.has(identifier) and (meeting.status=="gathering" or meeting.has("worship") and meeting.status=="scheduled" and state.now()>=float(meeting.starts_at)-float(life.worship.config.get("travel_lead_minutes",40)) and state.now()<float(meeting.starts_at)) and meeting.decisions.get(str(identifier),"Katılıyorum.")=="Katılıyorum.": return true
 	return false
 
 # Worship uses the E hotspot, rather than a fabricated building center.
@@ -130,12 +130,16 @@ func worship_door(meeting: Dictionary) -> Vector2:
 # Approach its closest navigable cell while still requiring physical proximity.
 func worship_entry_approach(door: Vector2) -> Vector2:
 	if game.world.nav_grid==null: return door
-	for offset in [Vector2.ZERO,Vector2(0,14),Vector2(-14,8),Vector2(14,8),Vector2(0,-14)]:
+	for offset in [Vector2.ZERO,Vector2(0,14),Vector2(-14,8),Vector2(14,8),Vector2(0,-14),Vector2(0,32),Vector2(-32,0),Vector2(32,0),Vector2(0,-32),Vector2(0,48)]:
 		var option: Vector2 = door+offset
 		var cell := Vector2i(int(option.x/32.0),int(option.y/32.0))
 		if game.world.nav_grid.is_in_boundsv(cell) and not game.world.nav_grid.is_point_solid(cell):
 			return option
 	return door
+
+func worship_entry_reached(position: Vector2, door: Vector2) -> bool:
+	var approach: Vector2 = worship_entry_approach(door)
+	return position.distance_to(approach)<=10.0 and position.distance_to(door)<=58.0
 
 func worship_queue_spot(door: Vector2, order: int) -> Vector2:
 	var column: int = posmod(order,5)
@@ -362,7 +366,7 @@ func advance(now: float) -> void:
 		var travel_window: float = float(life.worship.config.get("travel_lead_minutes",90))
 		var early_worship: bool = meeting.has("worship") and meeting.venue!="square" and now>=starts-early_window
 		if now < starts:
-			# Walk toward distinct outdoor queue points up to 90 world minutes early.
+			# Walk towards distinct queue points within the configured travel window.
 			# Once only 30 remain, guests enter through E without starting prayer.
 			if meeting.has("worship") and now>=starts-travel_window and meeting.region==state.data.region_id:
 				var doorway: Vector2 = worship_door(meeting)
@@ -470,7 +474,7 @@ func advance(now: float) -> void:
 						meeting.approaching_id = -1
 						continue
 					person.go_to(worship_entry_approach(entrance),"life_gathering")
-					if person.position.distance_to(entrance)>22.0: continue
+					if not worship_entry_reached(person.position,entrance): continue
 					meeting.next_entry_at = now+float(life.worship.config.get("entry_interval_minutes",4))
 					meeting.approaching_id = -1
 				else:
