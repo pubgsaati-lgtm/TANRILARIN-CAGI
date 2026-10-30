@@ -20,6 +20,7 @@ try{
  assert.equal(final.document.rooms[x].length,1);
  assert.equal(final.document.rooms[y].length,0);
  assert.throws(()=>store.save(root,'interiors',{schema_version:1,rooms:{[x]:[]}},t3.sha,'../bad'),/geçersiz/);
+ store.save(root,'maplayout',{...map,regions:{...map.regions,karakuyu:[{...home,name:'Yeni Cami'},door]}},a.sha);
  const backups=fs.readdirSync(path.join(root,'content/living/studio-backups'));
  assert.ok(backups.some(x=>x.startsWith('maplayout-'))&&backups.some(x=>x.startsWith('interiors-')));
  console.log('StudioOneClickSaveTest PASS');

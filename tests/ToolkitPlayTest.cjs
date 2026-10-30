@@ -1,0 +1,23 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const {EventEmitter}=require('node:events');
+const launcher=require('../tools/studio-play.cjs');
+(async()=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'toolkit-play-test-'));
+ fs.mkdirSync(path.join(root,'content/living'),{recursive:true});
+ fs.writeFileSync(path.join(root,'content/living/interiors.json'),JSON.stringify({rooms:{'karakuyu.demo':[]}}));
+ let invocation,child;
+ const start=launcher.createLauncher(root,{executable:'Godot.exe',spawn:(...args)=>{invocation=args;child=new EventEmitter();child.pid=123;process.nextTick(()=>child.emit('spawn'));return child;}});
+ assert.throws(()=>start('../escape'),/Oda/);
+ assert.throws(()=>start('karakuyu.missing'),/Oda/);
+ const result=await start('karakuyu.demo');
+ assert.equal(result.pid,123);
+ assert.equal(invocation[2].shell,false);
+ assert(invocation[2].env.APPDATA.startsWith(path.join(root,'.test-runs')));
+ assert(invocation[1].includes('--toolkit-room=karakuyu.demo'));
+ assert.throws(()=>start('karakuyu.demo'),/açık/);
+ child.emit('exit',0);
+ await start('karakuyu.demo');
+ assert(root.startsWith(path.join(os.tmpdir(),'toolkit-play-test-')));
+ fs.rmSync(root,{recursive:true,force:true});
+ console.log('ToolkitPlayTest PASS: room validation, isolated saves, fixed arguments, duplicate launch guard');
+})().catch(error=>{console.error(error);process.exitCode=1;});

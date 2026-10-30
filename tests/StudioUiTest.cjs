@@ -50,5 +50,14 @@ const data=async()=>{elements.get("export").click();return JSON.parse(await expo
  confirmation=true;elements.get("apply-template").click();
  assert.equal((await data()).documents.interiors.rooms["karakuyu.founder_home"].length,5);
  press("z");assert.equal((await data()).documents.interiors.rooms["karakuyu.founder_home"].length,2);
- console.log("StudioUiTest PASS: real handlers, copy, undo, redo, template preview and confirmation");
+ const routeCheck=model.routes;model.routes=()=>({entryBlocked:false,blocked:[]});
+ let launched=0;
+ environment.StudioSave.save=async()=>{throw Error('save conflict');};
+ environment.StudioSave.play=async()=>{launched++;return {message:'opened'};};
+ await elements.get('play-game').onclick();assert.equal(launched,0,'failed save cannot start the game');
+ environment.StudioSave.save=async()=>({path:'interiors.json'});
+ await elements.get('play-game').onclick();assert.equal(launched,1,'launch follows successful save');
+ assert.equal(elements.get('play-game').disabled,false);
+ model.routes=routeCheck;
+ console.log("StudioUiTest PASS: editor handlers and save-before-play success/failure");
 })().catch(error=>{console.error(error);process.exitCode=1;});

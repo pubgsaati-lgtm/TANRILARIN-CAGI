@@ -17,5 +17,14 @@ async function save(kind,document,room=""){
  session.baseline=result.sha;
  return result;
 }
-root.StudioSave={load,save};
+async function play(room){
+ const session=sessions.interiors;
+ if(!session)throw Error("Önce oda verisinin yüklenmesini bekle.");
+ const response=await fetch("/studio-play",{method:"POST",headers:{"Content-Type":"application/json","X-Studio-Token":session.token},body:JSON.stringify({room})});
+ if(response.status===405||response.status===404)throw Error("Toolkit sunucusunu kapatıp yeniden aç; ardından sayfayı yenile.");
+ const result=await response.json();
+ if(!response.ok||!result.ok)throw Error(result.error||"Oyun başlatılamadı.");
+ return result;
+}
+root.StudioSave={load,save,play};
 })(globalThis);

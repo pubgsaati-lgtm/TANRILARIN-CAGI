@@ -5,6 +5,7 @@ const crypto=require("node:crypto");
 const persist=require("./studio-persist.cjs");
 const studioToken=crypto.randomBytes(32).toString("hex");
 const root=path.resolve(__dirname,"..");
+const launchPlaytest=require("./studio-play.cjs").createLauncher(root);
 function files(directory,prefix="assets") {
   const found=[];
   for(const item of fs.readdirSync(directory,{withFileTypes:true})) {
@@ -30,6 +31,16 @@ function handler(request,response) {
     if(route==="/studio-state"&&request.method==="GET"){
       const state=persist.get(root,url.searchParams.get("kind"));
       answer(response,200,{ok:true,...state,token:studioToken});return;
+    }
+    if(route==="/studio-play"&&request.method==="POST"){
+      if(origin!=="http://"+host||request.headers["x-studio-token"]!==studioToken){answer(response,403,{ok:false,error:"Yetkisiz deneme isteği."});return;}
+      const chunks=[];let size=0,rejected=false;
+      request.on("data",chunk=>{if(rejected)return;size+=chunk.length;if(size>2048){rejected=true;answer(response,413,{ok:false,error:"İstek çok büyük."});return;}chunks.push(chunk);});
+      request.on("end",async()=>{
+        if(rejected)return;
+        try{const data=JSON.parse(Buffer.concat(chunks).toString("utf8"));answer(response,200,{ok:true,...await launchPlaytest(data.room)});}
+        catch(error){answer(response,400,{ok:false,error:error.message});}
+      });return;
     }
     if(route==="/studio-save"&&request.method==="POST"){
       if(origin!=="http://"+host||request.headers["x-studio-token"]!==studioToken){answer(response,403,{ok:false,error:"Yetkisiz kayıt."});return;}

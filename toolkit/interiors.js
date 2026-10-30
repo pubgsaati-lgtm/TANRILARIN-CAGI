@@ -583,12 +583,26 @@ get("save").onclick=async()=>{
   const routes=model.routes(list(),get("building").value,history.data.collision_paths?.[room]||[]);
   if(routes.entryBlocked||routes.blocked.length)throw Error("Giriş veya etkileşim yolu kapalı. Nesneleri düzelt.");
   control.disabled=true;notice("Oda kaydediliyor…");
-  const savingRoom=room, snapshot=structuredClone(history.data), savedRoomJSON=JSON.stringify(snapshot.rooms[savingRoom]);
+  const savingRoom=room, snapshot=structuredClone(history.data), savedRoomJSON=JSON.stringify(snapshot.rooms[savingRoom]), savedPathsJSON=JSON.stringify(snapshot.collision_paths?.[savingRoom]||[]);
   const result=await StudioSave.save("interiors",snapshot,savingRoom);
-  const unchanged=room===savingRoom&&JSON.stringify(history.data.rooms[savingRoom])===savedRoomJSON;
+  const unchanged=room===savingRoom&&JSON.stringify(history.data.rooms[savingRoom])===savedRoomJSON&&JSON.stringify(history.data.collision_paths?.[savingRoom]||[])===savedPathsJSON;
   edited=!unchanged;
   notice(unchanged?"KAYDEDİLDİ ✓ "+result.path+" · Oda eşyaları projeye yazıldı.":"Oda kaydedildi, ancak açık odada yeni değişiklikler var. Yeniden KAYDET.");
+  return unchanged?savingRoom:null;
  }catch(error){notice("KAYDEDİLEMEDİ: "+error.message);}
+ finally{control.disabled=false;}
+};
+get("play-game").onclick=async()=>{
+ const control=get("play-game");
+ if(get("save").disabled)return;
+ control.disabled=true;
+ try{
+  const savedRoom=await get("save").onclick();
+  if(!savedRoom)return;
+  notice("Oyun deneme odasında açılıyor…");
+  const result=await StudioSave.play(savedRoom);
+  notice(result.message+" · Değişiklikten sonra deneme penceresini kapatıp yeniden OYUNDA DENE’ye bas.");
+ }catch(error){notice("OYUN AÇILAMADI: "+error.message);}
  finally{control.disabled=false;}
 };
 get("export").onclick=()=>{

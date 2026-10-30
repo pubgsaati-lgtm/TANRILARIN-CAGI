@@ -8,7 +8,7 @@ const client=fs.readFileSync(path.join(__dirname,"../toolkit/studio-save.js"),"u
 const editor=fs.readFileSync(path.join(__dirname,"../toolkit/interiors.js"),"utf8");
 const storage=fs.readFileSync(path.join(__dirname,"../tools/studio-persist.cjs"),"utf8");
 assert.match(client,/body:JSON\.stringify\(\{kind,document,room,baseline:session\.baseline\}\)/);
-assert.match(editor,/StudioSave\.save\("interiors",history\.data,room\)/);
+assert.match(editor,/StudioSave\.save\("interiors",snapshot,savingRoom\)/);
 assert.match(server,/persist\.save\(root,data\.kind,data\.document,data\.baseline,data\.room\)/);
 assert.match(storage,/function save\(root,kind,doc,baseline,selectedRoom=""/);
 console.log("StudioSaveRoomRelayTest PASS");

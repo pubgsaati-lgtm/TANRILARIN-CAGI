@@ -26,12 +26,12 @@ try{
   }]
  }};
  const interiorBaseline=persist.get(root,"interiors").sha;
- const saved=persist.save(root,"interiors",room,interiorBaseline);
+ const saved=persist.save(root,"interiors",room,interiorBaseline,"karakuyu.toolkit_test_ev_1");
  assert.equal(saved.revision,2);
  assert.equal(persist.get(root,"interiors").document.rooms["karakuyu.toolkit_test_ev_1"].length,1);
  assert.equal(persist.get(root,"maplayout").document.regions.karakuyu.length,2,"interior save must preserve map");
- assert.throws(()=>persist.save(root,"interiors",room,interiorBaseline),/sekme/);
- const again=persist.save(root,"interiors",room,saved.sha);
+ assert.throws(()=>persist.save(root,"interiors",room,interiorBaseline,"karakuyu.toolkit_test_ev_1"),/sekme/);
+ const again=persist.save(root,"interiors",room,saved.sha,"karakuyu.toolkit_test_ev_1");
  assert.equal(again.revision,2,"idempotent save must not advance revision");
  assert.ok(fs.readdirSync(path.join(root,"content","living","studio-backups")).length>0);
  const bad=structuredClone(map);bad.regions.karakuyu[0].asset="res://assets/missing.png";
