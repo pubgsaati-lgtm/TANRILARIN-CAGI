@@ -261,7 +261,7 @@ func _process(delta: float) -> void:
 		var movement_speed: float = walk_speed * VILLAGE_WALK_MULTIPLIER * condition_speed * travel_scale
 		if not shared_animation.actor_for(data).is_empty():
 			movement_speed = minf(movement_speed,preload("res://scripts/visual/CharacterGait.gd").pace(shared_animation.choose(data,true,false),dv))
-		var step: Vector2 = dv.normalized() * movement_speed * delta
+		var step: Vector2 = dv.normalized() * movement_speed * preload("res://scripts/visual/CharacterGait.gd").multiplier() * delta
 		var next_position: Vector2 = position+(step if step.length() < dv.length() else dv)
 		position = _nonoverlapping_step(next_position,delta)
 		if absf(dv.x) > absf(dv.y):
