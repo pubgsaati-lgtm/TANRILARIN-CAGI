@@ -57,3 +57,6 @@ Test: ./tests/RunContent.ps1 Qoy7CharacterTest
 
 qoy8: Karakuyu Zehra (uid karakuyu:5). 25 ortak animasyon, 8 yön; kaynak kemikler tam eşleşir.
 Test: ./tests/RunContent.ps1 Qoy8CharacterTest
+
+qoy9: Karakuyu Emre (uid karakuyu:8). 25 ortak animasyon, 8 yön; kaynak kemikler tam eşleşir.
+Test: ./tests/RunContent.ps1 Qoy9CharacterTest
