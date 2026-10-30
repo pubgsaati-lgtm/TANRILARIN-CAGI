@@ -20,7 +20,7 @@
         if(item.layer!==undefined&&!layers.includes(item.layer))errors.push("Katman zemin / duvar / eşya / tavan olmalı.");
         if(item.seatable!==undefined&&typeof item.seatable!=="boolean")errors.push(item.id+": oturulabilir seçimi geçersiz.");
         if(item.seat_count!==undefined&&(!Number.isInteger(item.seat_count)||item.seat_count<1||item.seat_count>6))errors.push(item.id+": minder / halı oturma yeri 1–6 olmalı.");
-        if(item.seat_facing!==undefined&&(!Number.isInteger(item.seat_facing)||item.seat_facing<0||item.seat_facing>3))errors.push(item.id+": oturma yönü yukarı / aşağı / sol / sağ olmalı.");
+        if(item.seat_facing!==undefined&&(!Number.isInteger(item.seat_facing)||item.seat_facing<0||item.seat_facing>7))errors.push(item.id+": oturma yönü 8 yönden biri olmalı.");
         if(item.seat_boxes!==undefined){
           if(!Array.isArray(item.seat_boxes)||item.seat_boxes.length>6)errors.push(item.id+": en fazla 6 oturma kutusu.");
           else for(const box of item.seat_boxes){

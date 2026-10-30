@@ -710,6 +710,9 @@ func _draw_guest(guest: Dictionary) -> void:
 	var person = life.requests.npc(int(guest.id))
 	var profile: Dictionary = person.data if person!=null else {}
 	var look: int = int(guest.get("facing",0)) if seated_guest else int(guest_facing.get(key,0))
+	# Legacy villagers have four sprite directions; retain the requested seat
+	# direction in data and use its vertical component until diagonal art exists.
+	if look>=4: look = 0 if look in [4,5] else 3
 	var praying: bool = str(guest.get("action","")) in ["prayer","worship"] and standing.distance_to(Vector2(float(guest.x),float(guest.y)))<5.0
 	if praying:
 		look = 3

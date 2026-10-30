@@ -30,7 +30,7 @@ async function openRoom(start){
  const document={getElementById:get,createElement:name=>new Element(name),createTextNode:t=>({textContent:t})};
  class Image{constructor(){this.complete=false;this.naturalWidth=0;this.naturalHeight=0;}set src(v){this.path=v;}}
  const Option=function(t,v){this.text=t;this.value=v;this.selected=false;};
- const window={location:null,addEventListener(){}};
+ const events={}; const window={location:null,addEventListener(name,handler){events[name]=handler;}};
  const StudioSave={load:async kind=>kind==="interiors"?clone(start):{regions:{karakuyu:[]}},
   save:async(k,doc)=>{saved=clone(doc);return {path:"content/living/interiors.json"};}};
  const source=fs.readFileSync(path.join(root,"toolkit/interiors.js"),"utf8");
@@ -41,7 +41,7 @@ async function openRoom(start){
  for(let attempt=0;attempt<15&&get("objects").options.length===0;attempt++)
   await new Promise(resolve=>setImmediate(resolve));
  assert.equal(get("objects").options.length,1,"wait for existing room furniture before starting edit");
- return {get,save:async()=>{await get("save").onclick();return saved;}};
+ return {get,events,save:async()=>{await get("save").onclick();return saved;}};
 }
 (async()=>{
  const {get,save}=await openRoom(savedRoom);
@@ -78,6 +78,17 @@ async function openRoom(start){
  const removed=await automatic.save();
  assert.deepEqual(removed.rooms["karakuyu.test_room"][0].seat_boxes,[],"automatic marker can be erased without deleting rug");
  assert.equal(removed.rooms["karakuyu.test_room"].length,1);
+ const direct=await openRoom(savedRoom);
+ direct.get('canvas').onpointerdown({clientX:560,clientY:400,pointerId:1});
+ direct.events.keydown({key:'Delete',target:{tagName:'BODY'},preventDefault(){}});
+ let directData=await direct.save();
+ assert.equal(directData.rooms['karakuyu.test_room'].length,1,'marker deletion preserves furniture');
+ assert.deepEqual(directData.rooms['karakuyu.test_room'][0].seat_boxes,[]);
+ direct.get('undo').click();directData=await direct.save();
+ assert.equal(directData.rooms['karakuyu.test_room'][0].seat_boxes,undefined,'undo restores automatic seat');
+ direct.get('canvas').onpointerdown({clientX:560,clientY:400,pointerId:1});
+ direct.get('seat-facing').value='7';direct.get('seat-facing').onchange();
+ directData=await direct.save();assert.equal(directData.rooms['karakuyu.test_room'][0].seat_facing,7);
  const resizing=await openRoom(savedRoom),surface=resizing.get('canvas');
  surface.onpointerdown({clientX:560,clientY:400,pointerId:1});surface.onpointerup();
  surface.onpointerdown({clientX:650,clientY:445,pointerId:1});

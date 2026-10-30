@@ -70,6 +70,11 @@ func _initialize() -> void:
 		push_error("FAIL: seat box must follow object rotation and mirroring")
 		quit(1)
 		return
+	room.furniture[0].seat_facing = 7
+	if int(seats.available()[str(room.furniture[0].seat_id)].facing)!=7:
+		push_error("FAIL: diagonal seat direction must reach runtime unchanged")
+		quit(1)
+		return
 	var guests: Array = [{"id":0},{"id":2},{"id":4}]
 	var assigned: Array = seats.assign(guests)
 	assert(assigned.size()==guests.size(),"Every manual-seat guest must be assigned")

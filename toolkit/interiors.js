@@ -10,7 +10,7 @@
     }
   }
   const images=new Map();
-  let resizeDrag=null;
+  let resizeDrag=null,selectedSeat=null;
   const resizeHandles=[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
   const handlePoint=(item,handle)=>mesh.project({...item,flip_x:false,flip_y:false},[handle[0]*item.width/2,handle[1]*item.height/2]);
   function automaticBoxes(item){
@@ -142,10 +142,10 @@
       for(const item of items){
         for(const [i,p] of seatLocations(item).entries()){
           context.beginPath();context.arc(p.x,p.y,11,0,Math.PI*2);
-          context.fillStyle="rgba(29,107,96,.82)";context.fill();
+          context.fillStyle=selectedSeat?.id===item.id&&selectedSeat.index===i?"#b57422":"rgba(29,107,96,.82)";context.fill();
           context.strokeStyle="#e8d88d";context.lineWidth=1.5;context.stroke();
           const facing=Number.isInteger(item.seat_facing)?item.seat_facing:(get("building").value==="mescit"?3:0);
-          const arrows=["↓","←","→","↑"];
+          const arrows=["↓","←","→","↑","↘","↙","↗","↖"];
           context.fillStyle="#fff";context.fillText(String(i+1),p.x,p.y+4);
           context.fillStyle="#f1dc7f";context.font="bold 19px system-ui";
           context.fillText(arrows[facing],p.x,p.y-17);
@@ -257,7 +257,7 @@
   };
   get("seat-facing").onchange=()=>{
     const active=current(),value=get("seat-facing").value;
-    if(!active||!active.seatable||!(value==="auto"||["0","1","2","3"].includes(value))){sync();return;}
+    if(!active||active.seatable===false||(!active.seatable&&active.behavior!=="seat")||!(value==="auto"||["0","1","2","3","4","5","6","7"].includes(value))){sync();return;}
     const id=active.id;
     change(items=>{const item=items.find(entry=>entry.id===id);if(value==="auto")delete item.seat_facing;else item.seat_facing=Number(value);});
   };
@@ -359,6 +359,15 @@
     if(item)selectIdentical(item.asset);
   };
   function removeSelected(){
+    if(selectedSeat&&selected.includes(selectedSeat.id)){
+      const {id,index}=selectedSeat,active=list().find(item=>item.id===id);
+      if(active){
+        const boxes=active.seat_boxes||automaticBoxes(active);
+        change(items=>{items.find(item=>item.id===id).seat_boxes=boxes.filter((_,i)=>i!==index);});
+        selectedSeat=null;draw();
+        return notice("Yalnız oturma noktası silindi; eşya korundu. Ctrl+Z geri alır.");
+      }
+    }
     if(!selected.length)return;
     const amount=selected.length;
     change((items,data)=>{
@@ -403,6 +412,18 @@
   canvas.onpointerdown=event=>{
     if(preview)return;
     const at=point(event);
+    selectedSeat=null;
+    if(seatMode==="off"&&!warpMode&&get("collision-tool").value==="off"&&get("show-seats").checked&&!event.altKey){
+      for(const item of [...list()].reverse()){
+        if(item.seatable===false||(!item.seatable&&item.behavior!=="seat"))continue;
+        const boxes=item.seat_boxes||automaticBoxes(item);
+        const index=boxes.findIndex(box=>{const [x,y]=mesh.project(item,[box.x,box.y]);return Math.hypot(at.x-x,at.y-y)<=12;});
+        if(index<0)continue;
+        selected=[item.id];selectedSeat={id:item.id,index};sync();
+        notice("Oturma noktası seçildi · Delete yalnız bu noktayı siler. Eşyayı düzenlemek için numaranın dışına tıkla.");
+        return;
+      }
+    }
     if(seatMode!=="off"){
       const active=current()&&mesh.hit(current(),at)?current():[...list()].reverse().find(item=>mesh.hit(item,at));
       if(!active)return notice("Kutuyu çizeceğin mobilya, seccade veya koltuğun üstüne tıkla.");
@@ -540,8 +561,8 @@
     drag=null;meshDrag=null;sync();return;
   }drag=null;meshDrag=null;sync();};
   canvas.onpointercancel=()=>{if(resizeDrag?.checkpoint)history.undo();resizeDrag=null;seatDrag=null;collisionDrag=null;drag=null;meshDrag=null;sync();};
-  function undo(){history.undo();preview=null;selected=[];edited=true;sync();}
-  function redo(){history.redo();preview=null;selected=[];edited=true;sync();}
+  function undo(){history.undo();preview=null;selected=[];selectedSeat=null;edited=true;sync();}
+  function redo(){history.redo();preview=null;selected=[];selectedSeat=null;edited=true;sync();}
   function duplicate(){const additions=model.duplicate(list(),selected,()=> "object_"+crypto.randomUUID());if(!additions.length)return;if(list().length+additions.length>100)return notice("En fazla 100 nesne.");change(items=>items.push(...additions));selected=additions.map(item=>item.id);sync();}
   get("undo").onclick=undo;get("redo").onclick=redo;get("duplicate").onclick=duplicate;
   get("align").onchange=()=>{if(get("align").value){const mode=get("align").value;change((items,data)=>data.rooms[room]=model.align(items,selected,mode));get("align").value="";}};

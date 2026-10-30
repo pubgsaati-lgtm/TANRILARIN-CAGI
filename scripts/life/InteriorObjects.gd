@@ -43,7 +43,7 @@ static func valid(item: Variant) -> bool:
 		if not (seat_count is int or seat_count is float) or not is_finite(float(seat_count)) or float(seat_count)!=floorf(float(seat_count)) or seat_count<1 or seat_count>6: return false
 	if item.has("seat_facing"):
 		var direction: Variant = item.seat_facing
-		if not (direction is int or direction is float) or not is_finite(float(direction)) or float(direction)!=floorf(float(direction)) or direction<0 or direction>3: return false
+		if not (direction is int or direction is float) or not is_finite(float(direction)) or float(direction)!=floorf(float(direction)) or direction<0 or direction>7: return false
 	if item.has("seat_boxes"):
 		if not item.seat_boxes is Array or item.seat_boxes.size()>6: return false
 		for box in item.seat_boxes:
