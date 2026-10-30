@@ -64,6 +64,11 @@ const ownerSelect=get('map-ready-owner'),previousOwner=ownerSelect.value;
 ownerSelect.replaceChildren();
 for(const npc of readyOwners())ownerSelect.add(new Option((npc.name||'NPC')+' · '+npc.id,String(npc.id)));
 if(Array.from(ownerSelect.options).some(option=>option.value===previousOwner))ownerSelect.value=previousOwner;
+const chosenPreset=(readyCatalog?.presets||readyCatalog||{})[get('map-ready-preset').value];
+ownerSelect.disabled=chosenPreset?.service!=='shop';
+if(chosenPreset?.service!=='shop'){
+ ownerSelect.replaceChildren(new Option(['dergah','dergah_2floor'].includes(get('map-ready-preset').value)?'Oyuncu / Kurucu':'Bu paket için NPC sahibi seçilmez',''));
+}
 get('map-ready-add').disabled=!readyCatalog||!mapLoaded||!nativeLoaded;
 const list=items();get('map-selection').replaceChildren(new Option('Seçim yok',''));for(const item of list)get('map-selection').add(new Option(item.kind==='housing'?item.name:item.kind==='native'?'Oyun binası · '+item.name+' ('+item.x+', '+item.y+')':item.kind==='home'?'NPC evi '+(Number(item.id)+1)+' ('+item.x+', '+item.y+')':item.kind+' · '+(item.name||item.id),item.key));get('map-selection').value=selected;const item=list.find(v=>v.key===selected);for(const field of ['width','height','angle']){get('map-'+field).value=item?.[field]|| (field==='angle'?0:100);get('map-'+field).disabled=!item||(!selected.startsWith('extra.')&&!selected.startsWith('housing.'))||(selected.startsWith('housing.')&&field==='angle');}get('map-roads').value=history.data.maplayout?.road_mode?.[region()]||'legacy';
 get('map-collision-custom').disabled=!item||!selected.startsWith('extra.')||!['building','prop','vegetation'].includes(item?.kind);
@@ -392,6 +397,7 @@ get('map-ready-add').onclick=()=>{
   get('map-status').textContent=pair.building.name+' ve bağlı kapısı eklendi. Sürükleyerek taşı; ardından KAYDET.';
  }catch(error){get('map-status').textContent=error.message;}
 };
+get('map-ready-preset').onchange=sync;
 fetch('/content/living/ready_buildings.json',{cache:'no-store'}).then(response=>{if(!response.ok)throw Error('Katalog bulunamadı');return response.json();}).then(catalog=>{
  if(typeof BuildingPresets==='undefined')return;
  const presets=catalog.presets||catalog;

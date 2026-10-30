@@ -24,7 +24,9 @@ const environment={
  window:{addEventListener:(name,handler)=>events[name]=handler,confirm:()=>confirmation},
  Option:class{constructor(text,value){this.text=text;this.value=value;this.selected=false;}},
  Image:class{constructor(){this.complete=true;this.naturalWidth=64;}},
- StudioModel:model,InteriorSchema:schema,ToolkitBridge:bridge,Blob,
+ StudioModel:model,InteriorSchema:schema,ToolkitBridge:bridge,Blob,structuredClone,
+ InteriorWarp:require('../toolkit/interior-warp.js'),CollisionPaint:require('../toolkit/collision-paint.js'),
+ StudioSave:{load:async kind=>kind==='interiors'?{schema_version:1,rooms:{}}:{schema_version:1,regions:{karakuyu:[],sile:[]}}},
  URL:{createObjectURL:blob=>{exported=blob;return "blob:test";},revokeObjectURL(){}},
  crypto:{randomUUID:()=>String(++serial)},
  fetch:async url=>({ok:true,json:async()=>url==="/asset-index"?[{name:"kitaplik.png",path:"res://assets/kitaplik.png",url:"/assets/kitaplik.png"}]:url.includes("revision")?{revision:0}:{schema_version:1,rooms:{}}})

@@ -11,6 +11,34 @@
     redo(){if(this.future.length){this.past.push(copy(this.data));this.data=this.future.pop();}return this.data;}
   }
   const snap=(value,grid)=>grid>0?Math.round(value/grid)*grid:value;
+  function furnitureDefaults(item){
+    const result=copy(item);
+    if(['res://assets/packs/dergah-kit/divan.png','res://assets/packs/room-kit/divan.png'].includes(item.asset)&&item.behavior==='decor'&&item.seatable===undefined){
+      result.behavior='seat';result.seatable=true;result.layer='object';
+      if(!result.seat_boxes)result.seat_boxes=[{x:0,y:0,width:Math.max(8,item.width/2),height:Math.max(8,item.height/4)}];
+    }
+    return result;
+  }
+  function resize(item,handle,point,proportional=false){
+    const result=copy(item),angle=item.angle*Math.PI/180,cos=Math.cos(angle),sin=Math.sin(angle);
+    const dx=point.x-item.x,dy=point.y-item.y,local=[dx*cos+dy*sin,-dx*sin+dy*cos];
+    let width=handle[0]?clamp(handle[0]*local[0]+item.width/2,16,400):item.width;
+    let height=handle[1]?clamp(handle[1]*local[1]+item.height/2,16,400):item.height;
+    if(proportional&&handle[0]&&handle[1]){
+      const scale=clamp(Math.max(width/item.width,height/item.height),Math.max(16/item.width,16/item.height),Math.min(400/item.width,400/item.height));
+      width=item.width*scale;height=item.height*scale;
+    }
+    const offsetX=handle[0]*(width-item.width)/2,offsetY=handle[1]*(height-item.height)/2;
+    result.x=clamp(item.x+offsetX*cos-offsetY*sin,120,1160);
+    result.y=clamp(item.y+offsetX*sin+offsetY*cos,55,620);
+    result.width=width;result.height=height;
+    if(Array.isArray(item.warp))result.warp=item.warp.map(([x,y])=>[x*width/item.width,y*height/item.height]);
+    if(Array.isArray(item.seat_boxes))result.seat_boxes=item.seat_boxes.map(box=>{
+      const bw=clamp(box.width*width/item.width,8,width),bh=clamp(box.height*height/item.height,8,height);
+      return {x:clamp(box.x*width/item.width,(-width+bw)/2,(width-bw)/2),y:clamp(box.y*height/item.height,(-height+bh)/2,(height-bh)/2),width:bw,height:bh};
+    });
+    return result;
+  }
   function duplicate(items,selected,makeId){
     return items.filter(item=>selected.includes(item.id)).map(item=>{
       const cloned=copy(item);cloned.id=makeId();cloned.x=clamp(item.x+24,120,1160);cloned.y=clamp(item.y+24,55,620);
@@ -74,6 +102,6 @@
       return result;
     });
   }
-  const api={History,snap,duplicate,align,routes,templates,instantiate};
+  const api={History,snap,resize,furnitureDefaults,duplicate,align,routes,templates,instantiate};
   if(typeof module!=="undefined")module.exports=api;else root.StudioModel=api;
 })(globalThis);

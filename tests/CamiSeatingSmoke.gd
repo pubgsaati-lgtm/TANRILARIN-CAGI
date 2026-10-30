@@ -7,6 +7,9 @@ class FakeWorship:
 
 class FakeLife:
 	extends RefCounted
+	class Prayer:
+		func position_reserved(_point: Vector2) -> bool: return false
+	var personal_prayer = Prayer.new()
 	var home_id: String = "karakuyu.toolkit_cami"
 	var state: Dictionary = {"data":{"region_id":"karakuyu"}}
 	var worship = FakeWorship.new()

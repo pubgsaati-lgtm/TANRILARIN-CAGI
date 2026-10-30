@@ -3,6 +3,15 @@ const BEHAVIORS := ["decor","bookshelf","seat","fireplace","door","altar","bed"]
 const RENDER_LAYERS := ["floor","wall","object","ceiling"]
 const STROKES = preload("res://scripts/life/CollisionStrokes.gd")
 
+static func furniture_defaults(source: Dictionary) -> Dictionary:
+	var item: Dictionary = source.duplicate(true)
+	if item.get("asset","") in ["res://assets/packs/dergah-kit/divan.png","res://assets/packs/room-kit/divan.png"] and item.get("behavior","")=="decor" and not item.has("seatable"):
+		item.behavior = "seat"
+		item.seatable = true
+		item.layer = "object"
+		if not item.has("seat_boxes"): item.seat_boxes = [{"x":0,"y":0,"width":maxf(8,float(item.width)/2),"height":maxf(8,float(item.height)/4)}]
+	return item
+
 # Legacy imported rooms have no layer: infer without rewriting the player's JSON.
 static func render_layer(item: Dictionary) -> String:
 	var defined: String = str(item.get("layer",""))
@@ -88,6 +97,8 @@ func load_config(path: String) -> bool:
 				return false
 			identifiers.append(item.id)
 	rooms = document.rooms.duplicate(true)
+	for room_id in rooms:
+		for index in range(rooms[room_id].size()): rooms[room_id][index] = furniture_defaults(rooms[room_id][index])
 	collision_paths = document.get("collision_paths",{}).duplicate(true)
 	error = ""
 	return true

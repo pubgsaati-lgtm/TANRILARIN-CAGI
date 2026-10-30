@@ -1,0 +1,29 @@
+DERGÂH GİRİŞİ VE İÇ MEKÂN DÜZENLEME — 30.10.2026
+
+Hazır Dergâh / İki katlı Dergâh ev paketi oyuncuya aittir.
+Yeni paketlerin tapusu Kurucu'ya verilir. Eski toolkit dergâhı sahipsiz,
+sakinsiz ve işlem geçmişi yoksa açılışta düzeltilir. Satılmış, bağışlanmış,
+NPC sahipli veya tereke kayıtlarına dokunulmaz. Mevcut döşeme korunur.
+Halka açık ibadet binası olarak ayarlanan paket bu geçişe dahil değildir.
+Kapıdaki hedef Dergâh ise E · Dergâha gir görünür.
+Toplantı katılımı mevcut davet / saat / erişim kurallarıyla çalışır.
+
+Toolkit: dergâh paketinde NPC sahibi seçilmez; Oyuncu / Kurucu gösterilir.
+Tek eşya seçince köşe ve kenar tutamaçlarından boyutlandırılabilir.
+Köşe + Shift oranı korur, kenar yalnız bir boyutu değiştirir.
+Bir sürükleme Ctrl+Z ile geri alınır. Çarpışma boyutu bağımsız kalır;
+oturma kutuları ve bükülmüş PNG noktaları görselle ölçeklenir.
+Çarpışma çizimi, oturma çizimi ve şekli bük modlarında bu tutamaçlar gizlidir.
+
+Kutuyu sil aracı otomatik numaralı oturma noktasını da silebilir.
+Halı silinmez; boş seat_boxes listesi otomatik oturmayı engeller.
+Otomatik yerleşime dön düğmesi veya Ctrl+Z noktayı geri getirir.
+Bilinen dergah-kit ve room-kit divanları, daha önce yalnız dekor bırakılmış
+ve açıkça oturulamaz seçilmemişse oturak olarak yorumlanır. Özel seçimler korunur.
+İç mekân JSON'unuz kendiliğinden yeniden yazılmaz; toolkitte KAYDET gerekir.
+
+Doğrulama:
+node tests/InteriorResizeTest.cjs
+node tests/SeatBoxEditorTest.cjs
+powershell -File tests/RunContent.ps1 LodgeOwnershipTest
+powershell -File tests/RunContent.ps1 LodgeEntryIntegrationTest

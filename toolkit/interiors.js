@@ -10,6 +10,15 @@
     }
   }
   const images=new Map();
+  let resizeDrag=null;
+  const resizeHandles=[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
+  const handlePoint=(item,handle)=>mesh.project({...item,flip_x:false,flip_y:false},[handle[0]*item.width/2,handle[1]*item.height/2]);
+  function automaticBoxes(item){
+    const floor=layerModel.infer(item)==="floor";
+    const count=floor?Math.min(get("building").value==="mescit"?1:Math.max(1,Math.min(6,Number(item.seat_count)||1)),Math.max(1,Math.floor(item.width/38))):1;
+    const stride=Math.min(56,item.width/count);
+    return Array.from({length:count},(_,index)=>({x:floor?(index-(count-1)/2)*stride:0,y:0,width:Math.min(20,item.width/count),height:Math.min(20,item.height)}));
+  }
   // Same room-backplate texture and coordinates as V07Home.gd/InteriorBackplate.gd.
   // This preview intentionally keeps all project files untouched until Save.
   const gameRoom=new Image(),testActor=new Image();
@@ -65,7 +74,7 @@
       [box.x-box.width/2,box.y+box.height/2]
     ];
     const seatLocations=item=>{
-      if(!item.seatable)return [];
+      if(item.seatable===false||(!item.seatable&&item.behavior!=="seat"))return [];
       if(authoredBoxes(item))return authoredBoxes(item).map(box=>{const [x,y]=mesh.project(item,[box.x,box.y]);return {x,y};});
       const floor=layerModel.infer(item)==="floor",requested=get("building").value==="mescit"?1:Math.max(1,Math.min(6,Number(item.seat_count)||1));
       const count=floor?Math.min(requested,Math.max(1,Math.floor(item.width/38))):1;
@@ -182,6 +191,13 @@
       }
     }
     // Technical overlays are always on top; turn them off for a clean scene.
+    if(!preview&&!warpMode&&seatMode==="off"&&get("collision-tool").value==="off"&&selected.length===1){
+      const active=current();
+      if(active){context.save();context.fillStyle="#ffe08a";context.strokeStyle="#1b2025";
+        for(const handle of resizeHandles){const [x,y]=handlePoint(active,handle);context.fillRect(x-5,y-5,10,10);context.strokeRect(x-5,y-5,10,10);}
+        context.restore();
+      }
+    }
     context.strokeStyle=gameMode?"#d8ba7955":"#967b51";
     context.strokeRect(180,181,920,422);
     if(get("grid").checked){
@@ -202,9 +218,10 @@
     const item=current();get("objects").replaceChildren();
     for(const entry of list()){const option=new Option(entry.asset.split("/").pop()+" · "+entry.behavior,entry.id);option.selected=selected.includes(entry.id);get("objects").add(option);}
     for(const field of Object.keys(fields)){get(field).disabled=!item;if(item)get(field).value=field.startsWith("collision_")?item.collision[field.slice(10)]:field.startsWith("effect_")?(item.effect||{x:0,y:0,scale:1})[field.slice(7)]:item[field];}
-    for(const field of ["flip_x","flip_y","solid","seatable"]){get(field).disabled=!item;get(field).checked=Boolean(item?.[field]);}
-    get("seat-count").disabled=!item||!item.seatable;get("seat-count").value=item?.seat_count||1;
-    get("seat-facing").disabled=!item||!item.seatable;
+    const canSit=Boolean(item&&(item.seatable??item.behavior==="seat"));
+    for(const field of ["flip_x","flip_y","solid","seatable"]){get(field).disabled=!item;get(field).checked=field==="seatable"?canSit:Boolean(item?.[field]);}
+    get("seat-count").disabled=!canSit;get("seat-count").value=item?.seat_count||1;
+    get("seat-facing").disabled=!canSit;
     get("seat-facing").value=item&&Number.isInteger(item.seat_facing)?String(item.seat_facing):"auto";
     get("seat-box-status").textContent=item?(Array.isArray(item.seat_boxes)?item.seat_boxes.length+" elle çizilmiş kutu · her birine 1 NPC": "Otomatik oturma · kutu çizerek konumları sen belirle"):"Önce bir mobilya, minder veya halı PNG'si seç.";
     get("render-layer").disabled=!item;
@@ -378,7 +395,7 @@
       const assets=await response.json();get("assets").replaceChildren();const query=get("search").value.toLowerCase();
       for(const asset of assets.filter(entry=>entry.name.toLowerCase().includes(query))){
         const button=document.createElement("button"),picture=document.createElement("img");picture.src=asset.url;picture.loading="lazy";button.append(picture,document.createTextNode(asset.name));
-        button.onclick=()=>{if(list().length>=100)return notice("En fazla 100 nesne.");const id="object_"+crypto.randomUUID();change(items=>items.push({id,asset:asset.path,x:640,y:380,width:100,height:80,angle:0,z:0,layer:layerModel.infer({asset:asset.path}),flip_x:false,flip_y:false,solid:false,collision:{width:80,height:40},behavior:"decor"}));selected=[id];sync();};get("assets").append(button);
+        button.onclick=()=>{if(list().length>=100)return notice("En fazla 100 nesne.");const id="object_"+crypto.randomUUID();change(items=>items.push(model.furnitureDefaults({id,asset:asset.path,x:640,y:380,width:100,height:80,angle:0,z:0,layer:layerModel.infer({asset:asset.path}),flip_x:false,flip_y:false,solid:false,collision:{width:80,height:40},behavior:"decor"})));selected=[id];sync();};get("assets").append(button);
       }notice(assets.length+" PNG tarandı.");
     }catch{notice("node tools/asset-studio.cjs çalıştır; http://127.0.0.1:8765 adresini aç.");}
   }
@@ -392,10 +409,11 @@
       if(!selected.includes(active.id)){selected=[active.id];sync();}
       const local=seatLocal(active,at);
       if(seatMode==="erase"){
-        const index=boxAt(active,local);
+        const boxes=Array.isArray(active.seat_boxes)?active.seat_boxes:(active.seatable||active.behavior==="seat"?automaticBoxes(active):[]);
+        const index=boxes.findIndex(box=>Math.abs(local[0]-box.x)<=Math.max(12,box.width/2)&&Math.abs(local[1]-box.y)<=Math.max(12,box.height/2));
         if(index<0)return notice("Silmek için çizili oturma kutusunun içine tıkla.");
         const id=active.id;
-        change(items=>{const item=items.find(e=>e.id===id);item.seat_boxes.splice(index,1);});
+        change(items=>{const item=items.find(e=>e.id===id);item.seat_boxes=boxes.filter((_,slot)=>slot!==index);});
         return notice("Oturma kutusu silindi. Ctrl+Z ile geri al veya Otomatik yerleşime dön.");
       }
       if(seatMode==="move"){
@@ -440,6 +458,11 @@
         return;
       }
     }
+    if(!warpMode&&selected.length===1){
+      const active=current();
+      const handle=active&&resizeHandles.find(handle=>{const [x,y]=handlePoint(active,handle);return Math.hypot(x-at.x,y-at.y)<=10;});
+      if(handle){resizeDrag={original:structuredClone(active),handle,checkpoint:false};canvas.setPointerCapture(event.pointerId);return;}
+    }
     const item=[...list()].sort((left,right)=>right.z-left.z||right.y-left.y).find(entry=>mesh.hit(entry,at));
     if(!item){selected=[];sync();return;}
     if(event.shiftKey||event.ctrlKey){selected=selected.includes(item.id)?selected.filter(id=>id!==item.id):[...selected,item.id];sync();return;}
@@ -453,6 +476,13 @@
     if(hit)selectIdentical(hit.asset);
   };
   canvas.onpointermove=event=>{
+    if(resizeDrag){
+      const item=list().find(entry=>entry.id===resizeDrag.original.id);if(!item)return;
+      const next=model.resize(resizeDrag.original,resizeDrag.handle,point(event),Boolean(event.shiftKey));
+      if(next.warp&&!mesh.valid(next.warp))return;
+      if(!resizeDrag.checkpoint){history.checkpoint();resizeDrag.checkpoint=true;edited=true;}
+      Object.assign(item,next);draw();return;
+    }
     if(seatDrag){
       const item=list().find(e=>e.id===seatDrag.itemId);
       if(!item){seatDrag=null;return;}
@@ -486,7 +516,7 @@
     dy=Math.max(...drag.original.map(item=>55-item.y),Math.min(dy,...drag.original.map(item=>620-item.y)));
     for(const original of drag.original){const item=list().find(entry=>entry.id===original.id);item.x=original.x+dx;item.y=original.y+dy;}draw();
   };
-  canvas.onpointerup=()=>{if(seatDrag){
+  canvas.onpointerup=()=>{if(resizeDrag){resizeDrag=null;sync();return;}if(seatDrag){
     const {kind,itemId,index,preview:box}=seatDrag;seatDrag=null;
     if(box){
       change(items=>{
@@ -509,7 +539,7 @@
     }
     drag=null;meshDrag=null;sync();return;
   }drag=null;meshDrag=null;sync();};
-  canvas.onpointercancel=()=>{seatDrag=null;collisionDrag=null;drag=null;meshDrag=null;sync();};
+  canvas.onpointercancel=()=>{if(resizeDrag?.checkpoint)history.undo();resizeDrag=null;seatDrag=null;collisionDrag=null;drag=null;meshDrag=null;sync();};
   function undo(){history.undo();preview=null;selected=[];edited=true;sync();}
   function redo(){history.redo();preview=null;selected=[];edited=true;sync();}
   function duplicate(){const additions=model.duplicate(list(),selected,()=> "object_"+crypto.randomUUID());if(!additions.length)return;if(list().length+additions.length>100)return notice("En fazla 100 nesne.");change(items=>items.push(...additions));selected=additions.map(item=>item.id);sync();}
@@ -566,7 +596,7 @@ get("export").onclick=()=>{
     const route=model.routes(list(),get("building").value,history.data.collision_paths?.[room]||[]);if((route.entryBlocked||route.blocked.length)&&!window.confirm("Geçiş yolu kapalı. Uyarıya rağmen dışa aktarılsın mı?"))return;
     const blob=new Blob([JSON.stringify(packet,null,2)],{type:"application/json"});if(blob.size>2000000)return notice("Paket 2 MB sınırını aşıyor.");const url=URL.createObjectURL(blob),anchor=document.createElement("a");anchor.href=url;anchor.download="interiors-bridge.json";anchor.click();URL.revokeObjectURL(url);
   };
-  Promise.all([StudioSave.load("interiors"),fetch("/content/living/bridge-revision.json").then(response=>response.json()).catch(()=>({revision:0}))]).then(([data,revision])=>{if(!edited&&!InteriorSchema.validate(data).length)history.data=data;get("revision").value=revision.revision;sync();}).catch(()=>{});
+  Promise.all([StudioSave.load("interiors"),fetch("/content/living/bridge-revision.json").then(response=>response.json()).catch(()=>({revision:0}))]).then(([data,revision])=>{if(!edited&&!InteriorSchema.validate(data).length){for(const key of Object.keys(data.rooms))data.rooms[key]=data.rooms[key].map(model.furnitureDefaults);history.data=data;}get("revision").value=revision.revision;sync();}).catch(()=>{});
   window.addEventListener("beforeunload",event=>{if(edited){event.preventDefault();event.returnValue="";}});
   // Look up the selected Toolkit building type; worship rooms preview as mescit.
   StudioSave.load("maplayout").then(doc=>{

@@ -45,7 +45,7 @@ static func target(life) -> Dictionary:
 		if game.player.position.distance_to(point)<=70 and clear_path(game,point):
 			var enterable: bool = life.properties.can_enter(identifier)
 			found.append({"kind":"toolkit_door","id":identifier,"position":point,
-				"label":("E · Hana / yatakhaneye gir" if life.state.data.properties[identifier].get("building_kind","")=="han" else "E · İbadethaneye gir") if enterable and life.state.data.properties[identifier].get("public_access",false) else ("E · Eve gir" if enterable else "E · Evi incele / satın al")})
+				"label":("E · Hana / yatakhaneye gir" if life.state.data.properties[identifier].get("building_kind","")=="han" else "E · İbadethaneye gir") if enterable and life.state.data.properties[identifier].get("public_access",false) else (("E · Dergâha gir" if life.state.data.properties[identifier].get("building_kind","")=="dergah" else "E · Eve gir") if enterable else "E · Evi incele / satın al")})
 	if game._near_home_door(): found.append({"kind":"own_home","id":"home","position":game.home_pos+Vector2(0,30),"label":"Evine gir"})
 	var grave: String = life.burials.nearby_grave()
 	if not grave.is_empty(): found.append({"kind":"grave","id":grave,"position":game.player.position,"label":"Mezarı incele"})

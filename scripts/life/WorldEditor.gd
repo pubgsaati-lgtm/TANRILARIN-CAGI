@@ -236,10 +236,11 @@ static func property_record(region: String, entry: Dictionary) -> Dictionary:
 	if entry.get("kind")!="building" or entry.get("service","decor") not in ["house","worship","inn"]: return {}
 	var inn: bool = entry.get("service","decor")=="inn"
 	var public_place: bool = entry.get("service","decor") in ["worship","inn"]
+	var player_lodge: bool = entry.get("service","")=="house" and entry.get("ready_preset","") in ["dergah","dergah_2floor"]
 	return {"name":str(entry.get("name","Yeni köy evi")),"region":region,
 		"x":float(entry.get("x",0)),"y":float(entry.get("y",0)),
-		"owners":[],"residents":[],"layout":[],"furnished":false,
-		"damage":0,"history":[],"price":0 if public_place else int(entry.get("price",25)),
+		"owners":[-1] if player_lodge else [],"residents":[],"layout":[],"furnished":false,
+		"damage":0,"history":[],"price":0 if public_place or player_lodge else int(entry.get("price",25)),
 		"fire_lit":false,"built":true,"extra":true,
 		"ready_preset":str(entry.get("ready_preset","")),
 		"building_kind":"dergah" if preload("res://scripts/life/ReadyBuildings.gd").catalog().get(entry.get("ready_preset",""),{}).get("building_kind","")=="dergah" else ("han" if inn else ("mescit" if public_place else "house")),"capacity":20 if inn else (18 if public_place else 8),
@@ -256,6 +257,10 @@ static func ensure_properties(life, candidate: Dictionary = {}) -> int:
 			var identifier: String = region+".toolkit_"+str(item.id)
 			if life.state.data.properties.has(identifier):
 				var existing: Dictionary = life.state.data.properties[identifier]
+				if record.owners==[-1] and existing.get("visual_from_map",false) and existing.get("owners",[]).is_empty() and existing.get("residents",[]).is_empty() and existing.get("history",[]).is_empty() and not existing.has("estate_uid"):
+					existing.owners = [-1]
+					existing.price = 0
+					existing.building_kind = "dergah"
 				# Convert only an unsold untouched test home; preserve purchased deeds.
 				if record.get("public_access",false) and existing.get("visual_from_map",false) and existing.get("owners",[]).is_empty() and existing.get("history",[]).is_empty():
 					existing["public_access"] = true

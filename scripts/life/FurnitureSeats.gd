@@ -33,6 +33,7 @@ func available() -> Dictionary:
 	var found: Dictionary = {}
 	for item in room.furniture:
 		var seat_enabled: bool = bool(item.get("seatable",false))
+		if item.has("seatable") and not seat_enabled: continue
 		if int(item.type) not in [1,2,9] and not seat_enabled: continue
 		var area: Rect2 = room._item_rect(item)
 		var center := area.get_center()
