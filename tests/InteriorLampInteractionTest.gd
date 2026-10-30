@@ -27,6 +27,15 @@ func run() -> void:
 	ok = ok and room.furniture[0].get("lamp_on",false)==true
 	room.material_lighting._process(0.3)
 	ok = ok and room.material_lighting.effects[0].enabled
+	item.effect = {"kind":"light","x":10,"y":-20,"scale":1.0,"enabled":true}
+	room.configure([item],false)
+	room.actor_position = Vector2(600,430)
+	room.interact()
+	room.material_lighting._process(0.3)
+	ok = ok and not room.material_lighting.effects[0].enabled
+	room.interact()
+	room.material_lighting._process(0.3)
+	ok = ok and room.material_lighting.effects[0].enabled and room.material_lighting.effects[0].position==Vector2(610,380)
 	game.free()
 	if ok: print("InteriorLampInteractionTest PASS")
 	else: push_error("Decorative lantern must toggle through E and retain its state on room reload")

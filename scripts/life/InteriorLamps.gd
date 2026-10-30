@@ -18,7 +18,7 @@ static func identifier(item: Dictionary) -> String:
 
 static func can_toggle(item: Dictionary) -> bool:
 	var effect: Dictionary = item.get("effect",{})
-	return effect.get("kind","")=="candle" and effect.get("enabled",false)
+	return effect.get("kind","") in ["candle","light"] and effect.get("enabled",false)
 
 static func set_enabled(room, item: Dictionary, enabled: bool) -> void:
 	if not can_toggle(item): return

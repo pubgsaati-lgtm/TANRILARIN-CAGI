@@ -259,7 +259,11 @@ func walkable(point: Vector2) -> bool:
 		if item.has("studio_id") and item.get("solid",false) and _item_rect(item).grow(10).has_point(point): return false
 	return true
 
+func studio_authored() -> bool:
+	return life!=null and life.interiors.rooms.has(str(life.home_id)) and not FLOORPLANS.active(self)
+
 func interior_walls() -> Array[Rect2]:
+	if studio_authored(): return []
 	return FLOORPLANS.obstacles(self) if FLOORPLANS.active(self) else BUILDINGS.walls(building_kind())
 
 func building_kind() -> String:
@@ -735,6 +739,7 @@ func _draw() -> void:
 	draw_line(Vector2(18,640),Vector2(1262,640),Color("8a7046"),1)
 	var room_texture: Texture2D = life.visuals.texture_for("room."+building_kind()) if life!=null else null
 	if room_texture==null and life!=null: room_texture = life.visuals.texture_for("room.house")
+	if studio_authored(): room_texture = IMPORTED.texture({"path":"res://assets/packs/lodge-demo/room.png"})
 	var material_room := str(life.home_id) if life!=null else ""
 	if life!=null: preload("res://scripts/life/ReadyBuildings.gd").select_room(material_room,life.state.data.properties.get(material_room,{}))
 	if imported_room_id!=material_room or imported_generation!=IMPORTED.generation:
@@ -748,9 +753,9 @@ func _draw() -> void:
 			material_backplate.texture_area = background_area
 			material_backplate.queue_redraw()
 	if room_texture!=null:
-		if building_kind() not in ["mescit","worship","mosque","chapel"] or IMPORTED.has_custom_surface(material_room,"floor"):
-			IMPORTED.surface(self,material_room,"floor",Rect2(165,171,950,444))
-		if building_kind() not in ["mescit","worship","mosque","chapel"] or IMPORTED.has_custom_surface(material_room,"wall"):
+		if (not studio_authored() and building_kind() not in ["mescit","worship","mosque","chapel"]) or IMPORTED.has_custom_surface(material_room,"floor"):
+			IMPORTED.surface(self,material_room,"floor",Rect2(185,171,910,424) if studio_authored() else Rect2(165,171,950,444))
+		if (not studio_authored() and building_kind() not in ["mescit","worship","mosque","chapel"]) or IMPORTED.has_custom_surface(material_room,"wall"):
 			IMPORTED.surface(self,material_room,"wall",Rect2(155,83,970,82),[Rect2(423,91,86,76),Rect2(713,91,86,76)])
 			ART.windows(self,ROOM)
 		for wall in interior_walls():

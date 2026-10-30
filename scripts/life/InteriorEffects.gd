@@ -1,7 +1,7 @@
 extends RefCounted
 
 static func valid(value: Variant) -> bool:
-	if not value is Dictionary or value.get("kind") not in ["none","candle","fire","steam"] or not value.get("enabled") is bool: return false
+	if not value is Dictionary or value.get("kind") not in ["none","candle","fire","steam","light"] or not value.get("enabled") is bool: return false
 	for field in ["x","y","scale"]:
 		var amount = value.get(field)
 		if not (amount is float or amount is int) or not is_finite(amount): return false
@@ -16,6 +16,7 @@ static func active(item: Dictionary, fire_lit: bool) -> bool:
 static func draw(canvas: CanvasItem, item: Dictionary, elapsed: float, fire_lit: bool) -> void:
 	if not active(item,fire_lit): return
 	var effect: Dictionary = item.effect
+	if effect.kind=="light": return # Illumination comes from InteriorLighting, without a painted flame.
 	var origin := Vector2(effect.x,effect.y)
 	var scale: float = effect.scale
 	var phase := elapsed+float(hash(str(item.get("id","")))%100)/17.0

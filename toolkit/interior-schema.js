@@ -36,7 +36,7 @@
         if(!object(item.collision)||!number(item.collision.width,1,400)||!number(item.collision.height,1,400)) errors.push("Çarpışma boyutu geçersiz.");
         if(item.effect!==undefined){
           const effect=item.effect;
-          if(!object(effect)||!["none","candle","fire","steam"].includes(effect.kind)||!number(effect.x,-200,200)||!number(effect.y,-200,200)||!number(effect.scale,0.1,4)||typeof effect.enabled!=="boolean")errors.push("Efekt ayarı geçersiz.");
+          if(!object(effect)||!["none","candle","fire","steam","light"].includes(effect.kind)||!number(effect.x,-200,200)||!number(effect.y,-200,200)||!number(effect.scale,0.1,4)||typeof effect.enabled!=="boolean")errors.push("Efekt ayarı geçersiz.");
         }
       }
     }

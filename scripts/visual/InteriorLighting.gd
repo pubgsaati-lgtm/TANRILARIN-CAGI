@@ -108,7 +108,7 @@ func refresh_layout() -> void:
 	surface_nodes.clear()
 	for child in room.get_children():
 		if child is CanvasItem and (child.name=="InteriorBackplate" or str(child.name).begins_with("ImportedSurface_")): surface_nodes.append(child)
-	var walls: Array = FLOORPLAN.obstacles(room) if room.get("floorplan_id")!=null and FLOORPLAN.active(room) else preload("res://scripts/life/BuildingInteriors.gd").walls(room.building_kind())
+	var walls: Array = room.interior_walls()
 	var next: String = str(room.furniture.hash())+str(room.building_kind())+str(walls.hash())
 	if next==signature: return
 	signature = next
@@ -119,7 +119,7 @@ func refresh_layout() -> void:
 		child.queue_free()
 	for item in room.furniture:
 		var effect: Dictionary = item.get("effect",{})
-		if effect.get("kind","") in ["candle","fire"] and effect.get("enabled",false):
+		if effect.get("kind","") in ["candle","fire","light"] and effect.get("enabled",false):
 			if source_items.size()<effects.size(): source_items.append(item)
 		elif effect.is_empty() and (int(item.get("type",-1))==4 or item.get("behavior","")=="fireplace"):
 			if hearth.is_empty(): hearth = item

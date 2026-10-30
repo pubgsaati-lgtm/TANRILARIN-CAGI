@@ -97,5 +97,16 @@ async function openRoom(start){
  assert.equal(changed.rooms['karakuyu.test_room'][0].width,225,'corner drag resizes instead of moving');
  resizing.get('undo').click();changed=await resizing.save();
  assert.equal(changed.rooms['karakuyu.test_room'][0].width,180,'whole drag is one undo step');
- console.log("SeatBoxEditorTest PASS: draw, save, move, erase, undo, reopen, original furniture preserved");
+ const precise=await openRoom(savedRoom),pc=precise.get('canvas');
+ pc.onpointerdown({clientX:595,clientY:400,pointerId:1,ctrlKey:true});
+ pc.onpointermove({clientX:615,clientY:410,pointerId:1,ctrlKey:true});pc.onpointerup();
+ let edited=(await precise.save()).rooms['karakuyu.test_room'][0];assert.equal(edited.x,562);assert.equal(edited.y,401);
+ precise.events.keydown({ctrlKey:true,key:'ArrowRight',target:{tagName:'BODY'},preventDefault(){}});
+ precise.get('quick-order').value='20';precise.get('quick-order').onchange();
+ precise.get('toggle-light').checked=true;precise.get('toggle-light').onchange();
+ pc.onpointerdown({clientX:573,clientY:381,pointerId:1});pc.onpointerup();
+ edited=(await precise.save()).rooms['karakuyu.test_room'][0];assert.equal(edited.x,563);assert.equal(edited.z,20);
+ assert.equal(edited.effect.kind,'light');assert.equal(edited.effect.x,10);assert.equal(edited.effect.y,-20);
+ precise.get('undo').click();edited=(await precise.save()).rooms['karakuyu.test_room'][0];assert.equal(edited.effect.x,0,'light placement is undoable');
+ console.log("SeatBoxEditorTest PASS: seats, resize, fine movement, draw order, light positioning and undo");
 })().catch(e=>{console.error(e);process.exitCode=1});

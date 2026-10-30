@@ -43,7 +43,7 @@
  }
  function draw(ctx){
   if(!doc)return;if(shown!==roomId())controls();
-  for(const [slot,area] of [['floor',[165,171,950,444]],['wall',[155,83,970,82]]]){
+  for(const [slot,area] of [['floor',[185,171,910,424]],['wall',[155,83,970,82]]]){
    const settings=doc.rooms[roomId()]?.[slot],entry=doc.library[settings?.material];if(!entry)continue;
    const im=picture(entry.maps.color);if(!im.complete||!im.naturalWidth)continue;
    const signature=JSON.stringify([slot,settings]);let layer=surfaces.get(signature);if(!layer){

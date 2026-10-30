@@ -10,7 +10,8 @@
     }
   }
   const images=new Map();
-  let resizeDrag=null,selectedSeat=null;
+  let resizeDrag=null,selectedSeat=null,lightPlacement=false,lightDrag=null;
+  const lightGeometry=item=>({...item,warp:undefined});
   const resizeHandles=[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
   const handlePoint=(item,handle)=>mesh.project({...item,flip_x:false,flip_y:false},[handle[0]*item.width/2,handle[1]*item.height/2]);
   function automaticBoxes(item){
@@ -217,6 +218,9 @@
   }
   function sync(){
     const item=current();get("objects").replaceChildren();
+    get("quick-order").disabled=!item;get("quick-order").value=String(item?.z===20?20:item?.z===-20?-20:0);
+    get("toggle-light").disabled=!item;get("toggle-light").checked=Boolean(item?.effect?.enabled&&["light","candle"].includes(item.effect.kind));
+    get("place-light").disabled=!get("toggle-light").checked;
     for(const entry of list()){const option=new Option(entry.asset.split("/").pop()+" · "+entry.behavior,entry.id);option.selected=selected.includes(entry.id);get("objects").add(option);}
     for(const field of Object.keys(fields)){get(field).disabled=!item;if(item)get(field).value=field.startsWith("collision_")?item.collision[field.slice(10)]:field.startsWith("effect_")?(item.effect||{x:0,y:0,scale:1})[field.slice(7)]:item[field];}
     const canSit=Boolean(item&&(item.seatable??item.behavior==="seat"));
@@ -286,6 +290,16 @@
     notice(count+" minder / halı oturulabilir yapıldı. Oturma noktalarını kontrol edip KAYDET'e bas.");
   };
   get("show-seats").onchange=draw;
+  get("quick-order").onchange=()=>{const active=current();if(!active)return;const id=active.id,value=Number(get("quick-order").value);change(items=>{
+    for(const item of items)if(item.id!==id&&layerModel.infer(item)===layerModel.infer(active)&&item.z===value&&value!==0)item.z=value>0?19:-19;
+    items.find(item=>item.id===id).z=value;
+  });};
+  get("toggle-light").onchange=()=>{const active=current();if(!active)return;const id=active.id,enabled=get("toggle-light").checked;
+    change(items=>{const item=items.find(item=>item.id===id);item.effect={...effect(item),kind:enabled?"light":"none",enabled};});
+    lightPlacement=enabled;seatMode="off";warpMode=false;get("collision-tool").value="off";
+    notice(enabled?"Işık noktasını koymak için eşyanın istediğin yerine tıkla.":"Işık etkileşimi kaldırıldı.");
+  };
+  get("place-light").onclick=()=>{lightPlacement=true;seatMode="off";warpMode=false;get("collision-tool").value="off";notice("Işık noktasının yerini tıkla.");};
   function seatTool(mode){
     seatMode=seatMode===mode?"off":mode;
     seatDrag=null;
@@ -414,6 +428,15 @@
     if(preview)return;
     const at=point(event);
     selectedSeat=null;
+    const lightItem=current();
+    if(lightItem&&lightItem.effect?.enabled&&["light","candle"].includes(lightItem.effect.kind)){
+      const [lx,ly]=mesh.project(lightGeometry(lightItem),[lightItem.effect.x,lightItem.effect.y]);
+      if(lightPlacement||(!warpMode&&seatMode==="off"&&get("collision-tool").value==="off"&&Math.hypot(at.x-lx,at.y-ly)<=9)){
+        history.checkpoint();edited=true;lightDrag={id:lightItem.id};lightPlacement=false;canvas.setPointerCapture(event.pointerId);
+        canvas.onpointermove(event);return;
+      }
+    }
+    lightPlacement=false;
     if(seatMode==="off"&&!warpMode&&get("collision-tool").value==="off"&&get("show-seats").checked&&!event.altKey){
       for(const item of [...list()].reverse()){
         if(item.seatable===false||(!item.seatable&&item.behavior!=="seat"))continue;
@@ -487,7 +510,7 @@
     }
     const item=[...list()].sort((left,right)=>right.z-left.z||right.y-left.y).find(entry=>mesh.hit(entry,at));
     if(!item){selected=[];sync();return;}
-    if(event.shiftKey||event.ctrlKey){selected=selected.includes(item.id)?selected.filter(id=>id!==item.id):[...selected,item.id];sync();return;}
+    if(event.shiftKey){selected=selected.includes(item.id)?selected.filter(id=>id!==item.id):[...selected,item.id];sync();return;}
     if(!selected.includes(item.id))selected=[item.id];
     drag={at,original:list().filter(entry=>selected.includes(entry.id)).map(entry=>({id:entry.id,x:entry.x,y:entry.y})),checkpoint:false};canvas.setPointerCapture(event.pointerId);sync();
   };
@@ -498,6 +521,7 @@
     if(hit)selectIdentical(hit.asset);
   };
   canvas.onpointermove=event=>{
+    if(lightDrag){const item=list().find(item=>item.id===lightDrag.id);if(!item)return;const [x,y]=mesh.unproject(lightGeometry(item),point(event));item.effect.x=Math.max(-200,Math.min(200,Math.round(x*10)/10));item.effect.y=Math.max(-200,Math.min(200,Math.round(y*10)/10));draw();return;}
     if(resizeDrag){
       const item=list().find(entry=>entry.id===resizeDrag.original.id);if(!item)return;
       const next=model.resize(resizeDrag.original,resizeDrag.handle,point(event),Boolean(event.shiftKey));
@@ -532,13 +556,16 @@
     }
     if(!drag)return;const at=point(event),first=drag.original[0];if(!first)return;
     if(!drag.checkpoint){history.checkpoint();drag.checkpoint=true;edited=true;}
-    const step=get("grid").checked?Number(get("grid-size").value):0;
-    let dx=model.snap(first.x+at.x-drag.at.x,step)-first.x,dy=model.snap(first.y+at.y-drag.at.y,step)-first.y;
+    const step=event.ctrlKey?0:get("grid").checked?Number(get("grid-size").value):0;
+    const factor=event.ctrlKey?0.1:1;
+    const previous=drag.lastAt||drag.at;
+    drag.dx=(drag.dx||0)+(at.x-previous.x)*factor;drag.dy=(drag.dy||0)+(at.y-previous.y)*factor;drag.lastAt=at;
+    let dx=model.snap(first.x+drag.dx,step)-first.x,dy=model.snap(first.y+drag.dy,step)-first.y;
     dx=Math.max(...drag.original.map(item=>120-item.x),Math.min(dx,...drag.original.map(item=>1160-item.x)));
     dy=Math.max(...drag.original.map(item=>55-item.y),Math.min(dy,...drag.original.map(item=>620-item.y)));
     for(const original of drag.original){const item=list().find(entry=>entry.id===original.id);item.x=original.x+dx;item.y=original.y+dy;}draw();
   };
-  canvas.onpointerup=()=>{if(resizeDrag){resizeDrag=null;sync();return;}if(seatDrag){
+  canvas.onpointerup=()=>{if(lightDrag){lightDrag=null;sync();return;}if(resizeDrag){resizeDrag=null;sync();return;}if(seatDrag){
     const {kind,itemId,index,preview:box}=seatDrag;seatDrag=null;
     if(box){
       change(items=>{
@@ -561,7 +588,7 @@
     }
     drag=null;meshDrag=null;sync();return;
   }drag=null;meshDrag=null;sync();};
-  canvas.onpointercancel=()=>{if(resizeDrag?.checkpoint)history.undo();resizeDrag=null;seatDrag=null;collisionDrag=null;drag=null;meshDrag=null;sync();};
+  canvas.onpointercancel=()=>{if(resizeDrag?.checkpoint||lightDrag)history.undo();lightDrag=null;resizeDrag=null;seatDrag=null;collisionDrag=null;drag=null;meshDrag=null;sync();};
   function undo(){history.undo();preview=null;selected=[];selectedSeat=null;edited=true;sync();}
   function redo(){history.redo();preview=null;selected=[];selectedSeat=null;edited=true;sync();}
   function duplicate(){const additions=model.duplicate(list(),selected,()=> "object_"+crypto.randomUUID());if(!additions.length)return;if(list().length+additions.length>100)return notice("En fazla 100 nesne.");change(items=>items.push(...additions));selected=additions.map(item=>item.id);sync();}
@@ -576,6 +603,7 @@
   for(const key of ["grid","grid-size","building","game-view","actor-preview","ceiling-fade"])get(key).onchange=draw;
   window.addEventListener("keydown",event=>{if(["INPUT","TEXTAREA","SELECT"].includes(event.target.tagName))return;
     const key=event.key.toLowerCase();
+    if(event.ctrlKey&&["arrowleft","arrowright","arrowup","arrowdown"].includes(key)&&selected.length){event.preventDefault();change(items=>{for(const item of items.filter(i=>selected.includes(i.id))){item.x=Math.max(120,Math.min(1160,item.x+(key==="arrowright"?1:key==="arrowleft"?-1:0)));item.y=Math.max(55,Math.min(620,item.y+(key==="arrowdown"?1:key==="arrowup"?-1:0)));}});return;}
     if(!event.ctrlKey&&!event.metaKey&&["delete","backspace"].includes(key)){
       if(selected.length){event.preventDefault();removeSelected();}
       return;

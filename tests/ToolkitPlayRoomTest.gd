@@ -12,6 +12,8 @@ func run() -> void:
 	ok = ok and launcher.open_room(game,identifier)
 	ok = ok and game.inside_home and game.v07_home.visible and game.life.home_id==identifier
 	ok = ok and game.life.state.data.properties[identifier].owners==[-1]
+	game.life.state.data.properties[identifier].building_kind = "dergah"
+	ok = ok and game.v07_home.studio_authored() and game.v07_home.interior_walls().is_empty()
 	game._v07_home_action("exit",{})
 	ok = ok and not game.inside_home
 	game.free()
