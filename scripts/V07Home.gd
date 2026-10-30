@@ -380,7 +380,12 @@ func _process(delta: float) -> void:
 		for guest in guests:
 			var key := str(guest.id)
 			var initial: Vector2 = Vector2(float(guest.get("from_x",ENTRY.x)),float(guest.get("from_y",ENTRY.y))) if guest.get("leaving_worship",false) else ENTRY
-			var current: Vector2 = guest_positions.get(key,initial)
+			# Admit one body at a time; unspawned guests wait outside the door.
+			if not guest_positions.has(key):
+				if guest_positions.values().any(func(at): return at.distance_to(initial)<GUEST_BODY_RADIUS*2.0+8): continue
+				guest_positions[key]=initial
+				guest_sitting[key]=0.0
+			var current: Vector2 = guest_positions[key]
 			current = seats.free_origin(current)
 			var target := Vector2(guest.x,guest.y)
 			var path_key := key+":"+str(target)
@@ -398,12 +403,19 @@ func _process(delta: float) -> void:
 			var segments: int = maxi(1,int(ceilf(current.distance_to(intended)/5.0)))
 			for segment in range(segments):
 				var step_at: Vector2 = moved.move_toward(intended,5.0)
-				if not guest_step_clear(key,step_at): break
+				if not guest_step_clear(key,step_at):
+					var direction := (next-moved).normalized()
+					var avoided := false
+					for angle in [PI/4,-PI/4,PI/2,-PI/2]:
+						var alternative := moved+direction.rotated(angle)*5.0
+						if guest_step_clear(key,alternative): step_at=alternative; avoided=true; break
+					if not avoided: break
 				moved = step_at
 			guest_positions[key] = moved
 			var movement: Vector2 = guest_positions[key]-current
 			guest_facing[key] = preload("res://scripts/visual/FounderAnimation.gd").direction(movement,int(guest_facing.get(key,0)))
 			guest_frames[key] = int(effect_time/0.13)%4 if movement.length()>0.1 else 0
+			if guest.get("standing",false) and guest_positions[key].distance_to(target)<5: guest_facing[key]=int(guest.get("facing",3))
 			var arrived: bool = guest.get("seated",false) and guest_positions[key].distance_to(target)<5
 			if arrived and guest.has("draw_x"): guest_seat_visuals[key] = Vector2(guest.draw_x,guest.draw_y)
 			guest_sitting[key] = move_toward(float(guest_sitting.get(key,0)),1.0 if arrived else 0.0,delta*3)
@@ -414,7 +426,7 @@ func _process(delta: float) -> void:
 				anim.actor=anim.actor_for(person.data)
 				var floor_pose: bool = guest.get("floor_seat",false)
 				anim.update(person.data,delta,movement,person.bubble_timer>0,arrived,floor_pose)
-				if arrived: anim.facing=int(guest.get("facing",0))
+				if arrived or (guest.get("standing",false) and guest_positions[key].distance_to(target)<5): anim.facing=int(guest.get("facing",0))
 			if guest.get("leaving_worship",false) and guest_positions[key].distance_to(ENTRY)<12.0:
 				life.gatherings.complete_worship_exit(int(guest.id))
 	var visual_target: Vector2 = actor_position
@@ -718,6 +730,7 @@ func guest_render_point(guest: Dictionary) -> Vector2:
 	return standing.lerp(guest_seat_visuals.get(key,standing),float(guest_sitting.get(key,0.0)))
 
 func _draw_guest(guest: Dictionary) -> void:
+	if not guest_positions.has(str(guest.id)): return
 	var key: String = str(guest.get("id",-1))
 	var standing: Vector2 = guest_positions.get(key,ENTRY)
 	var seated_guest: bool = guest.get("seated",false) and standing.distance_to(Vector2(float(guest.x),float(guest.y)))<5.0

@@ -2,6 +2,7 @@ extends RefCounted
 
 var room
 var occupants: Dictionary = {}
+var standing_occupants: Dictionary = {}
 var player_seat := ""
 var signature := ""
 var cached: Dictionary = {}
@@ -9,6 +10,7 @@ var cached: Dictionary = {}
 func reset(owner_room) -> void:
 	room = owner_room
 	occupants.clear()
+	standing_occupants.clear()
 	player_seat = ""
 	signature = ""
 	var used: Array = []
@@ -25,13 +27,22 @@ func reset(owner_room) -> void:
 		used.append(identifier)
 		assigned.append(identifier)
 
-func available() -> Dictionary:
+func available(include_standing: bool = false) -> Dictionary:
 	var current: String = JSON.stringify(room.furniture)+room.building_kind()
-	if current==signature: return cached
+	if current==signature: return slot_view(include_standing)
 	signature = current
 	room.guest_routes.clear()
 	var found: Dictionary = {}
-	for item in room.furniture:
+	# Sitting slots precede standing markers regardless of editor draw order.
+	var ordered: Array = room.furniture.filter(func(item): return item.get("behavior","")!="standing")
+	ordered.append_array(room.furniture.filter(func(item): return item.get("behavior","")=="standing"))
+	for item in ordered:
+		if item.get("behavior","")=="standing":
+			var point := Vector2(item.x,item.y)
+			if point.distance_to(room.ENTRY)<80 or not room.walkable(point) or room.guest_route(room.ENTRY,point).is_empty(): continue
+			if found.values().any(func(slot): return Vector2(slot.x,slot.y).distance_to(point)<40): continue
+			found[str(item.seat_id)]={"x":point.x,"y":point.y,"draw_x":point.x,"draw_y":point.y,"facing":int(item.get("seat_facing",3)),"standing":true,"follow_speaker":not item.has("seat_facing")}
+			continue
 		var seat_enabled: bool = bool(item.get("seatable",false))
 		if item.has("seatable") and not seat_enabled: continue
 		if int(item.type) not in [1,2,9] and not seat_enabled: continue
@@ -99,16 +110,33 @@ func available() -> Dictionary:
 				var facing: int = int(item.get("seat_facing",default_facing))
 				found[key] = {"x":approach.x,"y":approach.y,"draw_x":approach.x,"draw_y":approach.y,"facing":facing,"floor_seat":cushion or int(item.type)==9}
 				break
+	# Old rooms still need safe overflow positions; never stack on a chair or door.
+	for y in [500,440,380,320,260]:
+		for x in [300,380,460,540,740,820,900,980]:
+			if found.size()>=24: break
+			var point := Vector2(x,y)
+			if not room.walkable(point) or room.guest_route(room.ENTRY,point).is_empty(): continue
+			if found.values().any(func(slot): return Vector2(slot.draw_x,slot.draw_y).distance_to(point)<60 or Vector2(slot.x,slot.y).distance_to(point)<60): continue
+			found["overflow_%s_%s"%[x,y]]={"x":x,"y":y,"draw_x":x,"draw_y":y,"standing":true,"follow_speaker":true,"facing":3}
 	cached = found
-	return found
+	return slot_view(include_standing)
+
+func slot_view(include_standing: bool) -> Dictionary:
+	if include_standing: return cached
+	var result: Dictionary = {}
+	for key in cached:
+		if not cached[key].get("standing",false): result[key]=cached[key]
+	return result
 
 func assign(guests: Array) -> Array:
-	var slots := available()
+	var slots := available(true)
+	var reservations: Dictionary = occupants.duplicate()
+	reservations.merge(standing_occupants)
 	var present: Array = []
 	for guest in guests:
 		if guest.get("can_sit",true): present.append(int(guest.id))
-	for key in occupants.keys():
-		if not slots.has(key) or int(occupants[key]) not in present or room.editing or key==player_seat: occupants.erase(key)
+	for key in reservations.keys():
+		if not slots.has(key) or int(reservations[key]) not in present or room.editing or key==player_seat: reservations.erase(key)
 	var result: Array = []
 	var handled: Array = []
 	for raw in guests:
@@ -119,28 +147,34 @@ func assign(guests: Array) -> Array:
 		guest.erase("seat_id")
 		if not room.editing and guest.get("can_sit",true):
 			var selected := ""
-			for key in occupants:
-				if int(occupants[key])==int(guest.id): selected = key; break
+			for key in reservations:
+				if int(reservations[key])==int(guest.id): selected = key; break
 			if selected.is_empty():
 				for key in slots:
-					if not occupants.has(key) and key!=player_seat:
+					if not reservations.has(key) and key!=player_seat:
 						if room.life!=null and room.life.personal_prayer.position_reserved(Vector2(slots[key].x,slots[key].y)): continue
 						selected = key
-						occupants[key] = int(guest.id)
+						reservations[key] = int(guest.id)
 						break
 			if not selected.is_empty():
 				guest.merge(slots[selected],true)
 				guest.seat_id = selected
-				guest.seated = true
+				if slots[selected].get("follow_speaker",false): guest.facing=preload("res://scripts/visual/FounderAnimation.gd").direction(room.actor_position-Vector2(guest.x,guest.y),3)
+				guest.seated = not slots[selected].get("standing",false)
 		# Prayer direction belongs to the ritual, never an authored chair rotation.
 		if guest.get("worship_seated",false): guest.facing = 3
 		result.append(guest)
+	occupants.clear()
+	standing_occupants.clear()
+	for key in reservations:
+		if slots[key].get("standing",false): standing_occupants[key]=reservations[key]
+		else: occupants[key]=reservations[key]
 	return result
 
 func claim_player(index: int) -> bool:
 	if index<0 or index>=room.furniture.size(): return false
 	var key: String = room.furniture[index].get("seat_id","")
-	if not available().has(key) or occupants.has(key): return false
+	if not available().has(key) or available()[key].get("standing",false) or occupants.has(key): return false
 	player_seat = key
 	return true
 

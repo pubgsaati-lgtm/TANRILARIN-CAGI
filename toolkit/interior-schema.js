@@ -1,7 +1,7 @@
 (function(root) {
   "use strict";
   const lights=typeof module!=="undefined"?require("./window-lights-model.js"):root.WindowLightModel;
-  const behaviors=["decor","bookshelf","seat","fireplace","door","altar","bed"];
+  const behaviors=["decor","bookshelf","seat","fireplace","door","altar","bed","standing"];
   const layers=["floor","wall","object","ceiling"];
   const paint=typeof module!=="undefined"?require("./collision-paint.js"):root.CollisionPaint;
   const mesh=typeof module!=="undefined"?require("./interior-warp.js"):root.InteriorWarp;

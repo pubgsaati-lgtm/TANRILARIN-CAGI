@@ -1,5 +1,5 @@
 extends "res://scripts/life/LifeService.gd"
-const BEHAVIORS := ["decor","bookshelf","seat","fireplace","door","altar","bed"]
+const BEHAVIORS := ["decor","bookshelf","seat","fireplace","door","altar","bed","standing"]
 const RENDER_LAYERS := ["floor","wall","object","ceiling"]
 const STROKES = preload("res://scripts/life/CollisionStrokes.gd")
 
@@ -119,7 +119,8 @@ func apply(room) -> void:
 		retained = retained.filter(func(item): return item.get("studio_id","")!=spec.id)
 		var item: Dictionary = spec.duplicate(true)
 		item.studio_id = spec.id
-		item.type = {"decor":7,"bookshelf":6,"seat":1,"fireplace":4,"door":3,"altar":3,"bed":0}[spec.behavior]
+		item.type = {"decor":7,"bookshelf":6,"seat":1,"fireplace":4,"door":3,"altar":3,"bed":0,"standing":7}[spec.behavior]
+		if spec.behavior=="standing": item.solid=false; item.seatable=false
 		item.rotation = 0
 		retained.append(item)
 	room.furniture = retained
@@ -135,6 +136,7 @@ func rect(item: Dictionary) -> Rect2:
 	return Rect2(Vector2(item.x,item.y)-bounds/2,bounds)
 
 func draw(canvas: CanvasItem, item: Dictionary) -> void:
+	if item.get("behavior","")=="standing": return
 	var identifier: String = "studio:"+str(item.asset)
 	life.visuals.entries[identifier] = {"world":{"path":item.asset}}
 	var texture: Texture2D = life.visuals.texture_for(identifier)

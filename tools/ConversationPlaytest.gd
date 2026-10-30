@@ -12,6 +12,7 @@ static func prepare(game, room_id: String = "karakuyu.toolkit_ready_dergah_1") -
 	var slots: Dictionary = home.seats.available()
 	var leader := ""
 	for key in slots:
+		if slots[key].get("standing",false): continue
 		if leader.is_empty() or float(slots[key].y)<float(slots[leader].y): leader=key
 	if not leader.is_empty():
 		home.seats.player_seat=leader

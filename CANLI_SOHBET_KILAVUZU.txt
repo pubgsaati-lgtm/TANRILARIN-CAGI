@@ -67,3 +67,11 @@ Kitap ve ses bölümündeki Seçili sesi dene düğmesi cihazları karşılaşt�
 SOHBET_DENEMESI.ps1 kaydedilmiş dergâhı 10 dost dinleyici ve kurulu cihazlarla açar.
 Bu başlatıcı ayrı kayıt klasörü kullanır; normal oyuna altın veya NPC eklemez.
 Animasyon kaynakları ve yeniden üretim: assets/characters/shared_library/KULLANIM_KILAVUZU.txt
+
+AYAKTA DİNLEME NOKTALARI
+İç Mekân Studio: + Ayakta dinleme noktası düğmesine bas. Noktayı sürükle veya X/Y ile taşı.
+Oturma / dinleme yönü: sekiz ok yönünden birini seç; Otomatik seçeneği hocaya bakar.
+Delete noktayı siler, Ctrl+Z geri alır; KAYDET ile yalnız oda değişikliklerin yazılır.
+Noktalar oyunda görünmez, tek kişiliktir. Boş oturma yerleri önce kullanılır.
+Kapıya çok yakın, engelli veya erişilemeyen noktalar kullanılmaz. Eski odalarda güvenli boş alanlar otomatik kullanılır.
+Köylüler kapıdan tek tek girer ve ayrılanların rezervasyonları serbest kalır.

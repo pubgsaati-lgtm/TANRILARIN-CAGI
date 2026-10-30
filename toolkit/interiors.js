@@ -92,8 +92,9 @@
       context.rotate(item.angle*Math.PI/180);
       context.scale(item.flip_x?-1:1,item.flip_y?-1:1);
       const pic=image(item.asset),layer=layerModel.infer(item);
+      if(item.behavior==="standing"){context.fillStyle="rgba(70,170,190,.5)";context.fillRect(-16,-16,32,32);context.fillStyle="#fff";context.font="22px sans-serif";context.fillText(["↓","←","→","↑","↘","↙","↗","↖"][item.seat_facing??3],-10,7);}
       if(get("ceiling-fade").checked&&layer==="ceiling")context.globalAlpha=0.38;
-      if(pic.complete&&pic.naturalWidth){
+      if(item.behavior!=="standing"&&pic.complete&&pic.naturalWidth){
         if(Array.isArray(item.warp)&&mesh.valid(item.warp))mesh.draw(context,pic,item);
         else context.drawImage(pic,-item.width/2,-item.height/2,item.width,item.height);
       }
@@ -228,7 +229,7 @@
     const canSit=Boolean(item&&(item.seatable??item.behavior==="seat"));
     for(const field of ["flip_x","flip_y","solid","seatable"]){get(field).disabled=!item;get(field).checked=field==="seatable"?canSit:Boolean(item?.[field]);}
     get("seat-count").disabled=!canSit;get("seat-count").value=item?.seat_count||1;
-    get("seat-facing").disabled=!canSit;
+    get("seat-facing").disabled=!canSit&&item?.behavior!=="standing";
     get("seat-facing").value=item&&Number.isInteger(item.seat_facing)?String(item.seat_facing):"auto";
     get("seat-box-status").textContent=item?(Array.isArray(item.seat_boxes)?item.seat_boxes.length+" elle çizilmiş kutu · her birine 1 NPC": "Otomatik oturma · kutu çizerek konumları sen belirle"):"Önce bir mobilya, minder veya halı PNG'si seç.";
     get("render-layer").disabled=!item;
@@ -254,7 +255,12 @@
       item[field]=value;
     }else item[field]=value;});};
   }
-  const captions={decor:"Dekor",bookshelf:"Kitaplık",seat:"Oturak",fireplace:"Şömine",door:"Gizli geçit",altar:"Ayin masası",bed:"Yatak"};
+  get("add-standing").onclick=()=>{
+    const id="standing_"+Date.now();
+    change(items=>items.push({id,asset:"res://assets/characters/generated/adult.png",behavior:"standing",x:640,y:480,width:32,height:32,angle:0,z:0,layer:"floor",solid:false,seatable:false,seat_facing:3,flip_x:false,flip_y:false,collision:{width:1,height:1}}));
+    selected=[id];sync();notice("Ayakta dinleme noktası eklendi. Sürükle, ok yönünü seç; Delete siler, Ctrl+Z geri alır.");
+  };
+  const captions={decor:"Dekor",bookshelf:"Kitaplık",seat:"Oturak",fireplace:"Şömine",door:"Gizli geçit",altar:"Ayin masası",bed:"Yatak",standing:"Ayakta dinleme noktası"};
   for(const behavior of InteriorSchema.behaviors)get("behavior").add(new Option(captions[behavior]||behavior,behavior));
   for(const field of ["behavior","flip_x","flip_y","solid","seatable"])get(field).onchange=()=>{if(current()){const id=current().id,value=field==="behavior"?get(field).value:get(field).checked;change(items=>items.find(item=>item.id===id)[field]=value);}};
   get("seat-count").onchange=()=>{
@@ -264,7 +270,7 @@
   };
   get("seat-facing").onchange=()=>{
     const active=current(),value=get("seat-facing").value;
-    if(!active||active.seatable===false||(!active.seatable&&active.behavior!=="seat")||!(value==="auto"||["0","1","2","3","4","5","6","7"].includes(value))){sync();return;}
+    if(!active||(active.behavior!=="standing"&&(active.seatable===false||(!active.seatable&&active.behavior!=="seat")))||!(value==="auto"||["0","1","2","3","4","5","6","7"].includes(value))){sync();return;}
     const id=active.id;
     change(items=>{const item=items.find(entry=>entry.id===id);if(value==="auto")delete item.seat_facing;else item.seat_facing=Number(value);});
   };
