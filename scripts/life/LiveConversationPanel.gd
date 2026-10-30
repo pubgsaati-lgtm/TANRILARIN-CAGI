@@ -101,7 +101,8 @@ func _ready() -> void:
 	label(setup_box,"Normal ses yakındakilere ulaşır. Cihazlar için kurulum ve açık güç gerekir.")
 	mode = OptionButton.new()
 	for caption in ["Normal ses","Megafon","Mikrofon / hoparlör"]: mode.add_item(caption)
-	setup_box.add_child(mode)
+	chat.add_child(mode)
+	chat.move_child(mode,1)
 	volume = HSlider.new()
 	volume.min_value = 0
 	volume.max_value = 100
@@ -120,8 +121,8 @@ func _ready() -> void:
 	range_toggle.text = "Oda içindeki duyulma alanını göster"
 	range_toggle.toggled.connect(func(on): life.broadcast_equipment.show_range=on; game_redraw())
 	setup_box.add_child(range_toggle)
-	mode.item_selected.connect(func(_index): update_range())
-	volume.value_changed.connect(func(_value): update_range())
+	mode.item_selected.connect(func(_index): save_voice_selection(); update_range())
+	volume.value_changed.connect(func(_value): save_voice_selection(); update_range())
 	devices = VBoxContainer.new()
 	setup_box.add_child(devices)
 	var result_box := VBoxContainer.new()
@@ -178,6 +179,11 @@ func open_chat() -> void:
 	tabs.current_tab = 0
 	refresh()
 	entry.grab_focus()
+func save_voice_selection() -> void:
+	var selected_mode: String = ["normal","megaphone","speaker"][mode.selected]
+	life.community.data().settings = {"mode":selected_mode,"volume":int(volume.value)}
+	if notice!=null: notice.text="Ses çıkışı: "+mode.get_item_text(mode.selected)
+
 func send() -> void:
 	var outcome: Dictionary = life.conversation.send(entry.text,["normal","megaphone","speaker"][mode.selected],int(volume.value))
 	notice.text = outcome.reason

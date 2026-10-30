@@ -47,7 +47,7 @@ func _physics_process(delta: float) -> void:
 		if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): dir.x += 1.0
 		if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP): dir.y -= 1.0
 		if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN): dir.y += 1.0
-	velocity = dir.normalized() * move_speed * condition_speed
+	velocity = dir.normalized() * minf(move_speed,preload("res://scripts/visual/CharacterGait.gd").pace("walk",dir)) * condition_speed
 	var previous_position: Vector2 = position
 	move_and_slide()
 	position.x = clampf(position.x, 15.0, world_size.x-16)

@@ -29,7 +29,7 @@ static func prepare(game, room_id: String = "karakuyu.toolkit_ready_dergah_1") -
 	var voice: bool = game.voice_enabled
 	game.voice_enabled=false
 	life.conversation.start()
-	var result: Dictionary = life.conversation.send("Hoş geldiniz. Sorularınızı ve ihtiyaçlarınızı dinliyorum.","speaker",70)
+	var result: Dictionary = life.conversation.send("Hoş geldiniz. Sorularınızı ve ihtiyaçlarınızı dinliyorum.","megaphone",70)
 	game.voice_enabled=voice
 	if not result.ok: return false
 	var meeting: Dictionary = life.state.data.meetings[life.community.data().broadcast.meeting]

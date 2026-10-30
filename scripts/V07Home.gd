@@ -336,7 +336,8 @@ func move_actor(direction: Vector2, delta: float) -> void:
 			_ensure_free_position()
 			actor_visual = actor_position
 		return
-	var motion: Vector2 = direction.normalized()*67.5*clampf(delta,0,1)
+	var pace: float = preload("res://scripts/visual/CharacterGait.gd").pace("walk",direction,(96.0/128.0)*INTERIOR_ACTOR_SCALE/0.65)
+	var motion: Vector2 = direction.normalized()*minf(67.5,pace)*clampf(delta,0,1)
 	var steps: int = maxi(1,int(ceil(motion.length()/5.0)))
 	var increment: Vector2 = motion/steps
 	for step in range(steps):
@@ -402,7 +403,12 @@ func _process(delta: float) -> void:
 			if route.is_empty() and current.distance_to(target)>25: continue
 			# Move towards the next waypoint in bounded small steps to prevent
 			# tunneling through the player or another guest at low frame rates.
-			var intended: Vector2 = current.move_toward(next,100.0*minf(delta,0.1))
+			var guest_person = life.requests.npc(int(guest.id))
+			var guest_speed := 55.0
+			if guest_person!=null and not preload("res://scripts/visual/SharedCharacterAnimation.gd").actor_for(guest_person.data).is_empty():
+				var walk_clip: String = preload("res://scripts/visual/SharedCharacterAnimation.gd").choose(guest_person.data,true,false)
+				guest_speed = preload("res://scripts/visual/CharacterGait.gd").pace(walk_clip,next-current,INTERIOR_ACTOR_SCALE)
+			var intended: Vector2 = current.move_toward(next,guest_speed*minf(delta,0.1))
 			var moved: Vector2 = current
 			var segments: int = maxi(1,int(ceilf(current.distance_to(intended)/5.0)))
 			for segment in range(segments):
