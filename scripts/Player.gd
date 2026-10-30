@@ -8,6 +8,7 @@ var facing := 0
 var move_speed := 145.0
 var condition_speed := 1.0
 var world_size := Vector2(2496,1664)
+var founder_animation = preload("res://scripts/visual/FounderAnimation.gd").new()
 
 func _ready() -> void:
 	sprite = Sprite2D.new()
@@ -16,6 +17,7 @@ func _ready() -> void:
 	sprite.vframes = 4
 	sprite.offset = Vector2(0, -28)
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	founder_animation.apply(sprite,facing)
 	add_child(sprite)
 	var body := CollisionShape2D.new()
 	var shape := CapsuleShape2D.new()
@@ -62,4 +64,5 @@ func _physics_process(delta: float) -> void:
 			frame_idx = 1 if frame_idx == 0 else 0
 	else:
 		frame_idx = 0
-	sprite.frame = facing * 4 + frame_idx
+	founder_animation.step(delta,dir.length()>0.1)
+	founder_animation.apply(sprite,facing)

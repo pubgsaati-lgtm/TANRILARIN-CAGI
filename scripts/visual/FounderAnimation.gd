@@ -1,0 +1,89 @@
+extends RefCounted
+## Shared, transient visual state. Does not modify save data or NPC identities.
+const DIRECTORY := "res://assets/characters/founder_mixamo/"
+static var manifest: Dictionary = {}
+static var textures: Dictionary = {}
+var clip := "idle"
+var elapsed := 0.0
+var sitting := false
+var floor_seat := false
+
+static func clip_info(key: String) -> Dictionary:
+	if manifest.is_empty(): manifest = JSON.parse_string(FileAccess.get_file_as_string(DIRECTORY+"manifest.json"))
+	return manifest.get("clips",{}).get(key,{})
+
+static func texture(key: String) -> Texture2D:
+	if textures.has(key): return textures[key]
+	var info := clip_info(key)
+	if info.is_empty(): return null
+	var path: String = DIRECTORY+str(info.file)
+	var result: Texture2D
+	if ResourceLoader.exists(path): result = load(path)
+	else: result = ImageTexture.create_from_image(Image.load_from_file(path))
+	textures[key] = result
+	return result
+
+func reset() -> void:
+	sitting = false
+	floor_seat = false
+	play("idle")
+
+func play(key: String) -> void:
+	if clip==key: return
+	clip = key
+	elapsed = 0.0
+
+func locked() -> bool:
+	return clip in ["sit_down","stand_up"]
+
+func sit(on_floor: bool) -> void:
+	sitting = true
+	floor_seat = on_floor
+	play("floor_idle" if on_floor else "sit_down")
+
+func stand() -> void:
+	if locked(): return
+	if floor_seat:
+		sitting = false
+		play("idle")
+	else: play("stand_up")
+
+func step(delta: float, walking: bool, talking: bool = false) -> void:
+	elapsed += maxf(0,delta)
+	if locked():
+		if elapsed<float(clip_info(clip).get("duration",1)): return
+		if clip=="sit_down": play("chair_idle")
+		else:
+			sitting = false
+			play("idle")
+	if sitting: play("floor_idle" if floor_seat else ("chair_talk" if talking else "chair_idle"))
+	else: play("walk" if walking else ("argue" if talking else "idle"))
+
+func frame_index() -> int:
+	var info := clip_info(clip)
+	var count: int = int(info.get("frames",1))
+	var duration: float = maxf(0.01,float(info.get("duration",1)))
+	var progress: float = fposmod(elapsed,duration)/duration if info.get("loop",true) else clampf(elapsed/duration,0,0.9999)
+	return mini(count-1,int(progress*count))
+
+func anchor(direction: int) -> Vector2:
+	var info := clip_info(clip)
+	var points: Dictionary = info.anchors[clampi(direction,0,3)][frame_index()]
+	var foot := Vector2(float(points.feet[0]),float(points.feet[1]))
+	var hip := Vector2(float(points.hips[0]),float(points.hips[1]))
+	var amount: float = 1.0 if sitting else 0.0
+	if clip=="sit_down": amount = clampf(elapsed/float(info.duration),0,1)
+	elif clip=="stand_up": amount = 1.0-clampf(elapsed/float(info.duration),0,1)
+	return foot.lerp(hip,amount)
+
+func apply(sprite: Sprite2D, direction: int) -> void:
+	sprite.texture = texture(clip)
+	sprite.hframes = int(clip_info(clip).frames)
+	sprite.vframes = 4
+	sprite.frame = clampi(direction,0,3)*sprite.hframes+frame_index()
+	sprite.offset = Vector2(64,64)-anchor(direction)
+	sprite.scale = Vector2.ONE*0.65
+
+func paint(canvas: CanvasItem, at: Vector2, direction: int, size: float = 96) -> void:
+	var frame := Rect2(Vector2(frame_index()*128,clampi(direction,0,3)*128),Vector2(128,128))
+	canvas.draw_texture_rect_region(texture(clip),Rect2(at-anchor(direction)*(size/128.0),Vector2.ONE*size),frame)

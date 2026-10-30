@@ -1542,7 +1542,7 @@ func _update_all_ui() -> void:
 		var note: String=_safe_player_message(event_log[event_log.size()-1]) if not event_log.is_empty() else "Karakuyu seni bekliyor."
 		var stats: Dictionary={"day":day,"hour":hour,"minute":mins,"season":_season(),"weather":weather,
 			"region":life_catalog.entries.get(life_state.data.region_id,{}).get("name","Karakuyu"),
-			"player_name":founder_display_name,"player_rank":life.career.rank_name() if life!=null else "Köylü","player_texture":player.sprite.texture,
+			"player_name":founder_display_name,"player_rank":life.career.rank_name() if life!=null else "Köylü","player_texture":preload("res://scripts/CharacterVisual.gd").texture(preload("res://scripts/CharacterVisual.gd").PLAYER_PROFILE),
 			"temperature":life.seasonal.hud_text() if life!=null else "","rain":rain,"wind":wind,"wet":wet,"age":player_age,"belief":belief_name,
 			"hp":player_hp,"mana":mana,"stamina":stamina,"wood":wood,"stone":stone,"coins":coins,
 			"respect":respect,"fame":fame,"fear":fear,"influence":influence,"followers":follower_count,
@@ -2310,7 +2310,7 @@ func _v07_home_action(action_name: String, payload: Dictionary) -> void:
 		"sleep":
 			if life != null: life.open("sleep")
 		"sit":
-			if life!=null: life.open("inventory")
+			_toast("Oturdun. Kalkmak için E; kitap okumak için çantanı aç.")
 		"rest":
 			if life!=null:
 				_toast(life.library.rest(30).reason)

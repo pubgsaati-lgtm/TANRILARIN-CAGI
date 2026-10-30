@@ -149,18 +149,18 @@ static func extended_seated(identity: String, key: String) -> Texture2D:
 static func player_atlas(seated: bool) -> Texture2D:
 	var key := "young_bearded_seated" if seated else "young_bearded_walk"
 	if cache.has(key): return cache[key]
-	var source: Texture2D = load("res://assets/characters/player/young_bearded_source.png")
+	var animation = preload("res://scripts/visual/FounderAnimation.gd")
+	var clip: String = "chair_idle" if seated else "walk"
+	var source: Texture2D = animation.texture(clip)
 	var image := source.get_image()
-	# Source visually inspected: generous empty gutters, seated side order is right/left.
-	var columns := [90,330,560,790,1040]
-	var rows := [0,280,550,820,1100,1402]
+	var frames: int = int(animation.clip_info(clip).frames)
 	var atlas := Image.create(256,64 if seated else 256,false,Image.FORMAT_RGBA8)
 	atlas.fill(Color.TRANSPARENT)
 	for row in range(1 if seated else 4):
 		for col in range(4):
-			var source_row := 4 if seated else row
-			var source_col: int = [0,2,1,3][col] if seated else col
-			var cell := image.get_region(Rect2i(columns[source_col],rows[source_row],columns[source_col+1]-columns[source_col],rows[source_row+1]-rows[source_row]))
+			var source_row: int = col if seated else row
+			var source_col: int = 0 if seated else int(col*frames/4)
+			var cell := image.get_region(Rect2i(source_col*128,source_row*128,128,128))
 			clean_alpha(cell)
 			var cropped := cell.get_region(cell.get_used_rect())
 			var height := 42 if seated else 52

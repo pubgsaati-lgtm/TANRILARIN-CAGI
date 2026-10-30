@@ -52,6 +52,7 @@ var route_warning := ""
 var animation_frame: int = 0
 var editing: bool = false
 var seated: bool = false
+var founder_animation = preload("res://scripts/visual/FounderAnimation.gd").new()
 var guest_sitting: Dictionary = {}
 var guest_seat_visuals: Dictionary = {}
 var actor_visual := ENTRY
@@ -144,6 +145,7 @@ func _default_items() -> Array[Dictionary]:
 	]
 
 func configure(items: Array, start_furnished: bool = true) -> void:
+	founder_animation.reset()
 	guest_routes.clear()
 	guest_nav_grid = null
 	guest_nav_signature = ""
@@ -313,10 +315,14 @@ func guest_step_clear(identifier: String, point: Vector2) -> bool:
 
 func move_actor(direction: Vector2, delta: float) -> void:
 	if editing or direction.length_squared() < 0.01: return
+	if founder_animation.locked(): return
 	if seated:
-		seated = false
-		seats.release_player()
-		_ensure_free_position()
+		founder_animation.stand()
+		if not founder_animation.sitting:
+			seated = false
+			seats.release_player()
+			_ensure_free_position()
+		return
 	var motion: Vector2 = direction.normalized()*180.0*clampf(delta,0,1)
 	var steps: int = maxi(1,int(ceil(motion.length()/5.0)))
 	var increment: Vector2 = motion/steps
@@ -395,12 +401,22 @@ func _process(delta: float) -> void:
 			guest_sitting[key] = move_toward(float(guest_sitting.get(key,0)),1.0 if arrived else 0.0,delta*3)
 			if guest.get("leaving_worship",false) and guest_positions[key].distance_to(ENTRY)<12.0:
 				life.gatherings.complete_worship_exit(int(guest.id))
-	actor_visual = actor_visual.move_toward(actor_position,maxf(180,actor_visual.distance_to(actor_position)*8)*delta)
+	var visual_target: Vector2 = actor_position
+	if seated and seats.available().has(seats.player_seat):
+		var seat: Dictionary = seats.available()[seats.player_seat]
+		visual_target = Vector2(float(seat.get("draw_x",seat.x)),float(seat.get("draw_y",seat.y)))
+	actor_visual = actor_visual.move_toward(visual_target,maxf(180,actor_visual.distance_to(visual_target)*8)*delta)
 	feedback_seconds = maxf(0,feedback_seconds-delta)
 	var direction := Vector2(float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
 	var modal_open: bool = life != null and (life.quick.visible or life.panel.visible)
 	if direction != Vector2.ZERO and not modal_open: move_actor(direction,delta)
 	else: animation_frame = 0
+	if seated and not founder_animation.sitting: founder_animation.sit(_founder_floor_seat())
+	founder_animation.step(delta,direction!=Vector2.ZERO and not modal_open and not editing)
+	if seated and not founder_animation.sitting:
+		seated = false
+		seats.release_player()
+		_ensure_free_position()
 	if not editing:
 		selected = nearest_item()
 		use_button.text = "E · AYAĞA KALK" if seated else ("E · EVDEN ÇIK" if actor_position.distance_to(ENTRY) < 30 else ("E · "+("OTUR" if furniture[selected].get("seatable",false) else VERBS[int(furniture[selected].type)]) if selected >= 0 else "E · EŞYAYA YAKLAŞ"))
@@ -437,10 +453,12 @@ func interact() -> void:
 				life.quick.person(int(guest.id))
 				return
 	if seated:
-		seated = false
-		seats.release_player()
-		_ensure_free_position()
-		_set_status("Ayağa kalktın.")
+		founder_animation.stand()
+		if not founder_animation.sitting:
+			seated = false
+			seats.release_player()
+			_ensure_free_position()
+		_set_status("Ayağa kalkıyorsun.")
 		return
 	if current_floor==0 and actor_position.distance_to(ENTRY) < 30:
 		home_action.emit("exit",{})
@@ -457,6 +475,7 @@ func interact() -> void:
 			return
 		var sit_spot: Dictionary = seats.available()[seats.player_seat]
 		seated = true
+		founder_animation.sit(_founder_floor_seat())
 		actor_position = Vector2(float(sit_spot.x),float(sit_spot.y))
 		facing = int(sit_spot.get("facing",0))
 		home_action.emit("sit",{})
@@ -469,6 +488,7 @@ func interact() -> void:
 				_set_status("Bu oturma yeri dolu veya erişilemiyor.")
 				return
 			seated = true
+			founder_animation.sit(_founder_floor_seat())
 			actor_position = _item_rect(furniture[selected]).get_center()+Vector2(0,15)
 			facing = int(seats.available()[seats.player_seat].get("facing",0))
 			home_action.emit("sit",{})
@@ -628,6 +648,11 @@ func seated_depth(at: Vector2, sitting: bool) -> float:
 			if area.grow(12).has_point(at): depth = maxf(depth,area.end.y+1)
 	return depth
 
+func _founder_floor_seat() -> bool:
+	if selected<0 or selected>=furniture.size(): return false
+	var item: Dictionary = furniture[selected]
+	return int(item.get("type",-1)) in [7,9] or str(item.get("layer",""))=="floor" or "cushion" in str(item.get("asset","")) or "prayer_mat" in str(item.get("asset",""))
+
 func _draw_actor() -> void:
 	draw_rect(Rect2(actor_position-Vector2(15,3),Vector2(30,8)),Color("161c2155"))
 	var praying: bool = life!=null and (not life.personal_prayer.data().active.is_empty() or (life.player_action!=null and life.player_action.action in ["prayer","worship"]))
@@ -636,7 +661,7 @@ func _draw_actor() -> void:
 		preload("res://scripts/life/ActionVisual.gd").paint_prayer(self,actor_visual,CHARACTER.PLAYER_PROFILE,0,Time.get_ticks_msec()/1000.0,INTERIOR_ACTOR_SCALE)
 	else:
 		draw_set_transform(actor_visual,0,Vector2.ONE*INTERIOR_ACTOR_SCALE)
-		CHARACTER.paint(self,Vector2.ZERO,CHARACTER.PLAYER_PROFILE,0,facing,animation_frame,1.0 if seated else 0.0)
+		founder_animation.paint(self,Vector2.ZERO,facing)
 		draw_set_transform(Vector2.ZERO)
 	if life!=null and life.career.rewards.equipped() and not praying:
 		draw_set_transform(actor_visual,0,Vector2.ONE*INTERIOR_ACTOR_SCALE)
