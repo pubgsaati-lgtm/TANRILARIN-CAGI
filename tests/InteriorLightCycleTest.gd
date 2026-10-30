@@ -4,6 +4,7 @@ class Room extends Node2D:
 	var fire_lit := true
 	var effect_time := 0.0
 	var life = {"game":{"minute":720}}
+	func interior_walls() -> Array: return []
 	func building_kind() -> String: return "home"
 	func _item_rect(item: Dictionary) -> Rect2: return Rect2(Vector2(item.x,item.y),Vector2(40,40))
 func _initialize() -> void:

@@ -13,6 +13,12 @@ func data() -> Dictionary:
 	var root: Dictionary = life.community.data()
 	if not root.has("conversation"): root.conversation = {"active":false,"venue":"","topic":"mercy","book":"","log":[],"asked":{},"resolved":{},"pending":{},"present":[],"serial":0}
 	if not root.conversation.has("resolved"): root.conversation.resolved = {}
+	for key in ["events","last_summary","joined","left"]:
+		if not root.conversation.has(key): root.conversation[key] = []
+	for key in ["arrived","departures"]:
+		if not root.conversation.has(key): root.conversation[key] = {}
+	if not root.conversation.has("page"): root.conversation.page = 0
+	if not root.conversation.has("last_spoke"): root.conversation.last_spoke = state.now()
 	return root.conversation
 func book_options() -> Dictionary:
 	var options := {}
@@ -30,8 +36,10 @@ func audience() -> Array:
 	for guest in game.v07_home.guest_frame:
 		var id: int = int(guest.get("id",-1))
 		var person = npc(id)
-		if person==null or person.data.get("dead",false) or guest.get("leaving_worship",false): continue
+		if person==null or person.data.get("dead",false) or guest.get("leaving_worship",false) or id in data().left: continue
 		if not game.v07_home.guest_positions.has(str(id)): continue
+		var settings: Dictionary = life.community.data().settings
+		if int(data().serial)>0 and not life.broadcast_network.hears(person,state.data.properties.get(life.home_id,{}),str(settings.mode),int(settings.volume)): continue
 		if not found.has(id): found.append(id)
 	return found
 func start() -> Dictionary:
@@ -40,6 +48,11 @@ func start() -> Dictionary:
 	data().active = true
 	data().serial = 0
 	data().venue = life.home_id
+	data().events = []
+	data().joined = []
+	data().left = []
+	data().arrived = {}
+	data().departures = {}
 	data().present = []
 	data().pending = {}
 	add_line("Sohbet","Sohbet açıldı. Yalnız burada bulunanlar soru sorabilir.")
@@ -50,6 +63,7 @@ func set_topic(id: String, book_id: String = "") -> Dictionary:
 	elif not topics.has(id): return result(false,"Konu bulunamadı.")
 	data().topic = id
 	data().book = book_id
+	data().page = 0
 	data().pending = {}
 	changed.emit()
 	return result(true)
@@ -60,7 +74,7 @@ func excerpt() -> String:
 		return str(source.reference)+": "+str(source.excerpt)+" "+str(source.summary)
 	if data().topic=="own":
 		var book: Dictionary = life.faith_books.data().books.get(data().book,{})
-		return str(book.get("pages",[""])[0]).substr(0,450) if not book.get("pages",[]).is_empty() else ""
+		return str(book.get("pages",[""])[clampi(int(data().page),0,book.get("pages",[]).size()-1)]).substr(0,450) if not book.get("pages",[]).is_empty() else ""
 	return str(topics.get(data().topic,{}).get("text",""))
 func send(text: String, mode: String, volume: int) -> Dictionary:
 	if text.strip_edges().length()<3 or text.length()>450: return result(false,"3–450 karakter yaz.")
@@ -72,8 +86,9 @@ func send(text: String, mode: String, volume: int) -> Dictionary:
 	if not outcome.ok: return outcome
 	data().serial = int(data().serial)+1
 	add_line("Sen",text)
-	ask_next()
-	return result(true,"Söyledin. Cevap için söz isteyen kişiyi seç.")
+	data().last_spoke = state.now()
+	changed.emit()
+	return result(true,"Söyledin. Söz isteyenler arasından birini seç.")
 func question_for(person) -> Dictionary:
 	var topic: Dictionary = topics.get(data().topic,{})
 	var level: int = int(person.data.get("education",{}).get("faith",0))
@@ -94,22 +109,50 @@ func question_for(person) -> Dictionary:
 	if need=="money" and int(needs.get("money",0))<=0: return {}
 	if need=="food" and int(needs.get("food",0))<25: return {}
 	return topic
-func ask_next() -> void:
-	if not data().active or not data().pending.is_empty(): return
+func waiting() -> Array:
+	var result_list: Array = []
+	if not data().active or int(data().serial)==0: return result_list
 	for id in audience():
 		var person = npc(id)
 		var topic := question_for(person)
 		if topic.is_empty(): continue
 		var key := str(game.day)+":"+str(person.data.uid)+":"+str(topic.id)
-		if data().asked.has(key): continue
-		data().asked[key] = true
-		while data().asked.size()>512: data().asked.erase(data().asked.keys()[0])
-		data().pending = {"npc":id,"key":key,"topic":topic.duplicate(true)}
-		if not known(person):
-			state.data.known_people[str(person.data.uid)] = true
-			add_line(str(person.data.name),"Ben "+str(person.data.name)+". Bir şey sormak istiyorum.")
-		add_line(str(person.data.name),str(topic.question))
-		return
+		if not data().asked.has(key): result_list.append(id)
+	return result_list
+func ask_next() -> void:
+	if not waiting().is_empty(): give_floor(int(waiting()[0]))
+func give_floor(id: int) -> Dictionary:
+	if not data().pending.is_empty(): return result(false,"Önce söz verdiğin kişinin sorusunu cevapla veya sözünü bitir.")
+	if id not in waiting(): return result(false,"Bu kişi şu anda söz beklemiyor.")
+	var person = npc(id)
+	var topic := question_for(person)
+	var key := str(game.day)+":"+str(person.data.uid)+":"+str(topic.id)
+	data().asked[key] = true
+	while data().asked.size()>512: data().asked.erase(data().asked.keys()[0])
+	data().pending = {"npc":id,"key":key,"topic":topic.duplicate(true)}
+	if not known(person):
+		state.data.known_people[str(person.data.uid)] = true
+		add_line(str(person.data.name),"Ben "+str(person.data.name)+". Bir şey sormak istiyorum.")
+	var memory: String = life.conversation_care.recall(person.data)
+	if not memory.is_empty(): add_line(str(person.data.name),memory)
+	add_line(str(person.data.name),str(topic.question))
+	record("question",str(person.data.name)+": "+str(topic.question))
+	return result(true,"Söz sırası "+str(person.data.name)+" kişisinde.")
+func finish_turn() -> void:
+	data().pending = {}
+	changed.emit()
+func record(kind: String, text: String) -> void:
+	data().events.append({"kind":kind,"text":text,"at":state.now()})
+	while data().events.size()>100: data().events.pop_front()
+	changed.emit()
+func summary() -> Array:
+	return data().events if data().active else data().last_summary
+func select_page(page: int) -> Dictionary:
+	var book: Dictionary = life.faith_books.data().books.get(data().book,{})
+	if data().topic!="own" or page<0 or page>=book.get("pages",[]).size(): return result(false,"Geçerli kitap sayfası seç.")
+	data().page = page
+	data().pending = {}
+	return result(true,"Sayfa %d seçildi." % (page+1))
 func answer(index: int) -> Dictionary:
 	var pending: Dictionary = data().pending
 	if pending.is_empty() or int(pending.npc) not in audience(): return result(false,"Soruyu soran kişi artık burada değil.")
@@ -133,11 +176,26 @@ func answer(index: int) -> Dictionary:
 	if data().topic=="own" and member.get("book","")==data().book: member.conviction = clampi(int(member.get("conviction",50))+int(answer.interest),0,100)
 	data().pending = {}
 	add_line("Sen",str(answer.text))
-	add_line(str(person.data.name),str(answer.reply))
+	var reaction: String = str(answer.reply)
+	if int(answer.trust)>0:
+		if int(person.data.get("doubt",0))>=60: reaction += " Yine de hemen ikna olduğumu sanma; seni gözlemleyeceğim."
+		elif int(person.data.get("trust",0))>=65: reaction += " Sana eskisinden daha rahat danışabiliyorum."
+	else:
+		if life.personality.reluctant(person.data): reaction += " Daha önceki sözün de aklımda."
+	add_line(str(person.data.name),reaction)
+	record("answer",str(person.data.name)+": güven %+d, öğretiye ilgi %+d · %s" % [int(answer.trust),int(answer.interest),reaction])
 	life.voice.speak(str(answer.text))
 	return result(true,"Cevabın güvenini ve öğretiye yaklaşımını etkiledi. Yardım ihtiyacı ayrıca karşılanmalı.")
 func end() -> void:
+	for key in data().departures.keys():
+		var person = npc(int(key))
+		if person!=null:
+			person.data.gathering_venue = ""
+			person.visible = true
+	data().departures.clear()
+	life.broadcast_equipment.moving = ""
 	if data().active: add_line("Sohbet","Sohbet sona erdi.")
+	data().last_summary = data().events.duplicate(true)
 	data().active = false
 	data().pending = {}
 	var broadcast: Dictionary = life.community.data().broadcast
@@ -145,21 +203,29 @@ func end() -> void:
 		life.messages.cancel(str(broadcast.get("meeting","")))
 		broadcast.clear()
 	life.voice.stop()
+	changed.emit()
 func tick(delta: float) -> void:
 	if not data().active: return
 	if not game.inside_home or life.home_id!=data().venue or game.game_over or game.conflict.active(): end(); return
 	clock += delta
 	if clock<5: return
 	clock = 0
+	advance_departures()
+	evaluate_departures()
 	var present := audience()
 	for id in present:
-		if id not in data().present: add_line("Sohbet",(str(npc(id).data.name) if known(npc(id)) else "Bir ziyaretçi")+" sohbete katıldı.")
+		if id not in data().present:
+			var name: String = str(npc(id).data.name) if known(npc(id)) else "Bir ziyaretçi"
+			add_line("Sohbet",name+" sohbete katıldı.")
+			if id not in data().joined: data().joined.append(id)
+			data().arrived[str(id)] = state.now()
+			record("arrival",name+" dinlemeye geldi.")
 	for id in data().present:
 		if id not in present: add_line("Sohbet","Bir dinleyici ayrıldı.")
 	data().present = present
 	if not data().pending.is_empty() and data().pending.npc not in present: data().pending = {}; changed.emit()
 	keep_alive(state.now())
-	if int(data().serial)>0: ask_next()
+	changed.emit()
 
 func keep_alive(now: float) -> void:
 	if not data().active or not game.inside_home or life.home_id!=data().venue: return
@@ -169,3 +235,48 @@ func keep_alive(now: float) -> void:
 	var meeting: Dictionary = state.data.meetings.get(broadcast.get("meeting",""),{})
 	if not meeting.is_empty() and meeting.get("status","") in ["scheduled","gathering"]:
 		meeting.duration = maxf(float(meeting.get("duration",60)),now-float(meeting.starts_at)+60)
+
+func evaluate_departures() -> void:
+	var broadcast: Dictionary = life.community.data().broadcast
+	var meeting: Dictionary = state.data.meetings.get(broadcast.get("meeting",""),{})
+	if meeting.is_empty(): return
+	for id in meeting.get("attendee_ids",[]).duplicate():
+		if id in data().left: continue
+		var person = npc(int(id))
+		if person==null: continue
+		var elapsed: float = state.now()-float(data().arrived.get(str(id),state.now()))
+		if elapsed<15: continue
+		var reason := ""
+		if int(person.data.get("life_hunger",0))>=85: reason = "Çok acıktım; yemek bulmam gerekiyor."
+		elif int(person.data.get("interest",50))<25 and elapsed>=30: reason = "Bu konu ilgimi çekmedi; başka işlerim var."
+		elif state.now()-float(data().last_spoke)>=45: reason = "Uzun süredir konuşma yok; sonra uğrarım."
+		elif elapsed>=120: reason = "Dinlediğim yeterli; günlük işlerime dönmeliyim."
+		if not reason.is_empty(): leave(int(id),reason)
+func leave(id: int, reason: String) -> void:
+	if id in data().left: return
+	data().left.append(id)
+	var meeting: Dictionary = state.data.meetings.get(life.community.data().broadcast.get("meeting",""),{})
+	if not meeting.is_empty():
+		meeting.attendee_ids.erase(id)
+		meeting.notified_ids.erase(id)
+		meeting.positions.erase(str(id))
+		meeting.decisions[str(id)] = reason
+	var at: Vector2 = game.v07_home.guest_positions.get(str(id),game.v07_home.ENTRY)
+	data().departures[str(id)] = {"id":id,"x":game.v07_home.ENTRY.x,"y":game.v07_home.ENTRY.y,"from_x":at.x,"from_y":at.y,"seated":false,"can_sit":false,"leaving_worship":true}
+	var person = npc(id)
+	var name: String = str(person.data.name) if known(person) else "Bir ziyaretçi"
+	add_line(name,reason)
+	record("departure",name+": "+reason)
+	if not data().pending.is_empty() and data().pending.npc==id: finish_turn()
+func advance_departures() -> void:
+	for key in data().departures.keys():
+		var at: Vector2 = game.v07_home.guest_positions.get(key,game.v07_home.ENTRY)
+		if at.distance_to(game.v07_home.ENTRY)>25: continue
+		var person = npc(int(key))
+		if person!=null:
+			person.data.gathering_venue = ""
+			person.visible = true
+			person.go_to(person.position,"routine")
+		data().departures.erase(key)
+func departure_guests() -> Array:
+	return data().departures.values() if game.inside_home and data().venue==life.home_id else []

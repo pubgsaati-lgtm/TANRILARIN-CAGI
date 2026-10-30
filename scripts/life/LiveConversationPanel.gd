@@ -8,9 +8,21 @@ var topics: OptionButton
 var mode: OptionButton
 var volume: HSlider
 var topic_keys: Array = []
+var tabs: TabContainer
+var status: Label
+var page: SpinBox
+var summary_text: RichTextLabel
+var devices: VBoxContainer
+var reply_signature := ""
+var dragging := false
+var resizing := false
+var drag_origin := Vector2.ZERO
+var original_position := Vector2.ZERO
+var original_size := Vector2.ZERO
 func _ready() -> void:
 	position = Vector2(710,95)
 	size = Vector2(540,570)
+	custom_minimum_size = Vector2(430,470)
 	z_index = 80
 	var skin = preload("res://scripts/V08Skin.gd")
 	var style = skin.panel()
@@ -28,59 +40,104 @@ func _ready() -> void:
 	var heading := HBoxContainer.new()
 	box.add_child(heading)
 	var title := Label.new()
-	title.text = "CANLI SOHBET"
+	title.text = "CANLI SOHBET · sürükle"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.mouse_filter = Control.MOUSE_FILTER_STOP
+	title.gui_input.connect(func(event):
+		if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
+			dragging = event.pressed
+			drag_origin = get_global_mouse_position()
+			original_position = position)
 	heading.add_child(title)
-	button(heading,"Bitir",func(): life.conversation.end(); hide())
-	button(heading,"Gizle · Esc",hide)
+	button(heading,"Bitir",func(): life.conversation.end(); tabs.current_tab=2; refresh())
+	button(heading,"Gizle",hide)
+	status = label(box,"")
+	tabs = TabContainer.new()
+	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_child(tabs)
+	var chat := VBoxContainer.new()
+	chat.name = "Sohbet"
+	tabs.add_child(chat)
 	topics = OptionButton.new()
-	box.add_child(topics)
+	chat.add_child(topics)
 	topics.item_selected.connect(func(index):
 		var key: String = topic_keys[index]
 		var outcome: Dictionary = life.conversation.set_topic("own",key.trim_prefix("book:")) if key.begins_with("book:") else life.conversation.set_topic(key)
-		notice.text = outcome.reason)
-	button(box,"Konu metnini yazı alanına al",func(): entry.text = life.conversation.excerpt())
+		notice.text = outcome.reason; refresh())
 	transcript = RichTextLabel.new()
-	transcript.custom_minimum_size = Vector2(500,150)
+	transcript.custom_minimum_size.y = 110
 	transcript.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	transcript.scroll_following = true
-	box.add_child(transcript)
+	chat.add_child(transcript)
+	var reply_scroll := ScrollContainer.new()
+	reply_scroll.custom_minimum_size.y = 145
+	reply_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	chat.add_child(reply_scroll)
 	replies = VBoxContainer.new()
-	box.add_child(replies)
-	var audio := HBoxContainer.new()
-	box.add_child(audio)
+	replies.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	reply_scroll.add_child(replies)
+	entry = LineEdit.new()
+	entry.max_length = 450
+	entry.placeholder_text = "Konuşmanı yaz · Enter ile söyle"
+	chat.add_child(entry)
+	entry.text_submitted.connect(func(_text): send())
+	button(chat,"Söyle",send)
+	var setup_scroll := ScrollContainer.new()
+	setup_scroll.name = "Kitap ve ses"
+	setup_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	tabs.add_child(setup_scroll)
+	var setup_box := VBoxContainer.new()
+	setup_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	setup_scroll.add_child(setup_box)
+	label(setup_box,"Kitabını Sohbet bölümündeki konu listesinden seç.")
+	page = SpinBox.new()
+	page.min_value = 1
+	page.max_value = 1
+	page.prefix = "Sayfa "
+	setup_box.add_child(page)
+	page.value_changed.connect(func(value):
+		if life.conversation.data().topic=="own": notice.text=life.conversation.select_page(int(value)-1).reason; refresh())
+	button(setup_box,"Seçili metni yazı alanına al",func(): entry.text=life.conversation.excerpt(); tabs.current_tab=0; entry.grab_focus())
+	label(setup_box,"Normal ses yakındakilere ulaşır. Cihazlar için kurulum ve açık güç gerekir.")
 	mode = OptionButton.new()
-	for label in ["Normal ses","Megafon","Mikrofon / hoparlör"]: mode.add_item(label)
-	audio.add_child(mode)
+	for caption in ["Normal ses","Megafon","Mikrofon / hoparlör"]: mode.add_item(caption)
+	setup_box.add_child(mode)
 	volume = HSlider.new()
 	volume.min_value = 0
 	volume.max_value = 100
 	volume.value = 50
-	volume.custom_minimum_size.x = 110
-	audio.add_child(volume)
-	button(audio,"Sesi durdur",func(): life.voice.stop())
-	var equipment := VBoxContainer.new()
-	button(box,"Ses cihazları / Yerleştirme",func(): equipment.visible = not equipment.visible)
-	box.add_child(equipment)
-	equipment.hide()
-	var devices := HBoxContainer.new()
-	equipment.add_child(devices)
-	for kind in ["megaphone","microphone","speaker"]:
-		var key: String = kind
-		var label: String = {"megaphone":"Megafon · 15","microphone":"Mikrofon · 20","speaker":"Hoparlör · 30"}[key]
-		button(devices,label,func(): notice.text = life.community.install(key).reason)
-	button(equipment,"Mikrofonu yanıma yerleştir",func(): notice.text = life.broadcast_equipment.move_microphone().reason)
-	entry = LineEdit.new()
-	entry.max_length = 450
-	entry.placeholder_text = "Konuşmanı yaz · Enter ile söyle"
-	box.add_child(entry)
-	entry.text_submitted.connect(func(_text): send())
-	button(box,"Söyle",send)
-	notice = Label.new()
-	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(notice)
+	setup_box.add_child(volume)
+	label(setup_box,"Ses düzeyi · 0–100")
+	button(setup_box,"Sesi durdur",func(): life.voice.stop())
+	var range_toggle := CheckBox.new()
+	range_toggle.text = "Oda içindeki duyulma alanını göster"
+	range_toggle.toggled.connect(func(on): life.broadcast_equipment.show_range=on; game_redraw())
+	setup_box.add_child(range_toggle)
+	mode.item_selected.connect(func(_index): update_range())
+	volume.value_changed.connect(func(_value): update_range())
+	devices = VBoxContainer.new()
+	setup_box.add_child(devices)
+	var result_box := VBoxContainer.new()
+	result_box.name = "Sonuçlar"
+	tabs.add_child(result_box)
+	summary_text = RichTextLabel.new()
+	summary_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	result_box.add_child(summary_text)
+	notice = label(box,"")
+	var resize_handle := Button.new()
+	resize_handle.text = "↘ Boyutlandır"
+	resize_handle.gui_input.connect(func(event):
+		if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
+			resizing=event.pressed; drag_origin=get_global_mouse_position(); original_size=size)
+	box.add_child(resize_handle)
 	life.conversation.changed.connect(refresh)
 	hide()
+func label(parent: Node, caption: String) -> Label:
+	var item := Label.new()
+	item.text = caption
+	item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	parent.add_child(item)
+	return item
 func button(parent: Node, caption: String, callback: Callable) -> void:
 	var control := Button.new()
 	preload("res://scripts/V08Skin.gd").button(control)
@@ -90,6 +147,8 @@ func button(parent: Node, caption: String, callback: Callable) -> void:
 	control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	control.pressed.connect(callback)
 	parent.add_child(control)
+func clear_box(box: Node) -> void:
+	for child in box.get_children(): box.remove_child(child); child.queue_free()
 func open_chat() -> void:
 	var outcome: Dictionary = life.conversation.start()
 	if not outcome.ok: life.game._toast(outcome.reason); return
@@ -104,7 +163,12 @@ func open_chat() -> void:
 		topics.add_item("Öğretim · "+str(life.conversation.book_options()[key]))
 	var selected: String = "book:"+str(life.conversation.data().book) if life.conversation.data().topic=="own" else str(life.conversation.data().topic)
 	topics.select(maxi(0,topic_keys.find(selected)))
+	var settings: Dictionary = life.community.data().settings
+	mode.select(maxi(0,["normal","megaphone","speaker"].find(str(settings.mode))))
+	volume.set_value_no_signal(int(settings.volume))
+	update_range()
 	show()
+	tabs.current_tab = 0
 	refresh()
 	entry.grab_focus()
 func send() -> void:
@@ -113,18 +177,76 @@ func send() -> void:
 	if outcome.ok: entry.clear()
 	entry.grab_focus()
 func refresh() -> void:
-	if transcript==null: return
-	transcript.text = ""
-	for line in life.conversation.data().log: transcript.text += str(line.who)+": "+str(line.text)+"\n\n"
-	for child in replies.get_children(): replies.remove_child(child); child.queue_free()
-	var pending: Dictionary = life.conversation.data().pending
-	if pending.is_empty(): return
-	for index in range(pending.topic.answers.size()):
-		var answer_index: int = index
-		button(replies,str(pending.topic.answers[index].text).substr(0,85),func(): notice.text = life.conversation.answer(answer_index).reason; refresh())
+	if transcript==null or notice==null: return
+	var chat = life.conversation
+	var log_text := ""
+	for line in chat.data().log: log_text += str(line.who)+": "+str(line.text)+"\n\n"
+	if transcript.text!=log_text: transcript.text=log_text
+	var broadcast: Dictionary = life.community.data().broadcast
+	var meeting: Dictionary = life.state.data.meetings.get(broadcast.get("meeting",""),{})
+	status.text = "Dinleyen %d · Söz isteyen %d · Haber ulaşan %d" % [chat.audience().size(),chat.waiting().size(),meeting.get("notified_ids",[]).size()] if chat.data().active else "Sohbet sona erdi · sonuçlar kaydedildi"
+	var pending: Dictionary = chat.data().pending
+	var signature := JSON.stringify([pending,chat.waiting(),life.conversation_care.promises()])
+	if signature!=reply_signature:
+		reply_signature=signature
+		clear_box(replies)
+		if not pending.is_empty():
+			label(replies,"Söz sırası: "+str(chat.npc(int(pending.npc)).data.name))
+			for index in range(pending.topic.answers.size()):
+				var answer_index: int = index
+				label(replies,str(pending.topic.answers[index].text))
+				button(replies,"Bu yanıtı ver",func(): notice.text=chat.answer(answer_index).reason; refresh())
+			var id: int = int(pending.npc)
+			var person = chat.npc(id)
+			for kind in ["food","health","money"]:
+				if not life.conversation_care.needed(person,kind): continue
+				var need: String = kind
+				var caption: String = {"food":"Ekmek ver · 1 adet","health":"Uygun ilacı uygula","money":"Para ver · en fazla 5 altın"}[kind]
+				button(replies,caption,func(): notice.text=life.conversation_care.help(id,need).reason; refresh())
+				button(replies,"Bir gün içinde "+{"food":"yemek","health":"bakım","money":"para"}[kind]+" sözü ver",func(): notice.text=life.conversation_care.promise(id,need).reason; refresh())
+			button(replies,"Söz sırasını bitir",func(): chat.finish_turn())
+		else:
+			for id in chat.waiting():
+				var speaker_id: int = int(id)
+				var person = chat.npc(speaker_id)
+				var name_text: String = str(person.data.name) if life.state.data.known_people.get(str(person.data.uid),false) else "Bir ziyaretçi"
+				button(replies,name_text+" · Söz ver",func(): notice.text=chat.give_floor(speaker_id).reason; refresh())
+			if chat.waiting().is_empty(): label(replies,"Şu anda söz isteyen yok. Konuşman, gerçek ihtiyaçlar ve dinleyenin bilgisi soruları belirler.")
+	page.editable = chat.data().topic=="own"
+	var book: Dictionary = life.faith_books.data().books.get(chat.data().book,{})
+	page.max_value = maxi(1,book.get("pages",[]).size())
+	page.set_value_no_signal(int(chat.data().page)+1)
+	clear_box(devices)
+	for kind in ["megaphone","microphone","speaker"]:
+		var key: String = kind
+		var name_text: String = {"megaphone":"Megafon","microphone":"Mikrofon","speaker":"Hoparlör"}[key]
+		if not life.community.installed(key):
+			button(devices,name_text+" kur · "+{"megaphone":"15","microphone":"20","speaker":"30"}[key]+" altın",func(): notice.text=life.community.install(key).reason; refresh())
+		else:
+			var on: bool = life.broadcast_equipment.enabled(key)
+			button(devices,name_text+(" · Açık → Kapat" if on else " · Kapalı → Aç"),func(): notice.text=life.broadcast_equipment.set_enabled(key,not on).reason; refresh())
+			if key!="megaphone": button(devices,name_text+" · Yerini seç",func(): var outcome: Dictionary=life.broadcast_equipment.begin_move(key); notice.text=outcome.reason; life.game._toast(outcome.reason))
+	summary_text.text = "SOHBET ÖZETİ\n\n"
+	for event in chat.summary(): summary_text.text += str(event.text)+"\n\n"
+	summary_text.text += "BEKLEYEN SÖZLER\n"
+	for job in life.conversation_care.promises():
+		if job.status!="pending": continue
+		var profile: Dictionary = life.regions.profile(job.region,int(job.npc))
+		summary_text.text += str(profile.get("name","Tanıdık"))+" · "+{"food":"yemek","health":"bakım","money":"para"}.get(job.kind,job.kind)+" · kalan %d saat\n" % maxi(0,ceili((float(job.due)-life.state.now())/60.0))
+func game_redraw() -> void: life.game.v07_home.queue_redraw()
+func update_range() -> void:
+	life.broadcast_equipment.preview_mode = ["normal","megaphone","speaker"][mode.selected]
+	life.broadcast_equipment.preview_volume = int(volume.value)
+	game_redraw()
 func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and not event.pressed: dragging=false; resizing=false
 	if visible and event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:
 		hide()
 		get_viewport().set_input_as_handled()
 func _process(_delta: float) -> void:
-	if visible and (not life.game.inside_home or not life.conversation.data().active): hide()
+	if visible and not life.game.inside_home: hide()
+	if not visible: dragging=false; resizing=false; return
+	var viewport_size := get_viewport_rect().size
+	if dragging: position = original_position+get_global_mouse_position()-drag_origin
+	if resizing: size = (original_size+get_global_mouse_position()-drag_origin).clamp(custom_minimum_size,viewport_size)
+	position = position.clamp(Vector2.ZERO,(viewport_size-size).max(Vector2.ZERO))

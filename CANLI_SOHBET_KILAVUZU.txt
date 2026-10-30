@@ -5,8 +5,10 @@ Kullanım:
 - Konu seç, hazır konu metnini kullan veya kendi cümleni yaz. Enter gönderir.
 - Gizle/Esc yalnız paneli gizler; Bitir sohbeti ve sesi durdurur.
 - Normal ses, megafon, mikrofon/hoparlör farklı ses filtreleri kullanır.
-- Ses cihazları düğmesinden ekipmanı satın alıp o mekâna kur.
-- Mikrofonu yanıma yerleştir düğmesi konumunu kaydeder. Hoparlör kapı tarafındadır.
+- Kitap ve ses sekmesinden ekipmanı satın alıp o mekâna kur.
+- Mikrofon / hoparlör için Yerini seç: panel gizlenir, odada uygun yere tıkla; Esc iptal.
+- Kurulu cihazı aç/kapat. Kapalı cihaz yayın yapmaz; mikrofon 100 birim yakında olmalı.
+- Oda içi duyulma halkası seçili mod ve ses seviyesini gösterir. Hoparlörün oda içi sesi kendi konumundan yayılır. Köy dış duyulması mevcut bina/mesafe hesabını kullanır.
 - PNG görselleri assets/packs/broadcast içindedir; Toolkit asset tarayıcısında da bulunurlar.
 - Dekor olarak PNG yerleştirmek ücretli cihazı kendiliğinden vermez.
 
@@ -16,10 +18,15 @@ NPC davranışı:
 - Bilgi seviyesi education.faith üzerinden basit/orta/kaynak sorgulayan soruyu belirler.
 - Seçenekli cevaplar güven, ilgi, şüphe ve varsa mürit sadakatini etkiler.
 - Kendi öğreti mensubunun kanaati, aynı kitap üzerine konuşuyorsan ayrıca değişir.
-- Yardım sözü hastalığı iyileştirmez veya para vermez. Gerçek yardımı mevcut NPC etkileşiminden yap.
+- Söz ver düğmesiyle soracak kişiyi seç; aynı anda tek soru. Cevaplar kesilmeden kaydırılabilir.
+- Soru sırasında Ekmek ver / Uygun ilacı uygula / Para ver: kişiye yaklaşmak gerekir, gerçek eşya veya para harcanır.
+- Bir gün içinde yardım sözü hemen güven kazandırmaz. Gerçek yardım sözü tamamlar; süre aşımı bir kez güven azaltır. Kayıt yüklemek cezayı tekrarlamaz.
+- Bitir sonrası Sonuçlar sekmesinde katılım, soru, cevap, gerçek yardım ve sözlerin özeti bulunur.
+- Yayın toplantısındaki dinleyici açlık, ilgisizlik, uzun sessizlik veya iki saat sonunda ayrılabilir; ayrılanı aynı oturumda tekrar çağırmayız.
 - Serbest metin mevcut çağrı kelimelerini kullanır. Anlamı sınırsız bir dil modeliyle yorumlanmaz.
 - Aynı NPC/soru günde bir kez değerlendirilir; kayıt yüklemek cevabı tekrar ödüllendirmez.
-- Kendi yayımlanmış dinî/kutsal kitabın ve kurulmuş inancın varsa öğretin konu listesinde görünür.
+- Kendi yayımlanmış dinî/kutsal kitabın ve kurulmuş inancın varsa öğretin konu listesinde görünür. Kitap ve ses sekmesinde sayfasını seç; metni yazı alanına alıp söyle.
+- Başlıktan paneli sürükle, altındaki Boyutlandır alanını sürükleyerek büyüt/küçült.
 - Dinî soru seçeneği mevcut islam_questions.json kaynak paketini kullanır.
 
 İçerik ekleme:
@@ -39,3 +46,17 @@ Testler:
 ./tests/RunContent.ps1 InteriorWorkflowTest
 ./tests/RunContent.ps1 CommunityTest
 ./tests/RunContent.ps1 CommunityPersistenceTest
+
+PENCERE IŞIKLARI
+İç Mekân Studio'da Pencere ışıkları başlığını aç. Işık ekle, Haritada yerini seç.
+X/Y, açı, genişlik, uzunluk, şiddet, gündüz/gece renkleri ve açık/gündüz/gece tikleri değiştirilebilir.
+Gece önizleme ve Ctrl+Z/Y çalışır. Kaydet yalnız seçili odanın ışıklarını günceller; diğer odaların döşemesi korunur.
+Eski zorunlu ışık şeritleri kaldırıldı. Eklenmemiş odada pencere şeridi çizilmez; ortam aydınlatması ve kandiller korunur.
+Bunlar ayarlanabilir ışık huzmeleridir; fiziksel güneş ışını izleme sistemi değildir.
+Güncellemeden sonra açık taslağını önce kaydet, toolkit sunucusunu yeniden başlat ve sayfayı yenile.
+
+Ek kontroller:
+./tests/RunContent.ps1 ConversationBatchTest
+./tests/RunContent.ps1 WindowLightRuntimeTest
+node tests/window-lights.test.cjs
+node tests/StudioDirectSaveTest.cjs

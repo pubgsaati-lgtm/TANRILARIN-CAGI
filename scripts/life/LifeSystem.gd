@@ -1,6 +1,7 @@
 extends Node
 
 var game
+var conversation_care = preload("res://scripts/life/ConversationCare.gd").new()
 var conversation = preload("res://scripts/life/LiveConversation.gd").new()
 var broadcast_equipment = preload("res://scripts/life/BroadcastEquipment.gd").new()
 var conversation_panel
@@ -216,6 +217,7 @@ func setup(owner_game) -> void:
 	visits.setup(self)
 	settlement.seed_native_workplaces()
 	visits.configure_region()
+	conversation_care.setup(self)
 	conversation.setup(self)
 	broadcast_equipment.setup(self)
 	conversation_panel = preload("res://scripts/life/LiveConversationPanel.gd").new()
@@ -332,6 +334,7 @@ func sync_presentation() -> void:
 		else: player_action.remaining = 1
 
 func advance(from: float, to: float) -> void:
+	conversation_care.advance(to)
 	seasonal.advance(from,to)
 	doctrine.advance(to)
 	requests.expire(exploration.data().player,to)

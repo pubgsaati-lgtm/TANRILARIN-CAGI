@@ -37,5 +37,19 @@ try{
  const bad=structuredClone(map);bad.regions.karakuyu[0].asset="res://assets/missing.png";
  assert.throws(()=>persist.save(root,"maplayout",bad,first.sha),/PNG bulunamadı/);
  assert.equal(persist.get(root,"maplayout").sha,first.sha,"bad PNG must not corrupt prior save");
+ const lights=require("../toolkit/window-lights-model.js");
+ let live=persist.get(root,"interiors");
+ let draft=structuredClone(live.document);draft.rooms.other=[];draft.window_lights={other:[lights.defaults("other_light")]};
+ persist.save(root,"interiors",draft,live.sha,"other");
+ live=persist.get(root,"interiors");draft=structuredClone(live.document);
+ draft.window_lights["karakuyu.toolkit_test_ev_1"]=[lights.defaults("mine")];
+ draft.window_lights.other=[];
+ persist.save(root,"interiors",draft,live.sha,"karakuyu.toolkit_test_ev_1");
+ let result=persist.get(root,"interiors");
+ assert.equal(result.document.window_lights.other.length,1,"selected room save preserves other room lights");
+ assert.equal(result.document.rooms["karakuyu.toolkit_test_ev_1"].length,1,"light edits preserve furniture");
+ draft=structuredClone(result.document);draft.window_lights["karakuyu.toolkit_test_ev_1"][0].length=-1;
+ assert.throws(()=>persist.save(root,"interiors",draft,result.sha,"karakuyu.toolkit_test_ev_1"));
+ assert.equal(persist.get(root,"interiors").sha,result.sha,"invalid light leaves saved room unchanged");
  console.log("StudioDirectSaveTest PASS: map, room, no overwrite, backup, asset checks");
 }finally{fs.rmSync(root,{recursive:true,force:true});}

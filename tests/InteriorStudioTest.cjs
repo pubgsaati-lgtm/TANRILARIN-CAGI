@@ -17,9 +17,11 @@ assert.ok(assets.some(asset=>asset.path.endsWith("kilim.png")));
 assert.ok(assets.every(asset=>asset.path.startsWith("res://assets/")&&asset.path.endsWith(".png")));
 function request(url,method="GET") {
   const response={status:200,headers:{},setHeader(key,value){this.headers[key]=value;},writeHead(status){this.status=status;},end(body){this.body=body;}};
-  scanner.handler({url,method},response);return response;
+  scanner.handler({url,method,headers:{host:"127.0.0.1:8765"}},response);return response;
 }
 assert.equal(request("/").status,200);
+assert.equal(request("/toolkit/window-lights-model.js").status,200);
+assert.equal(request("/toolkit/window-lights.js").status,200);
 assert.equal(request("/asset-index").headers["Content-Type"],"application/json");
 assert.ok(JSON.parse(request("/asset-index").body).length>0);
 assert.equal(request("/scripts/Game.gd").status,404);

@@ -61,6 +61,7 @@ func apply(identifier: String, target_id: int) -> Dictionary:
 		person.say("Bakımın iyi geldi.",4)
 		life.community.remember(profile,"herbal:"+str(recipe.status)+":"+str(state.now()),"Rahatsızlığım için ilaç hazırlayıp bakım yaptı.",2)
 		life.stories.record("heal",str(profile.uid))
+		life.conversation_care.on_help(person,"health")
 	return result(true,"%s uygulandı. %s" % [recipe.name,"Rahatsızlık giderildi." if remaining==0 else "Şiddet %d kaldı." % remaining])
 
 static func valid(value: Variant) -> bool:

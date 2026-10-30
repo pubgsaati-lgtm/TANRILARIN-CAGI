@@ -5,7 +5,7 @@ func latest(profile: Dictionary) -> Dictionary:
 	for index in range(memories.size()-1,-1,-1):
 		var memory: Dictionary = memories[index]
 		var key: String = memory.get("key","")
-		if key.begins_with("quest") or key.begins_with("aid_") or key.begins_with("business_open"):
+		if key.begins_with("quest") or key.begins_with("care_") or key.begins_with("aid_") or key.begins_with("business_open"):
 			return memory
 	return {}
 
@@ -23,6 +23,8 @@ func reluctant(profile: Dictionary) -> bool:
 	for index in range(memories.size()-1,-1,-1):
 		var memory: Dictionary = memories[index]
 		var key: String = memory.get("key","")
+		if key.begins_with("care_ok:"): return false
+		if key.begins_with("care_fail:"): return state.now()-float(memory.at)<10080
 		if key.begins_with("quest:"): return false
 		if key.begins_with("quest_failed:"): return state.now()-float(memory.at)<10080
 	return false

@@ -14,7 +14,12 @@ func install(position: String) -> Dictionary:
 	return result(true,"Hoparlör aynı mekânın amfisine bağlandı.")
 
 func hears(person, property: Dictionary, mode: String, volume: int) -> bool:
-	if volume <= 0: return false
+	if volume <= 0 or person==null: return false
+	if game.inside_home and property==state.data.properties.get(life.home_id,{}):
+		if not life.broadcast_equipment.audible(mode): return false
+		var key := str(int(person.data.id))
+		if game.v07_home.guest_positions.has(key):
+			return life.broadcast_equipment.indoor_source(mode).distance_to(game.v07_home.guest_positions[key])<=life.broadcast_equipment.indoor_radius(mode,volume)
 	var radius := (80.0 if mode == "normal" else (350.0 if mode == "megaphone" else 750.0))*volume/100.0
 	var sources: Array = [point(property)]
 	if mode == "speaker":

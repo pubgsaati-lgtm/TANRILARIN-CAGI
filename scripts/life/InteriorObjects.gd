@@ -24,6 +24,7 @@ static func render_layer(item: Dictionary) -> String:
 	for hint in ["mihrap","duvar","vitray","pencere","window","hat_levha","wall_","sconce","mumluk"]:
 		if hint in file: return "wall"
 	return "object"
+var window_lights: Dictionary = {}
 var rooms: Dictionary = {}
 var collision_paths: Dictionary = {}
 var error := ""
@@ -88,6 +89,7 @@ func load_config(path: String) -> bool:
 	var document: Dictionary = parser.data
 	if document.get("schema_version")!=1 or not document.get("rooms") is Dictionary or document.rooms.size()>100: return false
 	if not STROKES.valid_paths(document.get("collision_paths",null),1280,720): return false
+	if not preload("res://scripts/visual/InteriorWindowLight.gd").valid(document.get("window_lights",{})): return false
 	for room in document.rooms:
 		if not room is String or room.is_empty() or not document.rooms[room] is Array or document.rooms[room].size()>100: return false
 		var identifiers: Array = []
@@ -100,6 +102,7 @@ func load_config(path: String) -> bool:
 	for room_id in rooms:
 		for index in range(rooms[room_id].size()): rooms[room_id][index] = furniture_defaults(rooms[room_id][index])
 	collision_paths = document.get("collision_paths",{}).duplicate(true)
+	window_lights = document.get("window_lights",{}).duplicate(true)
 	error = ""
 	return true
 

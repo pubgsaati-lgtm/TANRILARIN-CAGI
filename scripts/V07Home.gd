@@ -622,6 +622,9 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 func _input(event: InputEvent) -> void:
+	if visible and life!=null and life.broadcast_equipment.input(event):
+		get_viewport().set_input_as_handled()
+		return
 	if not visible or not event is InputEventKey or not event.pressed or event.echo: return
 	if life != null and (life.quick.visible or life.panel.visible or (life.conversation_panel!=null and life.conversation_panel.visible)): return
 	match event.keycode:

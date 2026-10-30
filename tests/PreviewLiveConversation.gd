@@ -23,6 +23,15 @@ func run() -> void:
 	for frame in range(8): await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png("res://.test-runs/live-conversation.png")
+	game.life.conversation_panel.tabs.current_tab = 1
+	for frame in range(3): await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("res://.test-runs/live-equipment.png")
+	game.life.conversation.end()
+	game.life.conversation_panel.tabs.current_tab = 2
+	for frame in range(3): await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("res://.test-runs/live-summary.png")
 	game.free()
 	print("PreviewLiveConversation PASS")
 	quit()

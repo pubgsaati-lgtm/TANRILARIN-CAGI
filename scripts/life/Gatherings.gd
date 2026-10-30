@@ -53,6 +53,7 @@ func broadcast(message: String, mode: String, volume: int) -> Dictionary:
 	if mode not in ["normal","megaphone","speaker"] or volume < 0 or volume > 100: return result(false,"Yayın ayarı geçersiz.")
 	if mode == "megaphone" and not life.community.installed("megaphone"): return result(false,"Megafon gerekiyor.")
 	if mode == "speaker" and (not life.community.installed("microphone") or not life.community.installed("speaker")): return result(false,"Mikrofon ve kapı hoparlörü gerekiyor.")
+	if not life.broadcast_equipment.audible(mode): return result(false,"Seçtiğin ses cihazı kapalı; önce aç.")
 	if mode=="speaker" and not life.broadcast_equipment.microphone_near(): return result(false,"Mikrofona yaklaş veya Ses cihazları bölümünden yanına yerleştir.")
 	var data: Dictionary = life.community.data()
 	if not data.broadcast.is_empty() and float(data.broadcast.until) > state.now():
@@ -66,7 +67,7 @@ func broadcast(message: String, mode: String, volume: int) -> Dictionary:
 		for person in game.villagers:
 			if not person.data.get("dead",false) and life.broadcast_network.hears(person,state.data.properties[life.home_id],mode,volume):
 				listeners.append(int(person.data.id))
-				if not existing.notified_ids.has(int(person.data.id)): existing.notified_ids.append(int(person.data.id))
+				if int(person.data.id) not in life.conversation.data().left and not existing.notified_ids.has(int(person.data.id)): existing.notified_ids.append(int(person.data.id))
 		life.calls.proclaim(message,listeners)
 		life.voice.configure(mode,volume)
 		life.voice.speak(message)
@@ -593,6 +594,7 @@ func guests() -> Array:
 				found.append({"id":identifier,"x":300.0+float(count%5)*140.0,"y":325.0+float(count/5)*65.0,"seated":false,"can_sit":true,"action":""})
 				count += 1
 	if game.inside_home:
+		found.append_array(life.conversation.departure_guests())
 		var assigned: Array = game.v07_home.seats.assign(found)
 		assigned.append_array(life.personal_prayer.npc_guests())
 		return assigned

@@ -1,5 +1,6 @@
 (function(root) {
   "use strict";
+  const lights=typeof module!=="undefined"?require("./window-lights-model.js"):root.WindowLightModel;
   const behaviors=["decor","bookshelf","seat","fireplace","door","altar","bed"];
   const layers=["floor","wall","object","ceiling"];
   const paint=typeof module!=="undefined"?require("./collision-paint.js"):root.CollisionPaint;
@@ -8,7 +9,7 @@
   const number=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max;
   function validate(data) {
     if(!object(data)||data.schema_version!==1||!object(data.rooms)||Object.keys(data.rooms).length>100) return ["İç mekân şeması geçersiz."];
-    const errors=[...paint.validate(data.collision_paths,1280,720,name=>/^[a-zA-Z0-9_.-]{1,120}$/.test(name)&&!["__proto__","constructor","prototype"].includes(name))];
+    const errors=[...lights.validate(data.window_lights),...paint.validate(data.collision_paths,1280,720,name=>/^[a-zA-Z0-9_.-]{1,120}$/.test(name)&&!["__proto__","constructor","prototype"].includes(name))];
     for(const [room,items] of Object.entries(data.rooms)) {
       if(["__proto__","constructor","prototype"].includes(room)||!/^[a-zA-Z0-9_.-]{1,120}$/.test(room)||!Array.isArray(items)||items.length>100) {errors.push("Oda kimliği veya nesne sayısı geçersiz.");continue;}
       const seen=new Set();

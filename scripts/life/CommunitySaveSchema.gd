@@ -44,7 +44,28 @@ static func validate(data: Dictionary) -> Array[String]:
 				else:
 					for line in chat.log:
 						if not line is Dictionary or not line.get("who") is String or not line.get("text") is String: errors.append("Sohbet satırı geçersiz")
+				for field in ["arrived","departures"]:
+					if not chat.get(field,{}) is Dictionary: errors.append("Sohbet ziyaretçisi geçersiz")
+				for field in ["joined","left"]:
+					if not chat.get(field,[]) is Array: errors.append("Sohbet katılım listesi geçersiz")
+				for field in ["events","last_summary"]:
+					if not chat.get(field,[]) is Array or chat.get(field,[]).size()>100: errors.append("Sohbet özeti geçersiz")
+					else:
+						for event in chat.get(field,[]):
+							if not event is Dictionary or not event.get("kind") is String or not event.get("text") is String or not time(event.get("at")): errors.append("Sohbet olayı geçersiz")
+				if not CATALOG.integer(chat.get("page",0),0,100000) or not time(chat.get("last_spoke",0)): errors.append("Sohbet sayfa/zaman geçersiz")
 				if not chat.get("present") is Array or not CATALOG.integer(chat.get("serial",0),0,1000000): errors.append("Sohbet katılım kaydı geçersiz")
+		if community.has("conversation_care"):
+			var care = community.conversation_care
+			if not care is Dictionary or not CATALOG.integer(care.get("serial"),0,100000000) or not care.get("promises") is Array: errors.append("Yardım sözleri geçersiz")
+			else:
+				if care.promises.size()>128: errors.append("Yardım sözü sınırı aşıldı")
+				var ids: Array = []
+				for job in care.promises:
+					if not job is Dictionary: errors.append("Yardım sözü geçersiz"); continue
+					if not job.get("id") is String or job.get("id") in ids or not job.get("uid") is String or not job.get("region") is String or not CATALOG.integer(job.get("npc"),0,100000): errors.append("Yardım sözü kişisi geçersiz")
+					ids.append(job.get("id"))
+					if job.get("kind") not in ["food","health","money"] or job.get("status") not in ["pending","fulfilled","broken","closed"] or not time(job.get("created")) or not time(job.get("due")): errors.append("Yardım sözü süresi geçersiz")
 	for meeting in data.meetings.values():
 		if not meeting is Dictionary or not meeting.get("custom",false): continue
 		for field in ["decisions","positions"]:
