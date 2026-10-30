@@ -13,9 +13,9 @@ func run() -> void:
 		var tex: Texture2D = controller.texture(key)
 		ok = ok and not info.is_empty() and tex!=null
 		if tex!=null:
-			ok = ok and tex.get_width()==128*int(info.frames) and tex.get_height()==512
+			ok = ok and tex.get_width()==128*int(info.frames) and tex.get_height()==1024
 			var image: Image = tex.get_image()
-			for row in range(4):
+			for row in range(8):
 				for column in range(int(info.frames)):
 					var cell: Image = image.get_region(Rect2i(column*128,row*128,128,128))
 					var bounds := cell.get_used_rect()

@@ -18,8 +18,13 @@ static func texture(key: String) -> Texture2D:
 	if info.is_empty(): return null
 	var path: String = DIRECTORY+str(info.file)
 	var result: Texture2D
-	if ResourceLoader.exists(path): result = load(path)
-	else: result = ImageTexture.create_from_image(Image.load_from_file(path))
+	# Development launches can retain an older imported sheet after regeneration.
+	# Read source PNGs when present; exported builds use Godot's imported resource.
+	if FileAccess.file_exists(path):
+		var image := Image.new()
+		if image.load_png_from_buffer(FileAccess.get_file_as_bytes(path))==OK:
+			result = ImageTexture.create_from_image(image)
+	elif ResourceLoader.exists(path): result = load(path)
 	textures[key] = result
 	return result
 
@@ -27,6 +32,23 @@ func reset() -> void:
 	sitting = false
 	floor_seat = false
 	play("idle")
+	elapsed = 0.0
+
+static func direction(movement: Vector2, previous: int = 0) -> int:
+	if movement.length_squared()<0.000001: return previous
+	# Cardinal row IDs remain compatible with existing seats and prayer poses.
+	var octant: int = posmod(roundi(movement.angle()/(PI/4)),8)
+	return [2,4,0,5,1,7,3,6][octant]
+
+func travel(delta: float, displacement: Vector2, stride: float) -> void:
+	if sitting or locked():
+		step(delta,false)
+		return
+	if displacement.length()<0.001:
+		step(delta,false)
+		return
+	play("walk")
+	elapsed += displacement.length()/maxf(1.0,stride)*float(clip_info("walk").duration)
 
 func play(key: String) -> void:
 	if clip==key: return
@@ -68,7 +90,7 @@ func frame_index() -> int:
 
 func anchor(direction: int) -> Vector2:
 	var info := clip_info(clip)
-	var points: Dictionary = info.anchors[clampi(direction,0,3)][frame_index()]
+	var points: Dictionary = info.anchors[clampi(direction,0,7)][frame_index()]
 	var foot := Vector2(float(points.feet[0]),float(points.feet[1]))
 	var hip := Vector2(float(points.hips[0]),float(points.hips[1]))
 	var amount: float = 1.0 if sitting else 0.0
@@ -79,11 +101,11 @@ func anchor(direction: int) -> Vector2:
 func apply(sprite: Sprite2D, direction: int) -> void:
 	sprite.texture = texture(clip)
 	sprite.hframes = int(clip_info(clip).frames)
-	sprite.vframes = 4
-	sprite.frame = clampi(direction,0,3)*sprite.hframes+frame_index()
+	sprite.vframes = 8
+	sprite.frame = clampi(direction,0,7)*sprite.hframes+frame_index()
 	sprite.offset = Vector2(64,64)-anchor(direction)
 	sprite.scale = Vector2.ONE*0.65
 
 func paint(canvas: CanvasItem, at: Vector2, direction: int, size: float = 96) -> void:
-	var frame := Rect2(Vector2(frame_index()*128,clampi(direction,0,3)*128),Vector2(128,128))
+	var frame := Rect2(Vector2(frame_index()*128,clampi(direction,0,7)*128),Vector2(128,128))
 	canvas.draw_texture_rect_region(texture(clip),Rect2(at-anchor(direction)*(size/128.0),Vector2.ONE*size),frame)

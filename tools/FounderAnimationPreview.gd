@@ -6,11 +6,11 @@ class Preview extends Control:
 		queue_redraw()
 	func _draw() -> void:
 		draw_rect(Rect2(0,0,1120,620),Color("242b30"))
-		for direction in range(4):
-			var at := Vector2(155+direction*270,400)
+		for direction in range(8):
+			var at := Vector2(155+(direction%4)*270,270+int(direction/4)*240)
 			draw_line(at-Vector2(100,0),at+Vector2(100,0),Color("aa9560"),1)
-			actor.paint(self,at,direction,240)
-			draw_string(ThemeDB.fallback_font,at+Vector2(-25,65),["Ön","Sol","Sağ","Arka"][direction],HORIZONTAL_ALIGNMENT_LEFT,-1,20)
+			actor.paint(self,at,direction,180)
+			draw_string(ThemeDB.fallback_font,at+Vector2(-45,40),["Ön","Sol","Sağ","Arka","Ön sağ","Ön sol","Arka sağ","Arka sol"][direction],HORIZONTAL_ALIGNMENT_LEFT,-1,20)
 func _initialize() -> void: call_deferred("run")
 func run() -> void:
 	root.size = Vector2i(1120,620)
@@ -34,5 +34,14 @@ func run() -> void:
 	view.add_child(restart)
 	var note := Label.new()
 	note.text = "Animasyon önizleme · Kayıt dosyalarına dokunmaz.\nTek seferlik hareketler sonunda durur; tekrar için Yeniden oynat."
-	note.position = Vector2(24,530)
+	note.position = Vector2(24,575)
 	view.add_child(note)
+	if "--capture" in OS.get_cmdline_user_args():
+		view.actor.play("walk")
+		view.actor.elapsed = 0.3
+		view.set_process(false)
+		await process_frame
+		await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://.test-runs/founder-eight-directions.png")
+		quit()

@@ -323,7 +323,7 @@ func move_actor(direction: Vector2, delta: float) -> void:
 			seats.release_player()
 			_ensure_free_position()
 		return
-	var motion: Vector2 = direction.normalized()*180.0*clampf(delta,0,1)
+	var motion: Vector2 = direction.normalized()*120.0*clampf(delta,0,1)
 	var steps: int = maxi(1,int(ceil(motion.length()/5.0)))
 	var increment: Vector2 = motion/steps
 	for step in range(steps):
@@ -331,8 +331,6 @@ func move_actor(direction: Vector2, delta: float) -> void:
 		if actor_clear(horizontal): actor_position = horizontal
 		var vertical := actor_position+Vector2(0,increment.y)
 		if actor_clear(vertical): actor_position = vertical
-	if absf(direction.x) > absf(direction.y): facing = 2 if direction.x > 0 else 1
-	else: facing = 0 if direction.y > 0 else 3
 	animation_time += delta
 	animation_frame = int(animation_time/0.13)%4
 	queue_redraw()
@@ -409,10 +407,13 @@ func _process(delta: float) -> void:
 	feedback_seconds = maxf(0,feedback_seconds-delta)
 	var direction := Vector2(float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
 	var modal_open: bool = life != null and (life.quick.visible or life.panel.visible)
+	var previous_position: Vector2 = actor_position
 	if direction != Vector2.ZERO and not modal_open: move_actor(direction,delta)
 	else: animation_frame = 0
+	var displacement: Vector2 = actor_position-previous_position
+	if not seated and displacement.length()>0.001: facing = founder_animation.direction(displacement,facing)
 	if seated and not founder_animation.sitting: founder_animation.sit(_founder_floor_seat())
-	founder_animation.step(delta,direction!=Vector2.ZERO and not modal_open and not editing)
+	founder_animation.travel(delta,displacement,84.0*(96.0/128.0)*INTERIOR_ACTOR_SCALE/0.65)
 	if seated and not founder_animation.sitting:
 		seated = false
 		seats.release_player()

@@ -12,6 +12,10 @@ func run() -> void:
 	await process_frame
 	game.set_process(false)
 	await capture("outside")
+	game.player.set_physics_process(false)
+	game.player.founder_animation.travel(0.2,Vector2(10,-10),84.0)
+	game.player.founder_animation.apply(game.player.sprite,6)
+	await capture("diagonal-outside")
 	game.coins = 100
 	game._v07_action("home_buy",{})
 	game._v07_enter_home()
@@ -28,6 +32,11 @@ func run() -> void:
 	room.actor_visual = room.actor_position
 	room.queue_redraw()
 	await capture("inside")
+	room.founder_animation.travel(0.2,Vector2(10,-10),130.0)
+	room.facing = 6
+	room.queue_redraw()
+	await capture("diagonal-inside")
+	room.facing = 0
 	room.selected = 0
 	room.seats.claim_player(0)
 	room.seated = true

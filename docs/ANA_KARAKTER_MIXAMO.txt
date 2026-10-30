@@ -2,7 +2,11 @@ ANA KARAKTER — MIXAMO DENEMESİ
 
 Oyunu tamamen kapatıp yeniden çalıştır. Yeni oyun açmak gerekmez.
 Ana karakter dışarıda ve ev içinde koylu.glb modelinden üretilen kareleri kullanır.
-WASD: yürü. Durunca nefes/bekleme döngüsü oynar.
+WASD: yürü. W+D gibi iki tuşla çapraz yürü; karakter çapraz yöne de bakar.
+Sekiz yönlü yürüyüş döngüsü 32 karedir. Durunca nefes/bekleme döngüsü oynar.
+Hız dışarıda 100, içeride 120 piksel/saniye. Çapraz hareket hız kazandırmaz.
+Adım döngüsü süreye değil, çarpışmalardan sonra gerçekten alınan mesafeye bağlıdır.
+Duvara dayanıp hareket edemediğinde karakter yerinde yürümeye devam etmez.
 Koltukta E: oturma geçişi; tekrar E: kalkma geçişi. Geçiş sürerken yürüme kilitlidir.
 Kalkış tamamlanınca oturma yeri serbest bırakılır. Oturmak çantayı açmaz.
 Minder: ayrı yerde oturma pozu. Bu pakette uygun yere oturma/kalkma geçişi YOK;
@@ -20,13 +24,15 @@ tools/render_mixamo.py, Blender'ın standart FBX ve GLB içe aktarıcısını ku
 Kaynak klasörde koylu.glb ve gönderilen FBX'ler bulunmalıdır.
 blender -b --factory-startup --python tools/render_mixamo.py -- --source KLASOR
 Renkli GLB'nin materyali aynı UV düzenindeki FBX meshine aktarılır.
-Çıkış: assets/characters/founder_mixamo/manifest.json ve dört yönlü PNG atlaslar.
+Çıkış: assets/characters/founder_mixamo/manifest.json ve sekiz yönlü PNG atlaslar.
 Her animasyonda aynı kamera/ölçek korunur; yatay kök hareketi temizlenir.
 Ayak ve kalça çapaları manifestte kare başına saklanır. PNG'ler gerçek alfalıdır.
 Ham FBX'ler kullanıcı Downloads klasöründe tutulur; projeye kopyalanmaz.
 
 TEST
 powershell -File tests/RunContent.ps1 MixamoFounderTest
+powershell -File tests/RunContent.ps1 FounderMotionTest
+powershell -File tests/RunContent.ps1 FounderMovementIntegrationTest
 powershell -File tests/RunContent.ps1 FounderHomeIntegrationTest
 powershell -File tests/RunContent.ps1 BeardedPlayerTest
 powershell -File tests/RunContent.ps1 SeatTransitionTest

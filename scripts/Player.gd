@@ -5,7 +5,7 @@ var sprite: Sprite2D
 var pose_timer := 0.0
 var frame_idx := 0
 var facing := 0
-var move_speed := 145.0
+var move_speed := 100.0
 var condition_speed := 1.0
 var world_size := Vector2(2496,1664)
 var founder_animation = preload("res://scripts/visual/FounderAnimation.gd").new()
@@ -47,12 +47,13 @@ func _physics_process(delta: float) -> void:
 		if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP): dir.y -= 1.0
 		if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN): dir.y += 1.0
 	velocity = dir.normalized() * move_speed * condition_speed
+	var previous_position: Vector2 = position
 	move_and_slide()
 	position.x = clampf(position.x, 15.0, world_size.x-16)
 	position.y = clampf(position.y, 15.0, world_size.y-24)
-	if dir.length() > 0.1:
-		if absf(dir.x) > absf(dir.y): facing = 2 if dir.x > 0.0 else 1
-		else: facing = 0 if dir.y > 0.0 else 3
+	var displacement: Vector2 = position-previous_position
+	if displacement.length() > 0.001:
+		facing = founder_animation.direction(displacement,facing)
 		pose_timer += delta
 		if pose_timer >= 0.13:
 			pose_timer = 0.0
@@ -64,5 +65,5 @@ func _physics_process(delta: float) -> void:
 			frame_idx = 1 if frame_idx == 0 else 0
 	else:
 		frame_idx = 0
-	founder_animation.step(delta,dir.length()>0.1)
+	founder_animation.travel(delta,displacement,84.0)
 	founder_animation.apply(sprite,facing)
