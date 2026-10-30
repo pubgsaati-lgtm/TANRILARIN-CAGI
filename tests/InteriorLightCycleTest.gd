@@ -31,7 +31,7 @@ func run() -> void:
 	room.life.game.minute = 0
 	lighting._process(0.3)
 	assert(lighting.windows[0].energy<noon*0.25,"Window light follows time")
-	assert(surface.light_mask==2 and surface.self_modulate.r<0.7)
+	assert(surface.light_mask==2 and lighting.night_darkness>=0.85)
 	assert(label.self_modulate==Color.WHITE and room.modulate==Color.WHITE,"HUD brightness is not inherited from room artwork")
 	room.fire_lit = false
 	lighting._process(0.01)
@@ -44,6 +44,6 @@ func run() -> void:
 	lighting._process(0.3)
 	assert(lighting.active_light_count()==2,"Removed effects do not accumulate")
 	lighting.setup(room)
-	assert(lighting.get_child_count()==20,"Repeated setup is bounded: 19 lights plus occluder parent")
+	assert(lighting.get_child_count()==21,"Repeated setup is bounded: 19 lights, occluder parent and night veil")
 	print("INTERIOR_LIGHT_CYCLE_PASS: time, transforms, cap19, hidden disable, removal and repeated setup")
 	quit()

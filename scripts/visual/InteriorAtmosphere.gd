@@ -128,13 +128,12 @@ func refresh_lamps() -> void:
 	for index in lamps.size():
 		var item: Dictionary = lamps[index]
 		var toggle := CheckButton.new()
-		toggle.text = "Lamba %d · %s" % [index+1,str(item.get("id","Kandil"))]
+		toggle.text = "Lamba %d" % [index+1]
 		toggle.button_pressed = item.get("lamp_on",true)
 		lamp_list.add_child(toggle)
 		toggle.toggled.connect(func(enabled):
-			item.lamp_on = enabled
+			preload("res://scripts/life/InteriorLamps.gd").set_enabled(room,item,enabled)
 			lamp_list.set_meta("signature","")
-			room.home_action.emit("layout",{"items":room.snapshot()})
 			room.queue_redraw())
 
 func _exit_tree() -> void:

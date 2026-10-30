@@ -23,13 +23,13 @@ func run() -> void:
 	actor.step(0.1,true)
 	ok = ok and actor.clip=="walk"
 	actor.sit(false)
-	ok = ok and actor.clip=="sit_down" and actor.locked()
+	ok = ok and actor.clip=="chair_idle" and not actor.locked()
 	actor.step(0.1,true)
-	ok = ok and actor.clip=="sit_down"
+	ok = ok and actor.clip=="chair_idle"
 	actor.step(20,false)
 	ok = ok and actor.clip=="chair_idle" and actor.sitting
 	actor.stand()
-	ok = ok and actor.clip=="stand_up" and actor.locked()
+	ok = ok and actor.clip=="idle" and not actor.locked()
 	actor.step(20,true)
 	ok = ok and not actor.sitting and not actor.locked()
 	actor.sit(true)

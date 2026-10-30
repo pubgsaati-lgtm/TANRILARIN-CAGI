@@ -136,6 +136,7 @@ func draw(canvas: CanvasItem, item: Dictionary) -> void:
 	life.visuals.entries[identifier] = {"world":{"path":item.asset}}
 	var texture: Texture2D = life.visuals.texture_for(identifier)
 	if texture==null: return
+	texture = preload("res://scripts/visual/UnlitLampVisual.gd").texture(item,texture)
 	canvas.draw_set_transform(Vector2(item.x,item.y),deg_to_rad(float(item.angle)),Vector2(-1 if item.flip_x else 1,-1 if item.flip_y else 1))
 	if item.has("warp") and item.warp is Array and item.warp.size()==9:
 		# Render the same four quads/eight textured triangles used by Toolkit.

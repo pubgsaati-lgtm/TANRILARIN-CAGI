@@ -7,10 +7,20 @@ Sekiz yönlü yürüyüş döngüsü 32 karedir. Durunca nefes/bekleme döngüs�
 Hız dışarıda 100, içeride 120 piksel/saniye. Çapraz hareket hız kazandırmaz.
 Adım döngüsü süreye değil, çarpışmalardan sonra gerçekten alınan mesafeye bağlıdır.
 Duvara dayanıp hareket edemediğinde karakter yerinde yürümeye devam etmez.
-Koltukta E: oturma geçişi; tekrar E: kalkma geçişi. Geçiş sürerken yürüme kilitlidir.
-Kalkış tamamlanınca oturma yeri serbest bırakılır. Oturmak çantayı açmaz.
-Minder: ayrı yerde oturma pozu. Bu pakette uygun yere oturma/kalkma geçişi YOK;
-şimdilik yerde oturma pozuna geçilir. Bunu koltuk animasyonu ile taklit etmiyoruz.
+Koltukta E: doğrudan koltukta bekleme; tekrar E: doğrudan ayağa kalkma.
+Minder/halı: doğrudan ayrı yerde oturma pozu. Oturmak çantayı açmaz.
+Oyuncunun isteğiyle giriş/kalkış geçişleri oyunda kullanılmaz; önizlemede kalır.
+Oturma yönü: toolkitte eşyayı seç, NPC Oturma Yönü → Yukarı, kaydet.
+Bu ayar eşyanın resmini değil, üzerine oturan oyuncu ve NPC'yi döndürür.
+
+ODA IŞIKLARI
+Dergâh paketindeki kandil ve eski duvar mumu artık E ile yakılıp söndürülür.
+IŞIK / YAĞMUR panelindeki anahtarlar da aynı durumu kullanır.
+Yeni özel PNG'lere toolkitte etkin Mum efekti ata; böylece ışık etkileşimi kazanır.
+Işıklar oda/nesne kimliğine göre kaydedilir; döşemeyi değiştirmek hepsini yakmaz.
+Gece ortam karanlık, yanan ışıkların çevresi aydınlıktır. Menü metinleri karartılmaz.
+Bilinen iki eski PNG'nin gömülü alevi söndüğünde çalışma anında gizlenir;
+yeni özel görsellerin içine çizilmiş alevler için ayrı sönük görsel gerekebilir.
 
 14 hareketin tamamını görmek için KARAKTER_ANIMASYON_TEST.cmd çalıştır.
 Bu ekran oyundaki görevleri tetiklemez; hareket ve yön karşılaştırma aracıdır.

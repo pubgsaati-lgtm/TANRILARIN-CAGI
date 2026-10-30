@@ -20,7 +20,7 @@ func _initialize() -> void:
 	ok = ok and motion.clip=="idle"
 	motion.sit(false)
 	motion.travel(0.1,Vector2(20,0),80.0)
-	ok = ok and motion.clip=="sit_down"
+	ok = ok and motion.clip=="chair_idle"
 	if ok: print("FounderMotionTest PASS")
 	else: push_error("Eight directions, distance phase, collision idle or seat lock failed")
 	quit(0 if ok else 1)

@@ -15,6 +15,8 @@ var source_items: Array[Dictionary] = []
 var hearth: Dictionary = {}
 var was_visible := false
 var surface_nodes: Array[CanvasItem] = []
+var night_veil: Node2D
+var night_darkness := 0.0
 
 func lamp(radius: float, tint: Color, height: float) -> PointLight2D:
 	var light := PointLight2D.new()
@@ -39,6 +41,8 @@ func setup(home) -> void:
 	for index in 16: effects.append(lamp(0.9,Color("ffd19a"),24))
 	occluders = Node2D.new()
 	add_child(occluders)
+	night_veil = preload("res://scripts/visual/InteriorNightVeil.gd").new()
+	add_child(night_veil)
 
 func active_light_count() -> int:
 	var count := 0
@@ -62,12 +66,12 @@ func _process(delta: float) -> void:
 	if room.life!=null and room.life.game!=null: minute = float(room.life.game.minute)
 	var daylight := maxf(0.0,sin((fposmod(minute,1440.0)-360.0)/720.0*PI))
 	# Modulate only drawn room artwork; child UI remains at full brightness.
-	room.self_modulate = Color.WHITE*lerpf(0.76,1.0,daylight)
-	room.self_modulate.a = 1.0
+	room.self_modulate = Color.WHITE
+	night_darkness = lerpf(0.90,0.0,daylight)
 	for surface in surface_nodes:
 		if not is_instance_valid(surface): continue
 		surface.light_mask = 2
-		surface.self_modulate = Color(0.55,0.59,0.67).lerp(Color.WHITE,daylight)
+		surface.self_modulate = Color.WHITE
 	for light in windows:
 		light.enabled = true
 		light.energy = lerpf(0.06,0.30,daylight)
@@ -86,6 +90,16 @@ func _process(delta: float) -> void:
 		var is_fire: bool = effect.kind=="fire"
 		light.texture_scale = (1.5 if is_fire else 0.8)*clampf(float(effect.scale),0.25,2.0)
 		light.energy = (0.42 if is_fire else 0.22)*(1.0+sin(room.effect_time*13+index*1.7)*0.06)
+	var points := PackedVector4Array()
+	for light in windows+effects+[fire]:
+		if not light.enabled: continue
+		var radius: float = 220.0 if light in windows else (260.0 if light==fire else 180.0*light.texture_scale/0.8)
+		points.append(Vector4(light.position.x,light.position.y,radius,0.18 if light in windows else 0.9))
+	var count: int = points.size()
+	points.resize(20)
+	night_veil.material.set_shader_parameter("darkness",night_darkness)
+	night_veil.material.set_shader_parameter("source_count",count)
+	night_veil.material.set_shader_parameter("sources",points)
 
 func refresh_layout() -> void:
 	# Furniture is mutable; bounded polling catches edits and room switches without

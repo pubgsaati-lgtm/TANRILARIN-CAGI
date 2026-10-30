@@ -11,6 +11,7 @@ var atmosphere: Node
 const BUILDINGS = preload("res://scripts/life/BuildingInteriors.gd")
 const CHARACTER = preload("res://scripts/CharacterVisual.gd")
 const INTERIOR_LAYERS = preload("res://scripts/life/InteriorObjects.gd")
+const LAMPS = preload("res://scripts/life/InteriorLamps.gd")
 const ROOM := Rect2(165,115,950,500)
 const ENTRY := Vector2(640,565)
 const NAMES := ["Yatak","Koltuk","Sandalye","Masa","Ocak","Sandık","Kitaplık","Halı","Kiler","Minder"]
@@ -190,6 +191,7 @@ func configure(items: Array, start_furnished: bool = true) -> void:
 	if not FLOORPLANS.active(self): _migrate_pantry()
 	if life!=null and current_floor==0: life.personal_prayer.ensure_public_mats(self)
 	seats.reset(self)
+	LAMPS.prepare(self)
 	_ensure_free_position()
 	_sync_edit_controls()
 	_set_status("Evine hoş geldin. WASD ile yürü; eşyaya yaklaş ve E'ye bas.")
@@ -322,6 +324,7 @@ func move_actor(direction: Vector2, delta: float) -> void:
 			seated = false
 			seats.release_player()
 			_ensure_free_position()
+			actor_visual = actor_position
 		return
 	var motion: Vector2 = direction.normalized()*120.0*clampf(delta,0,1)
 	var steps: int = maxi(1,int(ceil(motion.length()/5.0)))
@@ -348,7 +351,7 @@ func nearest_item() -> int:
 	var distance: float = 52.0
 	for index in range(furniture.size()):
 		var current: float = item_distance(furniture[index])
-		if current < distance and (int(furniture[index].type) != 7 or bool(furniture[index].get("seatable",false))):
+		if current < distance and (int(furniture[index].type) != 7 or bool(furniture[index].get("seatable",false)) or LAMPS.can_toggle(furniture[index])):
 			distance = current
 			nearest = index
 	return nearest
@@ -422,6 +425,8 @@ func _process(delta: float) -> void:
 		selected = nearest_item()
 		use_button.text = "E · AYAĞA KALK" if seated else ("E · EVDEN ÇIK" if actor_position.distance_to(ENTRY) < 30 else ("E · "+("OTUR" if furniture[selected].get("seatable",false) else VERBS[int(furniture[selected].type)]) if selected >= 0 else "E · EŞYAYA YAKLAŞ"))
 		use_button.disabled = not seated and actor_position.distance_to(ENTRY) >= 30 and selected < 0
+		if not seated and selected>=0 and LAMPS.can_toggle(furniture[selected]):
+			use_button.text = "E · LAMBAYI SÖNDÜR" if furniture[selected].get("lamp_on",true) else "E · LAMBAYI YAK"
 		if feedback_seconds <= 0:
 			status.text = NAMES[int(furniture[selected].type)]+" · "+("Otur" if furniture[selected].get("seatable",false) else VERBS[int(furniture[selected].type)]) if selected >= 0 else "WASD ile yürü · F ile eşya düzenle · Kapıda E ile çık"
 		if life != null:
@@ -459,7 +464,8 @@ func interact() -> void:
 			seated = false
 			seats.release_player()
 			_ensure_free_position()
-		_set_status("Ayağa kalkıyorsun.")
+		actor_visual = actor_position
+		_set_status("Ayağa kalktın.")
 		return
 	if current_floor==0 and actor_position.distance_to(ENTRY) < 30:
 		home_action.emit("exit",{})
@@ -469,6 +475,11 @@ func interact() -> void:
 		_set_status("Önce kullanmak istediğin eşyaya yaklaş.")
 		return
 	var kind := int(furniture[selected].type)
+	if LAMPS.can_toggle(furniture[selected]):
+		var enabled: bool = not bool(furniture[selected].get("lamp_on",true))
+		LAMPS.set_enabled(self,furniture[selected],enabled)
+		_set_status("Lambayı yaktın." if enabled else "Lambayı söndürdün.")
+		return
 	if life!=null and life.interiors.interact(furniture[selected]): return
 	if furniture[selected].get("seatable",false):
 		if not seats.claim_player(selected):
@@ -479,6 +490,7 @@ func interact() -> void:
 		founder_animation.sit(_founder_floor_seat())
 		actor_position = Vector2(float(sit_spot.x),float(sit_spot.y))
 		facing = int(sit_spot.get("facing",0))
+		actor_visual = Vector2(float(sit_spot.get("draw_x",sit_spot.x)),float(sit_spot.get("draw_y",sit_spot.y)))
 		home_action.emit("sit",{})
 		queue_redraw()
 		return
@@ -492,6 +504,8 @@ func interact() -> void:
 			founder_animation.sit(_founder_floor_seat())
 			actor_position = _item_rect(furniture[selected]).get_center()+Vector2(0,15)
 			facing = int(seats.available()[seats.player_seat].get("facing",0))
+			var spot: Dictionary = seats.available()[seats.player_seat]
+			actor_visual = Vector2(float(spot.get("draw_x",spot.x)),float(spot.get("draw_y",spot.y)))
 			home_action.emit("sit",{})
 		3: home_action.emit("desk",{})
 		4:

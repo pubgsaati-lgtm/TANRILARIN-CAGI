@@ -61,14 +61,11 @@ func locked() -> bool:
 func sit(on_floor: bool) -> void:
 	sitting = true
 	floor_seat = on_floor
-	play("floor_idle" if on_floor else "sit_down")
+	play("floor_idle" if on_floor else "chair_idle")
 
 func stand() -> void:
-	if locked(): return
-	if floor_seat:
-		sitting = false
-		play("idle")
-	else: play("stand_up")
+	sitting = false
+	play("idle")
 
 func step(delta: float, walking: bool, talking: bool = false) -> void:
 	elapsed += maxf(0,delta)
