@@ -51,3 +51,6 @@ Konuşma için Sohbet sekmesinden yaz; Söz ver ile soracak kişiyi seç.
 qoy5: Karakuyu Hasan (uid karakuyu:4). 25 ortak animasyon, 8 yön. Leyla qoy4 olarak korunur.
 qoy5 iskeletinde ayrı başparmak kemikleri yoktur; kaynaklardaki bu parmak kanalları uygulanmaz.
 Test: ./tests/RunContent.ps1 Qoy5CharacterTest
+
+qoy7: Karakuyu İlyas (uid karakuyu:2). 25 ortak animasyon, 8 yön; kaynak kemikler tam eşleşir.
+Test: ./tests/RunContent.ps1 Qoy7CharacterTest

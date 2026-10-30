@@ -22,6 +22,13 @@
       "npc_uids": [
         "karakuyu:4"
       ]
+    },
+    "qoy7": {
+      "model": "sources/models/qoy7.glb",
+      "rig": "sources/rigs/qoy7.fbx",
+      "npc_uids": [
+        "karakuyu:2"
+      ]
     }
   },
   "clips": {
