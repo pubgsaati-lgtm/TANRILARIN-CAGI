@@ -22,7 +22,7 @@ func schedule(clock: String, days: int, kind: String, venue: String, repeat: boo
 	if not outcome.ok: return outcome
 	var meeting: Dictionary = state.data.meetings[outcome.id]
 	meeting.merge({"custom":true,"venue":venue,"kind":kind,"repeat":repeat,"decisions":{},"positions":{},"leader_present":false,"rewarded":false})
-	outcome.reason = "%s · %s · %s. Vaazda duyur veya haberci gönder." % [kind,venue,clock]
+	outcome.reason = "%s · %s · %s. Vaazda duyur veya haberci gönder." % [kind,"Köy meydanı" if venue=="square" else str(state.data.properties.get(venue,{}).get("name","Toplantı yeri")),clock]
 	return outcome
 
 func announce(identifier: String, heard: Array) -> Dictionary:

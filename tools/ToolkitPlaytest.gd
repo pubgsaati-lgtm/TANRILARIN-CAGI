@@ -23,6 +23,7 @@ func run() -> void:
 	var game = load("res://scripts/Game.gd").new()
 	root.add_child(game)
 	await process_frame
+	game.coins += 100 # Test allowance only; normal saves stay untouched.
 	if not open_room(game,identifier):
 		push_error("Toolkit odası bulunamadı; önce kaydet.")
 		quit(1)

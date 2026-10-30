@@ -188,7 +188,7 @@ func configure(items: Array, start_furnished: bool = true) -> void:
 		var preset: Dictionary = preload("res://scripts/life/ReadyBuildings.gd").catalog().get(preset_id,{})
 		building_title.text = str(preset.get("name",floorplan_id)).to_upper()
 	if life!=null and not FLOORPLANS.active(self): life.interiors.apply(self)
-	if not FLOORPLANS.active(self): _migrate_pantry()
+	if not FLOORPLANS.active(self) and not studio_authored(): _migrate_pantry()
 	if life!=null and current_floor==0: life.personal_prayer.ensure_public_mats(self)
 	seats.reset(self)
 	LAMPS.prepare(self)
@@ -330,7 +330,7 @@ func move_actor(direction: Vector2, delta: float) -> void:
 			_ensure_free_position()
 			actor_visual = actor_position
 		return
-	var motion: Vector2 = direction.normalized()*120.0*clampf(delta,0,1)
+	var motion: Vector2 = direction.normalized()*90.0*clampf(delta,0,1)
 	var steps: int = maxi(1,int(ceil(motion.length()/5.0)))
 	var increment: Vector2 = motion/steps
 	for step in range(steps):
@@ -767,6 +767,8 @@ func _draw() -> void:
 		ART.room(self,ROOM,material_room,interior_walls())
 		if not FLOORPLANS.active(self): BUILDINGS.paint(self,building_kind(),material_room)
 	if FLOORPLANS.active(self): FLOORPLANS.draw(self)
+	elif life!=null:
+		preload("res://scripts/visual/InteriorWindowLight.gd").draw(self,float(life.game.minute),float(life.game.climate.rain))
 	if life!=null and current_floor==0 and life.worship.data().venues.get(life.state.data.region_id,"")==life.home_id:
 		var imam: Vector2 = life.worship.leader_position(life.home_id,life.state.data.region_id)
 		draw_circle(imam,28,Color(0.8,0.65,0.3,0.3))

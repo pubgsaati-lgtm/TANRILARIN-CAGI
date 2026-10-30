@@ -82,7 +82,7 @@ func _ready() -> void:
 	main.add_child(row)
 	var amount_label: Label = text(row,"Adet / yardım miktarı:")
 	amount_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	amount_label.clip_text = true
+	amount_label.clip_text = false
 	amount_label.custom_minimum_size.x = 225
 	amount = SpinBox.new()
 	amount.min_value = 1
@@ -122,7 +122,7 @@ func refresh_navigation() -> void:
 	for category in categories.get_children():
 		category.modulate = Color("efca83") if category.text==active else Color("a8aca9")
 	heading.text = "%s     ·     %d altın" % [title.to_upper(),life.game.coins]
-	quantity_row.visible = page in ["shops","community","hauling","settlement","meetings"] or (page=="inventory" and life.game.inside_home)
+	quantity_row.visible = page in ["shops","community","hauling","settlement"] or (page=="inventory" and context.get("storage",false))
 	quantity_row.get_child(0).text = "Kaç saat sonra:" if page=="meetings" else "Adet / yardım miktarı:"
 
 func _input(event: InputEvent) -> void:
@@ -147,7 +147,8 @@ func text(parent: Node, caption: String) -> Label:
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL if parent is VBoxContainer else Control.SIZE_SHRINK_BEGIN
 	if parent is HBoxContainer:
 		label.autowrap_mode = TextServer.AUTOWRAP_OFF
-		label.clip_text = true
+		label.clip_text = false
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.add_theme_color_override("font_color",SKIN.CREAM)
 	parent.add_child(label)
 	return label
@@ -205,7 +206,8 @@ func render() -> void:
 			text(body,"Sağlık  %d     ·     Enerji  %d" % [life.game.player_hp,life.game.stamina])
 			text(body,"Cinni  %d / 100     ·     İlahi  %d / 100" % [life.powers.value("cinni"),life.powers.value("ilahi")])
 			text(body,"Açlık  %d     ·     Susuzluk  %d" % [life.state.data.needs.player.hunger,life.state.data.needs.player.thirst])
-			text(body,"Altın  %d     ·     Odun  %d     ·     Taş  %d" % [life.game.coins,life.game.wood,life.game.stone])
+			text(body,"Altın  %d" % life.game.coins)
+			text(body,"Topluluk kaynakları · %d odun / %d taş (kişisel eşya değildir)" % [life.game.wood,life.game.stone])
 		"sleep": sleep_page()
 		"grave": grave_page()
 		"lessons": lessons_page()
@@ -275,14 +277,19 @@ func zones_page() -> void:
 			button(row,"Kullan / Topla",func(): perform(func(): return life.zones.use(kind)))
 
 func inventory_page() -> void:
+	if not context.get("storage",false):
+		text(body,"ÇANTA · Yanındaki yiyecekler, kitaplar ve eşyalar")
+		if life.game.inside_home: button(body,"Ev deposunu aç",func(): open_page("inventory",{"storage":true}))
+		inventory_view.render(self)
+		return
 	if not life.game.inside_home:
 		inventory_view.render(self)
 		return
 	if life.game.inside_home:
 		var filters := HBoxContainer.new()
 		body.add_child(filters)
-		button(filters,"Tüm depo",func(): open_page("inventory"))
-		button(filters,"Kiler / gıdalar",func(): open_page("inventory",{"food_only":true}))
+		button(filters,"Çantaya dön",func(): open_page("inventory"))
+		button(filters,"Kiler / gıdalar",func(): open_page("inventory",{"food_only":true,"storage":true}))
 		button(filters,"Uyku / alarm",func(): open_page("sleep"))
 		text(body,"Ev deposu kapasitesizdir; çanta sınırı ayrıdır. Üretim çantadan, eksik kalanı depodan alır.")
 		if not context.get("food_only",false):
@@ -520,16 +527,10 @@ func regions_page() -> void:
 		if region.id != life.state.data.region_id: button(body,"Git: "+region.name,func(): perform(func(): return life.regions.travel(region.id)))
 
 func meetings_page() -> void:
-	text(body,"En fazla 6 bekleyen plan, günde 3 toplantı; saatler çakışamaz. Miktar: kaç saat sonra? Haberci 2 altın / 120 dk.")
-	button(body,"Bekleyen kişisel planları topluca iptal et",func(): confirmed("Bekleyen kişisel toplantıları iptal et",func(): return life.messages.cancel_pending()))
-	for region in life.regions.summary(): button(body,region.name+" için toplantı planla",func(): perform(func(): return life.messages.schedule(region.id,life.state.now()+amount.value*60)))
-	for identifier in life.state.data.meetings:
-		var meeting: Dictionary = life.state.data.meetings[identifier]
-		var stage: String = {"scheduled":"Planlandı","gathering":"Toplanılıyor","finished":"Sona erdi","cancelled":"İptal edildi"}.get(meeting.status,"Toplantı")
-		text(body,"%s · %.0f dakika · %s · Katılan %d" % [life.catalog.entries.get(meeting.region,{}).get("name","Köy"),maxf(0,meeting.starts_at-life.state.now()),stage,meeting.attendee_ids.size()])
-		button(body,"Haberci gönder · 2 altın",func(): perform(func(): return life.messages.send(identifier)))
-		if meeting.status in ["scheduled","gathering"] and not meeting.has("worship"):
-			button(body,"Toplantıyı iptal et",func(): perform(func(): return life.messages.cancel(identifier)))
+	text(body,"Toplantı yönetimi · Mekân, saat ve duyuruyu Vaaz / Takvim ekranından seç.")
+	button(body,"Vaaz / Takvim ekranını aç",func(): open_page("gatherings"))
+	text(body,"Plan oluşturmak kimseye haber vermez. Dinleyicilere duyur veya haberci gönder; yalnız haberi ulaşanlar katılmayı değerlendirir.")
+	button(body,"Bekleyen kişisel planları iptal et",func(): confirmed("Bekleyen kişisel toplantıları iptal et",func(): return life.messages.cancel_pending()))
 
 func targets_page() -> void:
 	text(body,"Özel bilgiler tanışınca açılır. Mürit görevi: hedef köydeki mürit seçilir.")

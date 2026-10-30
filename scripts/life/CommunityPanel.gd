@@ -46,19 +46,17 @@ func equipment() -> void:
 	var hats := row()
 	choice(hats,"headwear",{"none":"Başlıksız","cap":"Takke","hood":"Kapüşon"})
 	panel.button(hats,"Başlığı kaydet",func(): panel.perform(func(): return life.tailoring.headwear(selections.headwear)))
-	panel.button(panel.body,"Takım üret · üstteki adet · 2 kumaş + 1 boya/takım",func(): panel.perform(func(): return life.community.produce(int(panel.amount.value))))
-	panel.text(panel.body,"Hazır takım: %d · Üretim: %s" % [life.community.data().uniform_stock,str(life.community.data().production)])
-	var roles := row()
-	choice(roles,"role",{"tailor":"Terzi sorumlusu","cook":"Aşçı sorumlusu","messenger":"Haberci","host":"Toplantı sorumlusu","":"Görevsiz"})
+	panel.text(panel.body,"Hazır kıyafet: %d · Mevcut kıyafetleri müritlerine verebilirsin." % life.community.data().uniform_stock)
 	for person in life.game.villagers:
 		if not person.data.get("follower",false) or person.data.get("dead",false): continue
 		var identifier := int(person.data.id)
 		var member_row := row()
 		panel.text(member_row,person.data.name)
 		panel.button(member_row,"Kıyafet ver",func(): panel.perform(func(): return life.community.distribute(identifier)))
-		panel.button(member_row,"Görev ata",func(): panel.perform(func(): return life.community.assign(identifier,selections.role)))
 
 func gatherings() -> void:
+	panel.text(panel.body,"VAAZ / SOHBET · Şimdi konuşmak için aşağıdaki metin ve ses seçimini kullan. İleri bir saat için toplantı planla.")
+	panel.text(panel.body,"Plan kimseye otomatik duyurulmaz. Haberci ya da seni gerçekten duyan dinleyiciler üzerinden haber yayılır.")
 	var venues := {"square":"Köy meydanı"}
 	for identifier in life.state.data.properties:
 		var property: Dictionary = life.state.data.properties[identifier]
@@ -82,15 +80,18 @@ func gatherings() -> void:
 	panel.button(panel.body,"Toplantıyı planla",func(): panel.perform(func(): return schedule(time.text,int(days.value),repeat.button_pressed)))
 	for identifier in life.state.data.meetings:
 		var meeting: Dictionary = life.state.data.meetings[identifier]
-		if not meeting.get("custom",false): continue
-		panel.text(panel.body,"%s · %s · %s · %d katılımcı" % [meeting.kind,meeting.venue,meeting.status,meeting.attendee_ids.size()])
+		if not meeting.get("custom",false) or meeting.has("worship") or meeting.status not in ["scheduled","gathering"]: continue
+		var venue_name: String = "Köy meydanı" if meeting.venue=="square" else str(life.state.data.properties.get(meeting.venue,{}).get("name","Toplantı yeri"))
+		var when: int = int(meeting.starts_at)
+		panel.text(panel.body,"%s · %s · Gün %d / %02d:%02d · %s" % [str(meeting.kind).capitalize(),venue_name,int(when/1440)+1,int(when%1440/60),when%60,"Planlandı" if meeting.status=="scheduled" else "Toplanılıyor"])
+		panel.text(panel.body,"Haber ulaştı: %d kişi · Gelen: %d kişi" % [meeting.notified_ids.size(),meeting.attendee_ids.size()])
 		if meeting.status == "scheduled":
 			var actions := row()
 			panel.button(actions,"Dinleyicilere duyur",func(): panel.perform(func(): return life.gatherings.announce_audience(identifier)))
 			panel.button(actions,"Haberci · 2 altın",func(): panel.perform(func(): return life.messages.send(identifier)))
 			panel.button(actions,"Seçili mekâna al / 1 saat ertele",func(): panel.perform(func(): return life.broadcast_network.update_meeting(identifier,selections.venue,maxf(life.state.now()+60,float(meeting.starts_at)+60))))
 			panel.button(actions,"İptal et",func(): panel.perform(func(): return life.messages.cancel(identifier)))
-		for person_id in meeting.decisions: panel.text(panel.body,"Kişi "+person_id+": "+meeting.decisions[person_id])
+
 	panel.text(panel.body,"Evde oturarak yayın: cihaz kur, metni yaz, yayın türünü seç.")
 	var sermon := TextEdit.new()
 	sermon.custom_minimum_size = Vector2(700,85)
@@ -145,38 +146,13 @@ func settlement() -> void:
 		panel.text(panel.body,label+" · "+str(business.status))
 
 func housing() -> void:
-	var region: String = str(life.state.data.region_id)
-	var resident_count: int = life.game.villagers.size()
-	var capacity: Dictionary = life.population.living_capacity(region)
-	var living: int = int(capacity.zones)
-	panel.text(panel.body,"KÖY GÖÇ TESTİ · %d / 32 sakin · %d Living alanı · %d geçerli boş ev arsası · %d bekleyen aile" % [resident_count,living,int(capacity.free_plots),life.population.active_visitors()])
-	var job_openings: Dictionary = life.population.open_job_slots(region)
-	panel.text(panel.body,"İŞ KADROLARI · Marangoz %d · Çiftçi %d · Terzi %d · Tüccar %d" % [int(job_openings.get("Marangoz",0)),int(job_openings.get("Çiftçi",0)),int(job_openings.get("Terzi",0)),int(job_openings.get("Tüccar",0))])
-	var available_workers: int = 0
-	for worker in life.regions.people(region):
-		if not bool(worker.get("dead",false)) and (worker.get("job","")=="Marangoz" or worker.get("employment","")=="unemployed"):
-			available_workers += 1
-	panel.text(panel.body,"İNŞAAT · %d uygun işçi · Kaynak deposunda %d odun / %d taş · Göçmen evi: 8 altın işçilik + aşamalarda 12 altın malzeme ve 4×6 oyun saati." % [available_workers,life.supply.available(region,"forest"),life.supply.available(region,"stone")])
-	panel.text(panel.body,"Yerleşen NPC ancak boş meslek kadrosu varsa çalışır; kadro doluysa iş arar, boşaldığında günlük simülasyonda başvurur.")
-	panel.text(panel.body,"Göç takvimi: ilk ziyaretçi oyun zamanı ilerleyince gelir; otomatik yeni davet en fazla günde 1. Ev arama otomatik olarak hemen yapılmaz. İnşaat 4 aşama × en az 6 oyun saati; işçi ve malzeme gerek.")
-	if living==0:
-		panel.text(panel.body,"Yeni ev için: Harita Studio → LIVING BÖLGESİ ÇİZ → LIVING KAYDET. Living yoksa yeni ev inşa edilmez; uygun boş ev varsa göçmen kiralayabilir.")
-	elif int(capacity.free_plots)==0:
-		panel.text(panel.body,"Living kutuları kayıtlı; fakat yol, bina, mezarlık, bölge veya küçük boyut nedeniyle inşaat için uygun arsa yok.")
-	else:
-		var candidate: Vector2 = life.population._find_residential_plot(region)
-		panel.text(panel.body,"Yeni ev için arsa: "+("ŞU AN UYGUN DEĞİL. Living alanını genişlet veya yol ve evlerden uzaklaştır." if candidate.x<0 else "UYGUN · (%d, %d)" % [int(candidate.x),int(candidate.y)]))
-	panel.button(panel.body,"TEST · Bir göçmen aile çağır",func(): panel.perform(func(): return life.population.invite("Marangoz",2)))
-	panel.button(panel.body,"Dış mahalle parsellerini aç · 30 altın",func(): panel.perform(life.housing.expand))
-	var kinds := {}
-	for kind in life.housing.TYPES: kinds[kind] = life.housing.TYPES[kind].name
-	choice(row(),"building",kinds)
+	panel.text(panel.body,"GÖÇ / YERLEŞİM · Köye gelen ziyaretçilere boş kiralık konut bulma ekranı. Dergâh ve ibadethaneler konut değildir.")
+	panel.text(panel.body,"Ziyaretçi davet et; yerleşebilmesi için köyde boş, yaşanabilir ve kiraya açık bir ev gerekir. Kira ilanı yalnız sahip olduğun mülklerde açılır.")
 	for identifier in life.state.data.properties:
 		var property: Dictionary = life.state.data.properties[identifier]
-		if property.region != life.state.data.region_id or -1 not in property.owners: continue
+		if property.region != life.state.data.region_id or -1 not in property.owners or property.get("building_kind","house") != "house": continue
 		panel.text(panel.body,property.name+" · inşaat: "+("tamamlandı" if property.built else str(property.get("build_stage","başlamadı"))))
 		var actions := row()
-		panel.button(actions,"Tür değiştir",func(): panel.perform(func(): return life.housing.convert(identifier,selections.building)))
 		panel.button(actions,"Temel eşya · 9 altın",func(): panel.perform(func(): return life.housing.furnish(identifier)))
 		panel.button(actions,"Kiraya aç / kapat",func(): property.for_rent = not property.get("for_rent",false); panel.render())
 		panel.text(panel.body,"Kira ilanı: "+("açık" if property.get("for_rent",false) else "kapalı"))
@@ -188,7 +164,7 @@ func housing() -> void:
 	panel.button(panel.body,"İki kişilik aile davet et",func(): panel.perform(func(): return life.population.invite("Marangoz",2)))
 	for identifier in life.population.data().visitors:
 		var visitor: Dictionary = life.population.data().visitors[identifier]
-		var status: String = str(visitor.status)
+		var status: String = {"visiting":"Ziyaretçi","resident":"Yerleşti","settled":"Yerleşti","departed":"Ayrıldı"}.get(str(visitor.status),"Bekliyor")
 		if not str(visitor.get("building_site","")).is_empty():
 			var site: Dictionary = life.state.data.properties.get(str(visitor.building_site),{})
 			status += " · Ev: "+("tamamlandı" if site.get("built",false) else "aşama %d/4 · %s" % [int(site.get("build_stage",0)),str(site.get("construction",{}).get("status","şantiye bekliyor"))])
@@ -199,7 +175,7 @@ func housing() -> void:
 		if visitor.status != "visiting": continue
 		for home in life.state.data.properties:
 			var property: Dictionary = life.state.data.properties[home]
-			if property.region == life.state.data.region_id and property.built and property.residents.is_empty():
+			if property.region == life.state.data.region_id and property.built and property.residents.is_empty() and property.get("building_kind","house")=="house" and property.get("for_rent",false):
 				panel.button(panel.body,"Yerleştir: "+property.name,func(): panel.perform(func(): return life.population.admit(identifier,home)))
 	panel.text(panel.body,"Aile göçü: iş/görev sürüyorsa reddedilir. Hedefte boş ev ve kira gerekir.")
 	var shown: Array = []

@@ -13,6 +13,7 @@ func active() -> bool:
 func at_desk() -> bool:
 	if not game.inside_home: return false
 	if not life.visits.active_id.is_empty(): return false
+	if game.v07_home.seated: return true
 	for item in game.v07_home.furniture:
 		if game.v07_home.is_writing_desk(item) and game.v07_home.item_distance(item)<52.0: return true
 	return false
@@ -35,7 +36,7 @@ func start(kind: String, payload: Dictionary) -> Dictionary:
 	var minutes := 30
 	var target := ""
 	if kind in ["finish_book","copy_book"]:
-		if not at_desk(): return result(false,"Evde gerçek bir yazı masasına yaklaş.")
+		if not at_desk(): return result(false,"Evde otur veya yazı masasına yaklaş.")
 		if kind=="finish_book":
 			if payload.get("faith_kind","general")=="sacred" and not game.cult_created: return result(false,"Kutsal kitap yazmadan önce B → Tarikat ve Müritler ekranında inancına ad ver.")
 			var pages = payload.get("pages",[])
@@ -68,6 +69,7 @@ func start(kind: String, payload: Dictionary) -> Dictionary:
 	data().merge({"kind":kind,"payload":payload.duplicate(true),"remaining":minutes,"region":state.data.region_id,"home":life.home_id if game.inside_home else "","x":game.player.position.x,"y":game.player.position.y,"target":target},true)
 	if kind=="stand": data().collect = game.stand_active
 	if game.inside_home:
+		data().seat = game.v07_home.seats.player_seat if game.v07_home.seated else ""
 		data().actor_x = game.v07_home.actor_position.x
 		data().actor_y = game.v07_home.actor_position.y
 	game._close_v07()
@@ -86,6 +88,12 @@ func restore_context() -> void:
 		game.v07_home.actor_position = Vector2(job.get("actor_x",640),job.get("actor_y",565))
 		game.v07_home._ensure_free_position()
 		game.v07_home.actor_visual = game.v07_home.actor_position
+		var seat: String = str(job.get("seat",""))
+		if not seat.is_empty():
+			for index in range(game.v07_home.furniture.size()):
+				if str(game.v07_home.furniture[index].get("seat_id","")) == seat and game.v07_home.seats.claim_player(index):
+					game.v07_home.seated = true
+					break
 	for person in game.villagers:
 		if str(person.data.get("uid",""))==job.target and nearby(person): person.go_to(person.position,"life_call")
 

@@ -19,6 +19,9 @@ func run() -> void:
 		check(not life.population.admit(visitor,"karakuyu.plot").ok,"unbuilt property cannot house NPC")
 		var property: Dictionary = life.state.data.properties["karakuyu.spare"]
 		property.residents.clear()
+		property.for_rent = false
+		check(not life.population.admit(visitor,"karakuyu.spare").ok,"owner must offer home for rent")
+		property.for_rent = true
 		check(life.population.admit(visitor,"karakuyu.spare").ok,"visitor rents vacant home")
 		check(game.villagers.size() == 11,"resident actually spawned")
 		check(not life.population.admit(visitor,"karakuyu.spare").ok,"visitor admitted once")

@@ -7,6 +7,7 @@ func run() -> void:
 	game.set_process(false)
 	var life = game.life
 	life.community.enable()
+	life.state.data.properties["karakuyu.spare"].for_rent = true
 	var identifier: String = life.population.invite("Marangoz",2).id
 	var before: int = game.villagers.size()
 	life.population.advance(life.state.now()+1440)

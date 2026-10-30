@@ -1177,6 +1177,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_open_v08()
 		return
 	if inside_home:
+		if key_event.keycode == KEY_V and life != null: life.open("gatherings")
 		return
 	match key_event.keycode:
 		KEY_J:

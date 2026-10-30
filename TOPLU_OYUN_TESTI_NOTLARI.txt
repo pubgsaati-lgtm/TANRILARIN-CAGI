@@ -1,0 +1,26 @@
+30 Ekim - Dergâh ve arayüz test turu
+
+Uygulananlar:
+- Otururken B ile kitap yazma; iş sürerken kayıt yükleme desteği.
+- B açıkken iç mekân yağmur sesi ve duvar yalıtımı korunur.
+- İç mekânda V: Vaaz / Sohbet ve takvim.
+- Çanta ile ev deposu ayrıldı; depo düğmeleri normal çantadan kaldırıldı.
+- Odun ve taş, durum ekranında topluluk kaynağı olarak ayrıldı.
+- Takım üret ve görev atama kontrolleri kıyafet ekranından kaldırıldı.
+- Takvimde otomatik ibadet satırları gizlendi; teknik kimlik ve kişi numarası yerine tarih, mekân, haber verilen/gelen sayısı.
+- Toplantı sayfası ortak takvime yönlendirir; iptal işlemi onay ister.
+- Göç ekranında açıklama, yalnız boş kiralık konutlar; ibadethaneye yerleştirme engeli.
+- Pencerelerde saate ve yağmura bağlı sıcak/soğuk ışık şeritleri.
+- İç mekân yürüme hızı 120 yerine 90.
+- Yeni Toolkit Oyunda Dene oturumunda +100 altın. Normal kayıt değiştirilmez.
+
+Kontrol notları:
+- Kullanıcının oda, materyal ve harita düzenlemeleri bu değişikliğe dahil edilmez.
+- Eski kayıtta önceden eklenmiş fazladan mobilyalar otomatik silinmez.
+- Pencere ışığı temel oda pencerelerini kullanır; taşınabilir pencere editörü değildir.
+- Megafonun duyulma hissi ve görsel ışık şiddeti oyuncu denemesinde ayrıca değerlendirilmelidir.
+
+Test: PowerShell ./tests/RunContent.ps1 InteriorWorkflowTest
+Diğer ilgili testler: PhysicalActionsTest, InteriorAtmosphereTest,
+HousingPopulationTest, PopulationAutonomyTest, GatheringsTest,
+ToolkitPlayRoomTest, FounderMovementIntegrationTest.

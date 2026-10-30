@@ -19,6 +19,7 @@ func inventory(panel) -> void:
 		var copy: Dictionary = life.library.data().copies[identifier]
 		panel.button(panel.body,"Oku: "+str(copy.title)+(" · Ödünç" if copy.borrowed else ""),func(): panel.open_page("reader",{"copy":identifier}))
 	if life.game.inside_home and life.game.v07_home.seated:
+		panel.button(panel.body,"Kitap yaz · B",func(): life.close(); life.game._open_v07(0))
 		panel.button(panel.body,"Oturarak dinlen · 30 dk",func(): panel.perform(func(): return life.library.rest(30)))
 
 func shelf(panel) -> void:

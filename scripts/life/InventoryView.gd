@@ -13,13 +13,8 @@ func render(panel) -> void:
 		var entry: Dictionary = life.catalog.entries[identifier]
 		if entry.kind!="item": continue
 		if panel.context.get("food_only",false) and not entry.has("nutrition"): continue
-		var stored := int(life.state.data.depots.get(life.home_id,{}).get(identifier,0)) if life.game.inside_home else 0
+		var stored := int(life.state.data.depots.get(life.home_id,{}).get(identifier,0)) if life.game.inside_home and panel.context.get("storage",false) else 0
 		if life.economy.count(identifier)+stored>0: items.append(identifier)
-	var resources := HBoxContainer.new()
-	resources.add_theme_constant_override("separation",22)
-	panel.body.add_child(resources)
-	panel.text(resources,"Odun  %d" % life.game.wood)
-	panel.text(resources,"Taş  %d" % life.game.stone)
 	panel.library_view.inventory(panel)
 	# Quest keys are kept separate from merchant stock; cannot sell or duplicate.
 	if life.game.inherited_key_pending or life.game.inherited_key_on_ring:
@@ -83,6 +78,7 @@ func render(panel) -> void:
 	if life.game.inside_home:
 		if life.visuals.texture_for(panel.selected_item)!=null:
 			panel.button(detail,"Odaya yerleştir",func(): panel.perform(func(): return life.visual_props.place(panel.selected_item)))
+	if life.game.inside_home and panel.context.get("storage",false):
 		panel.text(detail,"Depoda: %d" % int(life.state.data.depots.get(life.home_id,{}).get(panel.selected_item,0)))
 		panel.button(detail,"Sandığa koy",func(): panel.perform(func(): return life.economy.transfer(life.home_id,panel.selected_item,panel.amount.value,true)))
 		panel.button(detail,"Sandıktan al",func(): panel.perform(func(): return life.economy.transfer(life.home_id,panel.selected_item,panel.amount.value,false)))

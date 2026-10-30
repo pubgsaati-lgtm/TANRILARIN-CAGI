@@ -73,7 +73,7 @@ func _process(delta: float) -> void:
 	var rain := 0.0
 	if room.life!=null and room.life.game!=null and room.life.game.climate!=null:
 		rain = float(room.life.game.climate.rain)
-	apply_rain(rain,room.is_visible_in_tree())
+	apply_rain(rain,room.life!=null and room.life.game!=null and room.life.game.inside_home)
 	refresh_wait -= delta
 	if panel.visible and refresh_wait<=0:
 		refresh_wait = 0.5

@@ -149,7 +149,9 @@ func admit(identifier: String, home: String) -> Dictionary:
 	var property: Dictionary = state.data.properties.get(home,{})
 	if visitor.get("status") != "visiting" or float(visitor.get("expires",0)) <= state.now() or visitor.get("region") != state.data.region_id: return result(false,"Ziyaretçi burada değil.")
 	if property.get("region") != state.data.region_id or not property.get("built",false) or int(property.get("damage",0))>0 or not property.get("residents",[]).is_empty(): return result(false,"Boş ve yaşanabilir konut yok.")
+	if property.get("building_kind","house")!="house": return result(false,"Ziyaretçiler yalnız konuta yerleşebilir; ibadethane ve işyeri konut değildir.")
 	var owns_new_home: bool = str(property.get("auto_house_for_visitor",""))==identifier
+	if not owns_new_home and not property.get("for_rent",false): return result(false,"Önce konut sahibi kira ilanını açmalı.")
 	if game.villagers.size()+int(visitor.get("family_size",1)) > 32 or int(visitor.money) < (0 if owns_new_home else 5) or (not owns_new_home and not life.property_links.has_owner(property)): return result(false,"Nüfus, kira veya mülk sınırı.")
 	var local_id: int = game.villagers.size()
 	var record: Dictionary = life.regions.templates[0].duplicate(true)
@@ -278,7 +280,7 @@ func advance(now: float) -> void:
 		# not ownership of a player-run settlement economy.
 		for home in state.data.properties:
 			var property: Dictionary = state.data.properties[home]
-			if property.region == state.data.region_id and property.built and int(property.damage)==0 and property.residents.is_empty() and life.property_links.has_owner(property) and property.get("for_rent",-1 not in property.owners):
+			if property.region == state.data.region_id and property.built and int(property.damage)==0 and property.residents.is_empty() and life.property_links.has_owner(property) and property.get("for_rent",false) and property.get("building_kind","house")=="house":
 				if admit(identifier,home).ok: break
 		if visitor.get("status","")=="visiting" and visitor.get("building_site","")=="":
 			_begin_resident_home(identifier,visitor)
