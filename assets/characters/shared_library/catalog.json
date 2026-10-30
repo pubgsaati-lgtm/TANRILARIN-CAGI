@@ -43,6 +43,13 @@
       "npc_uids": [
         "karakuyu:8"
       ]
+    },
+    "qoy10": {
+      "model": "sources/models/qoy10.glb",
+      "rig": "sources/rigs/qoy10.fbx",
+      "npc_uids": [
+        "karakuyu:0"
+      ]
     }
   },
   "clips": {

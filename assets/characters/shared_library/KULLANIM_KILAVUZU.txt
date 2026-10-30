@@ -60,3 +60,6 @@ Test: ./tests/RunContent.ps1 Qoy8CharacterTest
 
 qoy9: Karakuyu Emre (uid karakuyu:8). 25 ortak animasyon, 8 yön; kaynak kemikler tam eşleşir.
 Test: ./tests/RunContent.ps1 Qoy9CharacterTest
+
+qoy10: Karakuyu Ahmet (uid karakuyu:0). 25 ortak animasyon, 8 yön; kaynak kemikler tam eşleşir.
+Test: ./tests/RunContent.ps1 Qoy10CharacterTest
