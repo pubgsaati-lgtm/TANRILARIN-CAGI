@@ -34,6 +34,7 @@ var public_seat_requested: bool = false
 var public_seat_active: bool = false
 var work_cycle_active := false
 var work_animation_time := 0.0
+var shared_animation = preload("res://scripts/visual/SharedCharacterAnimation.gd").new()
 
 func _ready() -> void:
 	add_to_group("cagi_village_npc")
@@ -239,6 +240,7 @@ func _process(delta: float) -> void:
 		bubble_timer -= delta
 		if bubble_timer <= 0.0:
 			bubble.text = ""
+	var previous_position: Vector2 = position
 	var waypoint: Vector2 = destination
 	if route_index < route.size():
 		waypoint = route[route_index]
@@ -312,6 +314,7 @@ func _process(delta: float) -> void:
 		tool_handle.hide()
 		tool_head.hide()
 		work_animation_time = 0.0
+		_update_shared(delta,Vector2.ZERO,true)
 		return
 	if public_seat_active:
 		preload("res://scripts/CharacterVisual.gd").setup(sprite,data,visual_skin)
@@ -332,3 +335,12 @@ func _process(delta: float) -> void:
 	elif was_working:
 		preload("res://scripts/CharacterVisual.gd").setup(sprite,data,visual_skin)
 		sprite.frame = facing*4+(frame_idx if walking else 0)
+	if not work_cycle_active: _update_shared(delta,position-previous_position)
+
+func _update_shared(delta: float, movement: Vector2, sitting: bool=false) -> void:
+	var model: String = shared_animation.actor_for(data)
+	if model.is_empty(): return
+	shared_animation.actor=model
+	shared_animation.update(data,delta,movement,bubble_timer>0,sitting,false)
+	if sitting: shared_animation.facing=facing
+	shared_animation.apply(sprite)

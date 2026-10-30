@@ -136,6 +136,7 @@ func give_floor(id: int) -> Dictionary:
 	var memory: String = life.conversation_care.recall(person.data)
 	if not memory.is_empty(): add_line(str(person.data.name),memory)
 	add_line(str(person.data.name),str(topic.question))
+	person.say(str(topic.question),5)
 	record("question",str(person.data.name)+": "+str(topic.question))
 	return result(true,"Söz sırası "+str(person.data.name)+" kişisinde.")
 func finish_turn() -> void:
@@ -183,6 +184,8 @@ func answer(index: int) -> Dictionary:
 	else:
 		if life.personality.reluctant(person.data): reaction += " Daha önceki sözün de aklımda."
 	add_line(str(person.data.name),reaction)
+	person.say(reaction,6)
+	if int(answer.trust)<0: person.shared_animation.react("disappointed")
 	record("answer",str(person.data.name)+": güven %+d, öğretiye ilgi %+d · %s" % [int(answer.trust),int(answer.interest),reaction])
 	life.voice.speak(str(answer.text))
 	return result(true,"Cevabın güvenini ve öğretiye yaklaşımını etkiledi. Yardım ihtiyacı ayrıca karşılanmalı.")

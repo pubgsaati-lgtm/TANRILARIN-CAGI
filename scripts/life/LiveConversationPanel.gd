@@ -108,6 +108,13 @@ func _ready() -> void:
 	volume.value = 50
 	setup_box.add_child(volume)
 	label(setup_box,"Ses düzeyi · 0–100")
+	button(setup_box,"Seçili sesi dene",func():
+		var selected_mode: String = ["normal","megaphone","speaker"][mode.selected]
+		if not life.broadcast_equipment.audible(selected_mode): notice.text="Önce seçili cihazı kur ve aç."; return
+		life.voice.stop()
+		life.voice.configure(selected_mode,int(volume.value))
+		life.voice.speak("Merhaba komşularım. Sesimi böyle duyuyorsunuz.")
+		notice.text="Ses önizlemesi; toplantı veya inanç puanı değiştirmez.")
 	button(setup_box,"Sesi durdur",func(): life.voice.stop())
 	var range_toggle := CheckBox.new()
 	range_toggle.text = "Oda içindeki duyulma alanını göster"

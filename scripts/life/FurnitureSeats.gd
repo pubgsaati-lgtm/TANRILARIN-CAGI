@@ -70,7 +70,7 @@ func available() -> Dictionary:
 						break
 				if approach.x < -1000: continue
 				var key: String = str(item.seat_id) if index==0 else str(item.seat_id)+":"+str(index)
-				found[key] = {"x":approach.x,"y":approach.y,"draw_x":spot.x,"draw_y":spot.y,"facing":final_facing}
+				found[key] = {"x":approach.x,"y":approach.y,"draw_x":spot.x,"draw_y":spot.y,"facing":final_facing,"floor_seat":cushion or int(item.type)==9}
 			continue
 		# One stool keeps its legacy seat ID. Wider floor carpets may hold up to
 		# six separate citizens, each with an exclusive stable suffix.
@@ -97,7 +97,7 @@ func available() -> Dictionary:
 				var key: String = str(item.seat_id) if index==0 else str(item.seat_id)+":"+str(index)
 				var default_facing: int = 3 if cushion and prayer_room else (0 if cushion else preload("res://scripts/CharacterVisual.gd").direction(offset))
 				var facing: int = int(item.get("seat_facing",default_facing))
-				found[key] = {"x":approach.x,"y":approach.y,"draw_x":approach.x,"draw_y":approach.y,"facing":facing}
+				found[key] = {"x":approach.x,"y":approach.y,"draw_x":approach.x,"draw_y":approach.y,"facing":facing,"floor_seat":cushion or int(item.type)==9}
 				break
 	cached = found
 	return found

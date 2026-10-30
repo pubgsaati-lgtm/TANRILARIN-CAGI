@@ -60,3 +60,10 @@ Ek kontroller:
 ./tests/RunContent.ps1 WindowLightRuntimeTest
 node tests/window-lights.test.cjs
 node tests/StudioDirectSaveTest.cjs
+
+SES KARŞILAŞTIRMASI VE 10 KİŞİLİK DENEME
+Normal ses filtresizdir. Megafon dar bantlı ve bozulmuş; hoparlör yankılıdır.
+Kitap ve ses bölümündeki Seçili sesi dene düğmesi cihazları karşılaştırır.
+SOHBET_DENEMESI.ps1 kaydedilmiş dergâhı 10 dost dinleyici ve kurulu cihazlarla açar.
+Bu başlatıcı ayrı kayıt klasörü kullanır; normal oyuna altın veya NPC eklemez.
+Animasyon kaynakları ve yeniden üretim: assets/characters/shared_library/KULLANIM_KILAVUZU.txt

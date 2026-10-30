@@ -1863,13 +1863,14 @@ func _toggle_voice() -> void:
 	_toast("Sesli vaaz %s." % ("açıldı" if voice_enabled else "kapatıldı"))
 
 func _speak_sermon(text: String) -> void:
-	if not voice_enabled:
-		return
-	var voices: PackedStringArray = DisplayServer.tts_get_voices_for_language("tr")
-	if voices.is_empty():
-		_toast("Türkçe sistem sesi yok; vaaz metni yine etkili.")
-		return
-	DisplayServer.tts_speak(text, voices[0], 70, 1.0, 0.92, 0, true)
+	if not voice_enabled or life==null: return
+	var settings: Dictionary = life.community.data().settings
+	var selected_mode: String = str(settings.mode) if inside_home else "normal"
+	if inside_home and not life.broadcast_equipment.audible(selected_mode):
+		_toast("Ses cihazı kapalı; normal ses kullanılıyor.")
+		selected_mode="normal"
+	life.voice.configure(selected_mode,int(settings.volume) if inside_home else 70)
+	if not life.voice.speak(text): _toast("Ses kuyruğu dolu; konuşmanın bitmesini bekle.")
 
 func _choose_free_sermon() -> void:
 	if sermon_step < 0:
@@ -2737,6 +2738,7 @@ func _v07_hurt_npc(victim: CagiVillager, damage: int, attacker: CagiVillager) ->
 	victim.data["hp"] = maxi(0,int(victim.data.get("hp",100))-damage)
 	v07_fx.call("emit_blood",victim.position+Vector2(0,-17),7)
 	victim.say("AH! -%d CAN" % damage,1.4)
+	victim.shared_animation.react("shove")
 	if int(victim.data["hp"]) <= 0 and not lethal:
 		conflict.knockout(victim)
 		return

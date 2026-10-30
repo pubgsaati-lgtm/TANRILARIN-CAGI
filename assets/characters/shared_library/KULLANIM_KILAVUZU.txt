@@ -1,0 +1,47 @@
+ORTAK KARAKTER / ANİMASYON KÜTÜPHANESİ
+
+Kaynaklar: Kullanıcının verdiği Mixamo FBX dosyaları ve GLB modelleri.
+sources/ altında locomotion, idle, seated, transitions, social, actions, reactions, models klasörleri vardır.
+25 FBX özgün haliyle korunur; catalog.json kaynak dosyası, sınıf, döngü ve SHA256 bilgisini tutar.
+yaslikoylu.glb renkli yaşlı model; qoyyy.fbx aynı modelin iskeletsiz kaynak kopyasıdır.
+koylu.glb kurucunun renkli kaynağıdır. Eksik FBX dokuları bu GLB dokularından tamamlandı.
+.gdignore yalnız ham kaynakların Godot tarafından gereksiz yere içe alınmasını önler; dosyalar silinmez.
+
+OYUNDA
+60 yaş ve üstü erkek köylüler artık yeni yaşlı modeli kullanır; kimlikleri, isimleri ve ilişkileri değiştirilmez.
+Mevcut Karakuyu nüfusunda bu koşulu sağlayan köylü vardır; fazladan, kayıtsız bir NPC üretilmez.
+İç/dış mekânda aynı model. Sekiz yön; yürüyüş kareleri gerçek yer değiştirmeye bağlıdır.
+Otururken direkt bağdaş veya koltuk döngüsüne geçilir; yüksekten düşüren geçişler otomatik oynatılmaz.
+Yara/sakatlık -> injured_walk; yas -> sad_walk; yaşlı -> elder_walk / elder_idle.
+Konuşma -> talk_alt; yüksek öfke -> yell; darbe -> shove; olumsuz sohbet cevabı -> disappointed.
+Dönüşlü injured_turn / drunk_turn dosyaları tek seferliktir; sürekli yürüyüşe bağlanmaz.
+Bu paket kol/bacak teşhisi koymaz. Mevcut oyunda yara ve sakatlık genel durumlardır; dosya adına bakıp ayrı bir kol sakatlığı icat edilmedi.
+
+DİĞER KARAKTERLER
+scripts/visual/SharedCharacterAnimation.gd ortak oynatıcıdır.
+NPC profilindeki animation_actor: elder veya founder ile hazır render seti seçilebilir.
+Kadın/çocuk ve diğer çizilmiş PNG karakterler kendiliğinden yaşlı erkeğe çevrilmez.
+FBX iskelet animasyonunu tek bir PNG üzerine uygulamak mümkün değildir; başka görünüş için iskeletli modelden yeniden çıktı gerekir.
+Her iki mevcut model için de 25 hareket assets/characters/elder_mixamo ve founder_mixamo içinde hazırdır.
+
+YENİ MODEL / HAREKET
+catalog.json actors içine renkli GLB model ve Mixamo iskeletli temel FBX yolu ekle.
+clips içine benzersiz kimlik, source, source_actor, category, loop, frames ve SHA256 koy.
+Yeni rig aynı Mixamo kemik adlarını kullanmalı. Farklı iskelet veya oranlarda hareket aktarımını ayrıca görsel kontrol et.
+Blender komutu:
+blender -b --factory-startup --python tools/render_character_library.py -- --actor elder
+Tek hareket: sona --only injured_walk ekle. Hızlı kontrol: --preview --only elder_idle,floor_idle
+Üretilen manifest: 128 piksel hücre, 8 yön satırı, frame/duration/loop ve ayak/kalça dayanakları.
+Yeni mekanik gerekiyorsa SharedCharacterAnimation.choose içinde koşul ekle.
+
+TEST
+python tests/character_library_test.py
+./tests/RunContent.ps1 SharedCharacterTest
+./tests/RunContent.ps1 TenListenersTest
+
+SOHBET / SES DENEMESİ
+Proje kökündeki SOHBET_DENEMESI.ps1 ayrı test kaydıyla dergâhı açar.
+10 NPC güven/ilgi 85/80 ile gelir; normal oyunun NPC ilişkilerini veya odanın dosyasını değiştirmez.
+Megafon, mikrofon, hoparlör hazırdır. V -> Kitap ve ses -> seçili modu seç -> Seçili sesi dene.
+Normal ses kuru, megafon dar bantlı/bozulmuş, hoparlör yankılıdır. Ses denemesi puan kazandırmaz.
+Konuşma için Sohbet sekmesinden yaz; Söz ver ile soracak kişiyi seç.

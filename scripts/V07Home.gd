@@ -65,6 +65,7 @@ var life
 var guest_positions: Dictionary = {}
 var guest_facing: Dictionary = {}
 var guest_frames: Dictionary = {}
+var guest_animations: Dictionary = {}
 
 func button(parent: Node, caption: String, callback: Callable) -> Button:
 	var result := Button.new()
@@ -156,6 +157,7 @@ func configure(items: Array, start_furnished: bool = true) -> void:
 		building_title.text = str(life.housing.TYPES.get(building_kind(),{}).get("name","Ev")).to_upper()
 		building_address.text = str(life.state.data.region_id).to_upper()+" / "+str(life.state.data.properties.get(life.home_id,{}).get("name",""))
 	guest_positions.clear()
+	guest_animations.clear()
 	guest_sitting.clear()
 	guest_seat_visuals.clear()
 	actor_visual = ENTRY
@@ -400,11 +402,19 @@ func _process(delta: float) -> void:
 				moved = step_at
 			guest_positions[key] = moved
 			var movement: Vector2 = guest_positions[key]-current
-			guest_facing[key] = CHARACTER.direction(movement,int(guest_facing.get(key,0)))
+			guest_facing[key] = preload("res://scripts/visual/FounderAnimation.gd").direction(movement,int(guest_facing.get(key,0)))
 			guest_frames[key] = int(effect_time/0.13)%4 if movement.length()>0.1 else 0
 			var arrived: bool = guest.get("seated",false) and guest_positions[key].distance_to(target)<5
 			if arrived and guest.has("draw_x"): guest_seat_visuals[key] = Vector2(guest.draw_x,guest.draw_y)
 			guest_sitting[key] = move_toward(float(guest_sitting.get(key,0)),1.0 if arrived else 0.0,delta*3)
+			var person = life.requests.npc(int(guest.id))
+			if person!=null and not preload("res://scripts/visual/SharedCharacterAnimation.gd").actor_for(person.data).is_empty():
+				if not guest_animations.has(key): guest_animations[key]=preload("res://scripts/visual/SharedCharacterAnimation.gd").new()
+				var anim = guest_animations[key]
+				anim.actor=anim.actor_for(person.data)
+				var floor_pose: bool = guest.get("floor_seat",false)
+				anim.update(person.data,delta,movement,person.bubble_timer>0,arrived,floor_pose)
+				if arrived: anim.facing=int(guest.get("facing",0))
 			if guest.get("leaving_worship",false) and guest_positions[key].distance_to(ENTRY)<12.0:
 				life.gatherings.complete_worship_exit(int(guest.id))
 	var visual_target: Vector2 = actor_position
@@ -720,14 +730,15 @@ func _draw_guest(guest: Dictionary) -> void:
 	var look: int = int(guest.get("facing",0)) if seated_guest else int(guest_facing.get(key,0))
 	# Legacy villagers have four sprite directions; retain the requested seat
 	# direction in data and use its vertical component until diagonal art exists.
-	if look>=4: look = 0 if look in [4,5] else 3
+	if look>=4 and not guest_animations.has(key): look = 0 if look in [4,5] else 3
 	var praying: bool = str(guest.get("action","")) in ["prayer","worship"] and standing.distance_to(Vector2(float(guest.x),float(guest.y)))<5.0
 	if praying:
 		look = 3
 		preload("res://scripts/life/ActionVisual.gd").paint_prayer(self,at,profile,int(guest.id),Time.get_ticks_msec()/1000.0,INTERIOR_ACTOR_SCALE)
 	else:
 		draw_set_transform(at,0,Vector2.ONE*INTERIOR_ACTOR_SCALE)
-		CHARACTER.paint(self,Vector2.ZERO,profile,int(guest.id),look,int(guest_frames.get(key,0)),sitting_blend)
+		if guest_animations.has(key): guest_animations[key].paint(self,Vector2.ZERO)
+		else: CHARACTER.paint(self,Vector2.ZERO,profile,int(guest.id),look,int(guest_frames.get(key,0)),sitting_blend)
 		draw_set_transform(Vector2.ZERO)
 	if not praying and profile.has("uniform") and profile.get("uniform_mode","")!="hidden" and (profile.get("uniform_mode","daily")=="daily" or profile.has("gathering_venue")):
 		draw_set_transform(at,0,Vector2.ONE*INTERIOR_ACTOR_SCALE)
@@ -838,9 +849,6 @@ func _draw() -> void:
 				_draw_guest(entry.guest)
 	# Room-wide overlays execute once, after sorting—not once per render entry.
 	if life!=null:
-		if life.community.installed("microphone"):
-			draw_line(Vector2(700,240),Vector2(700,195),Color("90999c"),3)
-			draw_circle(Vector2(700,192),5,Color("343c42"))
 		if life.player_action!=null and not life.player_action.action.is_empty():
 			preload("res://scripts/life/ActionVisual.gd").paint(self,actor_position,life.player_action.action,life.player_action.elapsed)
 		for item in furniture:
@@ -854,9 +862,6 @@ func _draw() -> void:
 				caption = ("Dolu: " if seats.seated(actor) else "Ayrıldı: ")+(str(person.data.name) if person!=null else str(actor))
 			var area := _item_rect(item)
 			draw_string(ThemeDB.fallback_font,area.position+Vector2(0,area.size.y+15),caption,HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("dec993"))
-		if life.community.installed("speaker"):
-			draw_rect(Rect2(720,530,35,55),Color("242a30"))
-			draw_circle(Vector2(737,558),12,Color("4e575d"))
 		if life.community.installed("workshop"):
 			draw_rect(Rect2(1030,300,65,35),Color("977344"))
 			draw_rect(Rect2(1045,290,30,18),Color("41484b"))

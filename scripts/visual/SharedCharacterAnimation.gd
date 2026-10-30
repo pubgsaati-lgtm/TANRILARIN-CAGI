@@ -1,0 +1,87 @@
+extends RefCounted
+## Shared motion semantics; original NPC identities and save dictionaries remain intact.
+const ROOT := "res://assets/characters/"
+static var manifests: Dictionary = {}
+static var textures: Dictionary = {}
+var actor := "elder"
+var clip := "idle"
+var elapsed := 0.0
+var facing := 0
+var seated := false
+var reaction := ""
+static func actor_for(profile: Dictionary) -> String:
+	var explicit: String = str(profile.get("animation_actor",""))
+	if explicit in ["elder","founder"]: return explicit
+	if profile.get("appearance","")=="young_bearded_player": return "founder"
+	if int(profile.get("age",30))>=60 and str(profile.get("gender","male"))=="male": return "elder"
+	return ""
+static func info(model: String, key: String) -> Dictionary:
+	if not manifests.has(model):
+		var file := ROOT+model+"_mixamo/manifest.json"
+		if not FileAccess.file_exists(file): return {}
+		var data = JSON.parse_string(FileAccess.get_file_as_string(file))
+		if not data is Dictionary: return {}
+		manifests[model]=data
+	return manifests[model].get("clips",{}).get(key,{})
+static func texture(model: String, key: String) -> Texture2D:
+	var id := model+":"+key
+	if textures.has(id): return textures[id]
+	var data := info(model,key)
+	if data.is_empty(): return null
+	var path := ROOT+model+"_mixamo/"+str(data.file)
+	var result: Texture2D
+	if FileAccess.file_exists(path):
+		var image := Image.new()
+		if image.load_png_from_buffer(FileAccess.get_file_as_bytes(path))==OK: result=ImageTexture.create_from_image(image)
+	elif ResourceLoader.exists(path): result=load(path)
+	textures[id]=result
+	return result
+static func choose(profile: Dictionary, walking: bool, talking: bool) -> String:
+	var statuses: Dictionary = profile.get("life_statuses",{})
+	if walking:
+		if statuses.has("wound") or statuses.has("disability"): return "injured_walk"
+		if statuses.has("grief"): return "sad_walk"
+		return "elder_walk" if int(profile.get("age",30))>=60 else "walk"
+	if talking: return "yell" if int(profile.get("anger",0))>=70 else "talk_alt"
+	return "elder_idle" if int(profile.get("age",30))>=60 else "idle"
+func play(key: String) -> void:
+	if info(actor,key).is_empty(): key="idle"
+	if clip!=key: clip=key; elapsed=0
+func react(key: String) -> void:
+	if key in ["shove","disappointed","injured_turn","drunk_turn"] and not info(actor,key).is_empty():
+		reaction=key; play(key); elapsed=0
+func update(profile: Dictionary, delta: float, movement: Vector2, talking: bool, sitting: bool=false, floor_seat: bool=false) -> void:
+	seated=sitting
+	facing=preload("res://scripts/visual/FounderAnimation.gd").direction(movement,facing)
+	if not reaction.is_empty():
+		elapsed+=maxf(0,delta)
+		if elapsed<float(info(actor,reaction).get("duration",1)): return
+		reaction=""
+	var walking: bool = movement.length()>0.01
+	var wanted: String = ("floor_idle" if floor_seat else ("chair_talk" if talking else "chair_idle")) if sitting else choose(profile,walking,talking)
+	play(wanted)
+	elapsed += movement.length()/38.0*float(info(actor,clip).get("duration",1)) if walking and not sitting else maxf(0,delta)
+func frame_index() -> int:
+	var data := info(actor,clip)
+	var duration := maxf(0.01,float(data.get("duration",1)))
+	var progress := fposmod(elapsed,duration)/duration if data.get("loop",true) else clampf(elapsed/duration,0,0.9999)
+	return int(progress*int(data.get("frames",1)))
+func anchor() -> Vector2:
+	var data := info(actor,clip)
+	if data.is_empty(): return Vector2(64,112)
+	var points: Dictionary = data.anchors[clampi(facing,0,7)][frame_index()]
+	var at: Array = points.hips if seated else points.feet
+	return Vector2(float(at[0]),float(at[1]))
+func apply(sprite: Sprite2D) -> void:
+	var tex := texture(actor,clip)
+	if tex==null: return
+	sprite.texture=tex
+	sprite.hframes=int(info(actor,clip).frames)
+	sprite.vframes=8
+	sprite.frame=facing*sprite.hframes+frame_index()
+	sprite.offset=Vector2(64,64)-anchor()
+	sprite.scale=Vector2.ONE*0.65
+func paint(canvas: CanvasItem, at: Vector2, size: float=83.2) -> void:
+	var tex := texture(actor,clip)
+	if tex==null: return
+	canvas.draw_texture_rect_region(tex,Rect2(at-anchor()*size/128.0,Vector2.ONE*size),Rect2(Vector2(frame_index()*128,facing*128),Vector2(128,128)))

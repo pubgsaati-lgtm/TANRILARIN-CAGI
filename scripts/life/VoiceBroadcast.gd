@@ -9,6 +9,8 @@ var process_id := -1
 var output := ""
 var started := 0
 var bus_name := "SermonBroadcast"
+var playback_mode := "normal"
+var playback_level := 50
 
 func setup(owner_game) -> void:
 	game = owner_game
@@ -24,23 +26,36 @@ func configure(next_mode: String, volume: int) -> void:
 	mode = next_mode
 	level = clampi(volume,0,100)
 	if player!=null and (player.playing or not output.is_empty()): return
+	apply_effects(mode,level)
+
+func apply_effects(effect_mode: String, effect_level: int) -> void:
 	var bus := AudioServer.get_bus_index(bus_name)
+	if bus<0:
+		AudioServer.add_bus(); bus=AudioServer.bus_count-1; AudioServer.set_bus_name(bus,bus_name)
+	player.bus=bus_name
+	AudioServer.set_bus_bypass_effects(bus,false)
 	for index in range(AudioServer.get_bus_effect_count(bus)-1,-1,-1): AudioServer.remove_bus_effect(bus,index)
-	if mode != "normal":
+	if effect_mode != "normal":
 		var high := AudioEffectHighPassFilter.new()
-		high.cutoff_hz = 500 if mode == "megaphone" else 180
+		high.cutoff_hz = 500 if effect_mode == "megaphone" else 220
 		AudioServer.add_bus_effect(bus,high)
 		var low := AudioEffectLowPassFilter.new()
-		low.cutoff_hz = 3200 if mode == "megaphone" else 6000
+		low.cutoff_hz = 2700 if effect_mode == "megaphone" else 4400
 		AudioServer.add_bus_effect(bus,low)
 		var distortion := AudioEffectDistortion.new()
-		distortion.drive = 0.25 if mode == "megaphone" else 0.08
+		distortion.mode = AudioEffectDistortion.MODE_ATAN
+		distortion.drive = 0.65 if effect_mode == "megaphone" else 0.35
+		distortion.pre_gain = 9 if effect_mode == "megaphone" else 5
+		distortion.post_gain = 2
 		AudioServer.add_bus_effect(bus,distortion)
-		if mode == "speaker":
+		if effect_mode == "speaker":
 			var reverb := AudioEffectReverb.new()
-			reverb.wet = 0.18
+			reverb.wet = 0.4
+			reverb.dry = 0.85
+			reverb.room_size = 0.8
+			reverb.damping = 0.45
 			AudioServer.add_bus_effect(bus,reverb)
-	player.volume_db = linear_to_db(maxf(0.001,level/100.0))
+	player.volume_db = linear_to_db(maxf(0.001,effect_level/100.0))
 
 func queue_full() -> bool:
 	return pending.size()>=8
@@ -53,7 +68,7 @@ func speak(message: String) -> bool:
 
 func synthesize(message: String) -> bool:
 	if not game.voice_enabled: return true
-	if OS.get_name() != "Windows" or OS.has_feature("headless"): return false
+	if OS.get_name() != "Windows" or DisplayServer.get_name()=="headless": return false
 	var folder := ProjectSettings.globalize_path("user://voice")
 	DirAccess.make_dir_recursive_absolute(folder)
 	output = folder.path_join(("male-tr-v2:"+message).sha256_text()+".wav")
@@ -74,6 +89,7 @@ func synthesize(message: String) -> bool:
 func play_wave() -> void:
 	var stream := AudioStreamWAV.load_from_file(output)
 	if stream != null:
+		apply_effects(playback_mode,playback_level)
 		player.stream = stream
 		player.play()
 	if FileAccess.get_file_as_string(output+".ready") == "default": game._toast("Türkçe ses bulunamadı; varsayılan sistem sesi kullanılıyor.")
@@ -84,7 +100,9 @@ func _process(_delta: float) -> void:
 	if output.is_empty():
 		if player!=null and not player.playing and not pending.is_empty():
 			var next: Dictionary = pending.pop_front()
-			configure(str(next.mode),int(next.level))
+			playback_mode=str(next.mode)
+			playback_level=int(next.level)
+			apply_effects(playback_mode,playback_level)
 			if not synthesize(str(next.text)) and game!=null: game._toast("Ses üretimi kullanılamıyor; sohbet metinle devam ediyor.")
 		return
 	if FileAccess.file_exists(output+".ready"):

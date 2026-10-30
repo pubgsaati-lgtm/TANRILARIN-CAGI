@@ -1,0 +1,215 @@
+{
+  "version": 1,
+  "actors": {
+    "founder": {
+      "model": "sources/models/koylu.glb",
+      "rig": "sources/locomotion/Walking (2).fbx"
+    },
+    "elder": {
+      "model": "sources/models/yaslikoylu.glb",
+      "rig": "sources/idle/Old Man Idle.fbx"
+    }
+  },
+  "clips": {
+    "walk": {
+      "source": "sources/locomotion/Walking (2).fbx",
+      "source_actor": "founder",
+      "category": "locomotion",
+      "loop": true,
+      "frames": 16,
+      "sha256": "18bc1de897d8f75649fc138a23ac39fefd00d2c265ce478b6d6a4af43fd33840"
+    },
+    "idle": {
+      "source": "sources/idle/Breathing Idle (1).fbx",
+      "source_actor": "founder",
+      "category": "idle",
+      "loop": true,
+      "frames": 12,
+      "sha256": "af8a66c1f022bde68d8000fd540146608d7d4c463fb35f5eeb48548a9d22307a"
+    },
+    "sit_down": {
+      "source": "sources/transitions/Sitting.fbx",
+      "source_actor": "founder",
+      "category": "transitions",
+      "loop": false,
+      "frames": 12,
+      "sha256": "5c88735a241d903f1054973f4f7bfa5d2c32e144dc0ebdb9a9685793248f4f52"
+    },
+    "chair_idle": {
+      "source": "sources/seated/Sitting Idle.fbx",
+      "source_actor": "founder",
+      "category": "seated",
+      "loop": true,
+      "frames": 12,
+      "sha256": "864257026cee5a960b88af3699b402879616220e5b0afc4d1b11fa9792082f31"
+    },
+    "floor_idle": {
+      "source": "sources/seated/Sitting Idle (1).fbx",
+      "source_actor": "founder",
+      "category": "seated",
+      "loop": true,
+      "frames": 12,
+      "sha256": "fe49b34ac99b6072cd614a5696eda701270583aba6ae90d7fa3ed1e48050d506"
+    },
+    "stand_up": {
+      "source": "sources/transitions/Standing Up.fbx",
+      "source_actor": "founder",
+      "category": "transitions",
+      "loop": false,
+      "frames": 12,
+      "sha256": "77066888a53c23b848ae6adeeff4e07f1114892d86c325bcc40d0816834ec2fd"
+    },
+    "stand_up_alt": {
+      "source": "sources/transitions/Stand Up.fbx",
+      "source_actor": "founder",
+      "category": "transitions",
+      "loop": false,
+      "frames": 12,
+      "sha256": "3b31e3a7e8e3e9ce28c51256435189d7ab7ab7c01da9de7b5adb8491a2834a90"
+    },
+    "chair_talk": {
+      "source": "sources/seated/Sitting Talking.fbx",
+      "source_actor": "founder",
+      "category": "seated",
+      "loop": true,
+      "frames": 12,
+      "sha256": "b160f9d1abd0c4e8d4f5651c61f8335a7f28fb285e6d7e1f74a8405f8c5156e3"
+    },
+    "talk": {
+      "source": "sources/social/Talking.fbx",
+      "source_actor": "founder",
+      "category": "social",
+      "loop": true,
+      "frames": 12,
+      "sha256": "bc5cdfdba0b790d3b8347f231ccbdd4cda5b27ba5f48aea7a4988e931c04b641"
+    },
+    "argue": {
+      "source": "sources/social/Standing Arguing.fbx",
+      "source_actor": "founder",
+      "category": "social",
+      "loop": true,
+      "frames": 12,
+      "sha256": "cb30bbef51aeb3d303595f229c37d5a099397598763effd67a1721b6f96916dd"
+    },
+    "carry_walk": {
+      "source": "sources/locomotion/Holding Walk.fbx",
+      "source_actor": "founder",
+      "category": "locomotion",
+      "loop": true,
+      "frames": 16,
+      "sha256": "217946d6159823761d2b7ed4f03b77fe1ff969d5f741d95f3e1b4fd0b801f5f9"
+    },
+    "walk_alt": {
+      "source": "sources/locomotion/Walking (3).fbx",
+      "source_actor": "founder",
+      "category": "locomotion",
+      "loop": true,
+      "frames": 16,
+      "sha256": "534bca05e1f45f9f1ff70cdecc467aed7c27392c95ac91f4b9eb7194063e3df8"
+    },
+    "pickup": {
+      "source": "sources/actions/Picking Up.fbx",
+      "source_actor": "founder",
+      "category": "actions",
+      "loop": false,
+      "frames": 12,
+      "sha256": "db0ce0ab932880567f4853195355d74838622bba8fc829688834c48fb9aea988"
+    },
+    "backward": {
+      "source": "sources/locomotion/Walking Backward.fbx",
+      "source_actor": "founder",
+      "category": "locomotion",
+      "loop": true,
+      "frames": 16,
+      "sha256": "10d49a0d9798df6ed451cb20b34a4aa270b9112bfda237cfbecaa9400047d318"
+    },
+    "injured_turn": {
+      "source": "sources/locomotion/Injured Walk Right Turn.fbx",
+      "source_actor": "elder",
+      "category": "locomotion",
+      "loop": false,
+      "frames": 16,
+      "sha256": "b1b0ad475bff1a8eb2c9c60a937fcacfe588994b0aae65b136232a9800cbaac9"
+    },
+    "drunk_turn": {
+      "source": "sources/locomotion/Drunk Walking Turn.fbx",
+      "source_actor": "elder",
+      "category": "locomotion",
+      "loop": false,
+      "frames": 16,
+      "sha256": "45530d2f911bc14fd8ce5fa2ec3c5f023046a94df107484ad4fc63ebaccd0f4e"
+    },
+    "sad_walk": {
+      "source": "sources/locomotion/Sad Walk.fbx",
+      "source_actor": "elder",
+      "category": "locomotion",
+      "loop": true,
+      "frames": 16,
+      "sha256": "94431d5d8e32b684d14396ecd6271f8ea68bd95f5518e34550afbe01bffe64db"
+    },
+    "injured_walk": {
+      "source": "sources/locomotion/Injured Walking.fbx",
+      "source_actor": "elder",
+      "category": "locomotion",
+      "loop": true,
+      "frames": 16,
+      "sha256": "b39902aa41420abe62687d6bd2f2a26e29143d2d32270dba8b57f32c520b80fb"
+    },
+    "normal_walk": {
+      "source": "sources/locomotion/Walking (4).fbx",
+      "source_actor": "elder",
+      "category": "locomotion",
+      "loop": true,
+      "frames": 16,
+      "sha256": "9bed28cd4383aaa98f55c402426964322251c27a2885ee99448c820d2a5da212"
+    },
+    "shove": {
+      "source": "sources/reactions/Shove Reaction.fbx",
+      "source_actor": "elder",
+      "category": "reactions",
+      "loop": false,
+      "frames": 12,
+      "sha256": "337da8bad709d4a93312ac7a242d25d20a5684c49db7e8f3d8a43499ef1a393b"
+    },
+    "disappointed": {
+      "source": "sources/reactions/Disappointed.fbx",
+      "source_actor": "elder",
+      "category": "reactions",
+      "loop": false,
+      "frames": 12,
+      "sha256": "90850b5bec0023d43287636a7f39c4794b95f603074c0001728c9b252a39752e"
+    },
+    "yell": {
+      "source": "sources/social/Yelling.fbx",
+      "source_actor": "elder",
+      "category": "social",
+      "loop": true,
+      "frames": 12,
+      "sha256": "40d1f44bade3bafc29cf086b09eef9537f65db2bd9f11167ceab7c4beeed4445"
+    },
+    "talk_alt": {
+      "source": "sources/social/Talking (1).fbx",
+      "source_actor": "elder",
+      "category": "social",
+      "loop": true,
+      "frames": 12,
+      "sha256": "e7775b133b2ca936ea5bf5c7e357300b55a8e3b508f46a5e7caa8db0e4fd1d0f"
+    },
+    "elder_walk": {
+      "source": "sources/locomotion/Old Man Walk.fbx",
+      "source_actor": "elder",
+      "category": "locomotion",
+      "loop": true,
+      "frames": 16,
+      "sha256": "ce1bddeafde59bb10a35e846a2eaa8e14b09e019de2b0b69954c0b952c2eb6af"
+    },
+    "elder_idle": {
+      "source": "sources/idle/Old Man Idle.fbx",
+      "source_actor": "elder",
+      "category": "idle",
+      "loop": true,
+      "frames": 12,
+      "sha256": "8bfaf3f475fd64ba819d2deb86844b6c6c12a9984d8e8c9c9dc9f43ce5256550"
+    }
+  }
+}

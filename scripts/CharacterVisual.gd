@@ -42,6 +42,7 @@ static func kind(profile: Dictionary = {}, skin: int = 0) -> String:
 static func texture(profile: Dictionary = {}, skin: int = 0) -> Texture2D:
 	var key := kind(profile,skin)
 	if key=="young_bearded_player": return player_atlas(false)
+	if key=="elder": return elder_atlas(false)
 	if cache.has(key): return cache[key]
 	var original: Texture2D = load("res://assets/characters/generated/"+key+".png")
 	var image := original.get_image()
@@ -70,6 +71,7 @@ static func texture(profile: Dictionary = {}, skin: int = 0) -> Texture2D:
 	return result
 
 static func setup(sprite: Sprite2D, profile: Dictionary = {}, skin: int = 0) -> void:
+	sprite.scale = Vector2.ONE
 	sprite.texture = texture(profile,skin)
 	sprite.hframes = 4
 	sprite.vframes = 4
@@ -99,6 +101,7 @@ static func clean_alpha(image: Image) -> void:
 static func seated_texture(profile: Dictionary = {}, skin: int = 0) -> Texture2D:
 	var identity := kind(profile,skin)
 	if identity=="young_bearded_player": return player_atlas(true)
+	if identity=="elder": return elder_atlas(true)
 	var key := identity+"_seated"
 	if cache.has(key): return cache[key]
 	if identity in EXTENDED: return extended_seated(identity,key)
@@ -169,4 +172,27 @@ static func player_atlas(seated: bool) -> Texture2D:
 			atlas.blit_rect(cropped,cropped.get_used_rect(),Vector2i(col*64+(64-width)/2,row*64+60-height))
 	var result := ImageTexture.create_from_image(atlas)
 	cache[key] = result
+	return result
+
+static func elder_atlas(seated: bool) -> Texture2D:
+	var key := "shared_elder_seated" if seated else "shared_elder_walk"
+	if cache.has(key): return cache[key]
+	var library = preload("res://scripts/visual/SharedCharacterAnimation.gd")
+	var clip := "chair_idle" if seated else "elder_walk"
+	var original: Texture2D = library.texture("elder",clip)
+	if original==null: return null
+	var source := original.get_image()
+	var frames: int = int(library.info("elder",clip).frames)
+	var atlas := Image.create(256,64 if seated else 256,false,Image.FORMAT_RGBA8)
+	atlas.fill(Color.TRANSPARENT)
+	for row in range(1 if seated else 4):
+		for col in range(4):
+			var cell := source.get_region(Rect2i((0 if seated else int(col*frames/4))*128,(col if seated else row)*128,128,128))
+			var cropped := cell.get_region(cell.get_used_rect())
+			var height := 42 if seated else 52
+			var width := clampi(roundi(float(cropped.get_width())*height/cropped.get_height()),1,60)
+			cropped.resize(width,height,Image.INTERPOLATE_LANCZOS)
+			atlas.blit_rect(cropped,cropped.get_used_rect(),Vector2i(col*64+(64-width)/2,row*64+60-height))
+	var result := ImageTexture.create_from_image(atlas)
+	cache[key]=result
 	return result
