@@ -16,6 +16,7 @@ func run() -> void:
 	assert(actor.facing==6 and actor.clip=="elder_walk")
 	actor.update({"age":64},0.2,Vector2.ZERO,false,true,true)
 	assert(actor.clip=="floor_idle")
+	actor.update({},0.1,Vector2.ZERO,false,false)
 	actor.react("shove")
 	actor.update({},0.1,Vector2.ZERO,false)
 	assert(actor.clip=="shove")

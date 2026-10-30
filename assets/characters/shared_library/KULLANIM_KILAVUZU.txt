@@ -63,3 +63,13 @@ Test: ./tests/RunContent.ps1 Qoy9CharacterTest
 
 qoy10: Karakuyu Ahmet (uid karakuyu:0). 25 ortak animasyon, 8 yön; kaynak kemikler tam eşleşir.
 Test: ./tests/RunContent.ps1 Qoy10CharacterTest
+
+SOHBET VE DUA HAREKETLERİ
+Altı yeni özgün FBX eklendi: Clapping, Sitting Talking (1), Praying, Head Nod Yes, Sit Talking (3), Talking (2).
+Toplam 31 kaynak FBX ve 35 hareket tanımı vardır. Dört türetilmiş hareket: floor_talk, floor_nod, chair_nod, kneel_pray.
+lower_pose alanı üst gövde hareketi sırasında kalça/bacak kanallarını floor/chair/kneel pozunda tutar.
+Minderde konuşma floor_talk, koltukta konuşma chair_talk_alt, ayakta konuşma talk_calm kullanır.
+Olumlu cevaba inanan oturan dinleyici başıyla onaylar; yüksek güvenli ayakta dinleyici alkışlar. Herkes otomatik alkışlamaz.
+Bireysel dua 60 oyun dakikası sürer. Dua görseli diz üstündedir; el hareketinden sonra pozda bekler.
+Yeni görselleri üretmek için aynı render aracı kullanılır. Uzun toplu işlemler yerine --only ile tek hareket üretilebilir.
+Testler: SermonAnimationTest, LiveConversationTest, PersonalPrayerTest, WorshipPresentationTest ve python tests/character_library_test.py.

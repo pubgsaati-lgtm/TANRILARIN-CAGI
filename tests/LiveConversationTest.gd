@@ -18,6 +18,9 @@ func run() -> void:
 	check(not chat.set_topic("own","missing").ok,"unpublished religion unavailable")
 	chat.set_topic("health")
 	check(chat.send("Şifa ve bakım üzerine konuşalım.","normal",50).ok,"first message")
+	check(chat.player_speaking(),"accepted message animates speaker even with voice disabled")
+	chat.speech_seconds=0
+	check(not chat.player_speaking(),"speaker returns to idle when speech ends")
 	var meeting_id: String = life.community.data().broadcast.meeting
 	check(chat.send("Sorusu olanları dinliyorum.","normal",50).ok,"second message same session")
 	check(life.community.data().broadcast.meeting==meeting_id,"message does not create duplicate meeting")
@@ -66,6 +69,7 @@ func run() -> void:
 	check(not life.state.restore(restored).is_empty(),"malformed conversation rejected")
 	chat.end()
 	check(not chat.data().active and life.community.data().broadcast.is_empty(),"end stops broadcast")
+	check(not chat.player_speaking() and chat.speech_seconds==0,"end clears transient speaking state")
 	game.free()
 	for failure in failures: push_error(failure)
 	if failures.is_empty(): print("LiveConversationTest PASS")

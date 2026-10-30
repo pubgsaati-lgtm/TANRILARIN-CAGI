@@ -49,30 +49,42 @@ static func choose(profile: Dictionary, walking: bool, talking: bool) -> String:
 		if statuses.has("wound") or statuses.has("disability"): return "injured_walk"
 		if statuses.has("grief"): return "sad_walk"
 		return "elder_walk" if int(profile.get("age",30))>=60 else "walk"
-	if talking: return "yell" if int(profile.get("anger",0))>=70 else "talk_alt"
+	if talking: return "yell" if int(profile.get("anger",0))>=70 else "talk_calm"
 	return "elder_idle" if int(profile.get("age",30))>=60 else "idle"
 func play(key: String) -> void:
 	if info(actor,key).is_empty(): key="idle"
 	if clip!=key: clip=key; elapsed=0
 func react(key: String) -> void:
-	if key in ["shove","disappointed","injured_turn","drunk_turn"] and not info(actor,key).is_empty():
+	if seated:
+		if key=="nod": key="floor_nod" if clip.begins_with("floor_") else "chair_nod"
+		elif key not in ["floor_nod","chair_nod"]: return
+	if key in ["shove","disappointed","injured_turn","drunk_turn","nod","floor_nod","chair_nod","clap"] and not info(actor,key).is_empty():
 		reaction=key; play(key); elapsed=0
 func update(profile: Dictionary, delta: float, movement: Vector2, talking: bool, sitting: bool=false, floor_seat: bool=false) -> void:
+	var posture_changed: bool = seated!=sitting
 	seated=sitting
 	facing=preload("res://scripts/visual/FounderAnimation.gd").direction(movement,facing)
+	var walking: bool = movement.length()>0.01
+	if walking or posture_changed: reaction=""
 	if not reaction.is_empty():
 		elapsed+=maxf(0,delta)
 		if elapsed<float(info(actor,reaction).get("duration",1)): return
 		reaction=""
-	var walking: bool = movement.length()>0.01
-	var wanted: String = ("floor_idle" if floor_seat else ("chair_talk" if talking else "chair_idle")) if sitting else choose(profile,walking,talking)
+	var wanted: String = (("floor_talk" if talking else "floor_idle") if floor_seat else ("chair_talk_alt" if talking else "chair_idle")) if sitting else choose(profile,walking,talking)
 	play(wanted)
 	elapsed += movement.length()/38.0*float(info(actor,clip).get("duration",1)) if walking and not sitting else maxf(0,delta)
 func frame_index() -> int:
 	var data := info(actor,clip)
 	var duration := maxf(0.01,float(data.get("duration",1)))
 	var progress := fposmod(elapsed,duration)/duration if data.get("loop",true) else clampf(elapsed/duration,0,0.9999)
-	return int(progress*int(data.get("frames",1)))
+	if clip=="kneel_pray":
+		# Keep natural hand speed, then hold the prayer pose before repeating.
+		var moving_time := minf(4.0,duration)
+		var phase := fposmod(elapsed,duration)
+		var halfway := moving_time*0.5
+		var hold := duration-moving_time
+		progress=(phase if phase<halfway else (halfway if phase<halfway+hold else phase-hold))/moving_time
+	return mini(int(data.get("frames",1))-1,int(progress*int(data.get("frames",1))))
 func anchor() -> Vector2:
 	var data := info(actor,clip)
 	if data.is_empty(): return Vector2(64,112)

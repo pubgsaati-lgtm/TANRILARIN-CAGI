@@ -5,6 +5,8 @@ Sources and clip definitions: assets/characters/shared_library/catalog.json.
 import bpy, pathlib, math, json, sys, argparse
 import numpy as np
 from mathutils import Vector
+sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
+import pose_composition
 from bpy_extras.object_utils import world_to_camera_view
 
 p=argparse.ArgumentParser()
@@ -32,11 +34,26 @@ for key,(filename,count,loop) in clips.items():
     bpy.ops.import_scene.fbx(filepath=str(library/actor['rig']))
     arm=next(o for o in bpy.data.objects if o.type=='ARMATURE')
     mesh=next(o for o in bpy.data.objects if o.type=='MESH' and o!=source)
+    spec=catalog['clips'][key]
+    lower={}
+    if spec.get('lower_pose'):
+        base_key={'floor':'floor_idle','chair':'chair_idle','kneel':'idle'}[spec['lower_pose']]
+        before_base=set(bpy.data.objects)
+        bpy.ops.import_scene.fbx(filepath=str(library/catalog['clips'][base_key]['source']))
+        base_objects=[o for o in bpy.data.objects if o not in before_base]
+        base_arm=next(o for o in base_objects if o.type=='ARMATURE')
+        base_action=base_arm.animation_data.action
+        arm.animation_data.action=base_action
+        if hasattr(base_action,'slots') and len(base_action.slots): arm.animation_data.action_slot=base_action.slots[0]
+        bpy.context.scene.frame_set(int(sum(base_action.frame_range)/2))
+        lower=pose_composition.capture(arm,spec['lower_pose'])
+        for obj in base_objects: obj.hide_render=True
     previous=set(bpy.data.objects)
     bpy.ops.import_scene.fbx(filepath=str(library/filename))
     imported=[o for o in bpy.data.objects if o not in previous]
     motion=next(o for o in imported if o.type=='ARMATURE')
     action=motion.animation_data.action
+    if lower: pose_composition.strip_lower_channels(action,lower.keys())
     arm.animation_data.action=action
     if hasattr(action,'slots') and len(action.slots):arm.animation_data.action_slot=action.slots[0]
     for obj in imported:obj.hide_render=True
@@ -65,7 +82,7 @@ for key,(filename,count,loop) in clips.items():
     camera_data=bpy.data.cameras.new('SpriteCamera'); camera=bpy.data.objects.new('SpriteCamera',camera_data)
     scene.collection.objects.link(camera);scene.camera=camera
     camera_data.type='ORTHO';camera_data.ortho_scale=1.36
-    count=1 if args.preview else max(count,min(48,math.ceil((end-start)/30*10)))
+    count=1 if args.preview else max(count,min(spec.get('max_frames',48),math.ceil((end-start)/30*spec.get('sample_fps',10))))
     pixels=np.zeros((128*8,128*count,4),dtype=np.float32)
     anchors=[]
     # Front of imported Mixamo mesh faces -Y; row order matches the Godot game.
@@ -77,6 +94,7 @@ for key,(filename,count,loop) in clips.items():
         for col in range(count):
             frame=start+(end-start)*(0.5 if args.preview else col/(count if loop else max(1,count-1)))
             scene.frame_set(int(frame),subframe=frame-int(frame))
+            if lower: pose_composition.apply(arm,lower)
             hips=next(b for b in arm.pose.bones if b.name.endswith('Hips'))
             # Remove lateral root motion, preserve vertical movement and body proportions.
             arm.location=Vector((0,0,0));bpy.context.view_layer.update()
@@ -98,7 +116,7 @@ for key,(filename,count,loop) in clips.items():
     sheet.pixels.foreach_set(pixels.ravel())
     sheet.filepath_raw=str((scratch if args.preview else out)/(('preview_' if args.preview else '')+key+'.png'))
     sheet.file_format='PNG';sheet.save()
-    manifest['clips'][key]={'file':key+'.png','frames':count,'duration':(end-start)/30,'loop':loop,'anchors':anchors,'source':filename}
+    manifest['clips'][key]={'file':key+'.png','frames':count,'duration':spec.get('playback_duration',(end-start)/30),'loop':loop,'anchors':anchors,'source':filename}
     print('CLIP_COMPLETE',key,flush=True)
 if not args.preview:
     path=out/'manifest.json'

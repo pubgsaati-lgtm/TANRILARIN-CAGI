@@ -252,6 +252,111 @@
       "loop": true,
       "frames": 12,
       "sha256": "8bfaf3f475fd64ba819d2deb86844b6c6c12a9984d8e8c9c9dc9f43ce5256550"
+    },
+    "clap": {
+      "source": "sources/social/Clapping.fbx",
+      "source_actor": "founder",
+      "category": "social",
+      "loop": false,
+      "frames": 16,
+      "sha256": "9644984789661c683c0ba69debd9b5e5989f620468bea91562611061395b9d25",
+      "max_frames": 24,
+      "sample_fps": 8
+    },
+    "chair_talk_alt": {
+      "source": "sources/seated/Sitting Talking (1).fbx",
+      "source_actor": "founder",
+      "category": "seated",
+      "loop": true,
+      "frames": 16,
+      "sha256": "1cdebc0da29735efc5a097cfb5759da78bda0e80c756055fe433be796e9aff33",
+      "max_frames": 24,
+      "sample_fps": 8
+    },
+    "pray": {
+      "source": "sources/social/Praying.fbx",
+      "source_actor": "founder",
+      "category": "social",
+      "loop": true,
+      "frames": 16,
+      "sha256": "1ee249d14d49e5699b3002bb6891428141ea95166d10dfb0c7d3cedfe2fe17a7",
+      "max_frames": 24,
+      "sample_fps": 8
+    },
+    "nod": {
+      "source": "sources/social/Head Nod Yes.fbx",
+      "source_actor": "founder",
+      "category": "social",
+      "loop": false,
+      "frames": 16,
+      "sha256": "f92048aea597e9a1abafad9d6315c092d6df42703bdc4684c68439a0354338ee",
+      "max_frames": 24,
+      "sample_fps": 8
+    },
+    "chair_talk_calm": {
+      "source": "sources/seated/Sit Talking (3).fbx",
+      "source_actor": "founder",
+      "category": "seated",
+      "loop": true,
+      "frames": 16,
+      "sha256": "1b3dc649ec4edd53209492e7321bd2e1f8dff73e3d4080be9b7d9ccf9b2a995c",
+      "max_frames": 24,
+      "sample_fps": 8
+    },
+    "talk_calm": {
+      "source": "sources/social/Talking (2).fbx",
+      "source_actor": "founder",
+      "category": "social",
+      "loop": true,
+      "frames": 16,
+      "sha256": "06b430922d0a5dd31c6820f087ec2a292cf344e21d3e85b7e236192214e0b865",
+      "max_frames": 24,
+      "sample_fps": 8
+    },
+    "floor_talk": {
+      "source": "sources/seated/Sitting Talking (1).fbx",
+      "source_actor": "founder",
+      "category": "seated",
+      "loop": true,
+      "frames": 16,
+      "sha256": "1cdebc0da29735efc5a097cfb5759da78bda0e80c756055fe433be796e9aff33",
+      "lower_pose": "floor",
+      "max_frames": 24,
+      "sample_fps": 8
+    },
+    "floor_nod": {
+      "source": "sources/social/Head Nod Yes.fbx",
+      "source_actor": "founder",
+      "category": "social",
+      "loop": false,
+      "frames": 16,
+      "sha256": "f92048aea597e9a1abafad9d6315c092d6df42703bdc4684c68439a0354338ee",
+      "lower_pose": "floor",
+      "max_frames": 24,
+      "sample_fps": 8
+    },
+    "chair_nod": {
+      "source": "sources/social/Head Nod Yes.fbx",
+      "source_actor": "founder",
+      "category": "social",
+      "loop": false,
+      "frames": 16,
+      "sha256": "f92048aea597e9a1abafad9d6315c092d6df42703bdc4684c68439a0354338ee",
+      "lower_pose": "chair",
+      "max_frames": 24,
+      "sample_fps": 8
+    },
+    "kneel_pray": {
+      "source": "sources/social/Praying.fbx",
+      "source_actor": "founder",
+      "category": "social",
+      "loop": true,
+      "frames": 16,
+      "sha256": "1ee249d14d49e5699b3002bb6891428141ea95166d10dfb0c7d3cedfe2fe17a7",
+      "lower_pose": "kneel",
+      "playback_duration": 12.0,
+      "max_frames": 24,
+      "sample_fps": 8
     }
   }
 }

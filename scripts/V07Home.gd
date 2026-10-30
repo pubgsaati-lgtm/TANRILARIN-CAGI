@@ -444,7 +444,10 @@ func _process(delta: float) -> void:
 	var displacement: Vector2 = actor_position-previous_position
 	if not seated and displacement.length()>0.001: facing = founder_animation.direction(displacement,facing)
 	if seated and not founder_animation.sitting: founder_animation.sit(_founder_floor_seat())
-	founder_animation.travel(delta,displacement,84.0*(96.0/128.0)*INTERIOR_ACTOR_SCALE/0.65)
+	if displacement.length()<0.001 and life!=null and life.conversation.player_speaking():
+		founder_animation.step(delta,false,true)
+	else:
+		founder_animation.travel(delta,displacement,84.0*(96.0/128.0)*INTERIOR_ACTOR_SCALE/0.65)
 	if seated and not founder_animation.sitting:
 		seated = false
 		seats.release_player()
@@ -894,3 +897,13 @@ func _draw() -> void:
 			if int(item.type) == 4:
 				var center := Vector2(float(item.x),float(item.y))+Vector2(0,45)
 				for glow in range(4): draw_rect(Rect2(center-Vector2(60+glow*13,14),Vector2(120+glow*26,42+glow*9)),Color("edb95b05"))
+
+func react_guest(id: int, kind: String) -> void:
+	var key := str(id)
+	if guest_animations.has(key):
+		var animation=guest_animations[key]
+		# Applause is authored standing; seated listeners nod instead.
+		animation.react("nod" if kind=="clap" and animation.seated else kind)
+	elif life!=null:
+		var person=life.requests.npc(id)
+		if person!=null: person.shared_animation.react(kind)

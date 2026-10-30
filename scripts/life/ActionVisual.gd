@@ -41,7 +41,7 @@ func _draw() -> void:
 	paint(self,Vector2.ZERO,action,elapsed,facing,str(person.data.get("job","")) if person!=null else "")
 
 static func work_tool(job: String, time: float, facing: int) -> Dictionary:
-	var kind: String = {"Oduncu":"axe","Çiftçi":"hoe","Demirci":"hammer","Marangoz":"hammer","Madenci":"pick","Balıkçı":"rod","Avcı":"bow"}.get(job,"")
+	var kind: String = {"Oduncu":"axe","Ã‡iftÃ§i":"hoe","Demirci":"hammer","Marangoz":"hammer","Madenci":"pick","BalÄ±kÃ§Ä±":"rod","AvcÄ±":"bow"}.get(job,"")
 	if kind.is_empty(): return {}
 	var side := -1.0 if facing==1 else 1.0
 	var stroke := sin(time*5.0)
@@ -64,15 +64,22 @@ static func paint(canvas: CanvasItem, origin: Vector2, kind: String, time: float
 	if kind in ["prayer","worship","grave"]:
 		canvas.draw_line(origin+Vector2(0,-22),origin+Vector2(-hand.x,hand.y),Color("d3ab83"),3)
 
-static func prayer_posture(time: float) -> Dictionary:
-	var phase := fposmod(time,16.0)
-	if phase<6.0: return {"scale":Vector2(1,1),"kneeling":false}
-	if phase<9.0: return {"scale":Vector2(1,0.76),"kneeling":false}
-	return {"scale":Vector2(1,0.82),"kneeling":true}
+static func prayer_posture(_time: float) -> Dictionary:
+	return {"scale":Vector2.ONE,"kneeling":true}
 
-# Use the actual character atlas, anchored to the mat, facing the mihrab.
 static func paint_prayer(canvas: CanvasItem, at: Vector2, profile: Dictionary, skin: int, time: float, actor_scale: float = 1.0) -> void:
-	var posture := prayer_posture(time)
-	canvas.draw_set_transform(at,0,posture.scale*actor_scale)
-	preload("res://scripts/CharacterVisual.gd").paint(canvas,Vector2.ZERO,profile,skin,3,0,1.0 if posture.kneeling else 0.0)
+	var library=preload("res://scripts/visual/SharedCharacterAnimation.gd")
+	var model: String = library.actor_for(profile)
+	if not model.is_empty() and not library.info(model,"kneel_pray").is_empty():
+		var animation=library.new()
+		animation.actor=model
+		animation.clip="kneel_pray"
+		animation.elapsed=time
+		animation.facing=3
+		# Prayer mats are ground anchors, unlike elevated chairs.
+		animation.seated=false
+		animation.paint(canvas,at,96.0*actor_scale)
+		return
+	canvas.draw_set_transform(at,0,Vector2.ONE*actor_scale)
+	preload("res://scripts/CharacterVisual.gd").paint(canvas,Vector2.ZERO,profile,skin,3,0,1.0)
 	canvas.draw_set_transform(Vector2.ZERO)

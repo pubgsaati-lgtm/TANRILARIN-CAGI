@@ -82,8 +82,8 @@ func step(delta: float, walking: bool, talking: bool = false) -> void:
 		else:
 			sitting = false
 			play("idle")
-	if sitting: play("floor_idle" if floor_seat else ("chair_talk" if talking else "chair_idle"))
-	else: play("walk" if walking else ("argue" if talking else "idle"))
+	if sitting: play(("floor_talk" if talking else "floor_idle") if floor_seat else ("chair_talk_alt" if talking else "chair_idle"))
+	else: play("walk" if walking else ("talk_calm" if talking else "idle"))
 
 func frame_index() -> int:
 	var info := clip_info(clip)

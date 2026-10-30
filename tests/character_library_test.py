@@ -4,7 +4,7 @@ from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 library=root/'assets/characters/shared_library'
 catalog=json.loads((library/'catalog.json').read_text(encoding='utf-8'))
-assert len(catalog['clips'])==25
+assert len(catalog['clips'])>=35
 for key,clip in catalog['clips'].items():
  source=library/clip['source']
  assert source.is_file(),key
@@ -21,4 +21,4 @@ for actor in catalog['actors']:
   assert image[25]==6,'RGBA transparent image expected'
   assert data['loop']==clip['loop']
   assert len(data['anchors'])==8 and all(len(row)==data['frames'] for row in data['anchors'])
-print(f"CharacterLibrary PASS: 25 original FBXs, {len(catalog['actors'])} actors x 25 eight-direction clips")
+print(f"CharacterLibrary PASS: {len(set(c['source'] for c in catalog['clips'].values()))} original FBXs, {len(catalog['actors'])} actors x {len(catalog['clips'])} eight-direction clips")

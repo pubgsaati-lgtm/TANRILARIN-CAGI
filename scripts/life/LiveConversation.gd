@@ -1,6 +1,12 @@
 extends "res://scripts/life/LifeService.gd"
 var topics: Dictionary = {}
 var clock := 0.0
+var speech_seconds := 0.0
+func player_speaking() -> bool:
+	if not data().active or data().venue!=life.home_id: return false
+	return speech_seconds>0 or (life.voice.player!=null and life.voice.player.playing)
+func animate_speech(text: String) -> void:
+	speech_seconds=clampf(text.length()/14.0,2.0,32.0)
 signal changed
 func setup(system) -> void:
 	super.setup(system)
@@ -86,6 +92,7 @@ func send(text: String, mode: String, volume: int) -> Dictionary:
 	if not outcome.ok: return outcome
 	data().serial = int(data().serial)+1
 	add_line("Sen",text)
+	animate_speech(text)
 	data().last_spoke = state.now()
 	changed.emit()
 	return result(true,"Söyledin. Söz isteyenler arasından birini seç.")
@@ -177,6 +184,7 @@ func answer(index: int) -> Dictionary:
 	if data().topic=="own" and member.get("book","")==data().book: member.conviction = clampi(int(member.get("conviction",50))+int(answer.interest),0,100)
 	data().pending = {}
 	add_line("Sen",str(answer.text))
+	animate_speech(str(answer.text))
 	var reaction: String = str(answer.reply)
 	if int(answer.trust)>0:
 		if int(person.data.get("doubt",0))>=60: reaction += " Yine de hemen ikna olduğumu sanma; seni gözlemleyeceğim."
@@ -185,11 +193,14 @@ func answer(index: int) -> Dictionary:
 		if life.personality.reluctant(person.data): reaction += " Daha önceki sözün de aklımda."
 	add_line(str(person.data.name),reaction)
 	person.say(reaction,6)
-	if int(answer.trust)<0: person.shared_animation.react("disappointed")
+	if int(answer.trust)>0 and int(person.data.get("doubt",0))<60:
+		game.v07_home.react_guest(int(person.data.id),"clap" if int(person.data.get("trust",0))>=80 else "nod")
+	elif int(answer.trust)<0: game.v07_home.react_guest(int(person.data.id),"disappointed")
 	record("answer",str(person.data.name)+": güven %+d, öğretiye ilgi %+d · %s" % [int(answer.trust),int(answer.interest),reaction])
 	life.voice.speak(str(answer.text))
 	return result(true,"Cevabın güvenini ve öğretiye yaklaşımını etkiledi. Yardım ihtiyacı ayrıca karşılanmalı.")
 func end() -> void:
+	speech_seconds=0
 	for key in data().departures.keys():
 		var person = npc(int(key))
 		if person!=null:
@@ -208,6 +219,7 @@ func end() -> void:
 	life.voice.stop()
 	changed.emit()
 func tick(delta: float) -> void:
+	speech_seconds=maxf(0,speech_seconds-delta)
 	if not data().active: return
 	if not game.inside_home or life.home_id!=data().venue or game.game_over or game.conflict.active(): end(); return
 	clock += delta

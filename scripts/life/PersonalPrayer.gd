@@ -1,4 +1,5 @@
 extends "res://scripts/life/LifeService.gd"
+const DURATION_MINUTES := 60
 
 func data() -> Dictionary:
 	var root: Dictionary = life.powers.data()
@@ -69,7 +70,7 @@ func advance(from: float, to: float) -> void:
 	if active.is_empty(): return
 	active.minutes += maxf(0,to-maxf(from,float(active.last)))
 	active.last = maxf(to,float(active.last))
-	if float(active.minutes)<30: return
+	if float(active.minutes)<DURATION_MINUTES: return
 	var day: int = int(floorf(to/1440.0))
 	if int(data().rewarded.get("player",-1))!=day:
 		game.stamina = mini(100,game.stamina+5)
@@ -88,7 +89,7 @@ func advance(from: float, to: float) -> void:
 
 func status_text() -> String:
 	if data().active.is_empty(): return available().reason
-	return "Bireysel ibadet · %d / 30 oyun dakikası · Ayrılırsan iptal olur." % int(data().active.minutes)
+	return "Bireysel ibadet · %d / %d oyun dakikası · Ayrılırsan iptal olur." % [int(data().active.minutes),DURATION_MINUTES]
 var npc_visit: Dictionary = {}
 
 func active() -> bool:
@@ -181,7 +182,7 @@ func advance_npc(from: float, to: float) -> void:
 	if feet.distance_to(Vector2(npc_visit.x,npc_visit.y))<8:
 		npc_visit.minutes += maxf(0,to-maxf(from,float(npc_visit.last)))
 	npc_visit.last = to
-	if float(npc_visit.minutes)>=30:
+	if float(npc_visit.minutes)>=DURATION_MINUTES:
 		data().rewarded[str(npc_visit.uid)] = int(to/1440)
 		npc_visit.stage = "exit"
 
