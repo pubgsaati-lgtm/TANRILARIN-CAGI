@@ -1,7 +1,7 @@
 // Only validated maplayout and interiors JSON may be written by local Toolkit.
 const fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto");
-const validators={maplayout:require("../toolkit/map-model.js"),interiors:require("../toolkit/interior-schema.js")};
-const defaults={maplayout:{schema_version:1,regions:{karakuyu:[],sile:[]}},interiors:{schema_version:1,rooms:{}}};
+const validators={maplayout:require("../toolkit/map-model.js"),interiors:require("../toolkit/interior-schema.js"),materials:require("../toolkit/material-schema.js")};
+const defaults={maplayout:{schema_version:1,regions:{karakuyu:[],sile:[]}},interiors:{schema_version:1,rooms:{}},materials:{schema_version:1,rooms:{},library:{}}};
 function fail(message,status=400){const e=new Error(message);e.status=status;throw e;}
 function destination(root,kind){if(!validators[kind]||!Object.hasOwn(validators,kind))fail("Bu belge kaydedilemez.");return path.join(root,"content","living",kind+".json");}
 function hash(raw){return crypto.createHash("sha256").update(raw).digest("hex");}
@@ -16,7 +16,7 @@ function validate(kind,doc){
  let errors;try{errors=validators[kind].validate(doc);}catch{fail("Belge şeması geçersiz.");}
  if(errors.length)fail(errors.slice(0,5).join(" / "));
 }
-function count(kind,doc){return kind==="maplayout"?["karakuyu","sile"].reduce((n,r)=>n+doc.regions[r].length,0):Object.values(doc.rooms).reduce((n,a)=>n+a.length,0);}
+function count(kind,doc){return kind==="materials"?0:kind==="maplayout"?["karakuyu","sile"].reduce((n,r)=>n+doc.regions[r].length,0):Object.values(doc.rooms).reduce((n,a)=>n+a.length,0);}
 function checkAssets(root,kind,doc){
  const assets=fs.realpathSync(path.join(root,"assets")),refs=[];
  if(kind==="maplayout"){
@@ -29,6 +29,8 @@ function checkAssets(root,kind,doc){
     if(entry&&typeof entry.asset==="string")refs.push(entry.asset);
    }
   }
+ }else if(kind==="materials"){
+  for(const entry of Object.values(doc.library))for(const ref of Object.values(entry.maps))if(ref.path)refs.push(ref.path);
  }else{
   for(const entries of Object.values(doc.rooms))for(const item of entries)refs.push(item.asset);
  }
@@ -48,6 +50,14 @@ function save(root,kind,doc,baseline,selectedRoom=""){
  if(typeof baseline!=="string"||!/^[a-f0-9]{64}$/.test(baseline))fail("Eski kayıt kimliği eksik.",409);
  const current=get(root,kind);
  if(current.sha!==baseline)fail("Başka sekme dosyayı değiştirdi; üzerine yazılmadı.",409);
+ if(kind==="materials"){
+  if(typeof selectedRoom!=="string"||!/^[a-zA-Z0-9_.-]{1,120}$/.test(selectedRoom)||["__proto__","constructor","prototype"].includes(selectedRoom))fail("Oda kimliği geçersiz.");
+  validate(kind,doc);
+  const merged=JSON.parse(JSON.stringify(current.document));
+  merged.rooms[selectedRoom]=doc.rooms[selectedRoom]||{};
+  for(const slot of Object.values(merged.rooms[selectedRoom]))merged.library[slot.material]=doc.library[slot.material];
+  doc=merged;
+ }
  if(kind==="interiors"){
   // Save one room without removing furniture in other rooms.
   if(typeof selectedRoom!=="string"||!/^[a-zA-Z0-9_.-]{1,120}$/.test(selectedRoom)||["__proto__","constructor","prototype"].includes(selectedRoom))fail("Oda kimliği geçersiz.");

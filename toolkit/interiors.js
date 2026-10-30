@@ -127,6 +127,7 @@
       context.restore();
     };
     const type=key=>items.filter(item=>layerModel.infer(item)===key).sort((a,b)=>(a.z||0)-(b.z||0)||a.y-b.y);
+    window.RoomMaterials?.draw(context);
     type("floor").forEach(drawItem);
     type("wall").forEach(drawItem);
     const props=type("object").sort((a,b)=>(a.z||0)-(b.z||0)||(a.y+a.collision.height/2)-(b.y+b.collision.height/2));
@@ -606,6 +607,7 @@ get("save").onclick=async()=>{
   control.disabled=true;notice("Oda kaydediliyor…");
   const savingRoom=room, snapshot=structuredClone(history.data), savedRoomJSON=JSON.stringify(snapshot.rooms[savingRoom]), savedPathsJSON=JSON.stringify(snapshot.collision_paths?.[savingRoom]||[]);
   const result=await StudioSave.save("interiors",snapshot,savingRoom);
+  await window.RoomMaterials?.save(savingRoom);
   const unchanged=room===savingRoom&&JSON.stringify(history.data.rooms[savingRoom])===savedRoomJSON&&JSON.stringify(history.data.collision_paths?.[savingRoom]||[])===savedPathsJSON;
   edited=!unchanged;
   notice(unchanged?"KAYDEDİLDİ ✓ "+result.path+" · Oda eşyaları projeye yazıldı.":"Oda kaydedildi, ancak açık odada yeni değişiklikler var. Yeniden KAYDET.");
@@ -640,5 +642,6 @@ get("export").onclick=()=>{
     const asset=doc.regions?.[match[1]]?.find(e=>e.id===match[2]&&e.kind==="building");
     if(asset?.service==="worship"){get("building").value="mescit";draw();}
   }).catch(()=>{});
+  window.RoomMaterials?.init(()=>room,draw);
   refresh();sync();
 })();

@@ -26,5 +26,13 @@ async function play(room){
  if(!response.ok||!result.ok)throw Error(result.error||"Oyun başlatılamadı.");
  return result;
 }
-root.StudioSave={load,save,play};
+async function scanMaterials(){
+ const session=sessions.materials;
+ if(!session)throw Error('Malzemeler yüklenmedi. Toolkit sunucusunu yeniden başlat.');
+ const response=await fetch('/studio-materials',{method:'POST',headers:{'X-Studio-Token':session.token}});
+ const result=await response.json();
+ if(!response.ok||!result.ok)throw Error(result.error||'Malzeme taraması başarısız.');
+ return result;
+}
+root.StudioSave={load,save,play,scanMaterials};
 })(globalThis);

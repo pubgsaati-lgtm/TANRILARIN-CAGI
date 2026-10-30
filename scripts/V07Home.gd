@@ -751,7 +751,7 @@ func _draw() -> void:
 		if building_kind() not in ["mescit","worship","mosque","chapel"] or IMPORTED.has_custom_surface(material_room,"floor"):
 			IMPORTED.surface(self,material_room,"floor",Rect2(165,171,950,444))
 		if building_kind() not in ["mescit","worship","mosque","chapel"] or IMPORTED.has_custom_surface(material_room,"wall"):
-			IMPORTED.surface(self,material_room,"wall",Rect2(155,83,970,82))
+			IMPORTED.surface(self,material_room,"wall",Rect2(155,83,970,82),[Rect2(423,91,86,76),Rect2(713,91,86,76)])
 			ART.windows(self,ROOM)
 		for wall in interior_walls():
 			var wall_imported := IMPORTED.surface(self,material_room,"wall",wall)

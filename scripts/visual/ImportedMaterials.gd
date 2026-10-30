@@ -30,6 +30,7 @@ static func valid(value: Variant) -> bool:
 		for slot in value.rooms[room]:
 			var entry = value.rooms[room][slot]
 			if slot not in ["floor","wall"] or not entry is Dictionary or not value.library.has(entry.get("material")): return false
+			if entry.has("tint") and (not entry.tint is String or not Color.html_is_valid(entry.tint)): return false
 			for key in ["tile","angle","wetness","parallax"]:
 				if not (entry.get(key) is float or entry.get(key) is int) or not is_finite(entry[key]): return false
 			if entry.tile<16 or entry.tile>1024 or absf(entry.angle)>180 or entry.wetness<0 or entry.wetness>1 or entry.parallax<0 or entry.parallax>0.04: return false
@@ -64,6 +65,7 @@ static func make_material(entry: Dictionary, settings: Dictionary, size: Vector2
 		result.set_shader_parameter("height_map" if map=="displacement" else map+"_map",texture(entry.maps[map]))
 	result.set_shader_parameter("surface_size",size)
 	result.set_shader_parameter("tile_size",float(settings.get("tile",160)))
+	result.set_shader_parameter("surface_tint",Color(settings.get("tint","#ffffff")))
 	result.set_shader_parameter("rotation_angle",deg_to_rad(float(settings.get("angle",0))))
 	result.set_shader_parameter("wetness",float(settings.get("wetness",0)))
 	result.set_shader_parameter("parallax",float(settings.get("parallax",0)))

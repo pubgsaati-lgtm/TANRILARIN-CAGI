@@ -6,6 +6,7 @@ const persist=require("./studio-persist.cjs");
 const studioToken=crypto.randomBytes(32).toString("hex");
 const root=path.resolve(__dirname,"..");
 const launchPlaytest=require("./studio-play.cjs").createLauncher(root);
+let materialScan=null;
 function files(directory,prefix="assets") {
   const found=[];
   for(const item of fs.readdirSync(directory,{withFileTypes:true})) {
@@ -28,6 +29,11 @@ function handler(request,response) {
     if(origin&&origin!=="http://"+host){answer(response,403,{ok:false,error:"Başka sitelerden kayıt yasak."});return;}
     const url=new URL(request.url,"http://"+host);
     const route=decodeURIComponent(url.pathname);
+    if(route==="/studio-materials"&&request.method==="POST"){
+      if(origin!=="http://"+host||request.headers["x-studio-token"]!==studioToken){answer(response,403,{ok:false,error:"Yetkisiz tarama."});return;}
+      materialScan??=require('./studio-materials.cjs').scan(root).finally(()=>{materialScan=null;});
+      materialScan.then(result=>answer(response,200,{ok:true,...result})).catch(error=>answer(response,400,{ok:false,error:error.message}));return;
+    }
     if(route==="/studio-state"&&request.method==="GET"){
       const state=persist.get(root,url.searchParams.get("kind"));
       answer(response,200,{ok:true,...state,token:studioToken});return;

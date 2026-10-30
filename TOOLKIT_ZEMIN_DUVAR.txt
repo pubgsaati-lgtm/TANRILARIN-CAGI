@@ -1,0 +1,24 @@
+ZEMIN / DUVAR MALZEMELERI
+
+1. ambientCG PNG paketlerini proje assets/ klasorune veya alt klasorlerine koy.
+2. Toolkit sunucusunu guncellemeden sonra bir kez yeniden baslat.
+3. Ic Mekan Studio'yu ac. ZEMIN / DUVAR paneli ZIP'leri otomatik tarar.
+4. Yeni dosya koydugunda ZIP klasorunu yeniden tara dugmesini kullan.
+5. Zemin veya Duvar icin paketi sec; doku boyutu ve renk tonunu ayarla.
+6. KAYDET secili odanin malzemelerini projeye kaydeder. OYUNDA DENE de
+   once kaydeder, sonra ayri test kaydinda odayi acar.
+
+Secim once onizlemedir. Mevcut oda gorunumu secenegi o yuzeyin ozel
+malzemesini kaldirir. Diger odalar ve mobilyalar degistirilmez.
+Malzeme degisiklikleri esya Ctrl+Z gecmisinden ayridir.
+Browser onizlemesi renk/olcek/tonu gosterir; normal haritalari ve oda
+isiklari Godot'ta hesaplandigi icin son isik kontrolunu oyunda yap.
+
+Destek: Color / Albedo / BaseColor PNG, NormalGL, Roughness,
+AmbientOcclusion / AO, Displacement / Height. JPG ve EXR paketleri
+icin PNG surumunu kullan. ZIP en fazla 48 MB, tek PNG en fazla 12 MB
+ve 4096x4096; acilmis toplam PNG 40 MB; en fazla 32 paket.
+Bozuk veya desteksiz paketlerin nedeni panelde gosterilir.
+Hazirlanan PNG'ler assets/toolkit-materials/ altinda tutulur; oyun
+ZIP acmaz. Bu klasoru ve content/living/materials.json dosyasini
+projeyi tasirken birlikte koru. Kayitlar studio-backups altina yedeklenir.
