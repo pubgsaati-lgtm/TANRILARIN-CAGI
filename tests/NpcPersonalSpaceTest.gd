@@ -1,0 +1,40 @@
+extends SceneTree
+class World extends Node2D:
+ var nav_grid: AStarGrid2D
+func _initialize() -> void: call_deferred("run")
+func run() -> void:
+ var world=World.new()
+ root.add_child(world)
+ world.nav_grid=AStarGrid2D.new()
+ world.nav_grid.region=Rect2i(0,0,20,20)
+ world.nav_grid.cell_size=Vector2(32,32)
+ world.nav_grid.update()
+ var crowd=Node2D.new()
+ world.add_child(crowd)
+ var a=load("res://scripts/Villager.gd").new()
+ var b=load("res://scripts/Villager.gd").new()
+ a.set_process(false);b.set_process(false)
+ a.data={"id":1};b.data={"id":2}
+ crowd.add_child(a);crowd.add_child(b)
+ a.set_process(false);b.set_process(false)
+ for mode in ["routine","life_gathering","worship_depart","worship_to_meeting","arriving"]:
+  a.move_mode=mode;a.position=Vector2(100,100);b.position=Vector2(130,100)
+  var at=a._nonoverlapping_step(Vector2(110,100),0.1)
+  assert(at.distance_to(b.position)>=29.99,"personal space: "+mode)
+  assert(at.distance_to(a.position)<=10.01,"avoidance must not add speed")
+  assert(b.position==Vector2(130,100),"never push the other actor")
+ a.position=Vector2(100,100);b.position=Vector2(110,100)
+ var escape=a._nonoverlapping_step(Vector2(95,100),0.1)
+ assert(escape.distance_to(b.position)>a.position.distance_to(b.position),"old overlaps can separate")
+ a.position=Vector2(100,100);b.position=Vector2(150,100)
+ var fast=a._nonoverlapping_step(Vector2(200,100),1.0)
+ assert(Geometry2D.get_closest_point_to_segment(b.position,a.position,fast).distance_to(b.position)>=29.99,"large frame cannot tunnel through another villager")
+ a.position=Vector2(100,200);b.position=Vector2(260,200)
+ for frame in 200:
+  a.position=a._nonoverlapping_step(a.position.move_toward(Vector2(260,200),2.0),0.05)
+  b.position=b._nonoverlapping_step(b.position.move_toward(Vector2(100,200),2.0),0.05)
+  assert(a.position.distance_to(b.position)>=29.99,"head-on walkers must not overlap")
+ assert(a.position.distance_to(Vector2(260,200))<5 and b.position.distance_to(Vector2(100,200))<5,"walkers must pass rather than deadlock")
+ world.free()
+ print("NpcPersonalSpaceTest PASS")
+ quit()

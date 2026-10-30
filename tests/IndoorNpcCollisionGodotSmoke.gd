@@ -35,5 +35,7 @@ func _initialize() -> void:
 		push_error("FAIL: outdoor villager script failed to load")
 		quit(1)
 		return
+	villager.free()
+	room.free()
 	print("INDOOR NPC COLLISION GODOT SMOKE PASS: stand-off and overlap escape")
 	quit(0)

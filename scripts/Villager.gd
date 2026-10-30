@@ -39,34 +39,41 @@ var shared_animation = preload("res://scripts/visual/SharedCharacterAnimation.gd
 func _ready() -> void:
 	add_to_group("cagi_village_npc")
 
-# Light pedestrian sidestep, NOT physical pushing. Door-prayer queues have
-# their own exclusive positions and must remain untouched by this steering.
-func _nonoverlapping_step(next_position: Vector2, delta: float) -> Vector2:
-	if move_mode in ["life_gathering","worship_depart","worship_to_meeting","inside","construction","arriving"] or not is_inside_tree(): return next_position
-	var adjustment := Vector2.ZERO
+# Only move this actor, within its intended step budget. Never displace neighbours.
+const PERSONAL_SPACE := 30.0
+func _pedestrian_step_clear(target: Vector2) -> bool:
+	var parent_node: Node = get_parent()
+	var world_node: Node = parent_node.get_parent() if parent_node!=null else null
+	var nav: AStarGrid2D = world_node.get("nav_grid") if world_node!=null else null
+	var samples: int = maxi(1,int(ceilf(position.distance_to(target)/4.0)))
+	for index in range(1,samples+1):
+		var sample: Vector2 = position.lerp(target,float(index)/samples)
+		if nav!=null:
+			var cell := Vector2i(int(sample.x/32.0),int(sample.y/32.0))
+			if not nav.is_in_boundsv(cell) or nav.is_point_solid(cell): return false
 	for node in get_tree().get_nodes_in_group("cagi_village_npc"):
 		if not node is CagiVillager: continue
 		var other: CagiVillager = node as CagiVillager
 		if other==self or not other.visible or other.data.get("dead",false) or other.data.get("inside",false): continue
-		var offset: Vector2 = next_position-other.position
-		var distance: float = offset.length()
-		if distance>=30.0: continue
-		if distance<0.001:
-			offset = Vector2(1,0) if int(data.get("id",0))>int(other.data.get("id",0)) else Vector2(-1,0)
-		else:
-			offset /= distance
-		adjustment += offset*(30.0-distance)
-	if adjustment.length_squared()<0.001: return next_position
-	var candidate: Vector2 = next_position+adjustment.limit_length(40.0*delta)
-	# Sidestepping must never route an NPC into a building or off the world.
-	var parent_node: Node = get_parent()
-	var world_node: Node = parent_node.get_parent() if parent_node!=null else null
-	if world_node==null: return next_position
-	var nav: AStarGrid2D = world_node.get("nav_grid")
-	if nav==null: return next_position
-	var cell := Vector2i(int(candidate.x/32.0),int(candidate.y/32.0))
-	if not nav.is_in_boundsv(cell) or nav.is_point_solid(cell): return next_position
-	return candidate
+		var original_distance: float = position.distance_to(other.position)
+		var nearest: Vector2 = Geometry2D.get_closest_point_to_segment(other.position,position,target)
+		if original_distance<PERSONAL_SPACE-0.01:
+			# A loaded overlap may separate, but cannot cross through the neighbour.
+			if target.distance_to(other.position)<=original_distance+0.01 or nearest.distance_to(other.position)<original_distance-0.01: return false
+		elif nearest.distance_to(other.position)<PERSONAL_SPACE-0.01: return false
+	return true
+
+func _nonoverlapping_step(next_position: Vector2, _delta: float) -> Vector2:
+	if not is_inside_tree(): return next_position
+	var step: Vector2 = next_position-position
+	if step.length_squared()<0.000001: return position
+	if _pedestrian_step_clear(next_position): return next_position
+	# Both approaching pedestrians keep right. Side steps never increase speed.
+	for angle in [PI/4.0,-PI/4.0,PI/2.0,-PI/2.0]:
+		var candidate: Vector2 = position+step.rotated(angle)
+		if _pedestrian_step_clear(candidate): return candidate
+	# A blocked narrow passage is a wait, not a shove or an overlap.
+	return position
 
 func setup(profile: Dictionary, skin: int) -> void:
 	visual_skin = skin

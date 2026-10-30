@@ -69,10 +69,11 @@ func run() -> void:
 		person.free()
 	# An elderly woodcutter must never turn into the younger work-sheet identity.
 	var elder = make_person({"age":70,"job":"Oduncu","gender":"male"},2)
-	var elder_original: Texture2D = elder.sprite.texture
 	elder.move_mode = "work"
 	elder._process(0.3)
-	assert_original(elder,elder_original)
+	assert(not elder.work_cycle_active)
+	assert(elder.shared_animation.actor=="elder")
+	assert(elder.sprite.texture==elder.shared_animation.texture("elder","elder_idle"),"Elder keeps its own shared model")
 	elder.action_visual._process(0.1)
 	assert(elder.action_visual.action=="woodcutting","Unsupported identities retain their fallback action")
 	elder.free()
