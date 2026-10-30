@@ -15,6 +15,13 @@
       "npc_uids": [
         "karakuyu:1"
       ]
+    },
+    "qoy5": {
+      "model": "sources/models/qoy5.glb",
+      "rig": "sources/rigs/qoy5.fbx",
+      "npc_uids": [
+        "karakuyu:4"
+      ]
     }
   },
   "clips": {

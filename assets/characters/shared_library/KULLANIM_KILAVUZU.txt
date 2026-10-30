@@ -47,3 +47,7 @@ Proje kökündeki SOHBET_DENEMESI.ps1 ayrı test kaydıyla dergâhı açar.
 Megafon, mikrofon, hoparlör hazırdır. V -> Kitap ve ses -> seçili modu seç -> Seçili sesi dene.
 Normal ses kuru, megafon dar bantlı/bozulmuş, hoparlör yankılıdır. Ses denemesi puan kazandırmaz.
 Konuşma için Sohbet sekmesinden yaz; Söz ver ile soracak kişiyi seç.
+
+qoy5: Karakuyu Hasan (uid karakuyu:4). 25 ortak animasyon, 8 yön. Leyla qoy4 olarak korunur.
+qoy5 iskeletinde ayrı başparmak kemikleri yoktur; kaynaklardaki bu parmak kanalları uygulanmaz.
+Test: ./tests/RunContent.ps1 Qoy5CharacterTest
