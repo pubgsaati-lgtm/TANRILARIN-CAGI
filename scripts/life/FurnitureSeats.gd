@@ -159,7 +159,9 @@ func assign(guests: Array) -> Array:
 			for key in reservations:
 				if int(reservations[key])==int(guest.id): selected = key; break
 			if selected.is_empty():
-				for key in slots:
+				var choices: Array=slots.keys()
+				if guest.get("prefer_standing",false): choices.sort_custom(func(a,b): return (10000.0 if slots[a].get("standing",false) else 0.0)+float(slots[a].y)>(10000.0 if slots[b].get("standing",false) else 0.0)+float(slots[b].y))
+				for key in choices:
 					if not reservations.has(key) and key!=player_seat:
 						if room.life!=null and room.life.personal_prayer.position_reserved(Vector2(slots[key].x,slots[key].y)): continue
 						selected = key

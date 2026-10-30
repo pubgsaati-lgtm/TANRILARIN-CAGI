@@ -328,6 +328,7 @@ func retire_archived_worship_ids(meeting: Dictionary) -> void:
 	if not backup.is_empty(): meeting.stress_guest_archive = backup
 
 func advance(now: float) -> void:
+	life.conversation.keep_alive(now)
 	var additions: Array = []
 	for identifier in state.data.meetings:
 		var meeting: Dictionary = state.data.meetings[identifier]
@@ -570,6 +571,7 @@ func guests() -> Array:
 			# Live FurnitureSeats.assign picks the actual unoccupied rug/cushion spot.
 			# A meeting created before the player entered has no seat_id yet.
 			seat.can_sit = true
+			seat.prefer_standing = not meeting.has("worship") and life.conversation.data().active and state.now()-float(meeting.starts_at)>10
 			seat.action = "worship" if meeting.has("worship") and meeting.status=="gathering" else ""
 			seat.waiting_for_worship = early_waiting
 			seat.worship_seated = meeting.has("worship")
@@ -599,6 +601,7 @@ func guests() -> Array:
 				count += 1
 	if game.inside_home:
 		found.append_array(life.conversation.departure_guests())
+		found = life.lodge.adjust_guests(found)
 		var assigned: Array = game.v07_home.seats.assign(found)
 		assigned.append_array(life.personal_prayer.npc_guests())
 		return assigned

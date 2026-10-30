@@ -24,9 +24,14 @@ func run() -> void:
 	root.add_child(game)
 	await process_frame
 	game.coins += 100 # Test allowance only; normal saves stay untouched.
-	if not open_room(game,identifier):
+	var settings: Dictionary=preload("res://tools/LodgeTestControls.gd").read_settings()
+	var opened: bool=load("res://tools/ConversationPlaytest.gd").prepare(game,identifier,int(settings.visitors)) if int(settings.visitors)>0 else open_room(game,identifier)
+	if not opened:
 		push_error("Toolkit odası bulunamadı; önce kaydet.")
 		quit(1)
 		return
+	var controls=preload("res://tools/LodgeTestControls.gd").new()
+	controls.game=game
+	game.add_child(controls)
 	DisplayServer.window_set_title("TANRILARIN ÇAĞI — TOOLKIT DENEMESİ")
 	game._toast("TOOLKIT DENEMESİ · WASD: yürü · E: kullan · Normal kayıtların etkilenmez.")

@@ -743,12 +743,16 @@ func guest_render_point(guest: Dictionary) -> Vector2:
 	return standing.lerp(guest_seat_visuals.get(key,standing),float(guest_sitting.get(key,0.0)))
 
 func _draw_guest(guest: Dictionary) -> void:
+	if preload("res://scripts/life/TestTargetOverlay.gd").enabled and guest_positions.has(str(guest.id)):
+		draw_line(guest_positions[str(guest.id)],Vector2(guest.x,guest.y),Color(0.3,1,0.7,0.7),2)
 	if not guest_positions.has(str(guest.id)): return
 	var key: String = str(guest.get("id",-1))
 	var standing: Vector2 = guest_positions.get(key,ENTRY)
 	var seated_guest: bool = guest.get("seated",false) and standing.distance_to(Vector2(float(guest.x),float(guest.y)))<5.0
 	var sitting_blend: float = float(guest_sitting.get(key,0.0))
 	var at: Vector2 = guest_render_point(guest)
+	if get_local_mouse_position().distance_to(at+Vector2(0,-35))<36:
+		draw_string(ThemeDB.fallback_font,at+Vector2(-50,-100),life.lodge.intent(int(guest.id),guest),HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color("ffe3a0"))
 	if seated_guest and not guest.get("worship_seated",false):
 		draw_rect(Rect2(at-Vector2(20,6),Vector2(40,15)),Color("8f493e"))
 	var person = life.requests.npc(int(guest.id))

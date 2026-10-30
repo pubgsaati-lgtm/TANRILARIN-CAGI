@@ -24,6 +24,7 @@ func promise(id: int, kind: String) -> Dictionary:
 	return result(true,"Söz kaydedildi. Bir oyun günü içinde gerçek yardım gerekiyor; söz vermek güven kazandırmaz.")
 func on_help(person, kind: String) -> void:
 	if person==null: return
+	life.community.remember(person.data,"direct_help:"+str(game.day)+":"+kind,"İhtiyacım olduğunda bana gerçekten yardım ettin.",0)
 	var need: String = "food" if kind=="food.bread" else ("money" if kind=="coins" else kind)
 	for job in promises():
 		if job.status!="pending" or job.uid!=str(person.data.uid) or job.kind!=need: continue
@@ -59,4 +60,7 @@ func recall(profile: Dictionary) -> String:
 		if job.status=="pending": return "Geçen konuşmamızdaki yardım sözünü bekliyorum."
 		if job.status=="fulfilled": return "Geçen sefer sözünü tutup yardım ettin; bunu unutmadım."
 		if job.status=="broken": return "Yardım edeceğini söylemiştin ama beklediğim yardım gelmedi."
+	var memories: Array = profile.get("community_memories",[])
+	for index in range(memories.size()-1,-1,-1):
+		if str(memories[index].get("key","")).begins_with("direct_help:") or str(memories[index].get("key","")).begins_with("lodge_meal:"): return str(memories[index].text)
 	return ""

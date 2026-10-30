@@ -1,0 +1,25 @@
+extends RefCounted
+static func validate(community: Dictionary) -> Array[String]:
+	var errors: Array[String]=[]
+	var private_talk=community.get("lodge_private",{})
+	if not private_talk is Dictionary: errors.append("Özel görüşme geçersiz")
+	elif not private_talk.is_empty():
+		if not private_talk.get("venue") is String or not private_talk.get("uid","") is String: errors.append("Özel görüşme mekânı geçersiz")
+		for field in ["id","x","y"]:
+			if not (private_talk.get(field) is int or private_talk.get(field) is float) or not is_finite(float(private_talk[field])) or float(private_talk[field])<(-1 if field=="id" else 0): errors.append("Özel görüşme konumu geçersiz")
+	var rooms=community.get("lodge_rooms",{})
+	if not rooms is Dictionary: return ["Dergâh kaydı geçersiz"]
+	for data in rooms.values():
+		if not data is Dictionary: errors.append("Dergâh odası geçersiz"); continue
+		for field in ["dirt","fuel"]:
+			if not (data.get(field) is int or data.get(field) is float) or not is_finite(float(data[field])) or float(data[field])<0 or float(data[field])>100: errors.append("Dergâh kaynak sınırı geçersiz")
+		if not data.get("served") is Dictionary or not data.get("job") is Dictionary: errors.append("Dergâh görev/ikram kaydı geçersiz"); continue
+		if data.served.size()>128: errors.append("Dergâh ikram geçmişi sınırı")
+		for value in data.served.values():
+			if not (value is int or value is float) or not is_finite(float(value)) or float(value)<0: errors.append("İkram zamanı geçersiz")
+		var job: Dictionary=data.job
+		if job.is_empty(): continue
+		if not job.get("uid") is String or not (job.get("npc") is int or job.get("npc") is float) or job.get("kind") not in ["clean","fuel","bread","water","tea","soup"]: errors.append("Dergâh görevlisi geçersiz")
+		for field in ["x","y","seconds","travel"]:
+			if not (job.get(field) is int or job.get(field) is float) or not is_finite(float(job[field])) or float(job[field])<0: errors.append("Dergâh görev süresi/konumu geçersiz")
+	return errors

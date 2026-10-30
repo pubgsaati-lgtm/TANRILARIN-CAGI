@@ -11,6 +11,7 @@ static func time(value: Variant) -> bool:
 static func validate(data: Dictionary) -> Array[String]:
 	var errors: Array[String] = []
 	var community: Dictionary = data.community
+	errors.append_array(preload("res://scripts/life/LodgeSaveSchema.gd").validate(community))
 	if not community.is_empty():
 		if not uniform(community.get("uniform")): errors.append("Kıyafet kaydı geçersiz")
 		if community.get("garments") is Array:

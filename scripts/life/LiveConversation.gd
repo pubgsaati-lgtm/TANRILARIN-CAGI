@@ -42,6 +42,7 @@ func audience() -> Array:
 	for guest in game.v07_home.guest_frame:
 		var id: int = int(guest.get("id",-1))
 		var person = npc(id)
+		if life.lodge.private_id>=0 and id!=life.lodge.private_id: continue
 		if person==null or person.data.get("dead",false) or guest.get("leaving_worship",false) or id in data().left: continue
 		if not game.v07_home.guest_positions.has(str(id)): continue
 		var settings: Dictionary = life.community.data().settings
@@ -51,6 +52,9 @@ func audience() -> Array:
 func start() -> Dictionary:
 	if not game.inside_home or not life.gatherings.venue_valid(life.home_id) or busy(): return result(false,"Sohbet için izinli bir iç mekâna gir.")
 	if data().active and data().venue==life.home_id: return result(true)
+	if data().venue!=life.home_id: advance_departures()
+	data().last_spoke = state.now()
+	clock = 0
 	data().active = true
 	data().serial = 0
 	data().venue = life.home_id
@@ -58,7 +62,6 @@ func start() -> Dictionary:
 	data().joined = []
 	data().left = []
 	data().arrived = {}
-	data().departures = {}
 	data().present = []
 	data().pending = {}
 	add_line("Sohbet","Sohbet açıldı. Yalnız burada bulunanlar soru sorabilir.")
@@ -88,12 +91,21 @@ func send(text: String, mode: String, volume: int) -> Dictionary:
 	var opened := start()
 	if not opened.ok: return opened
 	if data().topic=="own" and not book_options().has(data().book): return result(false,"Kendi öğretin için yayımlanmış kutsal kitap gerekli.")
-	var outcome: Dictionary = life.gatherings.broadcast(text,mode,volume)
+	if life.lodge.private_id>=0 and mode!="normal": return result(false,"Özel görüşmede normal ses kullan; dışarı yayın yapılmaz.")
+	var outcome: Dictionary = result(true) if life.lodge.private_id>=0 else life.gatherings.broadcast(text,mode,volume)
+	if life.lodge.private_id>=0:
+		life.voice.configure("normal",volume)
+		life.voice.speak(text)
 	if not outcome.ok: return outcome
 	data().serial = int(data().serial)+1
 	add_line("Sen",text)
 	animate_speech(text)
 	data().last_spoke = state.now()
+	for id in audience():
+		var listener=npc(id)
+		if posmod(id+int(data().serial),3)!=0: continue
+		if int(listener.data.get("doubt",0))>=60: game.v07_home.react_guest(id,"disappointed")
+		elif int(listener.data.get("interest",0))>=40: game.v07_home.react_guest(id,"nod")
 	changed.emit()
 	return result(true,"Söyledin. Söz isteyenler arasından birini seç.")
 func question_for(person) -> Dictionary:
@@ -128,14 +140,16 @@ func waiting() -> Array:
 	return result_list
 func ask_next() -> void:
 	if not waiting().is_empty(): give_floor(int(waiting()[0]))
-func give_floor(id: int) -> Dictionary:
+func give_floor(id: int, private_followup: bool = false) -> Dictionary:
 	if not data().pending.is_empty(): return result(false,"Önce söz verdiğin kişinin sorusunu cevapla veya sözünü bitir.")
-	if id not in waiting(): return result(false,"Bu kişi şu anda söz beklemiyor.")
+	if id not in waiting() and not (private_followup and id==life.lodge.private_id and id in audience()): return result(false,"Bu kişi şu anda söz beklemiyor.")
 	var person = npc(id)
 	var topic := question_for(person)
+	if topic.is_empty(): return result(false,"Bu kişinin konuya uygun sorusu kalmadı.")
 	var key := str(game.day)+":"+str(person.data.uid)+":"+str(topic.id)
 	data().asked[key] = true
 	while data().asked.size()>512: data().asked.erase(data().asked.keys()[0])
+	data().last_spoke = state.now()
 	data().pending = {"npc":id,"key":key,"topic":topic.duplicate(true)}
 	if not known(person):
 		state.data.known_people[str(person.data.uid)] = true
@@ -185,6 +199,7 @@ func answer(index: int) -> Dictionary:
 	data().pending = {}
 	add_line("Sen",str(answer.text))
 	animate_speech(str(answer.text))
+	data().last_spoke = state.now()
 	var reaction: String = str(answer.reply)
 	if int(answer.trust)>0:
 		if int(person.data.get("doubt",0))>=60: reaction += " Yine de hemen ikna olduğumu sanma; seni gözlemleyeceğim."
@@ -201,12 +216,10 @@ func answer(index: int) -> Dictionary:
 	return result(true,"Cevabın güvenini ve öğretiye yaklaşımını etkiledi. Yardım ihtiyacı ayrıca karşılanmalı.")
 func end() -> void:
 	speech_seconds=0
-	for key in data().departures.keys():
-		var person = npc(int(key))
-		if person!=null:
-			person.data.gathering_venue = ""
-			person.visible = true
-	data().departures.clear()
+	var local_room: bool=game.inside_home and life.home_id==data().venue
+	if data().active and local_room:
+		for id in audience(): leave(id,"Sohbet için teşekkür ederim; müsaadenle.")
+	life.lodge.close_private()
 	life.broadcast_equipment.moving = ""
 	if data().active: add_line("Sohbet","Sohbet sona erdi.")
 	data().last_summary = data().events.duplicate(true)
@@ -216,10 +229,19 @@ func end() -> void:
 	if not broadcast.is_empty() and broadcast.get("venue","")==data().venue:
 		life.messages.cancel(str(broadcast.get("meeting","")))
 		broadcast.clear()
+	# release() cancels the reservation, but the visible interior exit still owns
+	# the actor until they physically reach the doorway.
+	for key in data().departures:
+		var person=npc(int(key))
+		if person!=null and local_room:
+			person.visible=false
+			person.data.gathering_venue=data().venue
+	if not local_room: advance_departures()
 	life.voice.stop()
 	changed.emit()
 func tick(delta: float) -> void:
 	speech_seconds=maxf(0,speech_seconds-delta)
+	advance_departures()
 	if not data().active: return
 	if not game.inside_home or life.home_id!=data().venue or game.game_over or game.conflict.active(): end(); return
 	clock += delta
@@ -232,6 +254,10 @@ func tick(delta: float) -> void:
 		if id not in data().present:
 			var name: String = str(npc(id).data.name) if known(npc(id)) else "Bir ziyaretçi"
 			add_line("Sohbet",name+" sohbete katıldı.")
+			npc(id).say("Selamünaleyküm, dinlemeye geldim.",4)
+			var memory: String = life.conversation_care.recall(npc(id).data)
+			if known(npc(id)) and not memory.is_empty(): add_line(name,memory)
+			if life.lodge.is_lodge(): life.lodge.room().dirt=minf(100,float(life.lodge.room().dirt)+1)
 			if id not in data().joined: data().joined.append(id)
 			data().arrived[str(id)] = state.now()
 			record("arrival",name+" dinlemeye geldi.")
@@ -286,12 +312,26 @@ func leave(id: int, reason: String) -> void:
 func advance_departures() -> void:
 	for key in data().departures.keys():
 		var at: Vector2 = game.v07_home.guest_positions.get(key,game.v07_home.ENTRY)
-		if at.distance_to(game.v07_home.ENTRY)>25: continue
+		var local_room: bool=game.inside_home and life.home_id==data().venue
+		if local_room and at.distance_to(game.v07_home.ENTRY)>25: continue
 		var person = npc(int(key))
 		if person!=null:
-			person.data.gathering_venue = ""
-			person.visible = true
-			person.go_to(person.position,"routine")
+			var meeting: Dictionary={"venue":data().venue,"region":state.data.region_id}
+			var door: Vector2=life.gatherings.worship_door(meeting)
+			var exit_point: Vector2=life.gatherings.worship_entry_approach(door)
+			var free := false
+			for offset in [Vector2.ZERO,Vector2(0,32),Vector2(-32,24),Vector2(32,24)]:
+				var candidate: Vector2=exit_point+offset
+				var cell:=Vector2i(int(candidate.x/32),int(candidate.y/32))
+				if game.world.nav_grid!=null and (not game.world.nav_grid.is_in_boundsv(cell) or game.world.nav_grid.is_point_solid(cell)): continue
+				if game.villagers.any(func(other): return other!=person and other.visible and not other.data.get("dead",false) and other.position.distance_to(candidate)<32): continue
+				exit_point=candidate; free=true; break
+			if not free: continue
+			person.data.erase("gathering_venue")
+			person.visible = not person.data.get("dead",false)
+			person.position=exit_point
+			life.gatherings.worship_send_to_meeting(person,str(state.data.region_id),int(key))
 		data().departures.erase(key)
+		return
 func departure_guests() -> Array:
 	return data().departures.values() if game.inside_home and data().venue==life.home_id else []

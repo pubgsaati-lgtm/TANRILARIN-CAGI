@@ -319,7 +319,7 @@ func _process(delta: float) -> void:
 		for npc in villagers: npc.simulation_paused = true
 		return
 	if life!=null: life.leadership.sync_actor()
-	var home_paused: bool = inside_home and (life == null or life.visits.active_id.is_empty()) and (life == null or (not life.conversation.data().active and not life.home_visitors.active() and not life.activities.active() and not life.operations.has_active() and not life.gatherings.active() and not life.escort.active() and life.property_links.jobs().is_empty()))
+	var home_paused: bool = inside_home and (life == null or life.visits.active_id.is_empty()) and (life == null or (not life.conversation.data().active and life.conversation.data().departures.is_empty() and not life.lodge.is_lodge() and not life.home_visitors.active() and not life.activities.active() and not life.operations.has_active() and not life.gatherings.active() and not life.escort.active() and life.property_links.jobs().is_empty()))
 	var paused: bool = (life!=null and life.funerals.decision_paused()) or game_over or v08_panel.visible or v07_hub.visible or home_paused or _dialog_active() or (life != null and (life.panel.visible or life.quick.visible or life.village_map.visible or life.journey.data().active))
 	for npc in villagers:
 		npc.simulation_paused = paused
@@ -327,7 +327,7 @@ func _process(delta: float) -> void:
 	if not paused:
 		# One in-game minute per real second at 1x (was three). Fast-forward
 		# buttons and persisted speed multipliers remain unchanged.
-		_advance_time(delta * 1.0 * speed_multiplier * (life.worship.interior_time_scale()*life.funerals.time_scale() if life!=null else 1.0))
+		_advance_time(delta * 1.0 * speed_multiplier * (life.worship.interior_time_scale()*life.funerals.time_scale()*life.lodge.time_scale() if life!=null else 1.0))
 		conflict.tick(delta)
 		_v07_combat(delta)
 	atmosphere_timer -= delta

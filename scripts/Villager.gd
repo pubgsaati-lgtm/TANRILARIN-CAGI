@@ -20,6 +20,7 @@ var frame_idx: int = 0
 var sprite: Sprite2D
 var physical_body: StaticBody2D
 var physical_shape: CollisionShape2D
+var intent_label: Label
 var bubble: Label
 var bubble_timer: float = 0.0
 var tool_handle: Line2D
@@ -131,6 +132,14 @@ func setup(profile: Dictionary, skin: int) -> void:
 	bubble.add_theme_color_override("font_shadow_color", Color(0,0,0,1))
 	bubble.add_theme_font_size_override("font_size", 12)
 	add_child(bubble)
+	intent_label=Label.new()
+	intent_label.position=Vector2(-85,-110)
+	intent_label.add_theme_font_size_override("font_size",13)
+	intent_label.add_theme_color_override("font_shadow_color",Color.BLACK)
+	intent_label.add_theme_constant_override("shadow_offset_x",2)
+	intent_label.add_theme_constant_override("shadow_offset_y",2)
+	intent_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	add_child(intent_label)
 	# Simple pixel-friendly held tool, swung while working.
 	tool_handle = Line2D.new()
 	tool_handle.points = PackedVector2Array([Vector2(11,-15),Vector2(25,-35)])
@@ -216,6 +225,9 @@ func say(message: String, seconds: float = 3.0) -> void:
 	bubble_timer = seconds
 
 func _process(delta: float) -> void:
+	if intent_label!=null:
+		intent_label.visible=visible and get_local_mouse_position().distance_to(Vector2(0,-30))<35
+		if intent_label.visible: intent_label.text=preload("res://scripts/life/NpcIntent.gd").describe(self)
 	# Hidden worship attendees and residents inside buildings have no exterior collider.
 	# Re-enable only after their real E-door exit makes them visible.
 	if physical_shape!=null:

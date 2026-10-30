@@ -12,6 +12,7 @@ var tabs: TabContainer
 var status: Label
 var page: SpinBox
 var summary_text: RichTextLabel
+var lodge_panel
 var devices: VBoxContainer
 var reply_signature := ""
 var dragging := false
@@ -49,7 +50,7 @@ func _ready() -> void:
 			drag_origin = get_global_mouse_position()
 			original_position = position)
 	heading.add_child(title)
-	button(heading,"Bitir",func(): life.conversation.end(); tabs.current_tab=2; refresh())
+	button(heading,"Bitir",finish_session)
 	button(heading,"Gizle",hide)
 	status = label(box,"")
 	tabs = TabContainer.new()
@@ -131,6 +132,9 @@ func _ready() -> void:
 	summary_text = RichTextLabel.new()
 	summary_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	result_box.add_child(summary_text)
+	lodge_panel=preload("res://scripts/life/LodgePanel.gd").new()
+	lodge_panel.life=life
+	tabs.add_child(lodge_panel)
 	notice = label(box,"")
 	var resize_handle := Button.new()
 	resize_handle.text = "↘ Boyutlandır"
@@ -189,7 +193,19 @@ func send() -> void:
 	notice.text = outcome.reason
 	if outcome.ok: entry.clear()
 	entry.grab_focus()
+func finish_session() -> void:
+	if life.lodge.private_id<0 and life.lodge.private_offers.is_empty():
+		life.lodge.offer_private()
+		if not life.lodge.private_offers.is_empty():
+			tabs.current_tab=3
+			notice.text="Özel görüşme isteyenler var. Birini seç veya Bitir ile herkesi uğurla."
+			refresh()
+			return
+	life.conversation.end()
+	tabs.current_tab=2
+	refresh()
 func refresh() -> void:
+	if lodge_panel!=null: lodge_panel.refresh()
 	if transcript==null or notice==null: return
 	var chat = life.conversation
 	var log_text := ""
@@ -205,7 +221,9 @@ func refresh() -> void:
 		clear_box(replies)
 		if not pending.is_empty():
 			label(replies,"Söz sırası: "+str(chat.npc(int(pending.npc)).data.name))
-			for index in range(pending.topic.answers.size()):
+			var answered: bool=chat.data().resolved.has("chat:"+str(pending.get("key","")))
+			if answered: label(replies,"Bu ihtiyacı konuştunuz. Şimdi gerçek yardım sunabilir veya söz verebilirsin.")
+			for index in range(0 if answered else pending.topic.answers.size()):
 				var answer_index: int = index
 				label(replies,str(pending.topic.answers[index].text))
 				button(replies,"Bu yanıtı ver",func(): notice.text=chat.answer(answer_index).reason; refresh())

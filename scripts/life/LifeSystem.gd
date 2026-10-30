@@ -1,6 +1,7 @@
 extends Node
 
 var game
+var lodge = preload("res://scripts/life/LodgeLife.gd").new()
 var conversation_care = preload("res://scripts/life/ConversationCare.gd").new()
 var conversation = preload("res://scripts/life/LiveConversation.gd").new()
 var broadcast_equipment = preload("res://scripts/life/BroadcastEquipment.gd").new()
@@ -217,6 +218,7 @@ func setup(owner_game) -> void:
 	visits.setup(self)
 	settlement.seed_native_workplaces()
 	visits.configure_region()
+	lodge.setup(self)
 	conversation_care.setup(self)
 	conversation.setup(self)
 	broadcast_equipment.setup(self)
@@ -243,6 +245,7 @@ func sync_modal_input() -> void:
 func _process(_delta: float) -> void:
 	if state == null: return
 	conversation.tick(_delta)
+	lodge.tick(_delta)
 	first_chapter.tick(_delta)
 	faith_books.tick(_delta)
 	personal_prayer.tick()

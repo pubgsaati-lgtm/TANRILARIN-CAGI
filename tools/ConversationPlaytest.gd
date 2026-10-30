@@ -1,7 +1,7 @@
 extends SceneTree
 ## Debug fixture only. Launcher isolates APPDATA; never imported by normal Game.
 func _initialize() -> void: call_deferred("run")
-static func prepare(game, room_id: String = "karakuyu.toolkit_ready_dergah_1") -> bool:
+static func prepare(game, room_id: String = "karakuyu.toolkit_ready_dergah_1", count: int = 10) -> bool:
 	var life = game.life
 	if not life.interiors.rooms.has(room_id): return false
 	game.coins=200
@@ -40,8 +40,9 @@ static func prepare(game, room_id: String = "karakuyu.toolkit_ready_dergah_1") -
 	meeting.positions={}
 	var occupied: Array[Vector2] = [home.actor_position]
 	for person in game.villagers:
-		if meeting.attendee_ids.size()>=10: break
+		if meeting.attendee_ids.size()>=clampi(count,0,10): break
 		var id: int = int(person.data.id)
+		person.data.follower=true # Isolated fixture: enables disciple task testing.
 		person.data.trust=85
 		person.data.interest=80
 		person.data.doubt=10
@@ -73,8 +74,8 @@ static func prepare(game, room_id: String = "karakuyu.toolkit_ready_dergah_1") -
 		home.guest_sitting[key]=1.0 if guest.get("seated",false) else 0.0
 		life.conversation.data().arrived[key]=life.state.now()
 	life.conversation_panel.open_chat()
-	game._toast("DENEME · 10 dost dinleyici · V: sohbet · Kitap ve ses: üç sesi karşılaştır. Normal kaydın korunur.")
-	return meeting.attendee_ids.size()==10
+	game._toast("DENEME · %d dost dinleyici · V: sohbet · Normal kaydın korunur." % count)
+	return meeting.attendee_ids.size()==clampi(count,0,10)
 func run() -> void:
 	var user_path := ProjectSettings.globalize_path("user://")
 	if not "conversation-play-" in user_path:
@@ -82,8 +83,11 @@ func run() -> void:
 	var game = load("res://scripts/Game.gd").new()
 	root.add_child(game)
 	await process_frame
-	if not prepare(game): push_error("Kaydedilmiş dergâh odası veya 10 köylü bulunamadı."); quit(1); return
-	DisplayServer.window_set_title("TANRILARIN ÇAĞI — 10 KİŞİLİK SOHBET DENEMESİ")
+	if not prepare(game,"karakuyu.toolkit_ready_dergah_1",int(preload("res://tools/LodgeTestControls.gd").read_settings().visitors)): push_error("Kaydedilmiş dergâh odası veya 10 köylü bulunamadı."); quit(1); return
+	var controls=preload("res://tools/LodgeTestControls.gd").new()
+	controls.game=game
+	game.add_child(controls)
+	DisplayServer.window_set_title("TANRILARIN ÇAĞI — SOHBET DENEMESİ")
 
 	if "--movement" in OS.get_cmdline_user_args():
 		game.life.conversation_panel.hide()

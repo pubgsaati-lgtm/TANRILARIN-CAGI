@@ -1,7 +1,7 @@
 // Only validated maplayout and interiors JSON may be written by local Toolkit.
 const fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto");
-const validators={movement:require("../toolkit/movement-schema.js"),maplayout:require("../toolkit/map-model.js"),interiors:require("../toolkit/interior-schema.js"),materials:require("../toolkit/material-schema.js")};
-const defaults={movement:{schema_version:1,walk_multiplier:1},maplayout:{schema_version:1,regions:{karakuyu:[],sile:[]}},interiors:{schema_version:1,rooms:{}},materials:{schema_version:1,rooms:{},library:{}}};
+const validators={playtest:require("../toolkit/playtest-schema.js"),movement:require("../toolkit/movement-schema.js"),maplayout:require("../toolkit/map-model.js"),interiors:require("../toolkit/interior-schema.js"),materials:require("../toolkit/material-schema.js")};
+const defaults={playtest:{schema_version:1,hour:10,gold:200,visitors:10,weather:"auto",show_targets:false},movement:{schema_version:1,walk_multiplier:1},maplayout:{schema_version:1,regions:{karakuyu:[],sile:[]}},interiors:{schema_version:1,rooms:{}},materials:{schema_version:1,rooms:{},library:{}}};
 function fail(message,status=400){const e=new Error(message);e.status=status;throw e;}
 function destination(root,kind){if(!validators[kind]||!Object.hasOwn(validators,kind))fail("Bu belge kaydedilemez.");return path.join(root,"content","living",kind+".json");}
 function hash(raw){return crypto.createHash("sha256").update(raw).digest("hex");}
@@ -16,9 +16,9 @@ function validate(kind,doc){
  let errors;try{errors=validators[kind].validate(doc);}catch{fail("Belge şeması geçersiz.");}
  if(errors.length)fail(errors.slice(0,5).join(" / "));
 }
-function count(kind,doc){return ["materials","movement"].includes(kind)?0:kind==="maplayout"?["karakuyu","sile"].reduce((n,r)=>n+doc.regions[r].length,0):Object.values(doc.rooms).reduce((n,a)=>n+a.length,0);}
+function count(kind,doc){return ["materials","movement","playtest"].includes(kind)?0:kind==="maplayout"?["karakuyu","sile"].reduce((n,r)=>n+doc.regions[r].length,0):Object.values(doc.rooms).reduce((n,a)=>n+a.length,0);}
 function checkAssets(root,kind,doc){
- if(kind==="movement")return;
+ if(kind==="movement"||kind==="playtest")return;
  const assets=fs.realpathSync(path.join(root,"assets")),refs=[];
  if(kind==="maplayout"){
   for(const region of ["karakuyu","sile"]){

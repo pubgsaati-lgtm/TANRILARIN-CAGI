@@ -119,3 +119,32 @@ Ayin başlangıç ve bitiş saatleri eşitse ayin gün boyunca kullanılabilir.
 Geçersiz içe aktarma veya düzenleme son geçerli kataloğu değiştirmez.
 Uygulanmamış değişiklik varken dışa aktarma ve kayıt değiştirme engellenir.
 Süre/maliyet genel ayarları ayrı mystery.html ekranında mystery.json'a yazılır.
+
+
+DERGÂH YAŞAMI / SOHBET DENEMESİ
+- Dergâhta normal hızda 20 gerçek saniye = 1 oyun dakikası. Dış dünya,
+  ihtiyaçlar ve ekonomi aynı yavaşlatılmış saati kullanır; yürüyüş yavaşlamaz.
+  Açıkça seçilen uyku/zaman atlama yine normal zaman atlama motorundan geçer.
+- V: canlı sohbet. Dergâh sekmesinde burada bulunan bir müridi seçip temizlik,
+  odun veya ikram işi ver. Görevli hedefe yürür ve 20 saniye çalışır.
+- Çay/çorba için şömine ve odun taşıma gerekir. Toolkit nesne davranışını
+  Şömine seç; yalnız şömine PNG’si yerleştirmek işlev kazandırmaz. Ekmek, su, ot, et, odun
+  çanta ve yetkili dergâh deposundan tüketilir. Eksik malzemede işlem yapılmaz.
+- Bitir: gerçek ihtiyacı olan en fazla üç ziyaretçi özel görüşme isteyebilir.
+  Birini seç veya tekrar Bitir ile herkesi uğurla. Özel görüşmede dışarı yayın
+  yapılmaz. Yardım için yakına yürü; söz vermek ihtiyacı karşılamaz.
+- Fareyi köylünün üzerine getir: ne yaptığını gör. Geç gelen dinleyici arka
+  ayakta yerleri tercih eder. Aynı cevaptan tekrar güven puanı alınmaz.
+- Toolkit > Dergâh deneme ayarları: saat, altın, hava, 0–10 ziyaretçi, hedef
+  çizgileri. Kaydet. Ziyaretçi sayısı yeni Oyunda dene açılışında uygulanır;
+  diğerleri açık denemede güncellenir. Saat ileri alınırken normal simülasyon
+  işler; önceki saate seçim ertesi güne ilerler. Normal kayıtlar etkilenmez.
+- Dergâh odanı kaydedip Oyunda dene kullan veya DERGAH_10_KISI_SOHBET.bat aç.
+  BAT de ziyaretçi sayısını aynı ayarlardan alır. Mevcut 10 NPC kullanılır;
+  normal oyunda otomatik mürit veya bedava ekipman yaratılmaz.
+- Sunucu eski sürüm açıksa Toolkit sunucusunu yeniden başlat ve sayfayı yenile.
+
+Kontroller:
+  powershell -File tests/RunContent.ps1 LodgeLifeTest
+  powershell -File tests/RunContent.ps1 LodgeFixtureTest
+  node tests/LodgeTestSettingsTest.cjs
