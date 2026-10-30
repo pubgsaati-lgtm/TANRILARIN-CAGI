@@ -3,6 +3,7 @@ extends RefCounted
 const ROOT := "res://assets/characters/"
 static var manifests: Dictionary = {}
 static var textures: Dictionary = {}
+static var actors: Dictionary = {}
 var actor := "elder"
 var clip := "idle"
 var elapsed := 0.0
@@ -10,8 +11,14 @@ var facing := 0
 var seated := false
 var reaction := ""
 static func actor_for(profile: Dictionary) -> String:
+	if actors.is_empty():
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string(ROOT+"shared_library/catalog.json"))
+		if parsed is Dictionary: actors=parsed.get("actors",{})
 	var explicit: String = str(profile.get("animation_actor",""))
-	if explicit in ["elder","founder"]: return explicit
+	if actors.has(explicit): return explicit
+	var uid: String = str(profile.get("uid",""))
+	for model in actors:
+		if not uid.is_empty() and uid in actors[model].get("npc_uids",[]): return model
 	if profile.get("appearance","")=="young_bearded_player": return "founder"
 	if int(profile.get("age",30))>=60 and str(profile.get("gender","male"))=="male": return "elder"
 	return ""

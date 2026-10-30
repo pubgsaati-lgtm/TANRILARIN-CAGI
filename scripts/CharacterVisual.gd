@@ -43,6 +43,8 @@ static func texture(profile: Dictionary = {}, skin: int = 0) -> Texture2D:
 	var key := kind(profile,skin)
 	if key=="young_bearded_player": return player_atlas(false)
 	if key=="elder": return elder_atlas(false)
+	var shared_model: String = preload("res://scripts/visual/SharedCharacterAnimation.gd").actor_for(profile)
+	if not shared_model.is_empty(): return shared_atlas(shared_model,false)
 	if cache.has(key): return cache[key]
 	var original: Texture2D = load("res://assets/characters/generated/"+key+".png")
 	var image := original.get_image()
@@ -102,6 +104,8 @@ static func seated_texture(profile: Dictionary = {}, skin: int = 0) -> Texture2D
 	var identity := kind(profile,skin)
 	if identity=="young_bearded_player": return player_atlas(true)
 	if identity=="elder": return elder_atlas(true)
+	var shared_model: String = preload("res://scripts/visual/SharedCharacterAnimation.gd").actor_for(profile)
+	if not shared_model.is_empty(): return shared_atlas(shared_model,true)
 	var key := identity+"_seated"
 	if cache.has(key): return cache[key]
 	if identity in EXTENDED: return extended_seated(identity,key)
@@ -175,14 +179,17 @@ static func player_atlas(seated: bool) -> Texture2D:
 	return result
 
 static func elder_atlas(seated: bool) -> Texture2D:
-	var key := "shared_elder_seated" if seated else "shared_elder_walk"
+	return shared_atlas("elder",seated)
+
+static func shared_atlas(model: String, seated: bool) -> Texture2D:
+	var key := "shared_"+model+("_seated" if seated else "_walk")
 	if cache.has(key): return cache[key]
 	var library = preload("res://scripts/visual/SharedCharacterAnimation.gd")
-	var clip := "chair_idle" if seated else "elder_walk"
-	var original: Texture2D = library.texture("elder",clip)
+	var clip := "chair_idle" if seated else ("elder_walk" if model=="elder" else "walk")
+	var original: Texture2D = library.texture(model,clip)
 	if original==null: return null
 	var source := original.get_image()
-	var frames: int = int(library.info("elder",clip).frames)
+	var frames: int = int(library.info(model,clip).frames)
 	var atlas := Image.create(256,64 if seated else 256,false,Image.FORMAT_RGBA8)
 	atlas.fill(Color.TRANSPARENT)
 	for row in range(1 if seated else 4):

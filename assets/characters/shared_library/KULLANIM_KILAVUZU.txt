@@ -19,10 +19,12 @@ Bu paket kol/bacak teşhisi koymaz. Mevcut oyunda yara ve sakatlık genel duruml
 
 DİĞER KARAKTERLER
 scripts/visual/SharedCharacterAnimation.gd ortak oynatıcıdır.
-NPC profilindeki animation_actor: elder veya founder ile hazır render seti seçilebilir.
+NPC profilindeki animation_actor: catalog.json içindeki elder, founder veya qoy4 ile hazır render seti seçilebilir.
 Kadın/çocuk ve diğer çizilmiş PNG karakterler kendiliğinden yaşlı erkeğe çevrilmez.
 FBX iskelet animasyonunu tek bir PNG üzerine uygulamak mümkün değildir; başka görünüş için iskeletli modelden yeniden çıktı gerekir.
-Her iki mevcut model için de 25 hareket assets/characters/elder_mixamo ve founder_mixamo içinde hazırdır.
+Üç mevcut model için de 25 hareket assets/characters/elder_mixamo, founder_mixamo ve qoy4_mixamo içinde hazırdır.
+qoy4: Karakuyu Leyla (uid karakuyu:1) için kullanılır. Diğer kadınların görünüşü korunur.
+Yeni modeller actors kaydındaki npc_uids listesiyle NPC kimliklerine bağlanabilir; kayıt verisi değiştirilmez.
 
 YENİ MODEL / HAREKET
 catalog.json actors içine renkli GLB model ve Mixamo iskeletli temel FBX yolu ekle.

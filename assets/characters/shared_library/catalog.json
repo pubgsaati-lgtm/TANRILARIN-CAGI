@@ -8,6 +8,13 @@
     "elder": {
       "model": "sources/models/yaslikoylu.glb",
       "rig": "sources/idle/Old Man Idle.fbx"
+    },
+    "qoy4": {
+      "model": "sources/models/qoy4.glb",
+      "rig": "sources/rigs/qoy4.fbx",
+      "npc_uids": [
+        "karakuyu:1"
+      ]
     }
   },
   "clips": {

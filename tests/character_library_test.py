@@ -9,7 +9,7 @@ for key,clip in catalog['clips'].items():
  source=library/clip['source']
  assert source.is_file(),key
  assert hashlib.sha256(source.read_bytes()).hexdigest()==clip['sha256'],key
-for actor in ['elder','founder']:
+for actor in catalog['actors']:
  directory=root/'assets/characters'/f'{actor}_mixamo'
  manifest=json.loads((directory/'manifest.json').read_text())
  assert len(manifest['directions'])==8
@@ -21,4 +21,4 @@ for actor in ['elder','founder']:
   assert image[25]==6,'RGBA transparent image expected'
   assert data['loop']==clip['loop']
   assert len(data['anchors'])==8 and all(len(row)==data['frames'] for row in data['anchors'])
-print('CharacterLibrary PASS: 25 original FBXs, 2 actors x 25 eight-direction clips')
+print(f"CharacterLibrary PASS: 25 original FBXs, {len(catalog['actors'])} actors x 25 eight-direction clips")

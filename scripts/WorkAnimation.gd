@@ -16,6 +16,7 @@ const FOOT_X := {
 const FOOT_Y := {"adult_axe":[296,596,896,1194], "farmer_hoe":[297,600,898,1199], "smith_hammer":[315,626,936,1226]}
 
 static func key(profile: Dictionary, skin: int = 0) -> String:
+	if not preload("res://scripts/visual/SharedCharacterAnimation.gd").actor_for(profile).is_empty(): return ""
 	return str(CYCLES.get(CharacterArt.kind(profile,skin)+":"+str(profile.get("job","")),""))
 
 static func available(profile: Dictionary, skin: int = 0) -> bool:
