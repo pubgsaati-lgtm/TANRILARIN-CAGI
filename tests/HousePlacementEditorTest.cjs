@@ -16,7 +16,8 @@ const get=id=>{if(!nodes.has(id))nodes.set(id,new Element(id));return nodes.get(
 const document={getElementById:get,createElement:tag=>new Element(tag),createTextNode:text=>({textContent:text})};
 const Option=function(text,value){this.text=text;this.value=value;};
 class Image{constructor(){this.complete=true;this.naturalWidth=474;this.naturalHeight=459;}set src(value){this._src=value;}}
-const window={addEventListener:()=>{}};
+const warnings=[],handlers={};
+const window={addEventListener:(name,callback)=>{handlers[name]=callback;},alert:message=>warnings.push(message)};
 const fetch=async url=>({ok:true,json:async()=>url.includes('native-world')?clone(native):url.includes('anchors.json')?clone(anchors):url.includes('world.json')?clone(world):url.includes('zones.json')?clone(zones):url.includes('asset-index')?[]:{}});
 const StudioSave={load:async()=>clone(empty),save:async(kind,value)=>{saved=clone(value);return {path:'content/living/maplayout.json'}}};
 const ToolkitEditor={setDocuments(){},getDocuments(){return clone({maplayout:empty,world,zones})}};
@@ -44,5 +45,35 @@ vm.runInNewContext(code,{document,window,Image,Option,StudioSave,StudioModel:stu
  get('map-undo').click();
  assert.deepEqual(window.ToolkitMapSnapshot().maplayout.home_positions.karakuyu['0'],[624,720]);
  assert.equal(saved.regions.karakuyu.length,0,'moves never clone properties/buildings');
+ choose('decor.bench.0');
+ get('map-delete').click();
+ assert.equal(window.ToolkitMapSnapshot().maplayout.visual_overrides.karakuyu['decor.bench.0'].hidden,true,'Delete removes built-in bench');
+ get('map-undo').click();
+ assert.equal(window.ToolkitMapSnapshot().maplayout.visual_overrides?.karakuyu?.['decor.bench.0'],undefined,'undo restores bench');
+ get('map-redo').click();
+ choose('decor.market.1');get('map-delete').click();
+ assert.equal(window.ToolkitMapSnapshot().maplayout.visual_overrides.karakuyu['decor.market.1'].hidden,true,'market display removable');
+ const before=clone(window.ToolkitMapSnapshot());
+ for(const id of ['home.0','native.legacy_2','decor.stage','decor.well','decor.watermill']){choose(id);get('map-delete').click();}
+ assert.equal(warnings.length,5,'protected selections display explicit warnings');
+ assert.deepEqual(window.ToolkitMapSnapshot(),before,'warnings do not alter document');
+ choose('decor.lantern.0');
+ handlers.keydown({key:'Delete',target:{tagName:'INPUT'},preventDefault(){}});
+ assert.deepEqual(window.ToolkitMapSnapshot(),before,'typing Delete never edits map');
+ handlers.keydown({key:'Delete',target:{tagName:'CANVAS'},preventDefault(){}});
+ assert.equal(window.ToolkitMapSnapshot().maplayout.visual_overrides.karakuyu['decor.lantern.0'].hidden,true);
+ get('map-save').click();await new Promise(resolve=>setImmediate(resolve));
+ assert.deepEqual(model.validate(saved),[],'deleted decor persists in valid document');
+ get('map-toggle-visibility').click();
+ assert.equal(window.ToolkitMapSnapshot().maplayout.visual_overrides.karakuyu['decor.lantern.0'],undefined,'restore removes tombstone');
+ get('map-preview').click();
+ choose('decor.bench.1');get('map-delete').click();
+ assert.equal(window.ToolkitMapSnapshot().maplayout.visual_overrides.karakuyu['decor.bench.1'],undefined,'preview cannot delete');
+ get('map-preview').click();
+ get('map-region').value='sile';get('map-region').onchange();
+ assert.equal(get('map-selection').options.some(option=>option.value==='decor.bench.0'),false,'Karakuyu park bench absent in Sile');
+ choose('decor.bench.2');get('map-delete').click();
+ assert.equal(window.ToolkitMapSnapshot().maplayout.visual_overrides.sile['decor.bench.2'].hidden,true,'region-local removal');
+ assert.equal(window.ToolkitMapSnapshot().maplayout.visual_overrides.karakuyu['decor.bench.2'],undefined,'other village unchanged');
  console.log('HousePlacementEditorTest PASS');
 })().catch(err=>{console.error(err);process.exitCode=1});

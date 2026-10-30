@@ -1,0 +1,23 @@
+HARİTA YERLEŞTİRME / SİLME — 30.10.2026
+
+Bank, sokak feneri ve dekoratif pazar tezgâhını seçip Delete veya sil düğmesine bas.
+Yerleşik nesneler kaldırma kaydıyla gizlenir; kaynak PNG silinmez.
+Editörde boş çerçeve geri getirmek için kalır; önizlemede ve oyunda görünmez.
+DEKORU GERİ GETİR veya Ctrl+Z geri getirir; Ctrl+Y yeniden uygular.
+Değişiklikleri oyuna geçirmek için KAYDET gerekir. Oyunu yeniden aç.
+Silinen bank NPC oturma listesinden, silinen fener ışık listesinden çıkar.
+Şile'de olmayan Karakuyu park bankları seçim listesinde gösterilmez.
+
+Ev, işletme, bağlı kapı, NPC, köy sahnesi, kuyu, su değirmeni ve zorunlu
+kaynak bölgeleri silinmez: açıklayıcı uyarı açılır, belge değişmez.
+İç mekân, tapu ve görev zincirlerini silebilen toplu bina silme bu kapsamda yoktur.
+Bağımsız toolkit nesneleri silinirken kendi çarpışma çizgileri de kaldırılır.
+Metin alanında Delete yazıyı düzenler; önizlemede harita silinmez.
+
+Oyuncu kayıtlarına, mevcut interiors.json döşemelerine ve project.godot ayarlarına dokunulmaz.
+
+Kontroller:
+node tests/HousePlacementEditorTest.cjs
+node tests/WorldVisualOverridesTest.cjs
+powershell -File tests/RunContent.ps1 DecorRemovalTest
+powershell -File tests/RunContent.ps1 WorldVisualOverridesGodotSmoke

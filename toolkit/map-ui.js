@@ -39,7 +39,7 @@ const worldDecor=[
  {key:'decor.watermill',name:'Su değirmeni',x:2100,y:1240,width:190,height:180,asset:'res://assets/visual/village/watermill.png'},
  ...[[2045,600],[2103,600],[2161,600]].map(([x,y],i)=>({key:'decor.market.'+i,name:'Pazar tezgâhı '+(i+1),x,y,width:55,height:75,asset:'res://assets/visual/props/market.png'})),
  ...[[1000,800],[1530,850],[1200,1080],[1610,615],[890,640]].map(([x,y],i)=>({key:'decor.lantern.'+i,name:'Sokak feneri '+(i+1),x,y,width:40,height:85,asset:'res://assets/visual/props/lantern.png'})),
- ...[[1090,1070],[1188,1144],[1435,1055],[1570,980],[1050,807],[1530,806]].map(([x,y],i)=>({key:'decor.bench.'+i,name:'Oturma bankı '+(i+1),x,y,width:70,height:55,asset:'res://assets/visual/props/bench.png'}))
+ ...[[900,1080],[1030,1080],[1050,807],[1530,806]].map(([x,y],i)=>({key:'decor.bench.'+i,name:'Oturma bankı '+(i+1),x,y,width:70,height:55,asset:'res://assets/visual/props/bench.png'}))
 ];
 function items(){
  const doc=history.data,r=region(),result=[],visuals=doc.maplayout?.visual_overrides?.[r]||{};
@@ -53,7 +53,7 @@ function items(){
  for(const v of doc.maplayout?.regions[r]||[])result.push({...v,key:'extra.'+v.id});
  for(const [i,v] of (doc.maplayout?.housing_zones?.[r]||[]).entries())result.push({...v,key:'housing.'+v.id,kind:'housing',name:'Living '+(i+1)});
  for(const native of nativeBuildings)result.push(nativeItem(native));
- for(const decor of worldDecor){if(r!=='karakuyu'&&decor.key==='decor.watermill')continue;const override=visuals[decor.key]||{};result.push({...decor,kind:'decor',asset:override.asset||decor.asset,overrideAsset:override.asset||'',hidden:override.hidden===true});}
+ for(const decor of worldDecor){if(r!=='karakuyu'&&['decor.watermill','decor.bench.0','decor.bench.1'].includes(decor.key))continue;const override=visuals[decor.key]||{};result.push({...decor,kind:'decor',asset:override.asset||decor.asset,overrideAsset:override.asset||'',hidden:override.hidden===true});}
  return result;
 }
 function mutate(action){dirty=true;history.change(action);publish();}
@@ -105,8 +105,8 @@ const supported=!!visualId&&!item?.locked;
 const userAsset=Boolean(selectedAsset);
 get('map-replace-asset').disabled=!item||(!supported&&!(selected.startsWith('extra.')&&['building','prop','vegetation'].includes(item.kind)));
 get('map-reset-visual').disabled=!supported||!overrides[visualId];
-get('map-toggle-visibility').disabled=!visualId.startsWith('decor.lantern.');
-get('map-toggle-visibility').textContent=item?.hidden?'SOKAK FENERİNİ GÖSTER':'SOKAK FENERİNİ GİZLE';
+get('map-toggle-visibility').disabled=!MapModel.safeHide(visualId);
+get('map-toggle-visibility').textContent=item?.hidden?'DEKORU GERİ GETİR':'DEKORU KALDIR';
 get('map-visual-info').textContent=!item?'Haritadaki nesneyi veya seçim listesini kullan.':item.kind==='housing'?'Living imar alanı · görsel değiştirilmez.':item.kind==='native'?'Orijinal dünya binası · tapu/oda korunur · yalnız PNG değiştirilebilir.':item.kind==='home'?'Orijinal NPC evi · hane ve ev tapusu korunur · yalnız PNG değiştirilebilir.':item.kind==='decor'?'World.gd yerleşik dekor · kaynak: '+item.key+(item.locked?' · oyun için korumalı':' · PNG değiştirilebilir'):selected.startsWith('extra.')?'Toolkit harita nesnesi · PNG değiştirmek kapıyı veya mevcut mülkü silmez.':'Kaynağı oyun / temel bölge · değiştirilemez.';
 const livingCount=(history.data.maplayout?.housing_zones?.[region()]||[]).length,active=get('map-tool').value==='housing';
 get('map-living-draw').textContent=active?'✓ LIVING ÇİZİMİ AÇIK':'▣ LIVING BÖLGESİ ÇİZ';
@@ -145,7 +145,7 @@ async function refreshAssetLibrary(){
   get('map-assets-help').textContent='Toolkiti Node sunucusundan aç: node tools/asset-studio.cjs, ardından http://127.0.0.1:8765/toolkit/bridge.html';
  }
 }
-function draw(){ctx.setTransform(.5,0,0,.5,0,0);ctx.fillStyle='#405344';ctx.fillRect(0,0,2496,1664);if(get('map-roads').value!=='custom'){ctx.fillStyle='#8a7954';ctx.fillRect(400,780,1800,65);ctx.fillRect(1200,200,85,1300);}if(!preview&&Number(get('map-grid').value)){const step=Number(get('map-grid').value);ctx.strokeStyle='#ffffff0c';ctx.lineWidth=1;ctx.beginPath();for(let x=0;x<2496;x+=step){ctx.moveTo(x,0);ctx.lineTo(x,1664);}for(let y=0;y<1664;y+=step){ctx.moveTo(0,y);ctx.lineTo(2496,y);}ctx.stroke();}for(const item of items().sort((a,b)=>(['zone','housing'].includes(a.kind)?-1:0)-(['zone','housing'].includes(b.kind)?-1:0)||a.y-b.y)){if(item.kind==='housing'){ctx.fillStyle='rgba(142,224,206,0.055)';ctx.fillRect(item.x,item.y,item.width,item.height);ctx.strokeStyle=!preview&&item.key===selected?'#fff1a0':'#8ee0ce';ctx.lineWidth=!preview&&item.key===selected?4:2;ctx.strokeRect(item.x,item.y,item.width,item.height);ctx.fillStyle='#e1f3df';ctx.font='22px Source,sans-serif';ctx.fillText(item.name||'Living',item.x+6,item.y+25);continue;}if(item.kind==='zone'){ctx.strokeStyle='#8ee0ce';ctx.strokeRect(item.x,item.y,item.width,item.height);ctx.fillStyle='#e1f3df';ctx.font='22px Source,sans-serif';ctx.fillText(item.id,item.x+5,item.y+25);continue;}ctx.save();ctx.translate(item.x,item.y);ctx.rotate((item.angle||0)*Math.PI/180);if(item.kind==='decor'&&item.hidden){ctx.strokeStyle='#cc9966';ctx.strokeRect(-item.width/2,-item.height,item.width,item.height);}else if((item.kind==='home'||item.kind==='native')&&drawNativeSprite(item)){}else if(item.asset){const img=image(item.asset);if(img.complete&&img.naturalWidth)ctx.drawImage(img,-item.width/2,-item.height,item.width,item.height);}else if(item.kind==='road'){ctx.fillStyle='#a48b5d';ctx.fillRect(-item.width/2,-item.height/2,item.width,item.height);}else{ctx.fillStyle=item.kind==='spawn'?'#7cc9ff':item.kind==='door'?'#45e1ae':'#f1dc88';ctx.beginPath();ctx.arc(0,0,item.kind==='door'?19:12,0,Math.PI*2);ctx.fill();if(item.kind==='door'){ctx.font='bold 26px Source,Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#122624';ctx.fillText('E',0,0);}}if(item.kind==='native'){ctx.fillStyle='#e4d4ae';ctx.font='18px Source,Arial';ctx.fillText(item.name,item.x-item.x-48,-item.height-8);}
+function draw(){ctx.setTransform(.5,0,0,.5,0,0);ctx.fillStyle='#405344';ctx.fillRect(0,0,2496,1664);if(get('map-roads').value!=='custom'){ctx.fillStyle='#8a7954';ctx.fillRect(400,780,1800,65);ctx.fillRect(1200,200,85,1300);}if(!preview&&Number(get('map-grid').value)){const step=Number(get('map-grid').value);ctx.strokeStyle='#ffffff0c';ctx.lineWidth=1;ctx.beginPath();for(let x=0;x<2496;x+=step){ctx.moveTo(x,0);ctx.lineTo(x,1664);}for(let y=0;y<1664;y+=step){ctx.moveTo(0,y);ctx.lineTo(2496,y);}ctx.stroke();}for(const item of items().sort((a,b)=>(['zone','housing'].includes(a.kind)?-1:0)-(['zone','housing'].includes(b.kind)?-1:0)||a.y-b.y)){if(preview&&item.hidden)continue;if(item.kind==='housing'){ctx.fillStyle='rgba(142,224,206,0.055)';ctx.fillRect(item.x,item.y,item.width,item.height);ctx.strokeStyle=!preview&&item.key===selected?'#fff1a0':'#8ee0ce';ctx.lineWidth=!preview&&item.key===selected?4:2;ctx.strokeRect(item.x,item.y,item.width,item.height);ctx.fillStyle='#e1f3df';ctx.font='22px Source,sans-serif';ctx.fillText(item.name||'Living',item.x+6,item.y+25);continue;}if(item.kind==='zone'){ctx.strokeStyle='#8ee0ce';ctx.strokeRect(item.x,item.y,item.width,item.height);ctx.fillStyle='#e1f3df';ctx.font='22px Source,sans-serif';ctx.fillText(item.id,item.x+5,item.y+25);continue;}ctx.save();ctx.translate(item.x,item.y);ctx.rotate((item.angle||0)*Math.PI/180);if(item.kind==='decor'&&item.hidden){ctx.strokeStyle='#cc9966';ctx.strokeRect(-item.width/2,-item.height,item.width,item.height);}else if((item.kind==='home'||item.kind==='native')&&drawNativeSprite(item)){}else if(item.asset){const img=image(item.asset);if(img.complete&&img.naturalWidth)ctx.drawImage(img,-item.width/2,-item.height,item.width,item.height);}else if(item.kind==='road'){ctx.fillStyle='#a48b5d';ctx.fillRect(-item.width/2,-item.height/2,item.width,item.height);}else{ctx.fillStyle=item.kind==='spawn'?'#7cc9ff':item.kind==='door'?'#45e1ae':'#f1dc88';ctx.beginPath();ctx.arc(0,0,item.kind==='door'?19:12,0,Math.PI*2);ctx.fill();if(item.kind==='door'){ctx.font='bold 26px Source,Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#122624';ctx.fillText('E',0,0);}}if(item.kind==='native'){ctx.fillStyle='#e4d4ae';ctx.font='18px Source,Arial';ctx.fillText(item.name,item.x-item.x-48,-item.height-8);}
 if(!preview&&item.key===selected){ctx.strokeStyle='#fff1a0';ctx.lineWidth=4;ctx.strokeRect(-item.width/2,-item.height,item.width,item.height);}ctx.restore();}
 if(housingDrag){const s=housingDrag;ctx.fillStyle='rgba(65,210,110,.12)';ctx.fillRect(s.x,s.y,s.width,s.height);ctx.strokeStyle='#bfffd9';ctx.lineWidth=3;ctx.strokeRect(s.x,s.y,s.width,s.height);}
 if(typeof CollisionPaint!=='undefined'&&(get('map-collision-view').checked||['draw','erase'].includes(get('map-collision-tool').value)))
@@ -247,19 +247,53 @@ get('map-reset-visual').onclick=()=>{
 };
 get('map-toggle-visibility').onclick=()=>{
  const item=items().find(x=>x.key===selected),key=selectedVisualKey(item);
- if(!key.startsWith('decor.lantern.')){get('map-status').textContent='Gizleme sadece bağımsız sokak feneri görsellerinde güvenli.';return;}
+ if(!MapModel.safeHide(key)){get('map-status').textContent='Bu nesne oyun sistemine bağlı; silinemez.';return;}
  mutate(doc=>{
   doc.maplayout.visual_overrides??={};doc.maplayout.visual_overrides[region()]??={};
   const records=doc.maplayout.visual_overrides[region()],current=records[key]||{};
   if(current.hidden){if(current.asset)records[key]={asset:current.asset};else delete records[key];}
   else records[key]={...current,hidden:true};
  });
- get('map-status').textContent='Görünürlük taslağa uygulandı. Işık ve fizik korunur, geri alabilirsin.';
+ get('map-status').textContent='Dekor değişikliği taslağa uygulandı. Silinen bankta oturulmaz, silinen fener ışık vermez. KAYDET ile uygula; Ctrl+Z ile geri al.';
 };
 get('map-living-save').onclick=()=>get('map-save').click();get('map-region').onchange=()=>{selected='';sync();};get('map-grid').onchange=draw;get('map-roads').onchange=()=>{
 	mutate(doc=>{doc.maplayout??={schema_version:1,regions:{karakuyu:[],sile:[]}};doc.maplayout.road_mode??={};doc.maplayout.road_mode[region()]=get('map-roads').value;});
 };get('map-preview').onclick=()=>{preview=!preview;sync();};get('map-selection').onchange=()=>{selected=get('map-selection').value;sync();};
-get('map-delete').onclick=()=>{if(!selected)return;const item=items().find(v=>v.key===selected);if(!item)return;if(item.kind==='housing'){mutate(doc=>doc.maplayout.housing_zones[region()]=doc.maplayout.housing_zones[region()].filter(v=>v.id!==item.id));selected='';sync();return;}if(item.kind==='native'){get('map-status').textContent='Orijinal bina silinemez. Üstteki Görseli Değiştir düğmesini kullan.';return;}if(item.kind==='decor'){get('map-status').textContent='Yerleşik obje oyun sistemi tarafından çiziliyor; silmek yerine görsel değiştir. Sokak fenerleri ayrıca gizlenebilir.';return;}if(item.kind==='building'&&['house','shop','worship','inn'].includes(item.service)){get('map-status').textContent='Tapu, işletme veya bağlı iç mekânı olan bina burada silinmez. Sadece PNG değiştirilebilir.';return;}if(item.kind==='home'){get('map-status').textContent='NPC evleri silinemez; konumlarını taşıyabilir veya ilk yerine döndürebilirsin.';return;}if(item.kind==='zone'){get('map-status').textContent='Zorunlu bölgeler korunur; konumunu değiştirebilirsin.';return;}mutate(doc=>{if(item.kind==='home'||item.kind==='npc'){const key=item.kind==='home'?'homes':'npcs';doc.world.regions[region()][key]=doc.world.regions[region()][key].filter(v=>v.id!==item.id);}else {doc.maplayout.regions[region()]=doc.maplayout.regions[region()].filter(v=>v.id!==item.id&&!(item.kind==='building'&&v.kind==='door'&&v.building_id===item.id));if(doc.maplayout.collision_paths?.[region()])doc.maplayout.collision_paths[region()]=doc.maplayout.collision_paths[region()].filter(s=>s.owner_id!==item.id);}});selected='';sync();};
+function deletionWarning(message){
+ get('map-status').textContent=message;
+ window.alert(message);
+}
+get('map-delete').onclick=()=>{
+ if(preview)return;
+ const item=items().find(value=>value.key===selected);
+ if(!item)return;
+ if(item.kind==='decor'&&MapModel.safeHide(item.key)){
+  if(item.hidden)return;
+  mutate(doc=>{
+   doc.maplayout.visual_overrides??={};doc.maplayout.visual_overrides[region()]??={};
+   const records=doc.maplayout.visual_overrides[region()];
+   records[item.key]={...records[item.key],hidden:true};
+  });
+  get('map-status').textContent='Dekor kaldırıldı. KAYDET ile oyuna uygula; Ctrl+Z ile geri al.';
+  return;
+ }
+ if(['native','home','npc'].includes(item.kind)||(item.kind==='building'&&(['house','shop','worship','inn'].includes(item.service)||items().some(other=>other.kind==='door'&&other.building_id===item.id)))||item.kind==='door'){
+  deletionWarning('Bu nesne kapı, iç mekân, NPC veya mülkiyet kayıtlarına bağlı. Bağlantıları bozmamak için silinmedi. Bina görselini değiştirebilir veya izin verilen konumları taşıyabilirsin.');
+  return;
+ }
+ if(item.kind==='decor'||item.kind==='zone'){
+  deletionWarning('Bu alan veya nesne köyün oyun sistemlerine bağlı (sahne, su kaynağı veya üretim). Silinmedi. Uygun nesnelerde görsel değiştirmeyi kullan.');
+  return;
+ }
+ mutate(doc=>{
+  if(item.kind==='housing')doc.maplayout.housing_zones[region()]=doc.maplayout.housing_zones[region()].filter(value=>value.id!==item.id);
+  else {
+   doc.maplayout.regions[region()]=doc.maplayout.regions[region()].filter(value=>value.id!==item.id);
+   if(doc.maplayout.collision_paths?.[region()])doc.maplayout.collision_paths[region()]=doc.maplayout.collision_paths[region()].filter(segment=>segment.owner_id!==item.id);
+  }
+ });
+ selected='';sync();
+};
 for(const key of ['shop-kind','owner-id','staff-capacity'])get('map-'+key).onchange=()=>{
 	if(!selected.startsWith('extra.'))return;
 	const current=items().find(v=>v.key===selected);

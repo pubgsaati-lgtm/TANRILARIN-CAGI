@@ -84,6 +84,9 @@ static func visual_key_allowed(key: String) -> bool:
 		return (parts[1]=="market" and int(parts[2])<3 and int(parts[2])>=0) or (parts[1]=="lantern" and int(parts[2])<5 and int(parts[2])>=0) or (parts[1]=="bench" and int(parts[2])<6 and int(parts[2])>=0)
 	return false
 
+static func removable_decor(identifier: String) -> bool:
+	return visual_key_allowed(identifier) and (identifier.begins_with("decor.lantern.") or identifier.begins_with("decor.bench.") or identifier.begins_with("decor.market."))
+
 static func valid_visual_overrides(source: Variant) -> bool:
 	if source==null: return true
 	if not source is Dictionary: return false
@@ -100,7 +103,7 @@ static func valid_visual_overrides(source: Variant) -> bool:
 				var asset: Variant = record.asset
 				if not asset is String or not str(asset).begins_with("res://assets/") or not str(asset).ends_with(".png") or ".." in str(asset) or "\\" in str(asset): return false
 			if record.has("hidden"):
-				if not record.hidden is bool or not identifier.begins_with("decor.lantern."): return false
+				if not record.hidden is bool or not removable_decor(identifier): return false
 			if not record.has("asset") and record.get("hidden",false)!=true: return false
 	return true
 

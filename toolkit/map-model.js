@@ -28,7 +28,7 @@ function validatePositions(doc,kind){
 }
 // Visual overrides never remove a native building, collision, NPC, deed or room.
 const visualKey=key=>/^(?:native\.legacy_[0-7]|home\.(?:[0-9]|[12][0-9]|3[01])|decor\.(?:well|watermill|market\.[0-2]|lantern\.[0-4]|bench\.[0-5]))$/.test(key);
-const safeHide=key=>/^decor\.lantern\.[0-4]$/.test(key);
+const safeHide=key=>/^decor\.(?:lantern\.[0-4]|bench\.[0-5]|market\.[0-2])$/.test(key);
 function validateVisualOverrides(data){
  const errors=[];
  if(data.visual_overrides===undefined)return errors;
@@ -88,5 +88,5 @@ function validate(data){
  }return errors;
 }
 function move(data,region,id,x,y,grid){const result=structuredClone(data),item=result.regions[region].find(v=>v.id===id);if(item){item.x=Math.max(32,Math.min(2464,grid?Math.round(x/grid)*grid:x));item.y=Math.max(32,Math.min(1632,grid?Math.round(y/grid)*grid:y));}return result;}
-const api={validate,move,validateVisualOverrides};if(typeof module!=='undefined')module.exports=api;else root.MapModel=api;
+const api={validate,move,validateVisualOverrides,safeHide};if(typeof module!=='undefined')module.exports=api;else root.MapModel=api;
 })(globalThis);

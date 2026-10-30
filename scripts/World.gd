@@ -208,7 +208,8 @@ func _ready() -> void:
 	for index in range(lantern_positions.size()):
 		var p: Vector2 = lantern_positions[index]
 		var visual_id: String = "decor.lantern."+str(index)
-		if not _visual_hidden(visual_id): add_object("res://assets/objects/lantern.png",p,0.0,"",visual_id)
+		if _visual_hidden(visual_id): continue
+		add_object("res://assets/objects/lantern.png",p,0.0,"",visual_id)
 		var light := PointLight2D.new()
 		MAIN_VISUALS.configure_lamp(light)
 		light.energy = 0.9
@@ -222,6 +223,7 @@ func _ready() -> void:
 func _install_public_benches() -> void:
 	# Public rest spots do not create new collisions that might block old saves.
 	for index in range(PUBLIC_SEATS.size()):
+		if _visual_hidden("decor.bench."+str(index)): continue
 		var at: Vector2 = PUBLIC_SEATS[index]
 		if region_id!="karakuyu" and PARK_SEATS.has(at): continue
 		var texture: Texture2D = load(_visual_asset("decor.bench."+str(index),"res://assets/visual/props/bench.png"))
@@ -245,9 +247,10 @@ func _visual_asset(identifier: String, fallback: String) -> String:
 	return desired if desired.begins_with("res://assets/") and ResourceLoader.exists(desired) else fallback
 
 func _visual_hidden(identifier: String) -> bool:
-	return bool(authored_visual_overrides.get(identifier,{}).get("hidden",false)) if identifier.begins_with("decor.lantern.") else false
+	return preload("res://scripts/life/WorldEditor.gd").removable_decor(identifier) and bool(authored_visual_overrides.get(identifier,{}).get("hidden",false))
 
 func add_object(path: String, at: Vector2, zoffset: float, visual_kind: String = "", visual_id: String = "") -> void:
+	if _visual_hidden(visual_id): return
 	if path.ends_with("/stage.png"):
 		town_objects.append(STAGE_VISUAL.install(self,depth_root,at))
 		return
@@ -476,7 +479,9 @@ func market_spot(npc_id: int) -> Vector2:
 
 func public_seats() -> Array[Vector2]:
 	var result: Array[Vector2] = []
-	for at in PUBLIC_SEATS:
+	for index in range(PUBLIC_SEATS.size()):
+		if _visual_hidden("decor.bench."+str(index)): continue
+		var at: Vector2 = PUBLIC_SEATS[index]
 		if region_id!="karakuyu" and PARK_SEATS.has(at): continue
 		result.append(at)
 	return result
