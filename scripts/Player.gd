@@ -30,7 +30,7 @@ func _ready() -> void:
 	collision_mask = 2
 	var camera := Camera2D.new()
 	camera.zoom = Vector2(1.30, 1.30)
-	camera.position_smoothing_enabled = true
+	camera.position_smoothing_enabled = false
 	camera.position_smoothing_speed = 6.0
 	camera.limit_left = 0
 	camera.limit_top = 0

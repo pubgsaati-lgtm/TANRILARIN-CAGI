@@ -84,3 +84,9 @@ func run() -> void:
 	await process_frame
 	if not prepare(game): push_error("Kaydedilmiş dergâh odası veya 10 köylü bulunamadı."); quit(1); return
 	DisplayServer.window_set_title("TANRILARIN ÇAĞI — 10 KİŞİLİK SOHBET DENEMESİ")
+
+	if "--movement" in OS.get_cmdline_user_args():
+		game.life.conversation_panel.hide()
+		if game.v07_home.seated: game.v07_home.interact()
+		DisplayServer.window_set_title("TANRILARIN ÇAĞI — YÜRÜYÜŞ DENEMESİ")
+		game._toast("WASD: yürü · çaprazları ve ani yön değiştirmeyi dene · ESC: dışarı çık. Normal kaydın korunur.")

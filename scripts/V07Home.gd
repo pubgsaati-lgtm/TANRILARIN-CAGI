@@ -341,6 +341,7 @@ func move_actor(direction: Vector2, delta: float) -> void:
 		if actor_clear(horizontal): actor_position = horizontal
 		var vertical := actor_position+Vector2(0,increment.y)
 		if actor_clear(vertical): actor_position = vertical
+	actor_visual = actor_position
 	animation_time += delta
 	animation_frame = int(animation_time/0.13)%4
 	queue_redraw()
@@ -433,7 +434,7 @@ func _process(delta: float) -> void:
 	if seated and seats.available().has(seats.player_seat):
 		var seat: Dictionary = seats.available()[seats.player_seat]
 		visual_target = Vector2(float(seat.get("draw_x",seat.x)),float(seat.get("draw_y",seat.y)))
-	actor_visual = actor_visual.move_toward(visual_target,maxf(180,actor_visual.distance_to(visual_target)*8)*delta)
+	actor_visual = visual_target
 	feedback_seconds = maxf(0,feedback_seconds-delta)
 	var direction := Vector2(float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
 	var modal_open: bool = life != null and (life.quick.visible or life.panel.visible)

@@ -5,6 +5,7 @@ static var manifest: Dictionary = {}
 static var textures: Dictionary = {}
 var clip := "idle"
 var elapsed := 0.0
+var walk_elapsed := 0.0
 var sitting := false
 var floor_seat := false
 
@@ -31,7 +32,9 @@ static func texture(key: String) -> Texture2D:
 func reset() -> void:
 	sitting = false
 	floor_seat = false
+	walk_elapsed = 0.0
 	play("idle")
+	walk_elapsed = 0.0
 	elapsed = 0.0
 
 static func direction(movement: Vector2, previous: int = 0) -> int:
@@ -48,12 +51,16 @@ func travel(delta: float, displacement: Vector2, stride: float) -> void:
 		step(delta,false)
 		return
 	play("walk")
-	elapsed += displacement.length()/maxf(1.0,stride)*float(clip_info("walk").duration)
+	# Slightly shorter screen-space stride towards/away from the camera.
+	# Keep input speed normalized; only the foot cadence changes.
+	var screen_stride: float = stride*lerpf(1.0,0.8,absf(displacement.normalized().y))
+	elapsed += displacement.length()/maxf(1.0,screen_stride)*float(clip_info("walk").duration)
 
 func play(key: String) -> void:
 	if clip==key: return
+	if clip=="walk": walk_elapsed=elapsed
 	clip = key
-	elapsed = 0.0
+	elapsed = walk_elapsed if key=="walk" else 0.0
 
 func locked() -> bool:
 	return clip in ["sit_down","stand_up"]

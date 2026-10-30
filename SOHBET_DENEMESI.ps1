@@ -1,3 +1,4 @@
+param([switch]$Yuruyus)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $godot = Get-ChildItem -LiteralPath (Join-Path $env:USERPROFILE 'Desktop') -Filter 'Godot*.exe' | Where-Object { $_.Name -notmatch 'console' } | Select-Object -First 1
@@ -10,5 +11,6 @@ try {
     $env:APPDATA=Join-Path $scratch 'user'
     $env:LOCALAPPDATA=Join-Path $scratch 'local'
     New-Item -ItemType Directory -Force -Path $env:APPDATA,$env:LOCALAPPDATA | Out-Null
-    Start-Process -FilePath $godot.FullName -WorkingDirectory $root -ArgumentList "--path `"$root`" --script res://tools/ConversationPlaytest.gd" -WindowStyle Normal -RedirectStandardOutput (Join-Path $scratch 'out.log') -RedirectStandardError (Join-Path $scratch 'err.log')
+    $extra = if ($Yuruyus) { " -- --movement" } else { "" }
+    Start-Process -FilePath $godot.FullName -WorkingDirectory $root -ArgumentList "--path `"$root`" --script res://tools/ConversationPlaytest.gd$extra" -WindowStyle Normal -RedirectStandardOutput (Join-Path $scratch 'out.log') -RedirectStandardError (Join-Path $scratch 'err.log')
 } finally { $env:APPDATA=$previousAppData; $env:LOCALAPPDATA=$previousLocalData }
