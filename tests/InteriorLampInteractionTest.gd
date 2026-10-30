@@ -14,7 +14,19 @@ func run() -> void:
 	room.configure([item],false)
 	room.actor_position = Vector2(600,430)
 	var ok: bool = room.nearest_item()==0
+	room.seats.available()
+	room.guest_route(room.ENTRY,Vector2(600,430))
+	var nav_before = room.guest_nav_grid
+	var seats_before: String = room.seats.signature
+	room.material_lighting._process(0.3)
+	var light_before: String = room.material_lighting.signature
 	room.interact()
+	room.seats.available()
+	room.guest_route(room.ENTRY,Vector2(600,430))
+	assert(room.guest_nav_grid==nav_before,"lamp switch must reuse AStar grid")
+	assert(room.seats.signature==seats_before,"lamp switch must preserve seating")
+	room.material_lighting._process(0.3)
+	assert(room.material_lighting.signature==light_before,"lamp switch must preserve occluders")
 	ok = ok and room.furniture[0].get("lamp_on",true)==false
 	room.material_lighting._process(0.3)
 	ok = ok and not room.material_lighting.effects[0].enabled

@@ -53,7 +53,7 @@ func travel(delta: float, displacement: Vector2, stride: float) -> void:
 	play("walk")
 	# Slightly shorter screen-space stride towards/away from the camera.
 	# Keep input speed normalized; only the foot cadence changes.
-	var screen_stride: float = stride*lerpf(1.0,0.8,absf(displacement.normalized().y))
+	var screen_stride: float = preload("res://scripts/visual/CharacterGait.gd").stride("walk",displacement,stride/29.59)
 	elapsed += displacement.length()/maxf(1.0,screen_stride)*float(clip_info("walk").duration)
 
 func play(key: String) -> void:

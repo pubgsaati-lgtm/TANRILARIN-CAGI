@@ -6,7 +6,7 @@ const home=read("scripts/V07Home.gd");
 const seats=read("scripts/life/FurnitureSeats.gd");
 assert.match(nav,/var grid: AStarGrid2D = room\.guest_nav_grid/,"one cached AStar grid per room");
 assert.match(nav,/if grid==null or room\.guest_nav_signature!=fingerprint:/,"rebuild only on layout changes");
-assert.match(nav,/str\(room\.furniture\.hash\(\)\)/,"furniture changes invalidate the navigation cache");
+assert.match(nav,/layout_signature\(room\.furniture\)/,"furniture changes invalidate the navigation cache");
 assert.match(nav,/room\.life\.interiors\.collision_paths\.get\(room_id,\[\]\)/,"collision strokes invalidate grid");
 assert.match(nav,/room\.guest_nav_grid = grid/);
 assert.match(home,/var guest_nav_grid: AStarGrid2D = null/);

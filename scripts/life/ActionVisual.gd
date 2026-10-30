@@ -34,6 +34,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	if action.is_empty(): return
+	if person!=null and not preload("res://scripts/visual/SharedCharacterAnimation.gd").actor_for(person.data).is_empty(): return
 	if person!=null and action in ["woodcutting","production"]:
 		if person.get("work_cycle_active")==true or person.get("walking")==true or person.get("move_mode")!="work": return
 	var facing: int = int(person.get("facing")) if person!=null else 0
@@ -41,7 +42,7 @@ func _draw() -> void:
 	paint(self,Vector2.ZERO,action,elapsed,facing,str(person.data.get("job","")) if person!=null else "")
 
 static func work_tool(job: String, time: float, facing: int) -> Dictionary:
-	var kind: String = {"Oduncu":"axe","Ã‡iftÃ§i":"hoe","Demirci":"hammer","Marangoz":"hammer","Madenci":"pick","BalÄ±kÃ§Ä±":"rod","AvcÄ±":"bow"}.get(job,"")
+	var kind: String = {"Oduncu":"axe","Çiftçi":"hoe","Demirci":"hammer","Marangoz":"hammer","Madenci":"pick","Balıkçı":"rod","Avcı":"bow"}.get(job,"")
 	if kind.is_empty(): return {}
 	var side := -1.0 if facing==1 else 1.0
 	var stroke := sin(time*5.0)
@@ -52,7 +53,7 @@ static func work_tool(job: String, time: float, facing: int) -> Dictionary:
 
 static func paint(canvas: CanvasItem, origin: Vector2, kind: String, time: float, facing: int = 0, job: String = "") -> void:
 	# The actor renderer paints a complete prayer pose; no duplicate arms.
-	if kind in ["prayer","worship"]: return
+	if kind in ["prayer","worship","sermon"]: return
 	if kind in ["woodcutting","production"]:
 		var profession := "Oduncu" if kind=="woodcutting" and job.is_empty() else job
 		preload("res://scripts/HeldWorkTool.gd").paint(canvas,origin,work_tool(profession,time,facing))

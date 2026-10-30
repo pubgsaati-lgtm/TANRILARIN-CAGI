@@ -1863,6 +1863,7 @@ func _toggle_voice() -> void:
 	_toast("Sesli vaaz %s." % ("açıldı" if voice_enabled else "kapatıldı"))
 
 func _speak_sermon(text: String) -> void:
+	player.speak(clampf(text.length()/14.0,2.0,32.0))
 	if not voice_enabled or life==null: return
 	var settings: Dictionary = life.community.data().settings
 	var selected_mode: String = str(settings.mode) if inside_home else "normal"

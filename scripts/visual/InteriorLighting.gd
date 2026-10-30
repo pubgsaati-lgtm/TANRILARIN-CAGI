@@ -109,7 +109,7 @@ func refresh_layout() -> void:
 	for child in room.get_children():
 		if child is CanvasItem and (child.name=="InteriorBackplate" or str(child.name).begins_with("ImportedSurface_")): surface_nodes.append(child)
 	var walls: Array = room.interior_walls()
-	var next: String = str(room.furniture.hash())+str(room.building_kind())+str(walls.hash())
+	var next: String = preload("res://scripts/life/FurnitureSeats.gd").layout_signature(room.furniture)+str(room.building_kind())+str(walls.hash())
 	if next==signature: return
 	signature = next
 	source_items.clear()

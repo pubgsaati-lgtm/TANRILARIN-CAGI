@@ -51,7 +51,7 @@ static func paint(canvas: CanvasItem, kind: String, room_id: String = "") -> voi
 static func route(room, origin: Vector2, destination: Vector2) -> PackedVector2Array:
 	var room_id: String = str(room.life.home_id) if room.life!=null else ""
 	var strokes_hash: int = hash(room.life.interiors.collision_paths.get(room_id,[])) if room.life!=null else 0
-	var fingerprint: String = str(room.furniture.hash())+":"+str(room.building_kind())+":"+room_id+":"+str(strokes_hash)+":"+str(room.interior_walls())+":"+str(room.current_floor)
+	var fingerprint: String = preload("res://scripts/life/FurnitureSeats.gd").layout_signature(room.furniture)+":"+str(room.building_kind())+":"+room_id+":"+str(strokes_hash)+":"+str(room.interior_walls())+":"+str(room.current_floor)
 	var grid: AStarGrid2D = room.guest_nav_grid
 	if grid==null or room.guest_nav_signature!=fingerprint:
 		grid = AStarGrid2D.new()

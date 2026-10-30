@@ -72,7 +72,7 @@ func update(profile: Dictionary, delta: float, movement: Vector2, talking: bool,
 		reaction=""
 	var wanted: String = (("floor_talk" if talking else "floor_idle") if floor_seat else ("chair_talk_alt" if talking else "chair_idle")) if sitting else choose(profile,walking,talking)
 	play(wanted)
-	elapsed += movement.length()/38.0*float(info(actor,clip).get("duration",1)) if walking and not sitting else maxf(0,delta)
+	elapsed += movement.length()/preload("res://scripts/visual/CharacterGait.gd").stride(clip,movement)*float(info(actor,clip).get("duration",1)) if walking and not sitting else maxf(0,delta)
 func frame_index() -> int:
 	var data := info(actor,clip)
 	var duration := maxf(0.01,float(data.get("duration",1)))

@@ -27,8 +27,17 @@ func reset(owner_room) -> void:
 		used.append(identifier)
 		assigned.append(identifier)
 
+static func layout_signature(items: Array) -> String:
+	# Light state is not geometry. Preserve seats and paths when a lamp switches.
+	var geometry: Array = []
+	for item in items:
+		var copy: Dictionary = item.duplicate()
+		copy.erase("lamp_on")
+		geometry.append(copy)
+	return JSON.stringify(geometry)
+
 func available(include_standing: bool = false) -> Dictionary:
-	var current: String = JSON.stringify(room.furniture)+room.building_kind()
+	var current: String = layout_signature(room.furniture)+room.building_kind()
 	if current==signature: return slot_view(include_standing)
 	signature = current
 	room.guest_routes.clear()

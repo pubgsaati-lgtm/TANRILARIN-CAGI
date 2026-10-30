@@ -147,6 +147,9 @@ func _default_items() -> Array[Dictionary]:
 	]
 
 func configure(items: Array, start_furnished: bool = true) -> void:
+	if material_lighting!=null:
+		material_lighting.signature = ""
+		material_lighting.layout_wait = 0.0
 	founder_animation.reset()
 	guest_routes.clear()
 	guest_nav_grid = null
@@ -426,7 +429,7 @@ func _process(delta: float) -> void:
 				var anim = guest_animations[key]
 				anim.actor=anim.actor_for(person.data)
 				var floor_pose: bool = guest.get("floor_seat",false)
-				anim.update(person.data,delta,movement,person.bubble_timer>0,arrived,floor_pose)
+				anim.update(person.data,delta,movement/INTERIOR_ACTOR_SCALE,person.bubble_timer>0,arrived,floor_pose)
 				if arrived or (guest.get("standing",false) and guest_positions[key].distance_to(target)<5): anim.facing=int(guest.get("facing",0))
 			if guest.get("leaving_worship",false) and guest_positions[key].distance_to(ENTRY)<12.0:
 				life.gatherings.complete_worship_exit(int(guest.id))
@@ -444,10 +447,10 @@ func _process(delta: float) -> void:
 	var displacement: Vector2 = actor_position-previous_position
 	if not seated and displacement.length()>0.001: facing = founder_animation.direction(displacement,facing)
 	if seated and not founder_animation.sitting: founder_animation.sit(_founder_floor_seat())
-	if displacement.length()<0.001 and life!=null and life.conversation.player_speaking():
+	if displacement.length()<0.001 and life!=null and (life.conversation.player_speaking() or life.game.player.speech_remaining>0):
 		founder_animation.step(delta,false,true)
 	else:
-		founder_animation.travel(delta,displacement,84.0*(96.0/128.0)*INTERIOR_ACTOR_SCALE/0.65)
+		founder_animation.travel(delta,displacement,29.59*(96.0/128.0)*INTERIOR_ACTOR_SCALE/0.65)
 	if seated and not founder_animation.sitting:
 		seated = false
 		seats.release_player()
@@ -761,7 +764,7 @@ func _draw_guest(guest: Dictionary) -> void:
 		draw_set_transform(at,0,Vector2.ONE*INTERIOR_ACTOR_SCALE)
 		preload("res://scripts/life/UniformVisual.gd").paint(self,Vector2(0,7*sitting_blend),profile.uniform,look,0,int(profile.get("age",30))<16)
 		draw_set_transform(Vector2.ZERO)
-	if guest.get("action","")!="" and standing.distance_to(Vector2(float(guest.x),float(guest.y)))<5.0:
+	if not guest_animations.has(key) and guest.get("action","")!="" and standing.distance_to(Vector2(float(guest.x),float(guest.y)))<5.0:
 		preload("res://scripts/life/ActionVisual.gd").paint(self,at,str(guest.action),Time.get_ticks_msec()/1000.0,look)
 
 func _draw() -> void:
@@ -866,8 +869,6 @@ func _draw() -> void:
 				_draw_guest(entry.guest)
 	# Room-wide overlays execute once, after sorting—not once per render entry.
 	if life!=null:
-		if life.player_action!=null and not life.player_action.action.is_empty():
-			preload("res://scripts/life/ActionVisual.gd").paint(self,actor_position,life.player_action.action,life.player_action.elapsed)
 		for item in furniture:
 			if int(item.type) not in [1,2,9]: continue
 			var identifier: String = item.get("seat_id","")

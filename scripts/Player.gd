@@ -1,6 +1,7 @@
 extends CharacterBody2D
 class_name CagiPlayer
 var sermon_locked := false
+var speech_remaining := 0.0
 var sprite: Sprite2D
 var pose_timer := 0.0
 var frame_idx := 0
@@ -65,5 +66,15 @@ func _physics_process(delta: float) -> void:
 			frame_idx = 1 if frame_idx == 0 else 0
 	else:
 		frame_idx = 0
-	founder_animation.travel(delta,displacement,84.0)
+	advance_animation(delta,displacement)
 	founder_animation.apply(sprite,facing)
+
+func speak(seconds: float) -> void:
+	speech_remaining = maxf(0.0,seconds)
+
+func advance_animation(delta: float, displacement: Vector2) -> void:
+	speech_remaining = maxf(0.0,speech_remaining-delta)
+	if speech_remaining>0 and displacement.length()<0.001:
+		founder_animation.step(delta,false,true)
+	else:
+		founder_animation.travel(delta,displacement,29.59)
