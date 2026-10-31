@@ -64,7 +64,9 @@ static func visit(lodge, job: Dictionary, stage: Dictionary) -> void:
 	while lodge.room().served.size()>128: lodge.room().served.erase(lodge.room().served.keys()[0])
 	person.data.life_hunger=maxi(0,int(person.data.get("life_hunger",0))-int(meal.hunger))
 	person.data.life_thirst=maxi(0,int(person.data.get("life_thirst",0))-int(meal.thirst))
-	if int(meal.thirst)>0: cups[str(stage.uid)]={"x":at.x,"y":at.y}
+	if int(meal.thirst)>0:
+		var placed: Vector2=preload("res://scripts/visual/LodgeTeaProps.gd").placement(lodge.game.v07_home,at)
+		cups[str(stage.uid)]={"x":placed.x,"y":placed.y}
 	lodge.life.community.remember(person.data,"lodge_meal:"+str(lodge.game.day),"İhtiyacım olduğunda yanıma gelip ikram ettin.",1)
 	if int(meal.hunger)>0: lodge.life.conversation_care.on_help(person,"food")
 	lodge.game.v07_home.react_guest(int(stage.id),"drink" if int(meal.thirst)>0 else "nod")

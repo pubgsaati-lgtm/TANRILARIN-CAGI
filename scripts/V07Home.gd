@@ -806,10 +806,7 @@ func _draw_guest(guest: Dictionary) -> void:
 		draw_line(hand+Vector2(-2,5),hand+Vector2(-2,-1),Color("edcb81"),4)
 		for finger in range(4): draw_line(hand+Vector2(-5+finger*2,-1),hand+Vector2(-5+finger*2,-6+abs(finger-1)),Color("edcb81"),1.5)
 		draw_line(hand+Vector2(-4,2),hand+Vector2(-7,-1),Color("edcb81"),2)
-	if life.lodge.is_lodge() and life.lodge.room().cups.has(str(profile.get("uid",""))):
-		var cup=at+Vector2(17,4)
-		draw_circle(cup+Vector2(0,3),6,Color("b6a084"))
-		draw_rect(Rect2(cup-Vector2(3,4),Vector2(6,7)),Color("ead8bb"))
+	preload("res://scripts/visual/LodgeTeaProps.gd").draw_worker(self,int(guest.id),at)
 	if not praying and profile.has("uniform") and profile.get("uniform_mode","")!="hidden" and (profile.get("uniform_mode","daily")=="daily" or profile.has("gathering_venue")):
 		draw_set_transform(at,0,Vector2.ONE*INTERIOR_ACTOR_SCALE)
 		preload("res://scripts/life/UniformVisual.gd").paint(self,Vector2(0,7*sitting_blend),profile.uniform,look,0,int(profile.get("age",30))<16)
@@ -917,6 +914,7 @@ func _draw() -> void:
 				_draw_actor()
 			2:
 				_draw_guest(entry.guest)
+	preload("res://scripts/visual/LodgeTeaProps.gd").draw_cups(self)
 	# Room-wide overlays execute once, after sorting—not once per render entry.
 	if life!=null:
 		for item in furniture:

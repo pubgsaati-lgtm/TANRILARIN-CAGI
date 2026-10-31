@@ -1,0 +1,6 @@
+Built-in imagegen ile üretildi. Servis bağlantısı: scripts/visual/LodgeTeaProps.gd. Çay servisi sırasında tepsi el noktasını takip eder; dağıtılan bardaklar yakın boş masa/tabure yüzeyine, yoksa misafir yanına bırakılır. Oturulabilir eşyalar yüzey olarak seçilmez.
+tea_glass_full.png: ince belli dolu çay bardağı ve pirinç tabak. Şeffaf PNG.
+copper_tray_draft.png: boş bakır tepsi TASLAK. Kaynakta dış parıltı var; oyun çiziminde elips maskesiyle dışı gösterilmez.
+Toolkit: Asset klasörünü tekrar tara; lodge-tea ara.
+Prompt - glass: One Turkish tulip-shaped tea glass filled with amber tea on brass saucer. Rustic Ottoman village RPG, orthographic three-quarter view, isolated transparent background, no steam or scenery.
+Prompt - tray: One EMPTY copper serving tray, simple oval low rim seen from above at 35 degrees. Hand painted rustic village game art, muted brown copper, plain interior. Transparent background, no glow or shadow.
