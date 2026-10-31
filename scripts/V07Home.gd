@@ -351,6 +351,8 @@ func move_actor(direction: Vector2, delta: float) -> void:
 	queue_redraw()
 
 func item_distance(item: Dictionary) -> float:
+	var point: Dictionary=preload("res://scripts/life/StudioWorkpoints.gd").find(self,"interact",str(item.get("studio_id",item.get("id",""))))
+	if not point.is_empty(): return actor_position.distance_to(Vector2(point.x,point.y))
 	var area := _item_rect(item)
 	var closest := Vector2(clampf(actor_position.x,area.position.x,area.end.x),clampf(actor_position.y,area.position.y,area.end.y))
 	return actor_position.distance_to(closest)
@@ -434,8 +436,10 @@ func _process(delta: float) -> void:
 				if not guest_animations.has(key): guest_animations[key]=preload("res://scripts/visual/SharedCharacterAnimation.gd").new()
 				var anim = guest_animations[key]
 				anim.actor=anim.actor_for(person.data)
+				anim.requested_action=str(guest.get("studio_action",""))
 				var floor_pose: bool = guest.get("floor_seat",false)
 				anim.update(person.data,delta,movement/INTERIOR_ACTOR_SCALE,person.bubble_timer>0,arrived,floor_pose)
+				if guest.has("studio_facing") and guest_positions[key].distance_to(target)<12: anim.facing=int(guest.studio_facing)
 				if arrived or (guest.get("standing",false) and guest_positions[key].distance_to(target)<5): anim.facing=int(guest.get("facing",0))
 			if guest.get("leaving_worship",false) and guest_positions[key].distance_to(ENTRY)<12.0:
 				life.gatherings.complete_worship_exit(int(guest.id))
@@ -514,6 +518,8 @@ func interact() -> void:
 	if selected < 0:
 		_set_status("Önce kullanmak istediğin eşyaya yaklaş.")
 		return
+	var interaction: Dictionary=preload("res://scripts/life/StudioWorkpoints.gd").find(self,"interact",str(furniture[selected].get("studio_id",furniture[selected].get("id",""))))
+	if not interaction.is_empty(): facing=int(interaction.facing)
 	var kind := int(furniture[selected].type)
 	if LAMPS.can_toggle(furniture[selected]):
 		var enabled: bool = not bool(furniture[selected].get("lamp_on",true))

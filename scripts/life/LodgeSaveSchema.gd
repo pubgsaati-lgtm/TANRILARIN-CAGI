@@ -18,6 +18,16 @@ static func validate(community: Dictionary) -> Array[String]:
 		for value in data.served.values():
 			if not (value is int or value is float) or not is_finite(float(value)) or float(value)<0: errors.append("İkram zamanı geçersiz")
 		var job: Dictionary=data.job
+		if job.has("stages"):
+			if not job.stages is Array or job.stages.is_empty() or job.stages.size()>3: errors.append("İş aşamaları geçersiz")
+			else:
+				if not (job.get("stage") is int or job.get("stage") is float) or float(job.stage)!=int(job.stage) or int(job.stage)<0 or int(job.stage)>=job.stages.size(): errors.append("İş aşaması indeksi geçersiz")
+				for stage in job.stages:
+					if not stage is Dictionary: errors.append("İş noktası geçersiz"); continue
+					if stage.get("type") not in ["pickup","work","return"]: errors.append("İş noktası türü geçersiz")
+					for field in ["x","y","facing"]:
+						if not (stage.get(field) is int or stage.get(field) is float) or not is_finite(float(stage[field])): errors.append("İş noktası konumu geçersiz")
+			if not job.get("applied") is bool: errors.append("İş tüketim kaydı geçersiz")
 		if job.is_empty(): continue
 		if not job.get("uid") is String or not (job.get("npc") is int or job.get("npc") is float) or job.get("kind") not in ["clean","fuel","bread","water","tea","soup"]: errors.append("Dergâh görevlisi geçersiz")
 		for field in ["x","y","seconds","travel"]:

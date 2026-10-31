@@ -4,6 +4,10 @@ const ROOT := "res://assets/characters/"
 static var manifests: Dictionary = {}
 static var textures: Dictionary = {}
 static var actors: Dictionary = {}
+const STUDIO=preload("res://scripts/visual/ActionStudioRuntime.gd")
+var action_key := "idle"
+var requested_action := ""
+var floor_seated := false
 var actor := "elder"
 var clip := "idle"
 var elapsed := 0.0
@@ -52,9 +56,14 @@ static func choose(profile: Dictionary, walking: bool, talking: bool) -> String:
 	if talking: return "yell" if int(profile.get("anger",0))>=70 else "talk_calm"
 	return "elder_idle" if int(profile.get("age",30))>=60 else "idle"
 func play(key: String) -> void:
+	action_key=key
+	key=STUDIO.resolve(actor,key)
 	if info(actor,key).is_empty(): key="idle"
 	if clip!=key: clip=key; elapsed=0
 func react(key: String) -> void:
+	if key=="drink" and seated: key="floor_drink" if floor_seated else "chair_drink"
+	if key in ["drink","floor_drink","chair_drink","give"] and STUDIO.available(actor,key):
+		reaction=key; play(key); elapsed=0; return
 	if seated:
 		if key=="nod": key="floor_nod" if clip.begins_with("floor_") else "chair_nod"
 		elif key not in ["floor_nod","chair_nod"]: return
@@ -63,14 +72,16 @@ func react(key: String) -> void:
 func update(profile: Dictionary, delta: float, movement: Vector2, talking: bool, sitting: bool=false, floor_seat: bool=false) -> void:
 	var posture_changed: bool = seated!=sitting
 	seated=sitting
+	floor_seated=floor_seat
 	facing=preload("res://scripts/visual/FounderAnimation.gd").direction(movement,facing)
 	var walking: bool = movement.length()>0.01
 	if walking or posture_changed: reaction=""
 	if not reaction.is_empty():
 		elapsed+=maxf(0,delta)
-		if elapsed<float(info(actor,reaction).get("duration",1)): return
+		if elapsed<float(info(actor,clip).get("duration",1)): return
 		reaction=""
 	var wanted: String = (("floor_talk" if talking else "floor_idle") if floor_seat else ("chair_talk_alt" if talking else "chair_idle")) if sitting else choose(profile,walking,talking)
+	if not requested_action.is_empty() and STUDIO.available(actor,requested_action): wanted=requested_action
 	play(wanted)
 	elapsed += movement.length()/preload("res://scripts/visual/CharacterGait.gd").stride(clip,movement)*float(info(actor,clip).get("duration",1)) if walking and not sitting else maxf(0,delta)
 func frame_index() -> int:
@@ -100,7 +111,10 @@ func apply(sprite: Sprite2D) -> void:
 	sprite.frame=facing*sprite.hframes+frame_index()
 	sprite.offset=Vector2(64,64)-anchor()
 	sprite.scale=Vector2.ONE*0.65
+	STUDIO.apply_sprite(sprite,actor,action_key,facing,frame_index(),anchor())
 func paint(canvas: CanvasItem, at: Vector2, size: float=83.2) -> void:
 	var tex := texture(actor,clip)
 	if tex==null: return
+	STUDIO.paint(canvas,actor,action_key,facing,frame_index(),anchor(),at,size/128.0,false)
 	canvas.draw_texture_rect_region(tex,Rect2(at-anchor()*size/128.0,Vector2.ONE*size),Rect2(Vector2(frame_index()*128,facing*128),Vector2(128,128)))
+	STUDIO.paint(canvas,actor,action_key,facing,frame_index(),anchor(),at,size/128.0,true)

@@ -148,3 +148,41 @@ Kontroller:
   powershell -File tests/RunContent.ps1 LodgeLifeTest
   powershell -File tests/RunContent.ps1 LodgeFixtureTest
   node tests/LodgeTestSettingsTest.cjs
+
+EYLEM VE İŞ NOKTASI STÜDYOSU
+- Toolkit ana sayfasından veya İç Mekân Stüdyosu bağlantısından aç.
+  Doğrudan adres: http://127.0.0.1:8765/toolkit/action-studio.html
+- Karakter + eylem + mevcut animasyon seç. Oynat/Durdur, kare ve sekiz yönle
+  kontrol et. Önizleme hızı oyun yürüme hızını değiştirmez.
+- PNG ara, eşyayı eyleme bağla. En/boy/açı ve ön/arka çizimi ayarla.
+  Turkuaz noktayı sürükle veya El X/Y gir; ilgili kareye nokta koy.
+  Her yön ayrı ayarlanır, aradaki kareler interpolasyonla bağlanır.
+  Bağlantı olmayan yönde eşya görünmez. Klip değişiminde eski el noktaları
+  kaldırılır; Geri al bunları geri getirir. Bu ekran FBX içe aktarıcısı değildir.
+- İçme, uzatma ve temizlik klipleri pakette yoksa Atanmamış görünür.
+  Yeni klip dönüştürülüp karakter manifestine eklendikten sonra burada seçilir.
+  Mevcut kliplerden uygun olanı da açıkça seçebilirsin; bedava yeni animasyon
+  üretilmez. Oturarak içme için koltuk/minder eylemlerini ayrı bağla.
+- Oda bölümünde önce mevcut döşemeyi İç Mekân Stüdyosu'nda kaydet.
+  Eşyayı ve nokta işlevini seç, Nokta ekle. Haritada sürükle; bakış yönünü seç.
+  Noktalar eşyanın merkezine bağlıdır, eşya taşınır/dönerse beraber taşınır.
+  E noktası kullanım mesafesi ve yönünü ayarlar; eşyanın kitaplık/ışık vb.
+  davranışını ayrıca İç Mekân Stüdyosu'nda seçmelisin.
+- Dergâh görevlisi: malzeme al -> hazırla/yakıt/temizlik -> boşları bırak.
+  Her türün odadaki ilk noktası kullanılır. Tanımlanmayan isteğe bağlı aşama
+  atlanır. İş yerine yürüyüp beklemeden sonuç ve kaynak tüketimi olmaz.
+  Kaydedip yükleme, tamamlanan çalışma aşamasını ikinci kez tüketmez.
+- Silinmiş nesne, kapalı geçiş ve oturma/dinleme yeriyle çakışma uyarılır.
+  Oda planı bir yerleştirme önizlemesidir; özel materyal, ışık ve şekil
+  ayrıntılarını İç Mekân Stüdyosu / Oyunda dene ile kontrol et.
+- Her kaydetme yalnızca seçili karakteri veya seçili odanın noktalarını yazar.
+  Diğer bölümlerdeki taslakları ayrıca kaydet. Geri/ileri alma desteklenir.
+  Eski sekmeden başka değişikliğin üstüne yazma engellenir ve yedek alınır.
+- Ayarlar content/living/action_studio.json içinde, döşeme ve oyuncu
+  kayıtlarından ayrı tutulur. Açık oyun yaklaşık bir saniyede yeniden okur.
+
+Kontroller:
+  node tests/ActionStudioTest.cjs
+  node tests/ActionStudioSaveTest.cjs
+  powershell -File tests/RunContent.ps1 ActionStudioRuntimeTest
+  powershell -File tests/RunContent.ps1 StudioWorkpointsTest

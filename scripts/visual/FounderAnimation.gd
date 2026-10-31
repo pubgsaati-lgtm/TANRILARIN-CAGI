@@ -3,6 +3,8 @@ extends RefCounted
 const DIRECTORY := "res://assets/characters/founder_mixamo/"
 static var manifest: Dictionary = {}
 static var textures: Dictionary = {}
+const STUDIO=preload("res://scripts/visual/ActionStudioRuntime.gd")
+var action_key := "idle"
 var clip := "idle"
 var elapsed := 0.0
 var walk_elapsed := 0.0
@@ -53,10 +55,12 @@ func travel(delta: float, displacement: Vector2, stride: float) -> void:
 	play("walk")
 	# Slightly shorter screen-space stride towards/away from the camera.
 	# Keep input speed normalized; only the foot cadence changes.
-	var screen_stride: float = preload("res://scripts/visual/CharacterGait.gd").stride("walk",displacement,stride/29.59)
-	elapsed += displacement.length()/maxf(1.0,screen_stride)*float(clip_info("walk").duration)
+	var screen_stride: float = preload("res://scripts/visual/CharacterGait.gd").stride(clip,displacement,stride/29.59)
+	elapsed += displacement.length()/maxf(1.0,screen_stride)*float(clip_info(clip).duration)
 
 func play(key: String) -> void:
+	action_key=key
+	key=STUDIO.resolve("founder",key)
 	if clip==key: return
 	if clip=="walk": walk_elapsed=elapsed
 	clip = key
@@ -109,7 +113,10 @@ func apply(sprite: Sprite2D, direction: int) -> void:
 	sprite.frame = clampi(direction,0,7)*sprite.hframes+frame_index()
 	sprite.offset = Vector2(64,64)-anchor(direction)
 	sprite.scale = Vector2.ONE*0.65
+	STUDIO.apply_sprite(sprite,"founder",action_key,direction,frame_index(),anchor(direction))
 
 func paint(canvas: CanvasItem, at: Vector2, direction: int, size: float = 96) -> void:
 	var frame := Rect2(Vector2(frame_index()*128,clampi(direction,0,7)*128),Vector2(128,128))
+	STUDIO.paint(canvas,"founder",action_key,direction,frame_index(),anchor(direction),at,size/128.0,false)
 	canvas.draw_texture_rect_region(texture(clip),Rect2(at-anchor(direction)*(size/128.0),Vector2.ONE*size),frame)
+	STUDIO.paint(canvas,"founder",action_key,direction,frame_index(),anchor(direction),at,size/128.0,true)
