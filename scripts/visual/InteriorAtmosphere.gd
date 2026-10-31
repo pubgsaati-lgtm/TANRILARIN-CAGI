@@ -2,6 +2,7 @@ extends Node
 ## One loop and one private bus per home, reused indoors and outdoors.
 const SETTINGS_PATH := "user://interior_atmosphere.cfg"
 var room
+var room_sounds
 var player: AudioStreamPlayer
 var filter: AudioEffectLowPassFilter
 var bus_name := ""
@@ -28,6 +29,9 @@ func setup(home) -> void:
 	player.bus = bus_name
 	player.stream = rain_stream(int(settings.rain_seed))
 	add_child(player)
+	room_sounds=preload("res://scripts/visual/RoomLifeAudio.gd").new()
+	add_child(room_sounds)
+	room_sounds.setup(room)
 	build_controls()
 
 static func rain_stream(seed_value: int) -> AudioStreamWAV:
@@ -94,6 +98,15 @@ func build_controls() -> void:
 	button.pressed.connect(func(): panel.visible = not panel.visible; refresh_lamps())
 	var column := VBoxContainer.new()
 	panel.add_child(column)
+	var ambience_label=Label.new()
+	ambience_label.text="Ortam sesleri"
+	column.add_child(ambience_label)
+	var ambience_gain=HSlider.new()
+	ambience_gain.max_value=1.0
+	ambience_gain.step=0.05
+	ambience_gain.value=room_sounds.gain
+	column.add_child(ambience_gain)
+	ambience_gain.value_changed.connect(room_sounds.set_gain)
 	for entry in [["Yağmur sesi","rain_gain"],["İç mekân ses düzeyi","indoor_gain"],["Duvarların ses yalıtımı","muffling"]]:
 		var label := Label.new()
 		label.text = entry[0]

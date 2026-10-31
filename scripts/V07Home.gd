@@ -376,7 +376,9 @@ func _founder_reading() -> bool:
 	var copy: Dictionary=life.library.data().copies.get(str(life.panel.context.get("copy","")),{})
 	return not copy.is_empty() and copy.get("room","")=="bag"
 
+var entry_cooldown := 0.0
 func _process(delta: float) -> void:
+	entry_cooldown=maxf(0,entry_cooldown-delta)
 	if not visible: return
 	effect_time = fposmod(effect_time+delta,3600)
 	if life != null:
@@ -396,7 +398,9 @@ func _process(delta: float) -> void:
 			var initial: Vector2 = Vector2(float(guest.get("from_x",ENTRY.x)),float(guest.get("from_y",ENTRY.y))) if guest.get("leaving_worship",false) else ENTRY
 			# Admit one body at a time; unspawned guests wait outside the door.
 			if not guest_positions.has(key):
+				if not guest.get("leaving_worship",false) and (entry_cooldown>0 or not life.conversation.data().departures.is_empty()): continue
 				if guest_positions.values().any(func(at): return at.distance_to(initial)<GUEST_BODY_RADIUS*2.0+8): continue
+				entry_cooldown=0.8
 				guest_positions[key]=initial
 				guest_sitting[key]=0.0
 			var current: Vector2 = guest_positions[key]

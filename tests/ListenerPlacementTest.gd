@@ -31,9 +31,15 @@ func run() -> void:
  assert(slots.stand_test.facing==7,"Authored diagonal facing")
  # Departure releases reservations and all ten physically reach the exit.
  for id in range(10): game.life.conversation.leave(id,"Test: günlük işlerime dönüyorum.")
- for step in range(1200):
+ game.life.conversation.tick(0.1)
+ var waiting=game.life.conversation.departure_guests()
+ assert(waiting.all(func(guest): return Vector2(guest.x,guest.y).distance_to(room.guest_positions[str(guest.id)])<1),"Farewell pause holds all guests")
+ game.life.conversation.tick(2.0)
+ waiting=game.life.conversation.departure_guests()
+ assert(waiting.filter(func(guest): return Vector2(guest.x,guest.y).distance_to(room.ENTRY)<1).size()==1,"Only head walks toward exit")
+ for step in range(1800):
   room._process(0.1)
-  game.life.conversation.advance_departures()
+  game.life.conversation.tick(0.1)
   # Released people must walk away outside; freezing them blocks the real doorway.
   for person in game.villagers:
    if person.visible: person._process(0.1)

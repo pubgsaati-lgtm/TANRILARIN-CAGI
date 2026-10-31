@@ -1,6 +1,8 @@
 extends "res://scripts/life/LifeService.gd"
 var topics: Dictionary = {}
 var social=preload("res://scripts/life/LodgeSocial.gd").new()
+var departure_head := ""
+var departure_pause := 0.0
 var clock := 0.0
 var speech_seconds := 0.0
 func player_speaking() -> bool:
@@ -242,6 +244,17 @@ func end() -> void:
 	life.voice.stop()
 	changed.emit()
 func tick(delta: float) -> void:
+	departure_pause=maxf(0,departure_pause-delta)
+	if not data().departures.is_empty():
+		var first=str(data().departures.keys()[0])
+		if first!=departure_head:
+			departure_head=first
+			departure_pause=1.8
+			var person=npc(int(first))
+			if person!=null and game.inside_home and life.home_id==data().venue:
+				var farewells=["Müsaadenizle, yine görüşürüz.","Sohbet için teşekkür ederim. İyi akşamlar.","Bana müsaade, kendinize iyi bakın."]
+				social.say(int(first),farewells[posmod(str(person.data.uid).hash(),farewells.size())])
+	else: departure_head=""
 	speech_seconds=maxf(0,speech_seconds-delta)
 	social.tick(delta)
 	advance_departures()
@@ -314,6 +327,7 @@ func leave(id: int, reason: String) -> void:
 	if not data().pending.is_empty() and data().pending.npc==id: finish_turn()
 func advance_departures() -> void:
 	for key in data().departures.keys():
+		if game.inside_home and life.home_id==data().venue and (str(key)!=departure_head or departure_pause>0): return
 		var at: Vector2 = game.v07_home.guest_positions.get(key,game.v07_home.ENTRY)
 		var local_room: bool=game.inside_home and life.home_id==data().venue
 		if local_room and at.distance_to(game.v07_home.ENTRY)>25: continue
@@ -337,4 +351,12 @@ func advance_departures() -> void:
 		data().departures.erase(key)
 		return
 func departure_guests() -> Array:
-	return data().departures.values() if game.inside_home and data().venue==life.home_id else []
+	if not game.inside_home or data().venue!=life.home_id: return []
+	var found: Array=[]
+	for key in data().departures:
+		var guest: Dictionary=data().departures[key].duplicate(true)
+		if str(key)!=departure_head or departure_pause>0:
+			var at: Vector2=game.v07_home.guest_positions.get(str(key),Vector2(guest.from_x,guest.from_y))
+			guest.x=at.x; guest.y=at.y
+		found.append(guest)
+	return found
