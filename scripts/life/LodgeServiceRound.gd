@@ -8,7 +8,9 @@ static func plan(lodge, worker: int, kind: String, stages: Array) -> Array:
 		var person=lodge.npc(id)
 		var key=str(lodge.game.day)+":"+str(person.data.uid)+":"+kind
 		if lodge.room().served.has(key) and lodge.state.now()-float(lodge.room().served[key])<120: continue
-		if not ((int(meal.hunger)>0 and int(person.data.get("life_hunger",0))>=25) or (int(meal.thirst)>0 and int(person.data.get("life_thirst",0))>=20)): continue
+		if not lodge.habits.accepts(person.data,kind):
+			if kind=="tea" and int(person.data.get("life_thirst",0))>=20: lodge.life.conversation.social.enqueue(id,"Teşekkür ederim, çay yerine su tercih ederim.")
+			continue
 		var at: Vector2=lodge.game.v07_home.guest_positions.get(str(id),lodge.game.v07_home.ENTRY)
 		var point: Vector2=approach(lodge,worker,id,at)
 		deliveries.append({"type":"serve","id":id,"uid":str(person.data.uid),"receipt":key,"x":point.x,"y":point.y,"facing":3,"done":false})
@@ -57,6 +59,7 @@ static func visit(lodge, job: Dictionary, stage: Dictionary) -> void:
 	if person==null or str(person.data.uid)!=str(stage.uid) or int(stage.id) not in lodge.audience(): return
 	var at: Vector2=lodge.game.v07_home.guest_positions.get(str(stage.id),Vector2(-1000,-1000))
 	if at.distance_to(Vector2(job.x,job.y))>100: return
+	if not lodge.habits.accepts(person.data,str(job.kind)): return
 	# Receipt remains authoritative after save/load; no second reward or portion.
 	if lodge.room().served.has(stage.receipt) and lodge.state.now()-float(lodge.room().served[stage.receipt])<120: return
 	var meal: Dictionary=lodge.MEALS[job.kind]

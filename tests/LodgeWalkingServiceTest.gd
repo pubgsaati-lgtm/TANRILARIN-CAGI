@@ -12,7 +12,7 @@ func run() -> void:
 	home.set_process(false)
 	life.state.data.properties[life.home_id].building_kind="dergah"
 	life.conversation_panel.hide()
-	for person in game.villagers: person.data.life_thirst=60
+	for person in game.villagers: person.data.life_thirst=60; person.data.drink_preference="tea"
 	life.lodge.room().fuel=2
 	game.omens.rules.set_amount("food.water",20)
 	game.omens.rules.set_amount("core.herb",20)

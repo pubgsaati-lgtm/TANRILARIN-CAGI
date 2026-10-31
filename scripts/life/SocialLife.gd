@@ -7,6 +7,8 @@ func encounter(first, second, day: int) -> bool:
 	if first==second or not first.visible or not second.visible or first.position.distance_to(second.position)>90: return false
 	for person in [first,second]:
 		if person.data.get("dead",false) or person.move_mode not in ["market","morning"]: return false
+	life.lodge.habits.share(first,second)
+	life.lodge.habits.share(second,first)
 	var uid: String = second.data.get("uid","")
 	var old: Dictionary = first.data.get("bonds",{}).get(uid,{})
 	if int(old.get("day",-1))>=day: return false

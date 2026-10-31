@@ -5,10 +5,12 @@ const MEALS = {
 	"water":{"name":"Su","cost":{"food.water":1},"hunger":0,"thirst":25},
 	"tea":{"name":"Bitki çayı","cost":{"food.water":1,"core.herb":1},"hunger":0,"thirst":30},
 	"soup":{"name":"Çorba","cost":{"food.water":1,"food.raw_meat":1},"hunger":35,"thirst":15}}
+var habits=preload("res://scripts/life/LodgeHabits.gd").new()
 var books=preload("res://scripts/life/LodgeBooks.gd").new()
 func setup(system) -> void:
 	super.setup(system)
 	books.setup(system)
+	habits.setup(system)
 var private_offers: Array = []
 var private_wait_seconds=0.0
 var private_id: int:
@@ -99,7 +101,7 @@ func serve(kind: String) -> Dictionary:
 		var person = npc(id)
 		var key := str(game.day)+":"+str(person.data.uid)+":"+kind
 		if room().served.has(key) and state.now()-float(room().served[key])<120: continue
-		if (int(meal.hunger)>0 and int(person.data.get("life_hunger",0))>=25) or (int(meal.thirst)>0 and int(person.data.get("life_thirst",0))>=20): recipients.append(id)
+		if habits.accepts(person.data,kind): recipients.append(id)
 	if recipients.is_empty(): return result(false,"Şu an bu ikrama ihtiyacı olan veya yeniden acıkan dinleyici yok.")
 	var costs: Dictionary = meal.cost.duplicate()
 	for item in costs: costs[item]=int(costs[item])*recipients.size()
@@ -174,6 +176,7 @@ func adjust_guests(found: Array) -> Array:
 			guest.merge({"x":job.x,"y":job.y,"can_sit":false,"seated":false,"action":"","studio_action":action,"studio_facing":int(job.get("facing",3))},true)
 	return found
 func tick(delta: float) -> void:
+	habits.tick(delta)
 	if private_id>=0:
 		if not game.inside_home or private_venue!=life.home_id or npc(private_id)==null or npc(private_id).data.get("dead",false) or str(npc(private_id).data.uid)!=str(private_data().get("uid","")): close_private()
 	if not is_lodge(): return

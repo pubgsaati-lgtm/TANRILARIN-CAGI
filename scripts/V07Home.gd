@@ -443,6 +443,7 @@ func _process(delta: float) -> void:
 			guest_frames[key] = int(effect_time/0.13)%4 if movement.length()>0.1 else 0
 			if guest.get("standing",false) and guest_positions[key].distance_to(target)<5: guest_facing[key]=int(guest.get("facing",3))
 			var arrived: bool = guest.get("seated",false) and guest_positions[key].distance_to(target)<5
+			if arrived and guest.has("seat_id"): life.lodge.habits.remember_seat(int(guest.id),str(guest.seat_id))
 			if arrived and guest.has("draw_x"): guest_seat_visuals[key] = Vector2(guest.draw_x,guest.draw_y)
 			guest_sitting[key] = move_toward(float(guest_sitting.get(key,0)),1.0 if arrived else 0.0,delta*3)
 			var person = life.requests.npc(int(guest.id))

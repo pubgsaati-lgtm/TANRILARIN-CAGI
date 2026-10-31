@@ -110,6 +110,8 @@ func send(text: String, mode: String, volume: int) -> Dictionary:
 	changed.emit()
 	return result(true,"Söyledin. Söz isteyenler arasından birini seç.")
 func question_for(person) -> Dictionary:
+	var followup: Dictionary=life.lodge.habits.followup(person)
+	if not followup.is_empty(): return followup
 	var topic: Dictionary = topics.get(data().topic,{})
 	var level: int = int(person.data.get("education",{}).get("faith",0))
 	if data().topic in ["mercy","justice","evidence"]: topic = topics.get("evidence" if level>=60 else ("justice" if level>=25 else "mercy"),{})
@@ -214,6 +216,7 @@ func answer(index: int) -> Dictionary:
 	if int(answer.trust)>0 and int(person.data.get("doubt",0))<60:
 		game.v07_home.react_guest(int(person.data.id),"clap" if int(person.data.get("trust",0))>=80 else "nod")
 	elif int(answer.trust)<0: game.v07_home.react_guest(int(person.data.id),"disappointed")
+	life.lodge.habits.response(int(person.data.id),int(answer.trust),str(answer.text))
 	record("answer",str(person.data.name)+": güven %+d, öğretiye ilgi %+d · %s" % [int(answer.trust),int(answer.interest),reaction])
 	life.voice.speak(str(answer.text))
 	return result(true,"Cevabın güvenini ve öğretiye yaklaşımını etkiledi. Yardım ihtiyacı ayrıca karşılanmalı.")
@@ -271,6 +274,7 @@ func tick(delta: float) -> void:
 			var name: String = str(npc(id).data.name) if known(npc(id)) else "Bir ziyaretçi"
 			add_line("Sohbet",name+" sohbete katıldı.")
 			social.greet(id)
+			life.lodge.habits.arrived(id)
 			var memory: String = life.conversation_care.recall(npc(id).data)
 			if known(npc(id)) and not memory.is_empty(): add_line(name,memory)
 			if life.lodge.is_lodge(): life.lodge.room().dirt=minf(100,float(life.lodge.room().dirt)+1)
@@ -306,11 +310,12 @@ func evaluate_departures() -> void:
 		var reason := ""
 		if int(person.data.get("life_hunger",0))>=85: reason = "Çok acıktım; yemek bulmam gerekiyor."
 		elif int(person.data.get("interest",50))<25 and elapsed>=30: reason = "Bu konu ilgimi çekmedi; başka işlerim var."
-		elif state.now()-float(data().last_spoke)>=45: reason = "Uzun süredir konuşma yok; sonra uğrarım."
-		elif elapsed>=120: reason = "Dinlediğim yeterli; günlük işlerime dönmeliyim."
+		elif state.now()-float(data().last_spoke)>=(90 if life.lodge.habits.regular(person.data).mood=="pleased" else 45): reason = "Uzun süredir konuşma yok; sonra uğrarım."
+		elif elapsed>=(180 if life.lodge.habits.regular(person.data).mood=="pleased" else 120): reason = "Dinlediğim yeterli; günlük işlerime dönmeliyim."
 		if not reason.is_empty(): leave(int(id),reason)
 func leave(id: int, reason: String) -> void:
 	if id in data().left: return
+	life.lodge.habits.leaving(id)
 	data().left.append(id)
 	var meeting: Dictionary = state.data.meetings.get(life.community.data().broadcast.get("meeting",""),{})
 	if not meeting.is_empty():

@@ -163,7 +163,7 @@ func assign(guests: Array) -> Array:
 				if room.life!=null and room.life.lodge.is_lodge():
 					var person=room.life.requests.npc(int(guest.id))
 					if person!=null:
-						choices.sort_custom(func(a,b): return preload("res://scripts/life/LodgeSocial.gd").seat_score(person.data,room.life.requests.known(person),slots[a],room.actor_position)<preload("res://scripts/life/LodgeSocial.gd").seat_score(person.data,room.life.requests.known(person),slots[b],room.actor_position))
+						choices.sort_custom(func(a,b): return room.life.lodge.habits.score(person.data,a,slots,reservations)<room.life.lodge.habits.score(person.data,b,slots,reservations))
 				if guest.get("prefer_standing",false): choices.sort_custom(func(a,b): return (10000.0 if slots[a].get("standing",false) else 0.0)+float(slots[a].y)>(10000.0 if slots[b].get("standing",false) else 0.0)+float(slots[b].y))
 				for key in choices:
 					if not reservations.has(key) and key!=player_seat:

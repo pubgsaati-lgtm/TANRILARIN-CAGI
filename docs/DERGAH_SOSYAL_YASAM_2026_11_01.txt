@@ -1,0 +1,12 @@
+DERGAH SOSYAL YASAM - 1 Kasım 2026
+
+Müdavim: Aynı gün bir kez ziyaret sayılır. İkinci ziyaretinde ilk oturduğu yer boşsa tercih eder. Dolu yerinden kimse kaldırılmaz. Arkadaşlık/düşmanlık mevcut bonds ilişkisine göre yer seçimini etkiler.
+Sohbet: İyi cevap veren oyuncuya memnun kalan daha uzun eşlik eder. Şüpheli cevap takip sorusu açabilir; öfkeli veya çok şüpheci dinleyici kötü cevap sonrası gerçekten ayrılır. Takip sorusu günde/konuda bir kez sonuç verir.
+İkram: İhtiyaç ve çay/su tercihi birlikte kontrol edilir. Tok kişiye ikram güven üretmez. Günlük ikram anısı bir kez güven kazandırır. Tercihler UID'den sabittir; profile drink_preference=tea/water ile özelleştirilebilir.
+Kapı: Sağlık, maddi/gıda ihtiyacı, itiraz veya gerçek ödünç kitap iadesi ziyaret nedenini belirler. Ziyaretçi yürüyerek gelir; içeri davet edilmeden girmez.
+Arkadaş: Memnun, güveni en az 60 olan ziyaretçi mevcut ilişkilerinde affinity>=20 olan bir arkadaşını seçebilir. Davet en erken bir oyun günü sonra, uygun gündüz saatinde aynı mekânda gerçekleşir. Haftalık kişi sınırı ve 16 bekleyen davet sınırı vardır. İki kişi kapıya yürür; tanışılmamış arkadaşın kimliği otomatik açılmaz.
+Mahremiyet: Özel cevap yalnız 100 birim yakında, arada duvar/çizili engel olmayan gerçek tanıklara geçer. Şüpheci/hasım tanık dışarıda yakındaki biriyle karşılaşırsa aktarabilir. Duyum güven puanı kazandırmaz ve tanık olmayanlar zinciri kendiliğinden devam ettirmez.
+Toolkit: Dergâh deneme ayarları altında 10 misafirle aç, yağmur, gece, gündüz ve çay servisi kısayolları vardır. Çay testi yalnız ayrı test kaydında malzeme ve susuzluk hazırlar; normal kayıt değişmez. Gece/gündüz kısayolu açık testte normal zaman atlama kurallarını kullanır.
+
+Kontrol: DERGAH_10_KISI_SOHBET.bat ile aç, V ile sorulara farklı cevaplar ver. Bitir ile uğurla. Normal oyunda arkadaş ziyareti için gerçek dostluk ve ertesi gün gerekir; tek tıkla yeni NPC oluşturulmaz.
+Testler: tests/RunContent.ps1 -Test LodgeHabitsIntegrationTest; LodgeFriendVisitTest; LodgeHabitsRulesTest. Eski kayıtların yeni alanları ilk kullanımda eklenir, kayıt sürümü değiştirilmez.

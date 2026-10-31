@@ -23,7 +23,7 @@ func run() -> void:
 		person.data.follower=true
 		person.data.trust=80
 		person.data.interest=80
-		person.data.life_thirst=60
+		person.data.life_thirst=60; person.data.drink_preference="tea"
 		person.data.life_hunger=0
 		person.data.money=100
 		person.data.life_statuses={}

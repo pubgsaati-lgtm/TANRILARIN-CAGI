@@ -1,5 +1,6 @@
 extends Node2D
 var game
+var pending_tea := false
 var elapsed := 0.0
 var signature := ""
 var settings: Dictionary={}
@@ -11,6 +12,10 @@ static func read_settings() -> Dictionary:
 		var value=parsed.get(key)
 		if not (value is int or value is float) or not is_finite(float(value)) or int(value)!=float(value) or float(value)<0 or float(value)>{"hour":23,"gold":100000,"visitors":10}[key]: return fallback
 	if parsed.get("weather") not in ["auto","clear","rain"] or not parsed.get("show_targets") is bool: return fallback
+	if parsed.has("command") and parsed.command not in ["none","tea"]: return fallback
+	if parsed.has("command_id"):
+		var nonce=parsed.command_id
+		if not (nonce is int or nonce is float) or not is_finite(float(nonce)) or float(nonce)<0 or float(nonce)!=floorf(float(nonce)) or float(nonce)>9007199254740991: return fallback
 	return parsed
 func _ready() -> void:
 	var path=ProjectSettings.globalize_path("user://")
@@ -27,6 +32,7 @@ func apply_settings() -> void:
 		if not settings.is_empty() and forward>0: game._advance_time(forward)
 		else: game.minute=target
 	if settings.is_empty() or next.gold!=settings.gold: game.coins=int(next.gold)
+	if int(next.get("command_id",0))!=int(settings.get("command_id",0)) and next.get("command","")=="tea": pending_tea=true
 	settings=next
 	signature=raw
 	preload("res://scripts/life/TestTargetOverlay.gd").enabled=bool(settings.show_targets)
@@ -34,6 +40,19 @@ func _process(delta: float) -> void:
 	elapsed+=delta
 	if elapsed>=0.5: elapsed=0; apply_settings()
 	if settings.is_empty(): return
+	if pending_tea and game.inside_home:
+		var life=game.life
+		if not life.lodge.is_lodge(): game._toast("Çay testi için bir dergâh aç."); pending_tea=false
+		elif not life.lodge.workers().is_empty():
+			pending_tea=false
+			for id in life.lodge.audience():
+				var person=life.requests.npc(id)
+				person.data.life_thirst=60; person.data.drink_preference="tea"
+			life.lodge.room().fuel=maxi(2,int(life.lodge.room().fuel))
+			game.omens.rules.set_amount("food.water",30)
+			game.omens.rules.set_amount("core.herb",30)
+			game._toast(life.lodge.assign_job(int(life.lodge.workers()[0]),"tea").reason)
+
 	if settings.weather=="rain": game.climate.set_rain_override(10,0)
 	elif settings.weather=="clear": game.climate.rain_remaining=0; game.climate.rain=0; game.climate.snowfall=0
 	queue_redraw()

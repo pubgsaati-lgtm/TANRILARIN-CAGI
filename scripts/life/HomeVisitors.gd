@@ -5,9 +5,9 @@ var sound: AudioStreamPlayer
 func active() -> bool:
 	return not pending.is_empty()
 func reserved(profile: Dictionary) -> bool:
-	return not pending.is_empty() and str(pending.get("uid",""))==str(profile.get("uid",""))
-func available(person) -> bool:
-	if person==null or person.data.get("dead",false) or not known(person): return false
+	return not pending.is_empty() and str(profile.get("uid","")) in [str(pending.get("uid","")),str(pending.get("companion",""))]
+func available(person, introduced: bool=false) -> bool:
+	if person==null or person.data.get("dead",false) or (not introduced and not known(person)): return false
 	if person.move_mode not in ["routine","morning","market","life_home_visit"]: return false
 	if person.data.get("inside",false) or person.data.has("gathering_venue"): return false
 	if life.escort.reserved(person.data) or life.operations.reserved(str(person.data.uid)) or life.property_links.reserved(person.data) or life.gatherings.reserved(int(person.data.id)): return false
@@ -28,6 +28,19 @@ func tick() -> void:
 			if orphan.move_mode=="life_home_visit": orphan.go_to(orphan.position,"routine")
 		if not game.inside_home or busy() or life.quick.visible or life.panel.visible or life.sleeping.active: return
 		if int(game.minute/60)<8 or int(game.minute/60)>=21: return
+		var referral: Dictionary=life.lodge.habits.due_referral()
+		if not referral.is_empty():
+			var host=null
+			var friend=null
+			for person in game.villagers:
+				if str(person.data.uid)==referral.host: host=person
+				if str(person.data.uid)==referral.friend: friend=person
+			if host!=null and friend!=null and request(int(host.data.id)).ok:
+				pending.companion=str(friend.data.uid)
+				pending.referral=referral.duplicate(true)
+				referral.retry=state.now()+180
+				friend.go_to(point(state.data.properties.get(life.home_id,{}))+Vector2(28,0),"life_home_visit")
+				return
 		for person in game.villagers:
 			if int(person.data.get("trust",0))<45 or not available(person): continue
 			if float(life.powers.data().cooldowns.get("door_visit:"+str(person.data.uid),0))>state.now(): continue
@@ -47,14 +60,16 @@ func tick() -> void:
 			return
 		pending.stage = "knock"
 		pending.until = state.now()+30
+		pending.reason=life.lodge.habits.visit_reason(person)
 		knock()
 		game._toast("Kapı çalıyor: "+str(person.data.name)+". Davet et veya cevap vermeden bekle.",8)
 	if pending.stage=="knock" and not life.quick.visible and not life.panel.visible:
 		life.quick.clear("Kapıda "+str(person.data.name))
-		life.quick.feedback.text = "%s · %s\nİçeri davet edebilirsin. Cevap vermezsen bir süre sonra ayrılır." % [person.data.name,person.data.get("job","Köylü")]
+		life.quick.feedback.text = str(pending.get("reason","Sohbet için geldim."))+("\nYanımda tanıştırmak istediğim bir arkadaşım var." if pending.has("companion") else "")
 		life.quick.button("İçeri davet et",func():
 			var outcome := invite()
-			life.quick.hide()
+			if outcome.ok: life.quick.hide()
+			else: life.quick.feedback.text=outcome.reason
 			game._toast(outcome.reason))
 		life.quick.button("Cevap verme",func():
 			pending.stage = "ignored"
@@ -69,6 +84,13 @@ func invite() -> Dictionary:
 	var property: Dictionary = state.data.properties.get(pending.home,{})
 	if person.position.distance_to(point(property))>40: return result(false,"Henüz kapıya ulaşmadı.")
 	var seats: Array = life.gatherings.slots({"venue":life.home_id,"region":state.data.region_id})
+	var companion=null
+	if pending.has("companion"):
+		for candidate in game.villagers:
+			if str(candidate.data.uid)==pending.companion: companion=candidate
+		if companion==null or not available(companion,true): dismiss(); return result(false,"Arkadaşının ziyareti artık uygun değil.")
+		if companion.position.distance_to(point(property))>65: return result(false,"Arkadaşım da kapıya gelsin, birlikte girelim.")
+		if seats.size()<2: return result(false,"İki ziyaretçi için erişilebilir yer gerekiyor.")
 	if seats.is_empty(): return result(false,"İçeride erişilebilir yer yok.")
 	var outcome: Dictionary = life.messages.schedule(state.data.region_id,state.now()+1,90)
 	if not outcome.ok: return outcome
@@ -81,10 +103,24 @@ func invite() -> Dictionary:
 	person.data.gathering_venue = life.home_id
 	person.visible = false
 	person.go_to(person.position,"life_gathering")
+	person.say(str(pending.get("reason","Sohbet için uğradım.")),5)
+	if companion!=null:
+		var other=int(companion.data.id)
+		meeting.notified_ids.append(other); meeting.attendee_ids.append(other)
+		meeting.positions[str(other)]=seats[1]
+		meeting.decisions[str(other)]="Arkadaşımın davetiyle geldim."
+		companion.data.gathering_venue=life.home_id
+		companion.visible=false
+		companion.go_to(companion.position,"life_gathering")
+		life.powers.data().cooldowns["door_visit:"+str(companion.data.uid)]=state.now()+2880
+		for referral in life.lodge.habits.data().referrals.duplicate():
+			if referral==pending.get("referral",{} ) or (referral.host==pending.uid and referral.friend==pending.companion): life.lodge.habits.data().referrals.erase(referral)
 	pending.clear()
 	return result(true,"İçeri girdi. Yanına yaklaşarak konuşabilirsin.")
 func dismiss() -> void:
 	if pending.is_empty(): return
+	for companion in game.villagers:
+		if str(companion.data.uid)==str(pending.get("companion","")) and companion.move_mode=="life_home_visit": companion.go_to(companion.position,"routine")
 	var person = npc(int(pending.id))
 	if person!=null and str(person.data.uid)==pending.uid and person.move_mode=="life_home_visit":
 		person.go_to(Vector2(float(person.data.get("home_x",person.position.x)),float(person.data.get("home_y",person.position.y))),"routine")
