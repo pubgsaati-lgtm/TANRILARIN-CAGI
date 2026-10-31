@@ -1,0 +1,53 @@
+DERGÂH YAŞAYAN SOHBET — TEST RAPORU
+Tarih: 31 Ekim 2026
+Karşılaştırılan önceki main: c343920
+
+KAPSAM
+Çay/yiyecek hazırlama → fiziksel servis → boş toplama → dönüş.
+Sırayla karşılama ve cevap; tanışıklık, oturma tercihi, gecikmeli tepkiler.
+Sohbet sonrası gerçek ihtiyaca bağlı özel görüşme ve kapıdan ayrılma.
+Gerçek raf nüshasını NPC’ye ödünç verme ve bir gün sonrasında sonraki ziyarette iade.
+Eski kayıtların yarım kalmış ikram görevleri için uyumluluk.
+
+OTOMATİK TARAMA
+212 Godot testi çalıştırıldı. İlk tur: 194 başarılı / 18 başarısız.
+ListenerPlacementTest testi dışarı çıkan insanları sabit tuttuğu için kapı doluyordu.
+Dış NPC yürüyüşü aynı simülasyona dahil edildi; sınırlı bekleme ile 10/10 giriş ve çıkış geçti.
+Son doğrulanmış sonuç: 195 başarılı / 17 başarısız.
+Kalan 17 test, aynı yerel içerik/asset/ayarlarla önceki main kaynak kodunda da başarısız.
+Bu nedenle tüm oyun hatasız veya yayın hazır kabul edilmemelidir.
+
+YENİ AKIŞLAR
+LodgeRoundTest: 9 misafire 9 porsiyon, tek yakıt tüketimi, servis ortası kayıt/yükleme, eski görev uyumluluğu.
+LodgeSocialBooksTest: tek konuşmacı, selam sırası, gecikmeli cevap, gerçek raf nüshası, yeniden yükleme, aynı nüshanın iadesi, özel görüşme.
+LodgeWalkingServiceTest: görevliyi ışınlamadan gerçek rota ve insan çarpışmalarıyla 9/9 servis; boşlar toplandı.
+ListenerPlacementTest: 10/10 misafir yerleşti ve kapıdan ayrıldı.
+Son düzenlemelerden sonra ConversationBatchTest, LiveConversationTest, TenListenersTest, StudioWorkpointsTest ve LibraryResearchTest yeniden geçti.
+Godot çizimiyle servis ekranı ayrıca açılıp görüntüsü kontrol edildi.
+
+KALAN GENEL TEST HATALARI
+CivicLinksTest: ERROR: escort physically reaches home entrance
+CleanUiTest: ERROR: quantity input retained: meetings
+CouncilAccessPrivacyTest: SCRIPT ERROR: Invalid assignment of property or key 'feedback' with value of type 'Array' on a base object of type 'Node (Society.gd)'.
+DefaultPrayerMatTest: ERROR: existing legacy temple supplies the native prayer room
+FounderMovementIntegrationTest: ERROR: Diagonal input, normalized speed or blocked-wall idle failed
+FuneralTest: SCRIPT ERROR: Invalid access to property or key 'funeral_attendees' on a base object of type 'Dictionary'.
+HaulingTest: ERROR: source debited once
+InteractionIntegrityTest: ERROR: wall blocks dialogue
+LeadershipTest: ERROR: joint council schedules meeting with invitations
+LivingLedgerTest: ERROR: cemetery reachable from square
+MainVisualIntegrationTest: SCRIPT ERROR: Assertion failed.
+ProhibitionEventsTest: ERROR: actual combat participant can witness hit
+PublicLifePresentationTest: ERROR: PUBLIC SEAT POSE IS NOT ACTIVE
+VillagePresentationTest: ERROR: HUD identity, portrait crop or bench layout failed
+VillageVenueTest: ERROR: natural walk reaches inn 1
+WorldConsequencesTest: ERROR: restore evacuation
+WorldMaterialRuntimeTest: SCRIPT ERROR: Assertion failed.
+
+TEKRAR ÇALIŞTIRMA
+powershell -File tests/RunFullGameTests.ps1
+Tek test: powershell -File tests/RunContent.ps1 -Test LodgeSocialBooksTest
+Uzun rota testi: powershell -File tests/RunContent.ps1 -Test LodgeWalkingServiceTest -TimeoutSeconds 180
+Elle deneme: DERGAH_10_KISI_SOHBET.bat → V → Dergâh → görevli → Çay hazırla.
+İzole denemede malzemeler hazırdır. Normal kayıtlar ve kullanıcının oda/hız/asset düzenlemeleri değiştirilmedi.
+Kullanım ve mevcut sınırlar: CANLI_SOHBET_KILAVUZU.txt.

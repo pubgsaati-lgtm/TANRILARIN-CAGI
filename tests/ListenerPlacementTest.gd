@@ -10,7 +10,10 @@ func run() -> void:
  var room=game.v07_home
  room.guest_positions.clear()
  room.guest_routes.clear()
- for step in range(240): room._process(0.1)
+ for step in range(1200):
+  room._process(0.1)
+  if step%100==0: await process_frame
+  if room.guest_frame.all(func(guest): return room.guest_positions.get(str(guest.id),room.ENTRY).distance_to(Vector2(guest.x,guest.y))<12): break
  var arrived=0
  for guest in room.guest_frame:
   if room.guest_positions.get(str(guest.id),room.ENTRY).distance_to(Vector2(guest.x,guest.y))<12: arrived+=1
@@ -28,9 +31,14 @@ func run() -> void:
  assert(slots.stand_test.facing==7,"Authored diagonal facing")
  # Departure releases reservations and all ten physically reach the exit.
  for id in range(10): game.life.conversation.leave(id,"Test: günlük işlerime dönüyorum.")
- for step in range(240):
+ for step in range(1200):
   room._process(0.1)
   game.life.conversation.advance_departures()
+  # Released people must walk away outside; freezing them blocks the real doorway.
+  for person in game.villagers:
+   if person.visible: person._process(0.1)
+  if step%100==0: await process_frame
+  if game.life.conversation.data().departures.is_empty(): break
  if not game.life.conversation.data().departures.is_empty():
   print("Stuck departures: ",game.life.conversation.data().departures.keys())
   game.free(); quit(1); return

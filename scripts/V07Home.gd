@@ -20,6 +20,7 @@ const VERBS := ["Uyku saatini seç","Otur","Otur","Yaz / oku","Yak / söndür","
 # remains in walkable(). Foot positions, not sprite rectangles, are authoritative.
 const PLAYER_BODY_RADIUS: float = 12.0
 const GUEST_BODY_RADIUS: float = 12.0
+var requesting_floor: Array=[]
 var seats = preload("res://scripts/life/FurnitureSeats.gd").new()
 var furniture: Array[Dictionary] = []
 var material_backplate: Node2D
@@ -275,8 +276,8 @@ func building_kind() -> String:
 	if life == null: return "house"
 	return str(life.state.data.properties.get(life.home_id,{}).get("building_kind","house"))
 
-func guest_route(origin: Vector2, destination: Vector2) -> PackedVector2Array:
-	return BUILDINGS.route(self,origin,destination)
+func guest_route(origin: Vector2, destination: Vector2, actor_id: String = "") -> PackedVector2Array:
+	return BUILDINGS.route(self,origin,destination,actor_id)
 
 func _ensure_free_position() -> void:
 	# Getting up from a seat must not place the player into a seated NPC.
@@ -381,6 +382,7 @@ func _process(delta: float) -> void:
 	if life != null:
 		var guests: Array = life.gatherings.guests() if current_floor==0 else []
 		guest_frame = guests
+		requesting_floor=life.conversation.waiting()
 		var present: Array = []
 		for guest in guests: present.append(str(guest.id))
 		for key in guest_positions.keys():
@@ -402,12 +404,14 @@ func _process(delta: float) -> void:
 			var target := Vector2(guest.x,guest.y)
 			var path_key := key+":"+str(target)
 			if current.distance_to(target)<4: guest_routes[path_key] = PackedVector2Array()
-			elif not guest_routes.has(path_key): guest_routes[path_key] = guest_route(current,target)
+			elif not guest_routes.has(path_key): guest_routes[path_key] = guest_route(current,target,key)
 			var route: PackedVector2Array = guest_routes[path_key]
 			while not route.is_empty() and current.distance_to(route[0])<4: route.remove_at(0)
 			guest_routes[path_key] = route
 			var next: Vector2 = route[0] if not route.is_empty() else target
-			if route.is_empty() and current.distance_to(target)>25: continue
+			if route.is_empty() and current.distance_to(target)>25:
+				guest_routes.erase(path_key)
+				continue
 			# Move towards the next waypoint in bounded small steps to prevent
 			# tunneling through the player or another guest at low frame rates.
 			var guest_person = life.requests.npc(int(guest.id))
@@ -421,6 +425,7 @@ func _process(delta: float) -> void:
 			for segment in range(segments):
 				var step_at: Vector2 = moved.move_toward(intended,5.0)
 				if not guest_step_clear(key,step_at):
+					guest_routes.erase(path_key)
 					var direction := (next-moved).normalized()
 					var avoided := false
 					for angle in [PI/4,-PI/4,PI/2,-PI/2]:
@@ -794,6 +799,17 @@ func _draw_guest(guest: Dictionary) -> void:
 		if guest_animations.has(key): guest_animations[key].paint(self,Vector2.ZERO)
 		else: CHARACTER.paint(self,Vector2.ZERO,profile,int(guest.id),look,int(guest_frames.get(key,0)),sitting_blend)
 		draw_set_transform(Vector2.ZERO)
+	if int(guest.id) in requesting_floor and standing.distance_to(Vector2(guest.x,guest.y))<12:
+		# A small raised-hand request marker, distinct from a speaking animation.
+		var hand=at+Vector2(22,-82+sin(effect_time*2.0+float(guest.id))*2.0)
+		draw_circle(hand,10,Color("19252be8"))
+		draw_line(hand+Vector2(-2,5),hand+Vector2(-2,-1),Color("edcb81"),4)
+		for finger in range(4): draw_line(hand+Vector2(-5+finger*2,-1),hand+Vector2(-5+finger*2,-6+abs(finger-1)),Color("edcb81"),1.5)
+		draw_line(hand+Vector2(-4,2),hand+Vector2(-7,-1),Color("edcb81"),2)
+	if life.lodge.is_lodge() and life.lodge.room().cups.has(str(profile.get("uid",""))):
+		var cup=at+Vector2(17,4)
+		draw_circle(cup+Vector2(0,3),6,Color("b6a084"))
+		draw_rect(Rect2(cup-Vector2(3,4),Vector2(6,7)),Color("ead8bb"))
 	if not praying and profile.has("uniform") and profile.get("uniform_mode","")!="hidden" and (profile.get("uniform_mode","daily")=="daily" or profile.has("gathering_venue")):
 		draw_set_transform(at,0,Vector2.ONE*INTERIOR_ACTOR_SCALE)
 		preload("res://scripts/life/UniformVisual.gd").paint(self,Vector2(0,7*sitting_blend),profile.uniform,look,0,int(profile.get("age",30))<16)

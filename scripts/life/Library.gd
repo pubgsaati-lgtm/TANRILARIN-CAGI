@@ -60,7 +60,7 @@ func deposit(identifier: String, shelf: String) -> Dictionary:
 
 func take(identifier: String, steal: bool = false) -> Dictionary:
 	var copy: Dictionary = data().copies.get(identifier,{})
-	if copy.is_empty() or copy.room!=life.home_id or not nearby_shelf(str(copy.shelf)): return result(false,"Kitaplığın yanına gel.")
+	if copy.is_empty() or copy.has("loan") or copy.room!=life.home_id or not nearby_shelf(str(copy.shelf)): return result(false,"Kitaplığın yanına gel.")
 	var property: Dictionary = state.data.properties.get(life.home_id,{})
 	var owned: bool = -1 in property.get("owners",[]) or life.career.rewards.has_key(life.home_id)
 	if not owned and not property.get("library_lending",false) and not steal: return result(false,"Ödünç alma izni yok.")

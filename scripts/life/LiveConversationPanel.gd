@@ -197,6 +197,7 @@ func finish_session() -> void:
 	if life.lodge.private_id<0 and life.lodge.private_offers.is_empty():
 		life.lodge.offer_private()
 		if not life.lodge.private_offers.is_empty():
+			life.lodge.dismiss_others()
 			tabs.current_tab=3
 			notice.text="Özel görüşme isteyenler var. Birini seç veya Bitir ile herkesi uğurla."
 			refresh()

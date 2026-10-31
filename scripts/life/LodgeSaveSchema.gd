@@ -17,14 +17,23 @@ static func validate(community: Dictionary) -> Array[String]:
 		if data.served.size()>128: errors.append("Dergâh ikram geçmişi sınırı")
 		for value in data.served.values():
 			if not (value is int or value is float) or not is_finite(float(value)) or float(value)<0: errors.append("İkram zamanı geçersiz")
+		if data.has("cups"):
+			if not data.cups is Dictionary or data.cups.size()>128: errors.append("İkram kapları geçersiz")
+			else:
+				for cup in data.cups.values():
+					if not cup is Dictionary: errors.append("İkram kabı geçersiz"); continue
+					for field in ["x","y"]:
+						if not (cup.get(field) is int or cup.get(field) is float) or not is_finite(float(cup[field])): errors.append("İkram kabı konumu geçersiz")
 		var job: Dictionary=data.job
 		if job.has("stages"):
-			if not job.stages is Array or job.stages.is_empty() or job.stages.size()>3: errors.append("İş aşamaları geçersiz")
+			if not job.stages is Array or job.stages.is_empty() or job.stages.size()>67: errors.append("İş aşamaları geçersiz")
 			else:
 				if not (job.get("stage") is int or job.get("stage") is float) or float(job.stage)!=int(job.stage) or int(job.stage)<0 or int(job.stage)>=job.stages.size(): errors.append("İş aşaması indeksi geçersiz")
 				for stage in job.stages:
 					if not stage is Dictionary: errors.append("İş noktası geçersiz"); continue
-					if stage.get("type") not in ["pickup","work","return"]: errors.append("İş noktası türü geçersiz")
+					if stage.get("type") not in ["pickup","work","return","serve","collect"]: errors.append("İş noktası türü geçersiz")
+					if stage.get("type") in ["serve","collect"]:
+						if not stage.get("uid") is String or not stage.get("receipt") is String or not stage.get("done") is bool or not (stage.get("id") is int or stage.get("id") is float): errors.append("İkram hedefi geçersiz")
 					for field in ["x","y","facing"]:
 						if not (stage.get(field) is int or stage.get(field) is float) or not is_finite(float(stage[field])): errors.append("İş noktası konumu geçersiz")
 			if not job.get("applied") is bool: errors.append("İş tüketim kaydı geçersiz")

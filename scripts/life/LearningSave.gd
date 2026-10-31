@@ -12,6 +12,17 @@ static func validate(data: Dictionary) -> Array[String]:
 			for identifier in library.copies:
 				var copy = library.copies[identifier]
 				if not copy is Dictionary: errors.append("Nüsha nesne olmalı."); continue
+				if copy.has("loan"):
+					var loan=copy.loan
+					if not loan is Dictionary: errors.append("Kitap ödünç kaydı geçersiz.")
+					else:
+						for field in ["uid","venue","shelf"]:
+							if not loan.get(field) is String or str(loan.get(field,"")).is_empty(): errors.append("Kitap ödünç kimliği geçersiz.")
+						if not SCHEMA.integer(loan.get("npc"),0) or loan.get("phase") not in ["pickup","held","return"]: errors.append("Kitap ödünç aşaması geçersiz.")
+						for field in ["due","seconds"]:
+							if not (loan.get(field) is int or loan.get(field) is float) or not is_finite(float(loan[field])) or float(loan[field])<0: errors.append("Kitap ödünç süresi geçersiz.")
+						if loan.get("phase")=="pickup" and (copy.get("room")!=loan.get("venue") or copy.get("shelf")!=loan.get("shelf")): errors.append("Kitap raf rezervasyonu uyuşmuyor.")
+						if loan.get("phase") in ["held","return"] and copy.get("room")!="npc:"+str(loan.get("uid","")): errors.append("Kitap ödünç sahibi uyuşmuyor.")
 				for field in ["title","room","shelf","origin_room","origin_shelf"]:
 					if not copy.get(field) is String: errors.append("Nüsha alanı geçersiz: "+field)
 				if not SCHEMA.integer(copy.get("book"),0) or not copy.get("borrowed") is bool or not copy.get("stolen") is bool: errors.append("Nüsha sahipliği geçersiz.")

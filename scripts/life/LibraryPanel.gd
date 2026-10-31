@@ -32,6 +32,9 @@ func shelf(panel) -> void:
 	for identifier in life.library.copies_at(life.home_id,shelf):
 		var copy: Dictionary = life.library.data().copies[identifier]
 		paragraph(panel,str(copy.title))
+		if copy.has("loan"):
+			paragraph(panel,"Bir ziyaretçi için ayrıldı; raftan almaya geliyor.")
+			continue
 		panel.button(panel.body,"Al / ödünç al",func(): panel.perform(func(): return life.library.take(identifier)))
 		if -1 not in life.state.data.properties[life.home_id].owners:
 			panel.button(panel.body,"İzinsiz al",func(): panel.confirmed("Kitabı izinsiz al",func(): return life.library.take(identifier,true)))

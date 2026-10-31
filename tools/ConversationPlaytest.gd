@@ -84,6 +84,11 @@ func run() -> void:
 	root.add_child(game)
 	await process_frame
 	if not prepare(game,"karakuyu.toolkit_ready_dergah_1",int(preload("res://tools/LodgeTestControls.gd").read_settings().visitors)): push_error("Kaydedilmiş dergâh odası veya 10 köylü bulunamadı."); quit(1); return
+	# Supplies belong only to this isolated interactive fixture, never normal saves.
+	for item in ["food.water","core.herb","food.bread"]: game.omens.rules.set_amount(item,20)
+	game.wood=maxi(game.wood,5)
+	game.life.lodge.room().fuel=2
+	for person in game.villagers: person.data.life_thirst=60
 	var controls=preload("res://tools/LodgeTestControls.gd").new()
 	controls.game=game
 	game.add_child(controls)

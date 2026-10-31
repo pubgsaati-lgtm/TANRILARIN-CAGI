@@ -5,7 +5,12 @@ const MEALS = {
 	"water":{"name":"Su","cost":{"food.water":1},"hunger":0,"thirst":25},
 	"tea":{"name":"Bitki çayı","cost":{"food.water":1,"core.herb":1},"hunger":0,"thirst":30},
 	"soup":{"name":"Çorba","cost":{"food.water":1,"food.raw_meat":1},"hunger":35,"thirst":15}}
+var books=preload("res://scripts/life/LodgeBooks.gd").new()
+func setup(system) -> void:
+	super.setup(system)
+	books.setup(system)
 var private_offers: Array = []
+var private_wait_seconds=0.0
 var private_id: int:
 	get: return int(private_data().id)
 	set(value): private_data().id=value
@@ -27,6 +32,7 @@ func room() -> Dictionary:
 	var root: Dictionary = life.community.data()
 	if not root.has("lodge_rooms"): root.lodge_rooms={}
 	if not root.lodge_rooms.has(life.home_id): root.lodge_rooms[life.home_id]={"dirt":0.0,"fuel":0,"job":{},"served":{},"last_visit":-1.0}
+	if not root.lodge_rooms[life.home_id].has("cups"): root.lodge_rooms[life.home_id].cups={}
 	return root.lodge_rooms[life.home_id]
 func audience() -> Array:
 	return life.conversation.audience()
@@ -40,9 +46,13 @@ func private_candidates() -> Array:
 	return found
 func offer_private() -> void:
 	private_offers=private_candidates().slice(0,3) if is_lodge() else []
+	private_wait_seconds=180.0 if not private_offers.is_empty() else 0.0
 	for id in private_offers:
 		var person = npc(id)
 		life.conversation.add_line(str(person.data.name) if known(person) else "Bir ziyaretçi","Dağılmadan önce bir ihtiyacımı özel olarak konuşabilir miyiz?")
+func dismiss_others() -> void:
+	for id in audience():
+		if id not in private_offers: life.conversation.leave(id,"Sohbet için teşekkür ederim; müsaadenle.")
 func accept_private(id: int) -> Dictionary:
 	if id not in private_offers or id not in audience(): return result(false,"Ziyaretçi artık burada değil.")
 	var person = npc(id)
@@ -117,6 +127,8 @@ func workers() -> Array:
 func assign_job(id: int, kind: String) -> Dictionary:
 	if not is_lodge() or id not in workers() or kind not in ["clean","fuel","bread","water","tea","soup"] or busy(): return result(false,"Burada bulunan, uygun bir mürit ve iş seç.")
 	if not room().job.is_empty(): return result(false,"Önce devam eden işi tamamla veya iptal et.")
+	for key in books.loans_for(str(npc(id).data.uid)):
+		if life.library.data().copies[key].loan.phase!="held": return result(false,"Ziyaretçi önce kitaplık işini bitirsin.")
 	if kind=="clean" and float(room().dirt)<=0: return result(false,"Oda zaten temiz.")
 	var target: Vector2 = game.v07_home.actor_position
 	if kind=="fuel":
@@ -127,6 +139,9 @@ func assign_job(id: int, kind: String) -> Dictionary:
 	var workpoints=preload("res://scripts/life/StudioWorkpoints.gd")
 	if workpoints.broken(game.v07_home,["clean"] if kind=="clean" else ["pickup","return","fuel" if kind=="fuel" else "prepare"]): return result(false,"Bir iş noktasının bağlı eşyası silinmiş; Toolkit’ten noktayı düzelt.")
 	var stages: Array=workpoints.stages(game.v07_home,kind,slot)
+	if MEALS.has(kind):
+		stages=preload("res://scripts/life/LodgeServiceRound.gd").plan(self,id,kind,stages)
+		if stages.is_empty(): return result(false,"Şu an ikrama ihtiyacı olan dinleyici yok.")
 	var previous: Vector2=game.v07_home.guest_positions.get(str(id),game.v07_home.ENTRY)
 	for stage in stages:
 		var next:=Vector2(stage.x,stage.y)
@@ -146,6 +161,7 @@ func cancel_job() -> void:
 func adjust_guests(found: Array) -> Array:
 	for guest in guests():
 		if not found.any(func(existing): return int(existing.id)==int(guest.id)): found.append(guest)
+	if is_lodge(): found=books.adjust(found)
 	if not is_lodge() or room().job.is_empty(): return found
 	var job: Dictionary=room().job
 	for guest in found:
@@ -154,13 +170,19 @@ func adjust_guests(found: Array) -> Array:
 			var moving: bool=at.distance_to(Vector2(job.x,job.y))>12
 			var stages: Array=job.get("stages",[])
 			var phase: String=str(stages[int(job.get("stage",0))].type) if not stages.is_empty() else "work"
-			var action: String=("carry_walk" if int(job.get("stage",0))>0 else "") if moving else ("pickup" if phase in ["pickup","return"] else ("clean" if job.kind=="clean" else "give"))
+			var action: String=("carry_walk" if int(job.get("stage",0))>0 else "") if moving else ("pickup" if phase in ["pickup","return","collect"] else ("clean" if job.kind=="clean" else "give"))
 			guest.merge({"x":job.x,"y":job.y,"can_sit":false,"seated":false,"action":"","studio_action":action,"studio_facing":int(job.get("facing",3))},true)
 	return found
 func tick(delta: float) -> void:
 	if private_id>=0:
 		if not game.inside_home or private_venue!=life.home_id or npc(private_id)==null or npc(private_id).data.get("dead",false) or str(npc(private_id).data.uid)!=str(private_data().get("uid","")): close_private()
 	if not is_lodge(): return
+	books.tick(delta)
+	if private_wait_seconds>0 and not private_offers.is_empty():
+		private_wait_seconds=maxf(0,private_wait_seconds-delta)
+		if private_wait_seconds<=0:
+			for id in private_offers: life.conversation.leave(id,"Şimdi gitmeliyim; özel görüşmeyi başka zaman yapalım.")
+			private_offers=[]
 	var job: Dictionary=room().job
 	if job.is_empty(): return
 	if int(job.npc) not in workers() or str(npc(int(job.npc)).data.uid)!=str(job.uid): cancel_job(); return
@@ -173,23 +195,28 @@ func tick(delta: float) -> void:
 	var stages: Array=job.get("stages",[])
 	var index: int=int(job.get("stage",0))
 	var phase: String=str(stages[index].type) if not stages.is_empty() else "work"
-	if float(job.seconds)<(20.0 if phase=="work" else 2.0): return
+	if float(job.seconds)<(20.0 if phase=="work" else (6.0 if phase=="collect" else 2.0)): return
 	if phase=="work" and not job.get("applied",false):
 		var kind: String=job.kind
 		var outcome: Dictionary=result(true,"Temizlik tamamlandı.")
-		if kind=="clean": room().dirt=0.0
+		if kind=="clean": room().dirt=0.0; room().cups.clear()
 		elif kind=="fuel":
 			outcome=life.storage.consume({"wood":1},life.home_id)
 			if outcome.ok: room().fuel=mini(100,int(room().fuel)+3); outcome.reason="Bir odun taşındı; üç sıcak ikramlık yakıt hazır."
-		else: outcome=serve(kind)
+		else: outcome=preload("res://scripts/life/LodgeServiceRound.gd").prepare(self,job)
 		job.applied=true
 		life.conversation.add_line("Dergâh",outcome.reason)
 		if not outcome.ok: room().job={}; return
+	if phase in ["serve","collect"]:
+		preload("res://scripts/life/LodgeServiceRound.gd").visit(self,job,stages[index])
 	if index+1<stages.size():
 		job.stage=index+1
+		preload("res://scripts/life/LodgeServiceRound.gd").refresh_target(self,job,stages[index+1])
 		job.x=stages[index+1].x; job.y=stages[index+1].y; job.facing=stages[index+1].facing
 		job.seconds=0.0; job.travel=0.0
-	else: room().job={}
+	else:
+		life.conversation.record("hospitality","Görevli servis turunu ve boş toplamayı bitirdi.")
+		room().job={}
 func intent(id: int, guest: Dictionary) -> String:
 	if is_lodge() and not room().job.is_empty() and int(room().job.npc)==id: return "Dergâh görevi · "+{"clean":"temizlik","fuel":"odun taşıma"}.get(str(room().job.kind),"ikram")
 	if id==private_id: return "Özel görüşme"

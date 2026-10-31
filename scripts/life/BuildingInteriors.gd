@@ -48,7 +48,7 @@ static func paint(canvas: CanvasItem, kind: String, room_id: String = "") -> voi
 
 # A* is shared by all indoor NPCs. Previously each path request rebuilt 987
 # cells and checked all furniture/collision strokes again: huge entry-time stalls.
-static func route(room, origin: Vector2, destination: Vector2) -> PackedVector2Array:
+static func route(room, origin: Vector2, destination: Vector2, actor_id: String = "") -> PackedVector2Array:
 	var room_id: String = str(room.life.home_id) if room.life!=null else ""
 	var strokes_hash: int = hash(room.life.interiors.collision_paths.get(room_id,[])) if room.life!=null else 0
 	var fingerprint: String = preload("res://scripts/life/FurnitureSeats.gd").layout_signature(room.furniture)+":"+str(room.building_kind())+":"+room_id+":"+str(strokes_hash)+":"+str(room.interior_walls())+":"+str(room.current_floor)
@@ -69,4 +69,21 @@ static func route(room, origin: Vector2, destination: Vector2) -> PackedVector2A
 	var start: Vector2i = Vector2i(clampi(roundi((origin.x-180)/20),0,46),clampi(roundi((origin.y-190)/20),0,20))
 	var target: Vector2i = Vector2i(clampi(roundi((destination.x-180)/20),0,46),clampi(roundi((destination.y-190)/20),0,20))
 	if grid.is_point_solid(start) or grid.is_point_solid(target): return PackedVector2Array()
-	return grid.get_point_path(start,target)
+	# Temporarily block occupied cells; never mutate the cached room layout.
+	var blocked: Array[Vector2i]=[]
+	if not actor_id.is_empty():
+		var bodies: Array[Vector2]=[room.actor_position]
+		for guest in room.guest_frame:
+			if str(guest.id)!=actor_id and room.guest_positions.has(str(guest.id)): bodies.append(room.guest_foot(guest))
+		for body in bodies:
+			var center=Vector2i(roundi((body.x-180)/20),roundi((body.y-190)/20))
+			for y in range(center.y-2,center.y+3):
+				for x in range(center.x-2,center.x+3):
+					var cell=Vector2i(x,y)
+					if not grid.is_in_boundsv(cell) or cell==start or grid.is_point_solid(cell): continue
+					if grid.get_point_position(cell).distance_to(body)<28:
+						grid.set_point_solid(cell,true)
+						blocked.append(cell)
+	var path=PackedVector2Array() if grid.is_point_solid(target) else grid.get_point_path(start,target)
+	for cell in blocked: grid.set_point_solid(cell,false)
+	return path

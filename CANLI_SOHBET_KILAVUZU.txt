@@ -75,3 +75,32 @@ Delete noktayı siler, Ctrl+Z geri alır; KAYDET ile yalnız oda değişiklikler
 Noktalar oyunda görünmez, tek kişiliktir. Boş oturma yerleri önce kullanılır.
 Kapıya çok yakın, engelli veya erişilemeyen noktalar kullanılmaz. Eski odalarda güvenli boş alanlar otomatik kullanılır.
 Köylüler kapıdan tek tek girer ve ayrılanların rezervasyonları serbest kalır.
+
+DERGÂHTA YAŞAYAN SOHBET — 31 EKİM GÜNCELLEMESİ
+- V → Dergâh: burada bulunan uygun bir müridi seç, Çay hazırla de.
+  Su + şifalı ot kişi başı tüketilir; sıcak ikram için yakıt gerekir.
+  Görevli hazırlığa yürür, misafirleri tek tek dolaşır, boşları toplar ve döner.
+  Servis sırasında kayıt yüklemek tüketimi/ödülü tekrarlamaz.
+  İptal edilen hazırlanmış ikramın malzemeleri geri verilmez. Kalan kapları Temizle toplar.
+- Toolkit iş noktalarında pickup / prepare / return yerlerini mutfak ve masaya bağlayabilirsin.
+  Tanımlamazsan odada uygun bir hazırlık noktası kullanılır. Bu değişiklik odanı yeniden döşemez.
+- Ziyaretçiler selamlarını sırayla verir. Yeni biri kendini tanıttığında tanışıklık kaydedilir.
+  Tanıdıklar hocaya yakın, temkinli/yabancı dinleyiciler arka sıraları tercih eder.
+  Mevcut oturanların yeri sürekli değişmez. Yer dolarsa ayakta dinleme noktaları kullanılır.
+- Aynı anda en fazla üç söz isteği gösterilir; cevaplananların ardından sıradakiler gelir.
+  Küçük el simgesi söz isteğidir; yeni bir tam vücut el kaldırma animasyonu değildir.
+  Söz verince önceki ses kesilir; NPC cevabı senin konuşman bittikten sonra gelir.
+- Tepkiler konuya uygun soruya, güvene, şüpheye ve tutulmayan sözlere bağlıdır; gecikmeli gelir.
+- Bitir: gerçek ihtiyacı olan en fazla üç ziyaretçi özel görüşme bekler; diğerleri kapıdan çıkar.
+  Özel görüşme seçilmezse üç gerçek dakika sonra onlar da ayrılır. Bitir'e tekrar basmak herkesi uğurlar.
+- Kendi kitabın hakkında sohbet açıp konuştuktan sonra Dergâh sekmesinden ilgilenen birine ödünç ver.
+  Kitaplık görseline Toolkit'te Kitaplık davranışı atanmış olmalı; Dekor resmi yeterli değildir.
+  Basılmış fiziksel nüshayı önceden rafa koy. Yalnız yetkili olduğun raftan verebilirsin.
+  NPC rafa yürüyüp aynı nüshayı alır. Bir gün geçtikten sonraki ziyaretinde aynı rafa iade eder.
+  Bu işlem ücretsiz kitap üretmez. Raf silinmişse veya dolmuşsa kitap NPC'de kalır, iade bekler.
+
+DENEME
+DERGAH_10_KISI_SOHBET.bat normal kaydını değiştirmeden deneme açar.
+Bu denemede 20 su, 20 ot, 20 ekmek ve sıcak servis yakıtı hazırdır; dinleyiciler susamıştır.
+Tüm Godot testleri: powershell -File tests/RunFullGameTests.ps1
+Raporlar .test-runs/full-TARIH klasörüne yazılır; başarısız testler gizlenmez.

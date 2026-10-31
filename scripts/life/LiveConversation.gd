@@ -1,15 +1,18 @@
 extends "res://scripts/life/LifeService.gd"
 var topics: Dictionary = {}
+var social=preload("res://scripts/life/LodgeSocial.gd").new()
 var clock := 0.0
 var speech_seconds := 0.0
 func player_speaking() -> bool:
 	if not data().active or data().venue!=life.home_id: return false
 	return speech_seconds>0 or (life.voice.player!=null and life.voice.player.playing)
 func animate_speech(text: String) -> void:
+	social.clear_speaker()
 	speech_seconds=clampf(text.length()/14.0,2.0,32.0)
 signal changed
 func setup(system) -> void:
 	super.setup(system)
+	social.setup(self)
 	var parsed = JSON.parse_string(FileAccess.get_file_as_string("res://content/living/live_conversation.json"))
 	if parsed is Dictionary:
 		for topic in parsed.get("topics",[]):
@@ -101,11 +104,7 @@ func send(text: String, mode: String, volume: int) -> Dictionary:
 	add_line("Sen",text)
 	animate_speech(text)
 	data().last_spoke = state.now()
-	for id in audience():
-		var listener=npc(id)
-		if posmod(id+int(data().serial),3)!=0: continue
-		if int(listener.data.get("doubt",0))>=60: game.v07_home.react_guest(id,"disappointed")
-		elif int(listener.data.get("interest",0))>=40: game.v07_home.react_guest(id,"nod")
+	social.react_to_topic()
 	changed.emit()
 	return result(true,"Söyledin. Söz isteyenler arasından birini seç.")
 func question_for(person) -> Dictionary:
@@ -137,7 +136,7 @@ func waiting() -> Array:
 		if topic.is_empty(): continue
 		var key := str(game.day)+":"+str(person.data.uid)+":"+str(topic.id)
 		if not data().asked.has(key): result_list.append(id)
-	return result_list
+	return result_list.slice(0,3)
 func ask_next() -> void:
 	if not waiting().is_empty(): give_floor(int(waiting()[0]))
 func give_floor(id: int, private_followup: bool = false) -> Dictionary:
@@ -157,10 +156,13 @@ func give_floor(id: int, private_followup: bool = false) -> Dictionary:
 	var memory: String = life.conversation_care.recall(person.data)
 	if not memory.is_empty(): add_line(str(person.data.name),memory)
 	add_line(str(person.data.name),str(topic.question))
-	person.say(str(topic.question),5)
+	speech_seconds=0
+	life.voice.stop()
+	social.say(id,str(topic.question))
 	record("question",str(person.data.name)+": "+str(topic.question))
 	return result(true,"Söz sırası "+str(person.data.name)+" kişisinde.")
 func finish_turn() -> void:
+	social.clear_speaker()
 	data().pending = {}
 	changed.emit()
 func record(kind: String, text: String) -> void:
@@ -206,8 +208,7 @@ func answer(index: int) -> Dictionary:
 		elif int(person.data.get("trust",0))>=65: reaction += " Sana eskisinden daha rahat danışabiliyorum."
 	else:
 		if life.personality.reluctant(person.data): reaction += " Daha önceki sözün de aklımda."
-	add_line(str(person.data.name),reaction)
-	person.say(reaction,6)
+	social.enqueue(int(person.data.id),reaction)
 	if int(answer.trust)>0 and int(person.data.get("doubt",0))<60:
 		game.v07_home.react_guest(int(person.data.id),"clap" if int(person.data.get("trust",0))>=80 else "nod")
 	elif int(answer.trust)<0: game.v07_home.react_guest(int(person.data.id),"disappointed")
@@ -215,6 +216,7 @@ func answer(index: int) -> Dictionary:
 	life.voice.speak(str(answer.text))
 	return result(true,"Cevabın güvenini ve öğretiye yaklaşımını etkiledi. Yardım ihtiyacı ayrıca karşılanmalı.")
 func end() -> void:
+	social.reset()
 	speech_seconds=0
 	var local_room: bool=game.inside_home and life.home_id==data().venue
 	if data().active and local_room:
@@ -241,6 +243,7 @@ func end() -> void:
 	changed.emit()
 func tick(delta: float) -> void:
 	speech_seconds=maxf(0,speech_seconds-delta)
+	social.tick(delta)
 	advance_departures()
 	if not data().active: return
 	if not game.inside_home or life.home_id!=data().venue or game.game_over or game.conflict.active(): end(); return
@@ -254,7 +257,7 @@ func tick(delta: float) -> void:
 		if id not in data().present:
 			var name: String = str(npc(id).data.name) if known(npc(id)) else "Bir ziyaretçi"
 			add_line("Sohbet",name+" sohbete katıldı.")
-			npc(id).say("Selamünaleyküm, dinlemeye geldim.",4)
+			social.greet(id)
 			var memory: String = life.conversation_care.recall(npc(id).data)
 			if known(npc(id)) and not memory.is_empty(): add_line(name,memory)
 			if life.lodge.is_lodge(): life.lodge.room().dirt=minf(100,float(life.lodge.room().dirt)+1)
