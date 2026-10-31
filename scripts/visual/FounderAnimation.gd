@@ -10,6 +10,7 @@ var elapsed := 0.0
 var walk_elapsed := 0.0
 var sitting := false
 var floor_seat := false
+var reaction := ""
 
 static func clip_info(key: String) -> Dictionary:
 	if manifest.is_empty(): manifest = JSON.parse_string(FileAccess.get_file_as_string(DIRECTORY+"manifest.json"))
@@ -32,6 +33,7 @@ static func texture(key: String) -> Texture2D:
 	return result
 
 func reset() -> void:
+	reaction=""
 	sitting = false
 	floor_seat = false
 	walk_elapsed = 0.0
@@ -52,6 +54,7 @@ func travel(delta: float, displacement: Vector2, stride: float) -> void:
 	if displacement.length()<0.001:
 		step(delta,false)
 		return
+	reaction=""
 	play("walk")
 	# Slightly shorter screen-space stride towards/away from the camera.
 	# Keep input speed normalized; only the foot cadence changes.
@@ -70,22 +73,36 @@ func locked() -> bool:
 	return clip in ["sit_down","stand_up"]
 
 func sit(on_floor: bool) -> void:
+	reaction=""
 	sitting = true
 	floor_seat = on_floor
 	play("floor_idle" if on_floor else "chair_idle")
 
 func stand() -> void:
+	reaction=""
 	sitting = false
 	play("idle")
 
-func step(delta: float, walking: bool, talking: bool = false) -> void:
+func react(key: String) -> void:
+	if key!="drink": return
+	var wanted: String=("floor_drink" if floor_seat else "chair_drink") if sitting else "drink"
+	if STUDIO.available("founder",wanted): reaction=wanted; play(wanted); elapsed=0
+
+func step(delta: float, walking: bool, talking: bool = false, reading: bool = false) -> void:
 	elapsed += maxf(0,delta)
+	if not reaction.is_empty():
+		if not walking and not talking and elapsed<float(clip_info(clip).get("duration",1)): return
+		reaction=""
 	if locked():
 		if elapsed<float(clip_info(clip).get("duration",1)): return
 		if clip=="sit_down": play("chair_idle")
 		else:
 			sitting = false
 			play("idle")
+	if reading and not walking and not talking:
+		var reading_pose := (("floor_read" if floor_seat else "chair_read") if sitting else "read")
+		if STUDIO.available("founder",reading_pose):
+			play(reading_pose); return
 	if sitting: play(("floor_talk" if talking else "floor_idle") if floor_seat else ("chair_talk_alt" if talking else "chair_idle"))
 	else: play("walk" if walking else ("talk_calm" if talking else "idle"))
 

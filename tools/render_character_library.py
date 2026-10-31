@@ -7,6 +7,7 @@ import numpy as np
 from mathutils import Vector
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
 import pose_composition
+import social_motion
 from bpy_extras.object_utils import world_to_camera_view
 
 p=argparse.ArgumentParser()
@@ -37,7 +38,7 @@ for key,(filename,count,loop) in clips.items():
     spec=catalog['clips'][key]
     lower={}
     if spec.get('lower_pose'):
-        base_key={'floor':'floor_idle','chair':'chair_idle','kneel':'idle'}[spec['lower_pose']]
+        base_key={'floor':'floor_idle','chair':'chair_idle','kneel':'idle','standing':'idle'}[spec['lower_pose']]
         before_base=set(bpy.data.objects)
         bpy.ops.import_scene.fbx(filepath=str(library/catalog['clips'][base_key]['source']))
         base_objects=[o for o in bpy.data.objects if o not in before_base]
@@ -56,13 +57,21 @@ for key,(filename,count,loop) in clips.items():
     if lower: pose_composition.strip_lower_channels(action,lower.keys())
     arm.animation_data.action=action
     if hasattr(action,'slots') and len(action.slots):arm.animation_data.action_slot=action.slots[0]
+    authored_basis={}
+    floor_upright=spec.get('upright_torso',False) and spec.get('lower_pose')=='floor'
+    if spec.get('procedural') or floor_upright:
+        bpy.context.scene.frame_set(int(sum(action.frame_range)/2))
+        for bone in arm.pose.bones:
+            if (spec.get('procedural') and (any(bone.name.endswith(side+part) for side in ['Left','Right'] for part in ['Arm','ForeArm','Hand']) or bone.name.endswith('Head'))) or (floor_upright and bone.name.endswith('Spine')):
+                authored_basis[bone.name]=bone.matrix_basis.copy()
+        pose_composition.strip_lower_channels(action,authored_basis.keys())
     for obj in imported:obj.hide_render=True
     mesh.data.materials.clear()
     for material in materials:
         mesh.data.materials.append(material)
         for node in material.node_tree.nodes:
             if node.type=='TEX_IMAGE' and node.image and node.image.name.startswith('Image_0'):material.node_tree.nodes.active=node
-    start,end=map(float,action.frame_range)
+    start,end=social_motion.frame_range(spec,action.frame_range)
     scene=bpy.context.scene
     scene.render.engine='BLENDER_WORKBENCH'
     scene.render.resolution_x=128;scene.render.resolution_y=128;scene.render.resolution_percentage=100
@@ -95,6 +104,10 @@ for key,(filename,count,loop) in clips.items():
             frame=start+(end-start)*(0.5 if args.preview else col/(count if loop else max(1,count-1)))
             scene.frame_set(int(frame),subframe=frame-int(frame))
             if lower: pose_composition.apply(arm,lower)
+            for name,matrix in authored_basis.items(): arm.pose.bones[name].matrix_basis=matrix
+            bpy.context.view_layer.update()
+            if floor_upright: social_motion.upright(arm)
+            social_motion.apply(arm,spec.get('procedural',''),(frame-start)/max(.001,end-start))
             hips=next(b for b in arm.pose.bones if b.name.endswith('Hips'))
             # Remove lateral root motion, preserve vertical movement and body proportions.
             arm.location=Vector((0,0,0));bpy.context.view_layer.update()
@@ -103,7 +116,12 @@ for key,(filename,count,loop) in clips.items():
             bpy.context.view_layer.update()
             projected=world_to_camera_view(scene,camera,arm.matrix_world@hips.head)
             ground=world_to_camera_view(scene,camera,Vector((0,0,0)))
-            rowanchors.append({'hips':[round(projected.x*128,2),round((1-projected.y)*128,2)],'feet':[round(ground.x*128,2),round((1-ground.y)*128,2)]})
+            points={'hips':[round(projected.x*128,2),round((1-projected.y)*128,2)],'feet':[round(ground.x*128,2),round((1-ground.y)*128,2)]}
+            for side in ['Left','Right']:
+                hand=next(b for b in arm.pose.bones if b.name.endswith(side+'Hand'))
+                uv=world_to_camera_view(scene,camera,arm.matrix_world@hand.head)
+                points[side.lower()+'_hand']=[round(uv.x*128,2),round((1-uv.y)*128,2)]
+            rowanchors.append(points)
             temp=scratch/'render_tmp.png'
             scene.render.filepath=str(temp)
             bpy.ops.render.render(write_still=True)

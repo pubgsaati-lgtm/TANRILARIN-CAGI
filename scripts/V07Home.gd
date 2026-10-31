@@ -370,6 +370,11 @@ func nearest_item() -> int:
 			nearest = index
 	return nearest
 
+func _founder_reading() -> bool:
+	if life==null or not life.panel.visible or life.panel.page!="reader": return false
+	var copy: Dictionary=life.library.data().copies.get(str(life.panel.context.get("copy","")),{})
+	return not copy.is_empty() and copy.get("room","")=="bag"
+
 func _process(delta: float) -> void:
 	if not visible: return
 	effect_time = fposmod(effect_time+delta,3600)
@@ -438,7 +443,7 @@ func _process(delta: float) -> void:
 				anim.actor=anim.actor_for(person.data)
 				anim.requested_action=str(guest.get("studio_action",""))
 				var floor_pose: bool = guest.get("floor_seat",false)
-				anim.update(person.data,delta,movement/INTERIOR_ACTOR_SCALE,person.bubble_timer>0,arrived,floor_pose)
+				anim.update(person.data,delta,movement/INTERIOR_ACTOR_SCALE,person.bubble_timer>0,arrived,floor_pose,bool(life.conversation.data().active) and str(life.conversation.data().venue)==life.home_id and guest_positions[key].distance_to(target)<5 and not guest.get("leaving_worship",false))
 				if guest.has("studio_facing") and guest_positions[key].distance_to(target)<12: anim.facing=int(guest.studio_facing)
 				if arrived or (guest.get("standing",false) and guest_positions[key].distance_to(target)<5): anim.facing=int(guest.get("facing",0))
 			if guest.get("leaving_worship",false) and guest_positions[key].distance_to(ENTRY)<12.0:
@@ -457,7 +462,9 @@ func _process(delta: float) -> void:
 	var displacement: Vector2 = actor_position-previous_position
 	if not seated and displacement.length()>0.001: facing = founder_animation.direction(displacement,facing)
 	if seated and not founder_animation.sitting: founder_animation.sit(_founder_floor_seat())
-	if displacement.length()<0.001 and life!=null and (life.conversation.player_speaking() or life.game.player.speech_remaining>0):
+	if displacement.length()<0.001 and _founder_reading():
+		founder_animation.step(delta,false,false,true)
+	elif displacement.length()<0.001 and life!=null and (life.conversation.player_speaking() or life.game.player.speech_remaining>0):
 		founder_animation.step(delta,false,true)
 	else:
 		founder_animation.travel(delta,displacement,29.59*(96.0/128.0)*INTERIOR_ACTOR_SCALE/0.65)

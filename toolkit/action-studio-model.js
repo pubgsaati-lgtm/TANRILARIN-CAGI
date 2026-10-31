@@ -33,5 +33,15 @@
  function world(item,p){const angle=(item.angle||0)*Math.PI/180,x=p.x*(item.flip_x?-1:1),y=p.y*(item.flip_y?-1:1);return[item.x+x*Math.cos(angle)-y*Math.sin(angle),item.y+x*Math.sin(angle)+y*Math.cos(angle)];}
  function local(item,p){const a=-(item.angle||0)*Math.PI/180,x=p[0]-item.x,y=p[1]-item.y;return[(x*Math.cos(a)-y*Math.sin(a))*(item.flip_x?-1:1),(x*Math.sin(a)+y*Math.cos(a))*(item.flip_y?-1:1)];}
  function warnings(points,items,reachable){const e=[];for(const p of points){const item=items.find(i=>i.id===p.object);if(!item){e.push(p.id+': bağlı nesne yok.');continue;}const at=world(item,p);if(!reachable.some(q=>Math.hypot(q[0]-at[0],q[1]-at[1])<=23))e.push(p.id+': kapıdan ulaşılamıyor.');for(const seat of items.filter(i=>i.seatable||i.behavior==='seat'||i.behavior==='standing')){const boxes=seat.seat_boxes?.length?seat.seat_boxes:[{x:0,y:0}];if(boxes.some(b=>{const s=world(seat,b);return Math.hypot(s[0]-at[0],s[1]-at[1])<32;}))e.push(p.id+': oturma/dinleme noktasıyla çakışıyor ('+seat.id+').');}}return e;}
- const api={validate,anchor,world,local,warnings,kinds};if(typeof module!=='undefined')module.exports=api;else root.ActionStudioModel=api;
+ function handAnchors(clip,side='right'){
+  const result={};if(!['left','right'].includes(side))return result;
+  for(const [direction,frames] of (clip?.anchors||[]).entries()){
+   if(direction>7||!Array.isArray(frames))continue;
+   for(const [frame,points] of frames.entries()){
+    const at=points?.[side+'_hand'];if(frame>511||!Array.isArray(at)||at.length!==2||!at.every(v=>num(v,-128,256)))continue;
+    (result[direction]??={})[frame]=at.slice();
+   }
+  }return result;
+ }
+ const api={handAnchors,validate,anchor,world,local,warnings,kinds};if(typeof module!=='undefined')module.exports=api;else root.ActionStudioModel=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

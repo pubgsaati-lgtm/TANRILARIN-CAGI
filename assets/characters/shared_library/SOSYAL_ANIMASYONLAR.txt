@@ -1,0 +1,48 @@
+SOSYAL ANİMASYON PAKETİ
+
+13 yeni klip, 8 karakter modeli, her modelde 8 bakış yönü.
+
+listen / chair_listen / floor_listen: ayakta, koltukta ve minderde dinleme.
+carry_idle: yerinde yük tutma. Yürüme değildir; carry_walk mevcut pakette kalır.
+drink / chair_drink / floor_drink: ayakta, koltukta ve minderde içme.
+read / chair_read / floor_read: kitap tutma ve kısa sayfa çevirme hareketi.
+give / receive: eşya uzatma / teslim alma.
+clean: yerinde basit süpürme hareketi.
+
+KAYNAKLAR
+Listening.fbx, Carrying.fbx, Sitting Drinking.fbx orijinal halleriyle sources/social içinde.
+Sitting Drinking: kaynak 211–361. kareleri, 30 FPS, 5 saniye. Yürüme/oturma geçişi dahil değil.
+Yeni pozlar tools/social_motion.py ile mevcut iskelete uygulanır. Okuma, uzatma/alma ve
+süpürme sade, elle tanımlanmış kol hareketleridir; yeni motion-capture kayıtları değildir.
+Minder ve koltuk alt gövde pozları mevcut floor_idle / chair_idle kliplerinden alınır.
+Animasyonlar bağımsız FBX olarak değil, tekrar üretilebilen tarif + kaynak FBX + oyun PNG
+atlası olarak saklanır. Kullanıcıdan gelen kaynakların lisansı değiştirilmez.
+
+OYUN BAĞLANTILARI
+Sohbet dinleyen, yerine ulaşmış kişiler dinleme pozunu kullanır; konuşanlar konuşma pozuna döner.
+İkram edilen içecek NPC içme hareketini başlatır. Su/süt tüketimi oyuncuda içmeyi başlatır.
+Gerçek kitap çantadayken Oku ekranı açık olduğu sürece oyuncu uygun pozda okur.
+Mevcut dergâh görevlisinin iş hareketlerinde give ve clean artık kullanılabilir.
+receive ve carry_idle ayrıca Toolkit'ten atanabilir; kendi başına eşya transferi yapmaz.
+Bu paket yeni ikram/eşya ekonomisi veya yeni görev sistemi kurmaz; mevcut sistemleri kullanır.
+
+TOOLKIT / ANİMASYON ÖNİZLE
+1. Toolkit ana sayfasındaki ANİMASYON ÖNİZLE düğmesini aç.
+2. Karakter ve eylemi seç; Oynat ve sekiz bakış yönünü kontrol et.
+3. Bardak, kitap, tepsi veya süpürge PNG'si ayrıca bağlanır; karakter atlasına gömülü değildir.
+4. Eşyayı bu eyleme bağla; Sol eli / Sağ eli otomatik takip et düğmesini kullan.
+5. En, boy, açı ve önde/arkada çizim ayarını kontrol edip kaydet.
+6. İstersen tek karelerde el noktalarını düzelt. Geri al kullanılabilir.
+Otomatik takip her kare için el konumunu aktarır; eşyanın açısı sabittir, fiziksel tutuş/IK değildir.
+Her karakter ve her eylemin ayarı ayrıdır. Mevcut kullanıcı ayarları otomatik ezilmez.
+
+TEKRAR ÜRETİM
+Blender'ı arka planda tools/render_character_library.py ile çalıştır:
+blender -b --factory-startup --python tools/render_character_library.py -- --actor founder --only listen,chair_listen,floor_listen,carry_idle,drink,chair_drink,floor_drink,read,chair_read,floor_read,give,receive,clean
+Diğer karakterler: elder, qoy4, qoy5, qoy7, qoy8, qoy9, qoy10.
+
+TESTLER (proje klasöründe)
+python tests/SocialMotionTest.py
+python tests/SocialLibraryAssetsTest.py
+node tests/SocialHandAnchorsTest.cjs
+powershell -ExecutionPolicy Bypass -File tests/RunContent.ps1 SocialAnimationTest

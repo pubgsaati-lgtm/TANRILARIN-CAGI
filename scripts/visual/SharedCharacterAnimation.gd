@@ -69,7 +69,9 @@ func react(key: String) -> void:
 		elif key not in ["floor_nod","chair_nod"]: return
 	if key in ["shove","disappointed","injured_turn","drunk_turn","nod","floor_nod","chair_nod","clap"] and not info(actor,key).is_empty():
 		reaction=key; play(key); elapsed=0
-func update(profile: Dictionary, delta: float, movement: Vector2, talking: bool, sitting: bool=false, floor_seat: bool=false) -> void:
+static func social_pose(key: String, sitting: bool, on_floor: bool) -> String:
+	return (("floor_" if on_floor else "chair_")+key) if sitting else key
+func update(profile: Dictionary, delta: float, movement: Vector2, talking: bool, sitting: bool=false, floor_seat: bool=false, listening: bool=false) -> void:
 	var posture_changed: bool = seated!=sitting
 	seated=sitting
 	floor_seated=floor_seat
@@ -81,6 +83,9 @@ func update(profile: Dictionary, delta: float, movement: Vector2, talking: bool,
 		if elapsed<float(info(actor,clip).get("duration",1)): return
 		reaction=""
 	var wanted: String = (("floor_talk" if talking else "floor_idle") if floor_seat else ("chair_talk_alt" if talking else "chair_idle")) if sitting else choose(profile,walking,talking)
+	if listening and not walking and not talking:
+		var listening_pose := social_pose("listen",sitting,floor_seat)
+		if STUDIO.available(actor,listening_pose): wanted=listening_pose
 	if not requested_action.is_empty() and STUDIO.available(actor,requested_action): wanted=requested_action
 	play(wanted)
 	elapsed += movement.length()/preload("res://scripts/visual/CharacterGait.gd").stride(clip,movement)*float(info(actor,clip).get("duration",1)) if walking and not sitting else maxf(0,delta)

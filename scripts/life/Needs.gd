@@ -37,6 +37,9 @@ func consume(item_id: String) -> Dictionary:
 	life.doctrine.event("consume",null,item_id)
 	for field in item.nutrition:
 		state.data.needs.player[field] = maxf(0,float(state.data.needs.player[field])-float(item.nutrition[field]))
+	if item_id in ["food.water","food.milk"]:
+		var animation=game.v07_home.founder_animation if game.inside_home else game.player.founder_animation
+		animation.react("drink")
 	return result(true,"Tükettin: "+str(item.name))
 
 func cook(recipe_id: String, property_id: String) -> Dictionary:

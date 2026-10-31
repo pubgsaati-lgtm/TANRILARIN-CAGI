@@ -357,6 +357,174 @@
       "playback_duration": 12.0,
       "max_frames": 24,
       "sample_fps": 8
+    },
+    "listen": {
+      "source": "sources/social/Listening.fbx",
+      "source_actor": "mixamo_shared",
+      "category": "social",
+      "loop": true,
+      "frames": 24,
+      "max_frames": 40,
+      "sample_fps": 8,
+      "sha256": "54443b05fdc25c1badaa6ca53792daf5095f632a86cd26a7d396fbcd948797c3"
+    },
+    "chair_listen": {
+      "source": "sources/social/Listening.fbx",
+      "source_actor": "mixamo_shared",
+      "category": "social",
+      "loop": true,
+      "frames": 24,
+      "max_frames": 40,
+      "sample_fps": 8,
+      "lower_pose": "chair",
+      "sha256": "54443b05fdc25c1badaa6ca53792daf5095f632a86cd26a7d396fbcd948797c3"
+    },
+    "floor_listen": {
+      "source": "sources/social/Listening.fbx",
+      "source_actor": "mixamo_shared",
+      "category": "social",
+      "loop": true,
+      "frames": 24,
+      "max_frames": 40,
+      "sample_fps": 8,
+      "lower_pose": "floor",
+      "sha256": "54443b05fdc25c1badaa6ca53792daf5095f632a86cd26a7d396fbcd948797c3",
+      "upright_torso": true
+    },
+    "carry_idle": {
+      "source": "sources/social/Carrying.fbx",
+      "source_actor": "mixamo_shared",
+      "category": "social",
+      "loop": true,
+      "frames": 24,
+      "max_frames": 40,
+      "sample_fps": 8,
+      "sha256": "170925fe31a8b9e284b5b63584171d5057ac5f6fc7443099357b24b64bbff9a7"
+    },
+    "drink": {
+      "source": "sources/social/Sitting Drinking.fbx",
+      "source_actor": "mixamo_shared",
+      "category": "social",
+      "loop": false,
+      "frames": 24,
+      "max_frames": 40,
+      "sample_fps": 8,
+      "lower_pose": "standing",
+      "source_range": [
+        211,
+        361
+      ],
+      "sha256": "d21a8a65a0f48c40fffcee5a41d138ba6c62e7045f9d4d739cdc54b235418ceb"
+    },
+    "chair_drink": {
+      "source": "sources/social/Sitting Drinking.fbx",
+      "source_actor": "mixamo_shared",
+      "category": "social",
+      "loop": false,
+      "frames": 24,
+      "max_frames": 40,
+      "sample_fps": 8,
+      "lower_pose": "chair",
+      "source_range": [
+        211,
+        361
+      ],
+      "sha256": "d21a8a65a0f48c40fffcee5a41d138ba6c62e7045f9d4d739cdc54b235418ceb"
+    },
+    "floor_drink": {
+      "source": "sources/social/Sitting Drinking.fbx",
+      "source_actor": "mixamo_shared",
+      "category": "social",
+      "loop": false,
+      "frames": 24,
+      "max_frames": 40,
+      "sample_fps": 8,
+      "lower_pose": "floor",
+      "source_range": [
+        211,
+        361
+      ],
+      "sha256": "d21a8a65a0f48c40fffcee5a41d138ba6c62e7045f9d4d739cdc54b235418ceb",
+      "upright_torso": true
+    },
+    "read": {
+      "source": "sources/idle/Breathing Idle (1).fbx",
+      "source_actor": "mixamo_shared",
+      "category": "social",
+      "loop": true,
+      "frames": 24,
+      "max_frames": 40,
+      "sample_fps": 8,
+      "lower_pose": "standing",
+      "procedural": "read",
+      "playback_duration": 6,
+      "sha256": "af8a66c1f022bde68d8000fd540146608d7d4c463fb35f5eeb48548a9d22307a"
+    },
+    "chair_read": {
+      "source": "sources/idle/Breathing Idle (1).fbx",
+      "source_actor": "mixamo_shared",
+      "category": "social",
+      "loop": true,
+      "frames": 24,
+      "max_frames": 40,
+      "sample_fps": 8,
+      "lower_pose": "chair",
+      "procedural": "read",
+      "playback_duration": 6,
+      "sha256": "af8a66c1f022bde68d8000fd540146608d7d4c463fb35f5eeb48548a9d22307a"
+    },
+    "floor_read": {
+      "source": "sources/idle/Breathing Idle (1).fbx",
+      "source_actor": "mixamo_shared",
+      "category": "social",
+      "loop": true,
+      "frames": 24,
+      "max_frames": 40,
+      "sample_fps": 8,
+      "lower_pose": "floor",
+      "procedural": "read",
+      "playback_duration": 6,
+      "sha256": "af8a66c1f022bde68d8000fd540146608d7d4c463fb35f5eeb48548a9d22307a",
+      "upright_torso": true
+    },
+    "give": {
+      "source": "sources/idle/Breathing Idle (1).fbx",
+      "source_actor": "mixamo_shared",
+      "category": "social",
+      "loop": false,
+      "frames": 24,
+      "max_frames": 40,
+      "sample_fps": 8,
+      "lower_pose": "standing",
+      "procedural": "give",
+      "playback_duration": 3,
+      "sha256": "af8a66c1f022bde68d8000fd540146608d7d4c463fb35f5eeb48548a9d22307a"
+    },
+    "receive": {
+      "source": "sources/idle/Breathing Idle (1).fbx",
+      "source_actor": "mixamo_shared",
+      "category": "social",
+      "loop": false,
+      "frames": 24,
+      "max_frames": 40,
+      "sample_fps": 8,
+      "lower_pose": "standing",
+      "procedural": "receive",
+      "playback_duration": 3,
+      "sha256": "af8a66c1f022bde68d8000fd540146608d7d4c463fb35f5eeb48548a9d22307a"
+    },
+    "clean": {
+      "source": "sources/idle/Breathing Idle (1).fbx",
+      "source_actor": "mixamo_shared",
+      "category": "social",
+      "loop": true,
+      "frames": 24,
+      "max_frames": 40,
+      "sample_fps": 8,
+      "lower_pose": "standing",
+      "procedural": "clean",
+      "playback_duration": 4,
+      "sha256": "af8a66c1f022bde68d8000fd540146608d7d4c463fb35f5eeb48548a9d22307a"
     }
   }
 }
