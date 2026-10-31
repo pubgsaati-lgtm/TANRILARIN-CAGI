@@ -74,7 +74,7 @@ static func paint_prayer(canvas: CanvasItem, at: Vector2, profile: Dictionary, s
 	if not model.is_empty() and not library.info(model,"kneel_pray").is_empty():
 		var animation=library.new()
 		animation.actor=model
-		animation.clip="kneel_pray"
+		animation.play("kneel_pray")
 		animation.elapsed=time
 		animation.facing=3
 		# Prayer mats are ground anchors, unlike elevated chairs.

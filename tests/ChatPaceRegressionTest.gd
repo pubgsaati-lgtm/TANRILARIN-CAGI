@@ -3,7 +3,7 @@ func _initialize() -> void: call_deferred("run")
 func run() -> void:
  var gait=load("res://scripts/visual/CharacterGait.gd")
  assert(gait.pace("walk",Vector2.RIGHT)<40.0)
- assert(is_equal_approx(gait.pace("walk",Vector2.RIGHT)/gait.stride("walk",Vector2.RIGHT),gait.pace("walk",Vector2.UP)/gait.stride("walk",Vector2.UP)))
+ assert(is_equal_approx(gait.pace("walk",Vector2.RIGHT),gait.pace("walk",Vector2.UP)))
  var game=load("res://scripts/Game.gd").new()
  root.add_child(game)
  await process_frame

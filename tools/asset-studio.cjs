@@ -5,6 +5,7 @@ const crypto=require("node:crypto");
 const persist=require("./studio-persist.cjs");
 const studioToken=crypto.randomBytes(32).toString("hex");
 const root=path.resolve(__dirname,"..");
+const projectIdentity=crypto.createHash("sha256").update(root.toLowerCase()).digest("hex");
 const launchPlaytest=require("./studio-play.cjs").createLauncher(root);
 let materialScan=null;
 function files(directory,prefix="assets") {
@@ -29,6 +30,7 @@ function handler(request,response) {
     if(origin&&origin!=="http://"+host){answer(response,403,{ok:false,error:"Başka sitelerden kayıt yasak."});return;}
     const url=new URL(request.url,"http://"+host);
     const route=decodeURIComponent(url.pathname);
+    if(route==="/studio-health"&&request.method==="GET"){answer(response,200,{app:"tanrilarin-cagi-toolkit",project:projectIdentity});return;}
     if(route==="/studio-materials"&&request.method==="POST"){
       if(origin!=="http://"+host||request.headers["x-studio-token"]!==studioToken){answer(response,403,{ok:false,error:"Yetkisiz tarama."});return;}
       materialScan??=require('./studio-materials.cjs').scan(root).finally(()=>{materialScan=null;});
@@ -81,7 +83,9 @@ function handler(request,response) {
   }
 }
 if(require.main===module) {
-  const server=http.createServer(handler);
-  server.listen(8765,"127.0.0.1",()=>console.log("Asset Studio: http://127.0.0.1:8765 - PNG tarama ve yedekli KAYDET; Ctrl+C ile kapat."));
+  require("./studio-server.cjs").start(handler,projectIdentity).then(({reused})=>{
+    console.log(reused?"Toolkit zaten açık. Mevcut sunucu kullanılabilir; ikinci sunucu başlatılmadı.":"Asset Studio: http://127.0.0.1:8765 - PNG tarama ve yedekli KAYDET; Ctrl+C ile kapat.");
+    console.log("Animasyon önizleme: http://127.0.0.1:8765/toolkit/action-studio.html");
+  }).catch(error=>{console.error(error.message);process.exitCode=1;});
 }
 module.exports={files,handler};

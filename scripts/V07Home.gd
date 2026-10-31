@@ -717,9 +717,20 @@ func _founder_floor_seat() -> bool:
 	var item: Dictionary = furniture[selected]
 	return int(item.get("type",-1)) in [7,9] or str(item.get("layer",""))=="floor" or "cushion" in str(item.get("asset","")) or "prayer_mat" in str(item.get("asset",""))
 
+func _prayer_venue() -> bool:
+	return building_kind() in ["mescit","mosque","worship","chapel"] or (life!=null and life.worship.data().venues.get(life.state.data.region_id,"")==life.home_id)
+
+func _founder_praying() -> bool:
+	if life==null: return false
+	return not life.personal_prayer.data().active.is_empty() or (life.player_action!=null and life.player_action.action in ["prayer","worship"]) or (seated and founder_animation.floor_seat and _prayer_venue())
+
+func _guest_praying(guest: Dictionary, position: Vector2) -> bool:
+	if guest.get("leaving_worship",false) or position.distance_to(Vector2(float(guest.x),float(guest.y)))>=5.0: return false
+	return str(guest.get("action","")) in ["prayer","worship"] or guest.get("worship_seated",false) or (guest.get("seated",false) and guest.get("floor_seat",false) and _prayer_venue())
+
 func _draw_actor() -> void:
 	draw_rect(Rect2(actor_position-Vector2(15,3),Vector2(30,8)),Color("161c2155"))
-	var praying: bool = life!=null and (not life.personal_prayer.data().active.is_empty() or (life.player_action!=null and life.player_action.action in ["prayer","worship"]))
+	var praying: bool = _founder_praying()
 	if praying:
 		facing = 3
 		preload("res://scripts/life/ActionVisual.gd").paint_prayer(self,actor_visual,CHARACTER.PLAYER_PROFILE,0,Time.get_ticks_msec()/1000.0,INTERIOR_ACTOR_SCALE)
@@ -767,7 +778,7 @@ func _draw_guest(guest: Dictionary) -> void:
 	# Legacy villagers have four sprite directions; retain the requested seat
 	# direction in data and use its vertical component until diagonal art exists.
 	if look>=4 and not guest_animations.has(key): look = 0 if look in [4,5] else 3
-	var praying: bool = str(guest.get("action","")) in ["prayer","worship"] and standing.distance_to(Vector2(float(guest.x),float(guest.y)))<5.0
+	var praying: bool = _guest_praying(guest,standing)
 	if praying:
 		look = 3
 		preload("res://scripts/life/ActionVisual.gd").paint_prayer(self,at,profile,int(guest.id),Time.get_ticks_msec()/1000.0,INTERIOR_ACTOR_SCALE)

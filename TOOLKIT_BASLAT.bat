@@ -18,5 +18,5 @@ echo.
 start "" "http://127.0.0.1:8765/toolkit/bridge.html"
 node tools\asset-studio.cjs
 echo.
-echo Toolkit sunucusu durdu.
+echo Bu baslatma penceresi tamamlandi. Yukaridaki sunucu durumuna bak.
 pause

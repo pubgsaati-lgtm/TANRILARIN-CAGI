@@ -17,7 +17,9 @@ func mat_position(item: Dictionary) -> Vector2:
 
 func is_mat(item: Dictionary) -> bool:
 	var asset: String = str(item.get("asset","")).get_file().to_lower()
-	return "seccade" in asset or "prayer_mat" in asset
+	var kind: String=str(state.data.properties.get(life.home_id,{}).get("building_kind",""))
+	var prayer_room: bool=kind in ["mescit","mosque","worship","chapel"] or life.worship.data().venues.get(state.data.region_id,"")==life.home_id
+	return "seccade" in asset or "prayer_mat" in asset or "saf_halisi" in asset or (prayer_room and item.get("seatable",false) and item.get("layer","")=="floor")
 
 func reserved(position: Vector2) -> bool:
 	if not npc_visit.is_empty() and Vector2(npc_visit.x,npc_visit.y).distance_to(position)<42: return true
@@ -39,7 +41,7 @@ func available() -> Dictionary:
 		var spot: Vector2 = mat_position(item)
 		if game.v07_home.actor_position.distance_to(spot)>45 or not clear_line(game.v07_home.actor_position,spot): continue
 		if reserved(spot): return result(false,"Seccade dolu veya cemaat için ayrılmış.")
-		return {"ok":true,"reason":"Bireysel ibadet 30 oyun dakikası sürer.","mat":str(item.get("studio_id",item.get("seat_id",""))),"x":spot.x,"y":spot.y}
+		return {"ok":true,"reason":"Bireysel ibadet %d oyun dakikası sürer." % DURATION_MINUTES,"mat":str(item.get("studio_id",item.get("seat_id",""))),"x":spot.x,"y":spot.y}
 	return result(false,"Ulaşılabilir boş bir seccadeye yaklaş.")
 
 func start() -> Dictionary:
@@ -47,7 +49,7 @@ func start() -> Dictionary:
 	var option: Dictionary = available()
 	if not option.ok: return option
 	data().active = {"venue":life.home_id,"floor":game.v07_home.current_floor,"region":state.data.region_id,"mat":option.mat,"x":option.x,"y":option.y,"last":state.now(),"minutes":0.0}
-	return result(true,"İbadete başladın. 30 oyun dakikası seccadenin yanında kal; ayrılmak ibadeti iptal eder.")
+	return result(true,"İbadete başladın. 60 oyun dakikası seccadenin yanında kal; ayrılmak ibadeti iptal eder.")
 
 func cancel() -> Dictionary:
 	data().active = {}
@@ -193,6 +195,14 @@ func position_reserved(position: Vector2) -> bool:
 # Add a small initial supply of mats to existing public prayer rooms without
 # replacing furniture. A saved marker respects later intentional removals.
 func ensure_public_mats(room) -> void:
+	# The saved Toolkit layout owns all decorative mats. Remove only our old
+	# migration-generated extras, never an explicitly authored object.
+	if room.studio_authored():
+		var authored: Array=life.interiors.rooms.get(life.home_id,[])
+		room.furniture.assign(room.furniture.filter(func(item):
+			var key: String=str(item.get("studio_id",""))
+			return not key.begins_with("public_prayer_mat_") or authored.any(func(spec): return str(spec.get("id",""))==key)))
+		return
 	var property: Dictionary = state.data.properties.get(life.home_id,{})
 	if not property.get("public_access",false) or property.get("building_kind","") not in ["mescit","tekke","dergah"] or property.get("personal_mats_initialized",false): return
 	for item in room.furniture:
