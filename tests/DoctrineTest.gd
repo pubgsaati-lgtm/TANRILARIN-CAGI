@@ -42,6 +42,7 @@ func run() -> void:
 	check(d.revoke_exception("rule_2",str(person.data.uid)).ok,"revoke exception")
 	check(d.route(person),"loyal follower heads home")
 	person.move_mode="routine"
+	person.data.trust=70 # A willing delegate must trust the leader.
 	check(d.assign(1,"steward").ok,"face to face delegate")
 	var donor=game.villagers[2]
 	donor.data.follower=true; donor.data.loyalty=80; donor.data.money=10

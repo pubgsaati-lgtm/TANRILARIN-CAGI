@@ -300,6 +300,10 @@ func advance(now: float) -> void:
 		for candidate in game.villagers:
 			if str(candidate.data.uid)==uid: person=candidate
 		if person==null or person.data.get("dead",false) or not person.data.get("follower",false) or person.data.get("community_role","")!=entry.role or life.operations.reserved(uid): continue
+		var willingness: Dictionary = life.duty_consent.evaluate(person.data,str(entry.role))
+		if not willingness.ok:
+			entry.report=str(willingness.reason)
+			continue
 		var success:=int(person.data.get("loyalty",0))>=45
 		entry.influence=mini(100,int(entry.influence)+(1 if success else 0))
 		entry.report="Bugün güven kazanamadı; sadakat düşük."

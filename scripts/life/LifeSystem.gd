@@ -1,6 +1,12 @@
 extends Node
 
 var game
+var offscreen_village = preload("res://scripts/life/OffscreenVillage.gd").new()
+var village_calendar = preload("res://scripts/life/VillageCalendar.gd").new()
+var road_discoveries = preload("res://scripts/life/RoadDiscoveries.gd").new()
+var outlook = preload("res://scripts/life/WorldOutlook.gd").new()
+var travel_conditions = preload("res://scripts/life/TravelConditions.gd").new()
+var duty_consent = preload("res://scripts/life/DutyConsent.gd").new()
 var lodge = preload("res://scripts/life/LodgeLife.gd").new()
 var conversation_care = preload("res://scripts/life/ConversationCare.gd").new()
 var conversation = preload("res://scripts/life/LiveConversation.gd").new()
@@ -111,6 +117,12 @@ func setup(owner_game) -> void:
 	visual_props.setup(self)
 	personality.setup(self)
 	progression.setup(self)
+	offscreen_village.setup(self)
+	village_calendar.setup(self)
+	road_discoveries.setup(self)
+	outlook.setup(self)
+	travel_conditions.setup(self)
+	duty_consent.setup(self)
 	quick = preload("res://scripts/life/QuickInteraction.gd").new()
 	quick.life = self
 	game.ui.add_child(quick)
@@ -344,6 +356,7 @@ func advance(from: float, to: float) -> void:
 	activities.advance(from,to)
 	personal_prayer.advance(from,to)
 	daily.advance(from,to)
+	offscreen_village.advance(from,to)
 	stories.advance(to)
 	demography.advance(to)
 	relationships.advance()

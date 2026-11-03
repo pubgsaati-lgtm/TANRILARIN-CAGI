@@ -54,5 +54,6 @@ func cook(recipe_id: String, property_id: String) -> Dictionary:
 	var cooking_time := float(recipe.minutes)
 	if life.community.has_role("cook",state.data.region_id): cooking_time *= 0.8
 	game._advance_time(cooking_time)
+	if game.game_over or not game.inside_home or not game.fire_lit or life.home_id!=property_id: return result(false,"Pişirme kesildi; yemek tamamlanmadı.")
 	game.omens.rules.set_amount(recipe.output,life.economy.count(recipe.output)+1)
 	return result(true,"Yemek hazır.")

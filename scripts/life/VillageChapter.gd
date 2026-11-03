@@ -90,7 +90,8 @@ func room_use(identifier: String) -> void:
 		life.quick.button("Hikâye günlüğü",func(): life.quick.hide(); life.open("stories"))
 	elif identifier=="supper":
 		life.quick.clear("Ortak sofra")
-		life.quick.feedback.text=feast_hint()
+		life.quick.feedback.text=feast_hint()+"\n"+life.village_calendar.summary()
+		life.quick.button("Mevsim sofrasında ekmek paylaş",func(): life.quick.feedback.text=life.village_calendar.share().reason)
 		action_button("Sofrayı paylaş", "serve_feast")
 		life.quick.button("Menüyü kapatıp handa bekle",life.quick.hide)
 	elif identifier=="ledger":

@@ -61,12 +61,15 @@ func assign(identifier: int, role: String) -> Dictionary:
 	var person = npc(identifier)
 	if person == null or not person.data.get("follower",false) or person.data.get("dead",false) or life.operations.reserved(str(person.data.get("uid",""))): return result(false,"Uygun mürit seç.")
 	if role not in ["","tailor","cook","messenger","host","spokesperson","steward","teacher"]: return result(false,"Görev bilinmiyor.")
+	if not role.is_empty() and (not known(person) or not nearby(person) or busy()): return result(false,"Sorumluluğu tanıdığın kişiyle yüz yüze konuş.")
+	var decision: Dictionary = life.duty_consent.evaluate(person.data,role)
+	if not decision.ok: return decision
 	person.data.community_role = role
-	return result(true,"Sorumluluk verildi: "+role)
+	return decision
 
 func has_role(role: String, region: String) -> bool:
 	for member in life.regions.people(region):
-		if member.get("community_role","") == role and member.get("follower",false) and not member.get("dead",false) and not life.operations.reserved(str(member.get("uid",""))): return true
+		if member.get("community_role","") == role and member.get("follower",false) and not member.get("dead",false) and not life.operations.reserved(str(member.get("uid",""))) and life.duty_consent.evaluate(member,role).ok: return true
 	return false
 
 func spread(message: String) -> void:

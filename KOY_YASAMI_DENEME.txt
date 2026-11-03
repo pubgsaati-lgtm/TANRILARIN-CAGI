@@ -1,0 +1,36 @@
+KÖY YAŞAMI GÜNCELLEMESİ — DENEME
+
+Yeni ekran: I > Dünya > Köy yaşamı. N günlüğünde de bağlantısı var.
+Bu ekran bilgi verir; uzaktan görev tamamlamaz veya bilinmeyen kişileri tanıtmaz.
+
+1. Güney çıkışına git. Köyler ekranındaki yol süresine ve erzak bilgisine bak.
+   Yağmur/kar yolu yavaşlatır; hem yürüyüşte hem hızlı yolculukta zaman maliyeti artar.
+2. Diyar yolunda yeni yerler: kulübe (650,400), yıkık değirmen (2050,1450),
+   eski yol mezarı (3050,1400). Yaklaş, E; 2 incele, 3 ayrıl.
+   Kulübe/mezar: 1 mum, 30 dk, araştırma ipucu. Büyü doğrudan öğrenilmez.
+   Değirmen: çantadan 2 tahta, 40 dk, 2 ekmek. Sonuçlar bir kez alınır.
+   Bu üç yer mevcut bina/kaya görsellerini kullanıyor; yeni özel bina sanatı değildir.
+3. Karakuyu Hanı: mevsimin ilk üç günü ve her yedinci gün 17.00–20.00.
+   Ortak masaya yaklaş; mevsim sofrasında ekmek paylaş. Gerçekten en az iki
+   konuk gelmeli, her biri için bir ekmek gerekli. Günlük katkı bir defadır.
+4. Bir müritle yüz yüze sorumluluk konuş. Güven/sadakat, açlık, sağlık,
+   öğreticilik bilgisi ve haberci için tek yetişkin ebeveyn olma durumu etkiler.
+   Sonradan sağlığı bozulan sorumlu işini sürdüremez; nedeni rapora yansır.
+5. Başka köydeki insanlar 17.00 alışverişinde gerçek stok ve para kullanır.
+   Aynı evde yaşayan aile bireylerinin ilişkisi 19.00'da ilerler; gerilim varsa azalır.
+   Aynı gün tekrar işlem veya kayıt yükleme satın alma/ilişki artışını çoğaltmaz.
+6. Mevcut Leyla–İlyas–Emre hikâyesi, yemek pişirme, mevsim hazırlığı,
+   kitap/ayin masası araştırması ve topluluk ilerleyişi yeni ekrandan takip edilir.
+
+KAPSAM
+Yeni keşifler, gönüllü görev koşulları, yol hava etkisi, mevsim sofrası ve
+köy dışı alışveriş/aile ilerleyişi eklendi. Diğer başlıklarda mevcut sistemler bağlandı.
+Ev bahçesi üretimi, yeni düğün sahneleri ve köyler arası görsel yol arkadaşı
+sistemi bu pakette eklenmedi. İtibar göstergesi tanıdığın kişilerin mevcut güvenini
+özetler; ayrı bir gizli evrensel itibar puanı üretmez.
+
+TEST
+PowerShell: ./tests/RunContent.ps1 -Test VillageLoopTest
+PowerShell: ./tests/RunContent.ps1 -Test WorldAutonomyTest
+PowerShell: ./tests/RunContent.ps1 -Test OffscreenTimeTest
+Bunlar izole kayıtla çalışır; kişisel kaydını kullanmaz.

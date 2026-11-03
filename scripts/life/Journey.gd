@@ -41,7 +41,7 @@ func begin() -> Dictionary:
 	encounter = ""
 	data().merge({"active":true,"x":PLACES[life.state.data.region_id].x,"y":PLACES[life.state.data.region_id].y,"origin":life.state.data.region_id},true)
 	show()
-	return {"ok":true,"reason":"Yola çıktın. Kamp ve köy işaretlerine yaklaş; E ile etkileş."}
+	return {"ok":true,"reason":"Yola çıktın. Kamp ve köy işaretlerine yaklaş; E ile etkileş. "+life.travel_conditions.lines()[0]}
 
 func arrive(region: String) -> Dictionary:
 	if life.exploration.cave().inside: return {"ok":false,"reason":"Önce mağaradan çık."}
@@ -61,14 +61,14 @@ func step(direction: Vector2, delta: float) -> void:
 		else: facing = 0 if direction.y>0 else 3
 	var location: Dictionary = life.exploration.cave() if life.exploration.cave().inside else data()
 	var previous := Vector2(location.x,location.y)
-	var motion: Vector2 = direction.limit_length()*260*life.requests.movement_multiplier(life.exploration.data().player)*clampf(delta,0,0.1)
+	var motion: Vector2 = direction.limit_length()*260*life.travel_conditions.pace()*life.requests.movement_multiplier(life.exploration.data().player)*clampf(delta,0,0.1)
 	var at: Vector2 = ROOM.move(previous,motion) if life.exploration.cave().inside else (previous+motion).clamp(Vector2(80,120),Vector2(3520,1680))
 	location.x = at.x
 	location.y = at.y
 	data().walked = float(data().get("walked",0))+previous.distance_to(at)
 	while float(data().walked)>=100:
 		data().walked -= 100
-		life.game._advance_time(5)
+		life.game._advance_time(5.0/life.travel_conditions.pace())
 		if life.game.game_over: break
 
 func interact() -> void:
@@ -91,6 +91,11 @@ func interact() -> void:
 			var response: Dictionary = life.exploration.inspect(site)
 			hint = response.reason
 			if response.ok: encounter = site
+			return
+	for id in life.road_discoveries.PLACES:
+		if life.road_discoveries.near(id):
+			hint=life.road_discoveries.inspect(id)
+			encounter="road:"+id
 			return
 	for identifier in PLACES:
 		if Vector2(data().x,data().y).distance_to(PLACES[identifier])>75: continue
@@ -123,7 +128,9 @@ func _input(event: InputEvent) -> void:
 	if not visible or not event is InputEventKey or not event.pressed or event.echo: return
 	if event.keycode==KEY_E: interact()
 	elif event.keycode in [KEY_2,KEY_3,KEY_4] and not encounter.is_empty():
-		hint = life.exploration.choose(encounter,int(event.keycode)-KEY_0).reason
+		if encounter.begins_with("road:"):
+			hint=life.road_discoveries.choose(encounter.trim_prefix("road:"),int(event.keycode)-KEY_0).reason
+		else: hint = life.exploration.choose(encounter,int(event.keycode)-KEY_0).reason
 	elif event.keycode==KEY_F5: life.game._save_game(); hint = "Yolculuk kaydedildi."
 	elif event.keycode==KEY_1: hint = life.needs.consume("food.bread").reason
 	elif event.keycode==KEY_ESCAPE: hint = "Yolculuğu bitirmek için köy girişine ulaş. F5 ile yolda kaydedebilirsin."
@@ -144,6 +151,8 @@ func _draw() -> void:
 		var near_site := false
 		for at in life.exploration.SITES.values():
 			if point.distance_to(at)<180: near_site = true
+		for at in life.road_discoveries.PLACES.values():
+			if point.distance_to(at)<160: near_site = true
 		for at in PLACES.values():
 			if point.distance_to(at)<130: near_site = true
 		if near_site: continue
@@ -164,6 +173,10 @@ func _draw() -> void:
 		var sprite_rect := Rect2(marker-Vector2(dimensions.x/2,dimensions.y-35),dimensions)
 		draw_texture_rect(SITES[site],sprite_rect,false)
 		draw_string(ThemeDB.fallback_font,marker+Vector2(-60,50),life.exploration.NAMES[site],HORIZONTAL_ALIGNMENT_LEFT,-1,17,Color("fff0c7"))
+	for id in life.road_discoveries.PLACES:
+		var at: Vector2 = life.road_discoveries.PLACES[id]+camera
+		draw_texture_rect(HOUSE if id=="cabin" else ROCKS,Rect2(at-Vector2(65,100),Vector2(130,120)),false)
+		draw_string(ThemeDB.fallback_font,at+Vector2(-70,48),life.road_discoveries.NAMES[id],HORIZONTAL_ALIGNMENT_LEFT,-1,17,Color("fff0c7"))
 	var frame := int(elapsed*8)%4 if moving else 0
 	CHARACTER.paint(self,size/2,{},0,facing,frame)
 	draw_rect(Rect2(0,0,size.x,100),Color("111a20"))

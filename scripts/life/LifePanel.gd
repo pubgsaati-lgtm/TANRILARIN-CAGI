@@ -20,7 +20,7 @@ const GROUPS := {
 	"Topluluk":[["community","Kıyafet / Ekipman"],["gatherings","Vaaz / Takvim"],["meetings","Toplantı"],["stories","Sözler / Görevler"],["leadership","Liderlik / Halef"],["politics","Yorumlar / Gruplar"],["consequences","Kararların yankısı"],["history","Tarihçe"]],
 	"Mülk":[["properties","Mülk"],["housing","Göç / Yerleşim"],["hauling","Taşıma / Tereke"]],
 	"İnanç":[["faith_books","Kutsal / Dinî kitap"],["islam","İslam kaynakları"],["spells","Büyüler"],["doctrine","Öğreti / Yasaklar"],["targets","Hedef rehberi"],["operations","Operasyonlar"],["worship","İbadet / Meslek"]],
-	"Dünya":[["seasonal","Sıcaklık / Hazırlık"],["mystery","Gizemler"],["regions","Köyler"],["shops","Alışveriş"],["settlement","İşyerleri"],["zones","Özel bölgeler"]]
+	"Dünya":[["outlook","Köy yaşamı"],["seasonal","Sıcaklık / Hazırlık"],["mystery","Gizemler"],["regions","Köyler"],["shops","Alışveriş"],["settlement","İşyerleri"],["zones","Özel bölgeler"]]
 }
 var categories: VBoxContainer
 var subnav: HFlowContainer
@@ -184,6 +184,7 @@ func render() -> void:
 		child.queue_free()
 	if not life.events.error.is_empty(): text(body,life.events.error)
 	match page:
+		"outlook": preload("res://scripts/life/WorldOutlook.gd").render(self)
 		"seasonal":
 			for line in life.seasonal.status_lines(): text(body,line)
 			button(body,"Hazırlık ve yardım ekranı",func(): life.close(); life.seasonal.open_panel())
@@ -520,7 +521,7 @@ func spells_page() -> void:
 
 func regions_page() -> void:
 	button(body,"Diyar yoluna çık · WASD ile yolculuk",func(): perform(func(): return life.journey.begin()))
-	text(body,"Yolculuk: köyün güney çıkışı · 120 dakika · ihtiyaçların artar.")
+	for line in life.travel_conditions.lines(): text(body,line)
 	for region in life.regions.summary():
 		text(body,"%s · %d mürit" % [region.name,region.followers])
 		text(body,str(life.blueprint.region(region.id).get("culture","")))

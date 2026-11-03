@@ -102,11 +102,12 @@ func travel(region: String) -> Dictionary:
 	if game.inside_home or busy() or game._dialog_active() or game.player.position.distance_to(Vector2(1250,1500)) > 85: return result(false,"Köyün güney çıkışına git; önce mevcut işini bitir.")
 	life.close()
 	life.calls.cancel()
-	game._advance_time(120)
+	var duration: int = life.travel_conditions.minutes()
+	game._advance_time(duration)
 	if game.game_over: return result(false,"Yolculukta yaşamını yitirdin.")
 	capture_current()
 	load_region(region)
-	game._event(catalog.entries[region].name+" köyüne ulaştın. Yolculuk: 120 dakika.")
+	game._event(catalog.entries[region].name+" köyüne ulaştın. Yolculuk: %d dakika." % duration)
 	return result(true,"Köye ulaştın.")
 
 func load_region(region: String) -> void:

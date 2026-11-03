@@ -56,6 +56,7 @@ func read_letter() -> Dictionary:
 func show_journal() -> void:
 	var current := objective()
 	life.quick.clear("Eve dönüş · İlk bölüm · N")
+	life.quick.button("Köy yaşamını ve hazırlıkları takip et",func(): life.quick.hide(); life.open("outlook"))
 	life.quick.feedback.text = current.title+"\n"+current.detail
 	var grid := GridContainer.new()
 	grid.columns = 2
