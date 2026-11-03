@@ -61,6 +61,7 @@ func accept_private(id: int) -> Dictionary:
 	var needs: Dictionary = life.requests.describe(id)
 	var topic: String = "health" if needs.get("health",false) else ("food" if int(needs.get("food",0))>=50 else "money")
 	if not life.conversation_care.needed(person,topic): return result(false,"İhtiyaç artık geçerli değil.")
+	var previous_turn: Dictionary=life.conversation.data().pending.duplicate(true)
 	private_position=game.v07_home.guest_positions.get(str(id),game.v07_home.ENTRY)
 	private_venue=life.home_id
 	life.conversation.end()
@@ -79,7 +80,9 @@ func accept_private(id: int) -> Dictionary:
 	game.v07_home.guest_frame=guests()
 	game.v07_home.guest_positions[str(id)]=private_position
 	life.conversation.add_line("Sohbet","Özel görüşme başladı. Yalnız bu ziyaretçiye söz verilir.")
-	life.conversation.give_floor(id,true)
+	if int(previous_turn.get("npc",-1))==id:
+		life.conversation.data().pending=previous_turn
+	else: life.conversation.give_floor(id,true)
 	return result(true,"Özel görüşme · yardım için ziyaretçiye yaklaş.")
 func guests() -> Array:
 	if private_id<0 or not game.inside_home or private_venue!=life.home_id: return []

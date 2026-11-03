@@ -28,7 +28,7 @@ func data() -> Dictionary:
 	var root: Dictionary = life.community.data()
 	if not root.has("conversation"): root.conversation = {"active":false,"venue":"","topic":"mercy","book":"","log":[],"asked":{},"resolved":{},"pending":{},"present":[],"serial":0}
 	if not root.conversation.has("resolved"): root.conversation.resolved = {}
-	for key in ["events","last_summary","joined","left"]:
+	for key in ["events","last_summary","joined","left","recalled"]:
 		if not root.conversation.has(key): root.conversation[key] = []
 	for key in ["arrived","departures"]:
 		if not root.conversation.has(key): root.conversation[key] = {}
@@ -68,6 +68,7 @@ func start() -> Dictionary:
 	data().serial = 0
 	data().venue = life.home_id
 	data().events = []
+	data().recalled = []
 	data().joined = []
 	data().left = []
 	data().arrived = {}
@@ -174,7 +175,7 @@ func give_floor(id: int, private_followup: bool = false) -> Dictionary:
 	if not known(person):
 		state.data.known_people[str(person.data.uid)] = true
 		add_line(str(person.data.name),"Ben "+str(person.data.name)+". Bir şey sormak istiyorum.")
-	var memory: String = life.conversation_care.recall(person.data)
+	var memory: String = recall_once(person.data)
 	if not memory.is_empty(): add_line(str(person.data.name),memory)
 	add_line(str(person.data.name),str(topic.question))
 	speech_seconds=0
@@ -236,8 +237,9 @@ func answer(index: int) -> Dictionary:
 	else:
 		if life.personality.reluctant(person.data): reaction += " Daha önceki sözün de aklımda."
 	if needs_followup:
-		reaction += " İhtiyacımı şimdi konuşabilir miyiz? Yardım edeceksen ne zaman olacağını da bilmek isterim."
+		reaction += (" O zaman kesin bir söz vermeden önce ayrıntısını konuşalım." if index==2 else " İhtiyacımı şimdi konuşabilir miyiz? Yardım edeceksen ne zaman olacağını da bilmek isterim.")
 	social.enqueue(int(person.data.id),reaction)
+	social.response_witness(int(person.data.id),str(pending.topic.get("need","")),int(answer.trust)>=0)
 	if int(answer.trust)>0 and int(person.data.get("doubt",0))<60:
 		game.v07_home.react_guest(int(person.data.id),"clap" if int(person.data.get("trust",0))>=80 else "nod")
 	elif int(answer.trust)<0: game.v07_home.react_guest(int(person.data.id),"disappointed")
@@ -300,7 +302,7 @@ func tick(delta: float) -> void:
 			add_line("Sohbet",name+" sohbete katıldı.")
 			social.greet(id)
 			life.lodge.habits.arrived(id)
-			var memory: String = life.conversation_care.recall(npc(id).data)
+			var memory: String = recall_once(npc(id).data) if known(npc(id)) else ""
 			if known(npc(id)) and not memory.is_empty(): add_line(name,memory)
 			if life.lodge.is_lodge(): life.lodge.room().dirt=minf(100,float(life.lodge.room().dirt)+1)
 			if id not in data().joined: data().joined.append(id)
@@ -390,3 +392,12 @@ func departure_guests() -> Array:
 			guest.x=at.x; guest.y=at.y
 		found.append(guest)
 	return found
+
+func recall_once(profile: Dictionary) -> String:
+	var uid=str(profile.uid)
+	if uid in data().recalled: return ""
+	var memory=life.conversation_care.recall(profile)
+	if not memory.is_empty():
+		data().recalled.append(uid)
+		while data().recalled.size()>128: data().recalled.pop_front()
+	return memory

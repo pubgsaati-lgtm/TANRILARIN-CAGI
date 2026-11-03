@@ -58,6 +58,7 @@ func purchase(person, identifier: String) -> bool:
 		profile.personal_stock[item] = int(profile.personal_stock.get(item,0))+1
 		profile.daily_purchase = day
 		profile.last_purchase = identifier+": "+item
+		life.conversation_care.outcomes().purchase(profile,item,price)
 		return true
 	return false
 

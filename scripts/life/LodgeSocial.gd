@@ -7,6 +7,7 @@ var queue: Array=[]
 var reactions: Array=[]
 var speaking=-1
 var remaining=0.0
+var quiet=0.0
 func setup(owner) -> void: owner_ref=weakref(owner)
 func clear_speaker() -> void:
 	if speaking>=0:
@@ -15,6 +16,7 @@ func clear_speaker() -> void:
 	speaking=-1
 	remaining=0
 func reset() -> void:
+	quiet=0
 	clear_speaker()
 	queue.clear()
 	reactions.clear()
@@ -44,6 +46,8 @@ func react_to_topic() -> void:
 		elif not chat.question_for(person).is_empty() and int(person.data.get("interest",0))>=40: kind="nod"
 		if not kind.is_empty(): reactions.append({"id":id,"kind":kind,"after":0.5+float(posmod((str(person.data.uid)+str(chat.data().serial)).hash(),60))/10.0})
 func tick(delta: float) -> void:
+	quiet=maxf(0,quiet-delta)
+	if remaining>0 and remaining<=delta: quiet=2.0
 	remaining=maxf(0,remaining-delta)
 	if remaining<=0: clear_speaker()
 	for event in reactions.duplicate():
@@ -51,7 +55,9 @@ func tick(delta: float) -> void:
 		if event.after<=0:
 			if event.id in chat.audience(): chat.game.v07_home.react_guest(event.id,event.kind)
 			reactions.erase(event)
-	if chat.player_speaking() or remaining>0 or not chat.data().pending.is_empty(): return
+	var pending: Dictionary=chat.data().pending
+	var unanswered=not pending.is_empty() and not chat.data().resolved.has("chat:"+str(pending.get("key","")))
+	if chat.player_speaking() or remaining>0 or quiet>0 or unanswered: return
 	while not queue.is_empty():
 		var item: Dictionary=queue.pop_front()
 		if item.id not in chat.audience(): continue
@@ -65,3 +71,13 @@ static func seat_score(profile: Dictionary, known_person: bool, slot: Dictionary
 	var distance=Vector2(slot.x,slot.y).distance_to(speaker)
 	var cautious=not known_person or int(profile.get("trust",0))<40 or int(profile.get("doubt",0))>=60
 	return (100000.0 if slot.get("standing",false) else 0.0)+(float(-slot.y) if cautious else distance)
+
+func response_witness(speaker: int, need: String, supportive: bool) -> void:
+	if chat.life.lodge.private_id>=0 or need not in ["food","money","health"]: return
+	for id in chat.audience():
+		if id==speaker: continue
+		var person=chat.npc(id)
+		if not chat.life.conversation_care.disclosed(id,need) or not chat.life.conversation_care.needed(person,need): continue
+		if int(person.data.get("trust",0))<45: continue
+		enqueue(id,"Benim de benzer bir ihtiyacım var; aynı soruyu tekrarlamayayım, açıklamanı dinledim." if supportive else "Bu cevap benim kaygımı da gidermedi. Biraz düşünmek istiyorum.")
+		break

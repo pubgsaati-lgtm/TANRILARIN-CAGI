@@ -32,8 +32,13 @@ func run() -> void:
 		person.data.personal_stock.clear()
 		var shop: Dictionary = game.life.state.data.shops["karakuyu.market"]
 		var stock: int = shop.stock["food.bread"]
+		game.life.conversation_care.outcomes().fund(person.data,3)
+		check(game.life.conversation_care.outcomes().recall(person.data).is_empty(),"donation does not invent a purchase")
 		check(game.life.daily.purchase(person,"karakuyu.market"),"actual shop purchase")
 		check(person.data.money==18 and shop.stock["food.bread"]==stock-1,"purchase transfers price and stock")
+		check(not game.life.conversation_care.outcomes().recall(person.data).is_empty(),"actual purchase creates aid outcome")
+		check(game.life.conversation_care.outcomes().record_for(person.data).funds==1,"only spent support consumed")
+		check(game.life.state.restore(game.life.state.snapshot()).is_empty(),"aid outcome saves")
 		person.position = Vector2.ZERO
 		check(not game.life.daily.purchase(person,"karakuyu.market"),"no remote shopping")
 		check(game.life.daily.phase(person.data,23*60)=="sleep","night sleep")

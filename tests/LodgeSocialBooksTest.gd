@@ -23,6 +23,8 @@ func run() -> void:
 	chat.social.tick(0.1)
 	check(chat.social.speaking==1 and chat.social.queue.size()==1,"greetings serialized")
 	chat.social.tick(10)
+	check(chat.social.speaking==-1,"quiet pause between guests")
+	chat.social.tick(2.1)
 	check(chat.social.speaking==2 and game.villagers[1].bubble_timer==0,"previous speaker stopped")
 	chat.social.reset()
 	chat.give_floor(1)

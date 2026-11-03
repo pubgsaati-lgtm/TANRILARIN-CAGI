@@ -48,7 +48,7 @@ static func validate(data: Dictionary) -> Array[String]:
 						if not line is Dictionary or not line.get("who") is String or not line.get("text") is String: errors.append("Sohbet satırı geçersiz")
 				for field in ["arrived","departures"]:
 					if not chat.get(field,{}) is Dictionary: errors.append("Sohbet ziyaretçisi geçersiz")
-				for field in ["joined","left"]:
+				for field in ["joined","left","recalled"]:
 					if not chat.get(field,[]) is Array: errors.append("Sohbet katılım listesi geçersiz")
 				for field in ["events","last_summary"]:
 					if not chat.get(field,[]) is Array or chat.get(field,[]).size()>100: errors.append("Sohbet özeti geçersiz")
@@ -67,7 +67,19 @@ static func validate(data: Dictionary) -> Array[String]:
 					if not job is Dictionary: errors.append("Yardım sözü geçersiz"); continue
 					if not job.get("id") is String or job.get("id") in ids or not job.get("uid") is String or not job.get("region") is String or not CATALOG.integer(job.get("npc"),0,100000): errors.append("Yardım sözü kişisi geçersiz")
 					ids.append(job.get("id"))
+					if not CATALOG.integer(job.get("amount",1),1,10000) or not CATALOG.integer(job.get("delivered",0),0,int(job.get("amount",1))): errors.append("Yardım sözü miktarı geçersiz")
 					if job.get("kind") not in ["food","health","money"] or job.get("status") not in ["pending","fulfilled","broken","closed"] or not time(job.get("created")) or not time(job.get("due")): errors.append("Yardım sözü süresi geçersiz")
+				var people=care.get("people",{})
+				if not people is Dictionary or people.size()>256: errors.append("Yardım geçmişi geçersiz")
+				else:
+					for uid in people:
+						var entry=people[uid]
+						if not uid is String or not entry is Dictionary: errors.append("Yardım kişisi geçersiz"); continue
+						if not CATALOG.integer(entry.get("funds"),0,100000) or not entry.get("outcome") is String or not time(entry.get("at")): errors.append("Yardım sonucu geçersiz")
+						if not entry.get("revealed") is Array or entry.get("revealed",[]).size()>3: errors.append("İhtiyaç bilgisi geçersiz")
+						else:
+							for kind in entry.revealed:
+								if kind not in ["money","food","health"]: errors.append("İhtiyaç türü geçersiz")
 	for meeting in data.meetings.values():
 		if not meeting is Dictionary or not meeting.get("custom",false): continue
 		for field in ["decisions","positions"]:

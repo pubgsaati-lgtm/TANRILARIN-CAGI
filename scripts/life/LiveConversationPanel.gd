@@ -216,7 +216,7 @@ func refresh() -> void:
 	var meeting: Dictionary = life.state.data.meetings.get(broadcast.get("meeting",""),{})
 	status.text = "Dinleyen %d · Söz isteyen %d · Haber ulaşan %d" % [chat.audience().size(),chat.waiting().size(),meeting.get("notified_ids",[]).size()] if chat.data().active else "Sohbet sona erdi · sonuçlar kaydedildi"
 	var pending: Dictionary = chat.data().pending
-	var signature := JSON.stringify([pending,chat.waiting(),life.conversation_care.promises(),chat.data().resolved,life.game.coins])
+	var signature := JSON.stringify([pending,chat.waiting(),life.conversation_care.promises(),chat.data().resolved,life.game.coins,life.conversation_care.data().get("people",{})])
 	if signature!=reply_signature:
 		reply_signature=signature
 		clear_box(replies)
@@ -231,21 +231,31 @@ func refresh() -> void:
 			var id: int = int(pending.npc)
 			var person = chat.npc(id)
 			label(replies,life.conversation_care.details(id))
-			for kind in ["food","health","money"]:
+			for kind in [str(pending.topic.get("need",""))]:
 				if not life.conversation_care.needed(person,kind): continue
 				var need: String = kind
+				if not life.conversation_care.disclosed(id,need):
+					button(replies,"İhtiyacını anlatmak ister misin?",func(): notice.text=life.conversation_care.disclose(id,need).reason; reply_signature=""; refresh())
+					continue
+				var deadline=SpinBox.new()
+				deadline.min_value=1
+				deadline.max_value=168
+				deadline.value=24
+				deadline.suffix=" saat içinde"
+				replies.add_child(deadline)
 				var caption: String = {"food":"Ekmek ver · 1 adet","health":"Uygun ilacı uygula","money":"Para ver · en fazla 5 altın"}[kind]
 				if need=="money":
 					var amount=SpinBox.new()
 					amount.min_value=1
-					amount.max_value=maxi(1,mini(int(life.game.coins),int(life.requests.describe(id).money)))
+					amount.max_value=maxi(1,int(life.requests.describe(id).money))
 					amount.value=minf(5,amount.max_value)
 					amount.suffix=" altın"
 					replies.add_child(amount)
 					button(replies,"Seçtiğin miktarı ver · yanına yaklaş",func(): notice.text=life.conversation_care.help(id,"money",int(amount.value)).reason; reply_signature=""; refresh())
+					button(replies,"Seçtiğin miktar ve süreyle söz ver",func(): notice.text=life.conversation_care.promise(id,"money",int(amount.value),int(deadline.value)).reason; refresh())
 				else:
 					button(replies,caption,func(): notice.text=life.conversation_care.help(id,need).reason; reply_signature=""; refresh())
-				button(replies,"Bir gün içinde "+{"food":"yemek","health":"bakım","money":"para"}[kind]+" sözü ver",func(): notice.text=life.conversation_care.promise(id,need).reason; refresh())
+					button(replies,"Seçilen sürede bir "+("öğün" if need=="food" else "bakım")+" sözü ver",func(): notice.text=life.conversation_care.promise(id,need,1,int(deadline.value)).reason; refresh())
 			button(replies,"Söz sırasını bitir",func(): chat.finish_turn())
 		else:
 			for id in chat.waiting():
@@ -274,7 +284,7 @@ func refresh() -> void:
 	for job in life.conversation_care.promises():
 		if job.status!="pending": continue
 		var profile: Dictionary = life.regions.profile(job.region,int(job.npc))
-		summary_text.text += str(profile.get("name","Tanıdık"))+" · "+{"food":"yemek","health":"bakım","money":"para"}.get(job.kind,job.kind)+" · kalan %d saat\n" % maxi(0,ceili((float(job.due)-life.state.now())/60.0))
+		summary_text.text += str(profile.get("name","Tanıdık"))+" · "+{"food":"yemek","health":"bakım","money":"para"}.get(job.kind,job.kind)+" · %d/%d ulaştı · kalan %d saat\n" % [int(job.get("delivered",0)),int(job.get("amount",1)),maxi(0,ceili((float(job.due)-life.state.now())/60.0))]
 func game_redraw() -> void: life.game.v07_home.queue_redraw()
 func update_range() -> void:
 	life.broadcast_equipment.preview_mode = ["normal","megaphone","speaker"][mode.selected]

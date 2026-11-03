@@ -27,7 +27,10 @@ static func choose(base: Dictionary, profile: Dictionary, asked: Dictionary, var
     result.question="Geçen konuşmamızdan sonra başka bir noktayı merak ettim. "+str(result.question)
     break
   result.answers=item.answers.duplicate(true)
-  if int(profile.get("doubt",0))>=60: result.question="İkna olmakta zorlanıyorum. "+str(result.question)
+  if int(profile.get("doubt",0))>=60: result.question="Sözlerini davranışlarınla karşılaştırıyorum. "+str(result.question)
+  elif int(profile.get("trust",0))<40: result.question="Seni henüz pek tanımıyorum; yine de sormak istiyorum. "+str(result.question)
+  elif int(profile.get("education",{}).get("faith",0))>=60: result.question="Bu konuda gerekçeni de anlamak istiyorum. "+str(result.question)
+  elif int(profile.get("trust",0))>=70: result.question="Sana danışabileceğimi düşünüyorum. "+str(result.question)
   return result
  return {}
 static func detect(text: String, fallback: String) -> String:
