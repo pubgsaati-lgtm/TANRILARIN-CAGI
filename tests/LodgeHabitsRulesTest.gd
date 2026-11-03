@@ -8,6 +8,8 @@ func _initialize() -> void:
 	assert(not rules.accepts(p,"tea") and rules.accepts(p,"water"))
 	p.drink_preference="tea"
 	assert(rules.accepts(p,"tea"))
+	p.life_thirst=0
+	assert(rules.accepts(p,"tea"),"tea is hospitality, not only thirst treatment")
 	p.life_hunger=40
 	assert(rules.accepts(p,"bread"))
 	print("LodgeHabitsRulesTest PASS")

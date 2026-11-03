@@ -20,7 +20,6 @@ func arrived(id: int) -> void:
 	var record=regular(person.data)
 	if int(record.day)==int(game.day): return
 	record.day=int(game.day); record.visits=mini(10000,int(record.visits)+1)
-	if record.visits>=2: life.conversation.social.enqueue(id,"Yine uğradım; buradaki sohbeti merak ettim.")
 func remember_seat(id: int, seat: String) -> void:
 	var person=npc(id)
 	if person==null or not life.lodge.is_lodge(): return
@@ -45,8 +44,8 @@ static func preference(profile: Dictionary) -> String:
 	return str(profile.get("drink_preference","water" if posmod(str(profile.get("uid","")).hash(),5)==0 else "tea"))
 static func accepts(profile: Dictionary, kind: String) -> bool:
 	if kind in ["bread","soup"]: return int(profile.get("life_hunger",0))>=25
-	if int(profile.get("life_thirst",0))<20: return false
-	return kind=="water" or (kind=="tea" and preference(profile)=="tea")
+	if kind=="tea": return preference(profile)=="tea"
+	return kind=="water" and int(profile.get("life_thirst",0))>=20
 func response(id: int, trust: int, text: String) -> void:
 	var person=npc(id)
 	if person==null: return
@@ -65,8 +64,6 @@ func tick(delta: float) -> void:
 		var person=npc(int(key))
 		if person!=null and str(person.data.uid)==event.uid and int(key) in life.conversation.audience():
 			if event.mood=="angry": life.conversation.leave(int(key),"Bu cevaptan rahatsız oldum. Şimdilik ayrılıyorum.")
-			elif event.mood=="curious": life.conversation.social.enqueue(int(key),"Bu konuda hâlâ sorularım var; biraz daha dinleyeceğim.")
-			else: life.conversation.social.enqueue(int(key),"Sohbetten sonra biraz daha kalıp düşünmek istiyorum.")
 		reactions.erase(key)
 func leaving(id: int) -> void:
 	var person=npc(id)
@@ -80,7 +77,6 @@ func leaving(id: int) -> void:
 		if data().referrals.size()>=16: return
 		data().referrals.append({"host":str(person.data.uid),"friend":str(other.data.uid),"region":state.data.region_id,"venue":life.home_id,"due":state.now()+1440,"retry":0.0})
 		record.referred_day=int(game.day)
-		life.conversation.add_line(str(person.data.name),"Bir dahaki gelişimde bir arkadaşımı da davet edeceğim.")
 		return
 func due_referral() -> Dictionary:
 	for referral in data().referrals.duplicate():

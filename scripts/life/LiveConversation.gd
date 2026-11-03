@@ -80,6 +80,7 @@ func set_topic(id: String, book_id: String = "") -> Dictionary:
 	if id=="own":
 		if not book_options().has(book_id): return result(false,"Önce kendi kutsal kitabını yayımla.")
 	elif not topics.has(id): return result(false,"Konu bulunamadı.")
+	social.reset()
 	data().topic = id
 	data().book = book_id
 	data().page = 0
@@ -108,7 +109,9 @@ func send(text: String, mode: String, volume: int) -> Dictionary:
 		life.voice.speak(text)
 	if not outcome.ok: return outcome
 	if data().topic not in ["own","faith"] and data().pending.is_empty():
-		data().topic=QUESTIONS.detect(text,str(data().topic))
+		var detected=QUESTIONS.detect(text,str(data().topic))
+		if detected!=str(data().topic): social.reset()
+		data().topic=detected
 	data().serial = int(data().serial)+1
 	add_line("Sen",text)
 	animate_speech(text)
@@ -175,7 +178,7 @@ func give_floor(id: int, private_followup: bool = false) -> Dictionary:
 	if not known(person):
 		state.data.known_people[str(person.data.uid)] = true
 		add_line(str(person.data.name),"Ben "+str(person.data.name)+". Bir şey sormak istiyorum.")
-	var memory: String = recall_once(person.data)
+	var memory: String = recall_once(person.data) if str(topic.get("need","")) in ["money","health","food"] else ""
 	if not memory.is_empty(): add_line(str(person.data.name),memory)
 	add_line(str(person.data.name),str(topic.question))
 	speech_seconds=0
@@ -239,14 +242,13 @@ func answer(index: int) -> Dictionary:
 	if needs_followup:
 		reaction += (" O zaman kesin bir söz vermeden önce ayrıntısını konuşalım." if index==2 else " İhtiyacımı şimdi konuşabilir miyiz? Yardım edeceksen ne zaman olacağını da bilmek isterim.")
 	social.enqueue(int(person.data.id),reaction)
-	social.response_witness(int(person.data.id),str(pending.topic.get("need","")),int(answer.trust)>=0)
 	if int(answer.trust)>0 and int(person.data.get("doubt",0))<60:
 		game.v07_home.react_guest(int(person.data.id),"clap" if int(person.data.get("trust",0))>=80 else "nod")
 	elif int(answer.trust)<0: game.v07_home.react_guest(int(person.data.id),"disappointed")
 	life.lodge.habits.response(int(person.data.id),int(answer.trust),str(answer.text))
 	record("answer",str(person.data.name)+": güven %+d, öğretiye ilgi %+d · %s" % [int(answer.trust),int(answer.interest),reaction])
 	life.voice.speak(str(answer.text))
-	return result(true,"Cevabın güvenini ve öğretiye yaklaşımını etkiledi. Yardım ihtiyacı ayrıca karşılanmalı.")
+	return result(true,"İhtiyaç görüşmesi açık; ayrıntısını sorabilir veya söz sırasını bitirebilirsin." if needs_followup else "Cevabını verdin. Devam etmek için başka birine söz verebilirsin.")
 func end() -> void:
 	social.reset()
 	speech_seconds=0
@@ -282,8 +284,7 @@ func tick(delta: float) -> void:
 			departure_pause=1.8
 			var person=npc(int(first))
 			if person!=null and game.inside_home and life.home_id==data().venue:
-				var farewells=["Müsaadenizle, yine görüşürüz.","Sohbet için teşekkür ederim. İyi akşamlar.","Bana müsaade, kendinize iyi bakın."]
-				social.say(int(first),farewells[posmod(str(person.data.uid).hash(),farewells.size())])
+				pass # Departure is reported as a system event, not an unsolicited speech.
 	else: departure_head=""
 	speech_seconds=maxf(0,speech_seconds-delta)
 	social.tick(delta)
@@ -300,10 +301,7 @@ func tick(delta: float) -> void:
 		if id not in data().present:
 			var name: String = str(npc(id).data.name) if known(npc(id)) else "Bir ziyaretçi"
 			add_line("Sohbet",name+" sohbete katıldı.")
-			social.greet(id)
 			life.lodge.habits.arrived(id)
-			var memory: String = recall_once(npc(id).data) if known(npc(id)) else ""
-			if known(npc(id)) and not memory.is_empty(): add_line(name,memory)
 			if life.lodge.is_lodge(): life.lodge.room().dirt=minf(100,float(life.lodge.room().dirt)+1)
 			if id not in data().joined: data().joined.append(id)
 			data().arrived[str(id)] = state.now()
@@ -354,7 +352,7 @@ func leave(id: int, reason: String) -> void:
 	data().departures[str(id)] = {"id":id,"x":game.v07_home.ENTRY.x,"y":game.v07_home.ENTRY.y,"from_x":at.x,"from_y":at.y,"seated":false,"can_sit":false,"leaving_worship":true}
 	var person = npc(id)
 	var name: String = str(person.data.name) if known(person) else "Bir ziyaretçi"
-	add_line(name,reason)
+	add_line("Sohbet",name+" ayrılıyor: "+reason)
 	record("departure",name+": "+reason)
 	if not data().pending.is_empty() and data().pending.npc==id: finish_turn()
 func advance_departures() -> void:

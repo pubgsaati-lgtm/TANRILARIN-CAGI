@@ -146,7 +146,7 @@ func assign_job(id: int, kind: String) -> Dictionary:
 	var stages: Array=workpoints.stages(game.v07_home,kind,slot)
 	if MEALS.has(kind):
 		stages=preload("res://scripts/life/LodgeServiceRound.gd").plan(self,id,kind,stages)
-		if stages.is_empty(): return result(false,"Şu an ikrama ihtiyacı olan dinleyici yok.")
+		if stages.is_empty(): return result(false,"Uygun alıcı yok: görevli hariç misafirler çayı tercih etmiyor, ellerinde bardak var veya son ikramın bekleme süresi dolmadı." if kind=="tea" else "Bu ikrama ihtiyacı olan misafir yok.")
 	var previous: Vector2=game.v07_home.guest_positions.get(str(id),game.v07_home.ENTRY)
 	for stage in stages:
 		var next:=Vector2(stage.x,stage.y)

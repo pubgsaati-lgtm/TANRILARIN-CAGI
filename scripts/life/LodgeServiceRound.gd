@@ -8,9 +8,8 @@ static func plan(lodge, worker: int, kind: String, stages: Array) -> Array:
 		var person=lodge.npc(id)
 		var key=str(lodge.game.day)+":"+str(person.data.uid)+":"+kind
 		if lodge.room().served.has(key) and lodge.state.now()-float(lodge.room().served[key])<120: continue
-		if not lodge.habits.accepts(person.data,kind):
-			if kind=="tea" and int(person.data.get("life_thirst",0))>=20: lodge.life.conversation.social.enqueue(id,"Teşekkür ederim, çay yerine su tercih ederim.")
-			continue
+		if lodge.room().cups.has(str(person.data.uid)) and int(meal.thirst)>0: continue
+		if not lodge.habits.accepts(person.data,kind): continue
 		var at: Vector2=lodge.game.v07_home.guest_positions.get(str(id),lodge.game.v07_home.ENTRY)
 		var point: Vector2=approach(lodge,worker,id,at)
 		deliveries.append({"type":"serve","id":id,"uid":str(person.data.uid),"receipt":key,"x":point.x,"y":point.y,"facing":3,"done":false})
