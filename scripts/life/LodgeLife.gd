@@ -176,6 +176,7 @@ func adjust_guests(found: Array) -> Array:
 			var stages: Array=job.get("stages",[])
 			var phase: String=str(stages[int(job.get("stage",0))].type) if not stages.is_empty() else "work"
 			var action: String=("carry_walk" if int(job.get("stage",0))>0 else "") if moving else ("pickup" if phase in ["pickup","return","collect"] else ("clean" if job.kind=="clean" else "give"))
+			if not moving and phase=="return": action="carry_idle"
 			guest.merge({"x":job.x,"y":job.y,"can_sit":false,"seated":false,"action":"","studio_action":action,"studio_facing":int(job.get("facing",3))},true)
 	return found
 func tick(delta: float) -> void:
@@ -184,6 +185,7 @@ func tick(delta: float) -> void:
 		if not game.inside_home or private_venue!=life.home_id or npc(private_id)==null or npc(private_id).data.get("dead",false) or str(npc(private_id).data.uid)!=str(private_data().get("uid","")): close_private()
 	if not is_lodge(): return
 	books.tick(delta)
+	preload("res://scripts/life/LodgeServiceRound.gd").tick_cups(self,delta)
 	if private_wait_seconds>0 and not private_offers.is_empty():
 		private_wait_seconds=maxf(0,private_wait_seconds-delta)
 		if private_wait_seconds<=0:
@@ -201,11 +203,16 @@ func tick(delta: float) -> void:
 	var stages: Array=job.get("stages",[])
 	var index: int=int(job.get("stage",0))
 	var phase: String=str(stages[index].type) if not stages.is_empty() else "work"
+	if phase=="return" and index+1<stages.size() and stages[index+1].type=="collect" and preload("res://scripts/life/LodgeServiceRound.gd").waiting_for_drinks(self): return
+	if phase=="collect" and float(room().cups.get(str(stages[index].uid),{}).get("drink_left",0))>0: return
 	if float(job.seconds)<(20.0 if phase=="work" else (6.0 if phase=="collect" else 2.0)): return
 	if phase=="work" and not job.get("applied",false):
 		var kind: String=job.kind
 		var outcome: Dictionary=result(true,"Temizlik tamamlandı.")
-		if kind=="clean": room().dirt=0.0; room().cups.clear()
+		if kind=="clean":
+			room().dirt=0.0
+			for uid in room().cups.keys():
+				if float(room().cups[uid].get("drink_left",0))<=0: room().cups.erase(uid)
 		elif kind=="fuel":
 			outcome=life.storage.consume({"wood":1},life.home_id)
 			if outcome.ok: room().fuel=mini(100,int(room().fuel)+3); outcome.reason="Bir odun taşındı; üç sıcak ikramlık yakıt hazır."

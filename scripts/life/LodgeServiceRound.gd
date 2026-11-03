@@ -26,6 +26,7 @@ static func plan(lodge, worker: int, kind: String, stages: Array) -> Array:
 		back.type="return"
 	route.append_array(deliveries)
 	if int(meal.thirst)>0:
+		route.append(back.duplicate(true))
 		for delivery in deliveries:
 			var collect: Dictionary=delivery.duplicate(true)
 			collect.type="collect"
@@ -50,6 +51,7 @@ static func prepare(lodge, job: Dictionary) -> Dictionary:
 
 static func visit(lodge, job: Dictionary, stage: Dictionary) -> void:
 	if stage.get("done",false): return
+	if stage.type=="collect" and float(lodge.room().cups.get(str(stage.uid),{}).get("drink_left",0))>0: return
 	stage.done=true
 	var cups: Dictionary=lodge.room().cups
 	if stage.type=="collect":
@@ -69,7 +71,7 @@ static func visit(lodge, job: Dictionary, stage: Dictionary) -> void:
 	person.data.life_thirst=maxi(0,int(person.data.get("life_thirst",0))-int(meal.thirst))
 	if int(meal.thirst)>0:
 		var placed: Vector2=preload("res://scripts/visual/LodgeTeaProps.gd").placement(lodge.game.v07_home,at)
-		cups[str(stage.uid)]={"x":placed.x,"y":placed.y}
+		cups[str(stage.uid)]={"x":placed.x,"y":placed.y,"drink_left":90.0,"sip_left":18.0,"id":int(stage.id)}
 	lodge.life.community.remember(person.data,"lodge_meal:"+str(lodge.game.day),"İhtiyacım olduğunda yanıma gelip ikram ettin.",1)
 	if int(meal.hunger)>0: lodge.life.conversation_care.on_help(person,"food")
 	lodge.game.v07_home.react_guest(int(stage.id),"drink" if int(meal.thirst)>0 else "nod")
@@ -85,6 +87,32 @@ static func approach(lodge, worker: int, recipient: int, fallback: Vector2) -> V
 	return home.seats.free_origin(at+Vector2(0,56))
 static func refresh_target(lodge, job: Dictionary, stage: Dictionary) -> void:
 	if stage.type not in ["serve","collect"]: return
-	var point=approach(lodge,int(job.npc),int(stage.id),Vector2(stage.x,stage.y))
+	var fallback=Vector2(stage.x,stage.y)
+	var recipient=int(stage.id)
+	if stage.type=="collect":
+		var cup: Dictionary=lodge.room().cups.get(str(stage.uid),{})
+		if not cup.is_empty(): fallback=Vector2(cup.x,cup.y)
+		recipient=-1
+	var point=approach(lodge,int(job.npc),recipient,fallback)
 	stage.x=point.x
 	stage.y=point.y
+
+static func tick_cups(lodge, delta: float) -> void:
+	for uid in lodge.room().cups:
+		var cup: Dictionary=lodge.room().cups[uid]
+		var left=float(cup.get("drink_left",0))
+		if left<=0: continue
+		var id=int(cup.get("id",-1))
+		var person=lodge.npc(id)
+		if person==null or str(person.data.uid)!=str(uid) or id not in lodge.audience():
+			cup.drink_left=0.0
+			continue
+		cup.drink_left=maxf(0,left-maxf(0,delta))
+		cup.sip_left=float(cup.get("sip_left",18))-maxf(0,delta)
+		if cup.sip_left<=0:
+			lodge.game.v07_home.react_guest(id,"drink")
+			cup.sip_left=18.0
+static func waiting_for_drinks(lodge) -> bool:
+	for cup in lodge.room().cups.values():
+		if float(cup.get("drink_left",0))>0: return true
+	return false

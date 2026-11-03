@@ -48,6 +48,8 @@ static func draw_worker(home, id: int, at: Vector2) -> void:
 			var left: Array=anchors.left_hand
 			var right: Array=anchors.right_hand
 			point=at+(Vector2((left[0]+right[0])*0.5,(left[1]+right[1])*0.5)-animation.anchor())*0.65*home.INTERIOR_ACTOR_SCALE
+	# Keep the tray below the face even when an older atlas has no hand anchors.
+	point.y=at.y+clampf(point.y-at.y,-38.0*home.INTERIOR_ACTOR_SCALE,-25.0*home.INTERIOR_ACTOR_SCALE)
 	var texture=ART.texture(TRAY)
 	if texture!=null:
 		# Clip the source illustration to the tray silhouette, excluding its exterior glow.
@@ -56,8 +58,8 @@ static func draw_worker(home, id: int, at: Vector2) -> void:
 		for n in range(64):
 			var angle=TAU*n/64.0
 			var unit=Vector2(cos(angle),sin(angle))
-			points.append(point+unit*Vector2(29,12))
+			points.append(point+unit*Vector2(23,9))
 			uv.append((Vector2(768,508)+unit*Vector2(509,221))/Vector2(1536,1024))
 		home.draw_polygon(points,PackedColorArray([Color.WHITE]),uv,texture)
-	var count=mini(9,portions(job))
-	for n in range(count): glass(home,point+Vector2(-16+(n%3)*16,-2+floori(n/3.0)*7),13)
+	var count=mini(6,portions(job))
+	for n in range(count): glass(home,point+Vector2(-13+(n%3)*13,-1+floori(n/3.0)*6),10)

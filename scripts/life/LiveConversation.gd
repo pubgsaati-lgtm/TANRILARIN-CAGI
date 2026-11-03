@@ -338,7 +338,7 @@ func evaluate_departures() -> void:
 		if int(person.data.get("life_hunger",0))>=85: reason = "Çok acıktım; yemek bulmam gerekiyor."
 		elif int(person.data.get("interest",50))<25 and elapsed>=30: reason = "Bu konu ilgimi çekmedi; başka işlerim var."
 		elif state.now()-float(data().last_spoke)>=(90 if life.lodge.habits.regular(person.data).mood=="pleased" else 45): reason = "Uzun süredir konuşma yok; sonra uğrarım."
-		elif elapsed>=(180 if life.lodge.habits.regular(person.data).mood=="pleased" else 120): reason = "Dinlediğim yeterli; günlük işlerime dönmeliyim."
+		elif int(game.minute)>=23*60: reason = "Gece ilerledi; uyumaya gitmem gerekiyor."
 		if not reason.is_empty(): leave(int(id),reason)
 func leave(id: int, reason: String) -> void:
 	if id in data().left: return

@@ -41,7 +41,13 @@ func run() -> void:
 		game.v07_home.guest_positions["0"]=Vector2(job.x,job.y)
 		life.lodge.tick(21.0)
 		if not served_before_save and game.villagers[1].data.life_thirst<60:
+			var uid=str(game.villagers[1].data.uid)
+			check(float(life.lodge.room().cups[uid].drink_left)>0,"fresh tea remains for drinking")
+			var collect={"type":"collect","uid":uid,"done":false}
+			load("res://scripts/life/LodgeServiceRound.gd").visit(life.lodge,job,collect)
+			check(not collect.done and life.lodge.room().cups.has(uid),"fresh cup cannot be collected")
 			check(life.state.restore(life.state.snapshot()).is_empty(),"mid-service save restores")
+			check(float(life.lodge.room().cups[uid].drink_left)>0,"drinking timer survives reload")
 			served_before_save=true
 		steps+=1
 	check(steps<100 and served_before_save,"ten guest service and collection completes")

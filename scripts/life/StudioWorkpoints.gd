@@ -15,6 +15,13 @@ static func find(room, kind: String, object_id: String = "") -> Dictionary:
 			if not (point.get("x") is int or point.get("x") is float) or not (point.get("y") is int or point.get("y") is float): continue
 			var at=world(item,point)
 			return {"x":at.x,"y":at.y,"facing":clampi(int(point.get("facing",3)),0,7),"id":str(point.get("id",""))}
+	# A tea sideboard supplies defaults; explicit toolkit points above always win.
+	if kind in ["pickup","prepare","return"] and object_id.is_empty():
+		for item in room.furniture:
+			if not str(item.get("asset","")).ends_with("/tea_service_table.png"): continue
+			var rect: Rect2=room._item_rect(item)
+			var at=Vector2(rect.get_center().x,rect.end.y+24)
+			return {"x":at.x,"y":at.y,"facing":3,"id":"tea_service_table"}
 	return {}
 
 static func stages(room, kind: String, fallback: Vector2) -> Array:

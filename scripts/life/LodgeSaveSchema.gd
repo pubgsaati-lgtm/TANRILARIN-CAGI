@@ -22,11 +22,13 @@ static func validate(community: Dictionary) -> Array[String]:
 			else:
 				for cup in data.cups.values():
 					if not cup is Dictionary: errors.append("İkram kabı geçersiz"); continue
+					for timer in ["drink_left","sip_left"]:
+						if cup.has(timer) and (not (cup[timer] is int or cup[timer] is float) or not is_finite(float(cup[timer])) or float(cup[timer])<0 or float(cup[timer])>90): errors.append("Bardak süresi geçersiz")
 					for field in ["x","y"]:
 						if not (cup.get(field) is int or cup.get(field) is float) or not is_finite(float(cup[field])): errors.append("İkram kabı konumu geçersiz")
 		var job: Dictionary=data.job
 		if job.has("stages"):
-			if not job.stages is Array or job.stages.is_empty() or job.stages.size()>67: errors.append("İş aşamaları geçersiz")
+			if not job.stages is Array or job.stages.is_empty() or job.stages.size()>68: errors.append("İş aşamaları geçersiz")
 			else:
 				if not (job.get("stage") is int or job.get("stage") is float) or float(job.stage)!=int(job.stage) or int(job.stage)<0 or int(job.stage)>=job.stages.size(): errors.append("İş aşaması indeksi geçersiz")
 				for stage in job.stages:

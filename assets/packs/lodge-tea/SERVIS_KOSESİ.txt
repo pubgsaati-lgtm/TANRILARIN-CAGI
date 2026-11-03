@@ -1,0 +1,5 @@
+ÇAY SERVİS KÖŞESİ
+Toolkit asset klasörünü tekrar tara. tea_service_table.png seç. Duvar kenarına yerleştir; önünde yürüyüş için boşluk bırak. Önerilen genişlik 180, yükseklik 90. Masa dekor olarak kalabilir; oturulabilir işaretleme.
+Bu PNG mevcutsa görevli, özel iş noktaları tanımlanmamışsa masanın önünü alma/hazırlama/bırakma noktası olarak kullanır. Elle tanımlanmış Toolkit iş noktaları önceliklidir.
+Bardakların içme süresi 90 gerçek saniye; oyun kapalıyken ilerlemez. NPC ayrılırsa bardak toplamaya hazır olur. Eski kayıttaki süresiz bardaklar boş kabul edilir.
+Kaynak: imagegen ile bu proje için üretilmiş şeffaf masa+çaydanlık seti.
