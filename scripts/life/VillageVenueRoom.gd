@@ -97,8 +97,7 @@ func _draw() -> void:
 			draw_player()
 			player_drawn = true
 		var person = entry.person
-		draw_ellipse_shadow(at)
-		CHARACTER.paint(self,at,person.data,int(person.data.get("id",0)),3 if entry.get("seated",false) else 0,0,1.0 if entry.get("seated",false) else 0.0)
+		actor(person.data,at,3 if entry.get("seated",false) else 0,0,1.0 if entry.get("seated",false) else 0.0)
 		draw_string(BODY_FONT,at+Vector2(-78,-68),str(person.data.name) if visits.known(person) else "Han konuğu" if inn else "Köylü",HORIZONTAL_ALIGNMENT_CENTER,156,16,Color("ffe2ac"))
 	if not player_drawn: draw_player()
 	var context_hint := ""
@@ -118,4 +117,4 @@ func _draw() -> void:
 	draw_string(BODY_FONT,Vector2(190,670),context_hint if not context_hint.is_empty() and message.begins_with("WASD") else message,HORIZONTAL_ALIGNMENT_LEFT,940,18,Color("ded0b8"))
 
 func draw_player() -> void:
-	actor(visits.game.player.sprite.texture if visits.game.player.sprite.texture != null else CHARACTER.texture(),actor_position,facing,int(frame_clock*8)%4 if moving else 0)
+	super.draw_player()

@@ -4,6 +4,9 @@ const CHARACTER = preload("res://scripts/CharacterVisual.gd")
 const BODY_FONT = preload("res://assets/fonts/SourceSans3.tres")
 const TITLE_FONT = preload("res://assets/fonts/Cinzel.tres")
 var visits
+const ACTOR_SCALE := 1.4
+const GAIT = preload("res://scripts/visual/CharacterGait.gd")
+var player_animation = preload("res://scripts/visual/FounderAnimation.gd").new()
 var ready_style := "village"
 var ready_furniture: Array = []
 var door: Dictionary = {}
@@ -40,6 +43,9 @@ func open(config: Dictionary) -> void:
 	ready_furniture = property.get("layout",[]).duplicate(true)
 	if ready_furniture.is_empty() and config.get("kind")=="shop": ready_furniture = visits.life.interiors.rooms.get(room_id,[]).duplicate(true)
 	if ready_furniture.is_empty(): ready_furniture = preset_helper.catalog()[ready_style].items.duplicate(true)
+	player_animation.stand()
+	facing = 0
+	moving = false
 	actor_position = Vector2(640,555)
 	target = actor_position
 	message = "Yürü: WASD / yön tuşları / zemine tıkla · Konuş: E · Çıkış: Esc"
@@ -75,18 +81,20 @@ func _process(delta: float) -> void:
 	if visits.life.quick.visible or (visits.life.panel!=null and visits.life.panel.visible): return
 	var direction := Vector2(float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
 	if direction!=Vector2.ZERO: target = actor_position+direction.normalized()*30
+	var previous_position := actor_position
 	var offset := target-actor_position
 	moving = offset.length()>3
 	if moving:
-		var next := actor_position.move_toward(target,145*delta)
+		var speed: float = minf(67.5,GAIT.pace("walk",offset,(96.0/128.0)*ACTOR_SCALE/0.65))*GAIT.multiplier()
+		var next := actor_position.move_toward(target,speed*clampf(delta,0,0.1))
 		if walkable(next): actor_position = next
 		else: target = actor_position
-		facing = (2 if offset.x>0 else 1) if absf(offset.x)>absf(offset.y) else (0 if offset.y>0 else 3)
 		step_clock += delta
 		frame_clock += delta
 		if step_clock>0.38:
 			step_clock = 0
 			visits.sound("footstep")
+	advance_actor(delta,actor_position-previous_position)
 	queue_redraw()
 
 func _gui_input(event: InputEvent) -> void:
@@ -104,10 +112,22 @@ func _input(event: InputEvent) -> void:
 		else: return
 		get_viewport().set_input_as_handled()
 
-func actor(texture: Texture2D, at: Vector2, row: int, frame: int) -> void:
-	var cell := Vector2(texture.get_width()/4.0,texture.get_height()/4.0)
+func advance_actor(delta: float, displacement: Vector2) -> void:
+	moving = displacement.length_squared()>0.000001
+	facing = player_animation.direction(displacement,facing)
+	player_animation.travel(delta,displacement,29.59*(96.0/128.0)*ACTOR_SCALE/0.65)
+
+func draw_player() -> void:
+	draw_ellipse_shadow(actor_position)
+	player_animation.paint(self,actor_position,facing,96.0*ACTOR_SCALE)
+
+func actor(profile: Dictionary, at: Vector2, row: int, frame: int, seated: float = 0.0) -> void:
+	# CharacterVisual normalizes each identity; a live Sprite2D can hold a
+	# variable-width, eight-direction animation atlas and cannot be cut 4x4.
 	draw_ellipse_shadow(at)
-	draw_texture_rect_region(texture,Rect2(at-Vector2(32,60),Vector2(64,64)),Rect2(Vector2(frame,row)*cell,cell))
+	draw_set_transform(at,0,Vector2.ONE*ACTOR_SCALE)
+	CHARACTER.paint(self,Vector2.ZERO,profile,int(profile.get("id",0)),row,frame,seated)
+	draw_set_transform(Vector2.ZERO)
 
 func draw_ellipse_shadow(at: Vector2) -> void:
 	draw_set_transform(at,0,Vector2(1,0.3))
@@ -129,10 +149,10 @@ func _draw() -> void:
 	if door.get("kind")=="shop":
 		var keeper = visits.seller(str(door.shop_id))
 		if keeper!=null and visits.shop_access(str(door.shop_id)).ok and not preset_shop():
-			actor(keeper.sprite.texture,keeper_position,0,0)
+			actor(keeper.data,keeper_position,0,0)
 		if preset_shop():
 			draw_ready_furniture()
-			if keeper!=null and visits.shop_access(str(door.shop_id)).ok: actor(keeper.sprite.texture,keeper_position,0,0)
+			if keeper!=null and visits.shop_access(str(door.shop_id)).ok: actor(keeper.data,keeper_position,0,0)
 		else:
 			var counter := "grocer_counter"
 			if shop_type=="smith":
@@ -150,9 +170,9 @@ func _draw() -> void:
 	var person = visits.resident(door)
 	var present: bool = visits.shop_access(str(door.get("shop_id",""))).ok if door.get("kind")=="shop" else visits.available_home(door)
 	if person!=null and present:
-		if door.get("kind")!="shop": actor(person.sprite.texture,keeper_position,0,0)
+		if door.get("kind")!="shop": actor(person.data,keeper_position,0,0)
 		draw_string(BODY_FONT,keeper_position+Vector2(-130,-65),(str(person.data.name) if visits.known(person) else "Ev sahibi" if door.get("kind")=="home" else "Dükkân sahibi")+" · E",HORIZONTAL_ALIGNMENT_CENTER,260,18,Color("ffe2ac"))
-	actor(visits.game.player.sprite.texture if visits.game.player.sprite.texture!=null else CHARACTER.texture(),actor_position,facing,int(frame_clock*8)%4 if moving else 0)
+	draw_player()
 	MATERIALS.warmth(self,Vector2(260,250),170,2)
 	MATERIALS.warmth(self,Vector2(1010,400),160,2)
 	draw_string(TITLE_FONT,Vector2(190,92),visits.door_label(door),HORIZONTAL_ALIGNMENT_LEFT,900,27,Color("f6dfb6"))
