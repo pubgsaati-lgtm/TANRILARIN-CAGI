@@ -1,5 +1,7 @@
 extends "res://scripts/life/LifeService.gd"
 var topics: Dictionary = {}
+const QUESTIONS=preload("res://scripts/life/ConversationQuestions.gd")
+var question_variants: Dictionary = {}
 var social=preload("res://scripts/life/LodgeSocial.gd").new()
 var departure_head := ""
 var departure_pause := 0.0
@@ -15,6 +17,8 @@ signal changed
 func setup(system) -> void:
 	super.setup(system)
 	social.setup(self)
+	var bank=JSON.parse_string(FileAccess.get_file_as_string("res://content/living/conversation_questions.json"))
+	if bank is Dictionary: question_variants=bank
 	var parsed = JSON.parse_string(FileAccess.get_file_as_string("res://content/living/live_conversation.json"))
 	if parsed is Dictionary:
 		for topic in parsed.get("topics",[]):
@@ -102,6 +106,8 @@ func send(text: String, mode: String, volume: int) -> Dictionary:
 		life.voice.configure("normal",volume)
 		life.voice.speak(text)
 	if not outcome.ok: return outcome
+	if data().topic not in ["own","faith"] and data().pending.is_empty():
+		data().topic=QUESTIONS.detect(text,str(data().topic))
 	data().serial = int(data().serial)+1
 	add_line("Sen",text)
 	animate_speech(text)
@@ -110,11 +116,17 @@ func send(text: String, mode: String, volume: int) -> Dictionary:
 	changed.emit()
 	return result(true,"Söyledin. Söz isteyenler arasından birini seç.")
 func question_for(person) -> Dictionary:
+	var base=base_question(person)
+	if base.is_empty(): return {}
+	var prefix=str(game.day)+":"+str(person.data.uid)+":"+str(base.id)
+	for receipt in data().asked:
+		if str(receipt)==prefix or str(receipt).begins_with(prefix+":"): return {}
+	return QUESTIONS.choose(base,person.data,data().asked,question_variants)
+func base_question(person) -> Dictionary:
 	var followup: Dictionary=life.lodge.habits.followup(person)
 	if not followup.is_empty(): return followup
 	var topic: Dictionary = topics.get(data().topic,{})
 	var level: int = int(person.data.get("education",{}).get("faith",0))
-	if data().topic in ["mercy","justice","evidence"]: topic = topics.get("evidence" if level>=60 else ("justice" if level>=25 else "mercy"),{})
 	if data().topic=="faith":
 		var questions: Array = life.faith_books.questions.values()
 		if questions.is_empty(): return {}
@@ -124,7 +136,7 @@ func question_for(person) -> Dictionary:
 	if data().topic=="own":
 		if not book_options().has(data().book): return {}
 		return {"id":"own:"+data().book,"question":"Kitabındaki bu söz günlük hayatımızda neyi değiştiriyor?" if level<40 else "Bu yorumunu kitabının hangi bölümüne dayandırıyorsun?","answers":[{"text":"Kitabımdan okuyup yorumumu açıklayayım: "+excerpt().substr(0,170),"trust":2,"interest":2,"doubt":-1,"reply":"Sözünle kitabını karşılaştırıp düşüneceğim."},{"text":"Kitabı sorgulama; sadece kabul et.","trust":-3,"interest":-3,"doubt":3,"reply":"Soruma cevap alamadım; öğretinden uzaklaşıyorum."}]}
-	if topic.is_empty() or level<int(topic.min) or level>int(topic.max): return {}
+	if topic.is_empty(): return {}
 	var need: String = str(topic.need)
 	var needs: Dictionary = life.requests.describe(int(person.data.id))
 	if need=="health" and not needs.get("health",false): return {}
@@ -185,7 +197,7 @@ func answer(index: int) -> Dictionary:
 	var pending: Dictionary = data().pending
 	if pending.is_empty() or int(pending.npc) not in audience(): return result(false,"Soruyu soran kişi artık burada değil.")
 	var person = npc(int(pending.npc))
-	if question_for(person).is_empty():
+	if base_question(person).is_empty():
 		data().pending = {}
 		return result(false,"Kişinin ihtiyacı veya konu değişti; soruyu yeniden değerlendirelim.")
 	var options: Array = pending.topic.answers

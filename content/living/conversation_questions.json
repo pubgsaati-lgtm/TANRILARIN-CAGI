@@ -1,0 +1,419 @@
+{
+  "health": [
+    {
+      "id": "care",
+      "question": "Tedavi arıyorum ama korkuyorum. Dua etmekle yardım istemek birbirine ters mi?",
+      "answers": [
+        {
+          "text": "İkisi birbirine engel değil; tedavi kararını ehil biriyle konuş.",
+          "trust": 1,
+          "interest": 1,
+          "doubt": -1,
+          "reply": "Bunu konuşmak korkumu biraz azalttı."
+        },
+        {
+          "text": "Bu soruyu tartışmayacağız; söylediklerimi kabul et.",
+          "trust": -2,
+          "interest": -2,
+          "doubt": 2,
+          "reply": "Sorumu geçiştirmen beni senden uzaklaştırıyor."
+        },
+        {
+          "text": "Şu an yeterli bir cevabım yok; kesin konuşmak istemiyorum.",
+          "trust": 0,
+          "interest": 0,
+          "doubt": 0,
+          "reply": "Peki. Bu soruyu düşünmek için zamana ihtiyacımız var."
+        }
+      ]
+    },
+    {
+      "id": "uncertain",
+      "question": "Hastalığım sürerken umutlu kalmakta zorlanıyorum. İyileşmezsem inancım mı eksik?",
+      "answers": [
+        {
+          "text": "İyileşmemen inancının ölçüsü değildir; sana kesin iyileşme sözü veremem.",
+          "trust": 1,
+          "interest": 1,
+          "doubt": -1,
+          "reply": "Kendimi suçlamamı istememen iyi geldi."
+        },
+        {
+          "text": "Bu soruyu tartışmayacağız; söylediklerimi kabul et.",
+          "trust": -2,
+          "interest": -2,
+          "doubt": 2,
+          "reply": "Sorumu geçiştirmen beni senden uzaklaştırıyor."
+        },
+        {
+          "text": "Şu an yeterli bir cevabım yok; kesin konuşmak istemiyorum.",
+          "trust": 0,
+          "interest": 0,
+          "doubt": 0,
+          "reply": "Peki. Bu soruyu düşünmek için zamana ihtiyacımız var."
+        }
+      ]
+    }
+  ],
+  "aid": [
+    {
+      "id": "privacy",
+      "question": "Geçinemiyorum ama herkesin önünde ayrıntısını anlatmak istemiyorum.",
+      "answers": [
+        {
+          "text": "İstersen sonra özel konuşalım; burada miktar söylemek zorunda değilsin.",
+          "trust": 1,
+          "interest": 1,
+          "doubt": -1,
+          "reply": "Özel görüşmede anlatabilirim."
+        },
+        {
+          "text": "Bu soruyu tartışmayacağız; söylediklerimi kabul et.",
+          "trust": -2,
+          "interest": -2,
+          "doubt": 2,
+          "reply": "Sorumu geçiştirmen beni senden uzaklaştırıyor."
+        },
+        {
+          "text": "Şu an yeterli bir cevabım yok; kesin konuşmak istemiyorum.",
+          "trust": 0,
+          "interest": 0,
+          "doubt": 0,
+          "reply": "Peki. Bu soruyu düşünmek için zamana ihtiyacımız var."
+        }
+      ]
+    },
+    {
+      "id": "terms",
+      "question": "Maddi yardım alırsam karşılığında topluluğa katılmam mı gerekecek?",
+      "answers": [
+        {
+          "text": "İhtiyacını üyelik şartına bağlamadan konuşalım.",
+          "trust": 1,
+          "interest": 1,
+          "doubt": -1,
+          "reply": "Yardımın şartını açıkça bilmek istiyordum."
+        },
+        {
+          "text": "Bu soruyu tartışmayacağız; söylediklerimi kabul et.",
+          "trust": -2,
+          "interest": -2,
+          "doubt": 2,
+          "reply": "Sorumu geçiştirmen beni senden uzaklaştırıyor."
+        },
+        {
+          "text": "Şu an yeterli bir cevabım yok; kesin konuşmak istemiyorum.",
+          "trust": 0,
+          "interest": 0,
+          "doubt": 0,
+          "reply": "Peki. Bu soruyu düşünmek için zamana ihtiyacımız var."
+        }
+      ]
+    }
+  ],
+  "food": [
+    {
+      "id": "meal",
+      "question": "Açım; sohbet bitene kadar beklemek zorunda mıyım?",
+      "answers": [
+        {
+          "text": "Beklemek zorunda değilsin. Yemek ihtiyacını ayrıca karşılamamız gerekiyor.",
+          "trust": 1,
+          "interest": 1,
+          "doubt": -1,
+          "reply": "O zaman önce yiyecek bulmaya çalışacağım."
+        },
+        {
+          "text": "Bu soruyu tartışmayacağız; söylediklerimi kabul et.",
+          "trust": -2,
+          "interest": -2,
+          "doubt": 2,
+          "reply": "Sorumu geçiştirmen beni senden uzaklaştırıyor."
+        },
+        {
+          "text": "Şu an yeterli bir cevabım yok; kesin konuşmak istemiyorum.",
+          "trust": 0,
+          "interest": 0,
+          "doubt": 0,
+          "reply": "Peki. Bu soruyu düşünmek için zamana ihtiyacımız var."
+        }
+      ]
+    },
+    {
+      "id": "share",
+      "question": "Yemeğe ihtiyacım var ama başkasının payını almak istemiyorum.",
+      "answers": [
+        {
+          "text": "Payları ve eldeki yiyeceği kontrol etmeden sana söz vermeyeyim.",
+          "trust": 1,
+          "interest": 1,
+          "doubt": -1,
+          "reply": "Ne kadar olduğunu bilerek paylaşmak daha doğru."
+        },
+        {
+          "text": "Bu soruyu tartışmayacağız; söylediklerimi kabul et.",
+          "trust": -2,
+          "interest": -2,
+          "doubt": 2,
+          "reply": "Sorumu geçiştirmen beni senden uzaklaştırıyor."
+        },
+        {
+          "text": "Şu an yeterli bir cevabım yok; kesin konuşmak istemiyorum.",
+          "trust": 0,
+          "interest": 0,
+          "doubt": 0,
+          "reply": "Peki. Bu soruyu düşünmek için zamana ihtiyacımız var."
+        }
+      ]
+    }
+  ],
+  "mercy": [
+    {
+      "id": "limits",
+      "question": "Birini affetmek, yaptığını doğru bulmak anlamına mı gelir?",
+      "answers": [
+        {
+          "text": "Affetmekle davranışı onaylamak farklı şeyler; sınır koyabilirsin.",
+          "trust": 1,
+          "interest": 1,
+          "doubt": -1,
+          "reply": "Bu ayrım üzerine düşünmem gerekiyor."
+        },
+        {
+          "text": "Bu soruyu tartışmayacağız; söylediklerimi kabul et.",
+          "trust": -2,
+          "interest": -2,
+          "doubt": 2,
+          "reply": "Sorumu geçiştirmen beni senden uzaklaştırıyor."
+        },
+        {
+          "text": "Şu an yeterli bir cevabım yok; kesin konuşmak istemiyorum.",
+          "trust": 0,
+          "interest": 0,
+          "doubt": 0,
+          "reply": "Peki. Bu soruyu düşünmek için zamana ihtiyacımız var."
+        }
+      ]
+    },
+    {
+      "id": "neighbor",
+      "question": "Bizim inancımızı paylaşmayan komşuya yardımın sınırı ne olmalı?",
+      "answers": [
+        {
+          "text": "Önce ihtiyacını ve elimizden geleni değerlendirelim.",
+          "trust": 1,
+          "interest": 1,
+          "doubt": -1,
+          "reply": "Komşuluğu da hesaba katman benim için önemli."
+        },
+        {
+          "text": "Bu soruyu tartışmayacağız; söylediklerimi kabul et.",
+          "trust": -2,
+          "interest": -2,
+          "doubt": 2,
+          "reply": "Sorumu geçiştirmen beni senden uzaklaştırıyor."
+        },
+        {
+          "text": "Şu an yeterli bir cevabım yok; kesin konuşmak istemiyorum.",
+          "trust": 0,
+          "interest": 0,
+          "doubt": 0,
+          "reply": "Peki. Bu soruyu düşünmek için zamana ihtiyacımız var."
+        }
+      ]
+    },
+    {
+      "id": "repair",
+      "question": "Özür dilemek yeterli mi, verdiğimiz zararı da gidermeli miyiz?",
+      "answers": [
+        {
+          "text": "Özür bir başlangıç; mümkün olan zararı gidermek de sorumluluğumuz.",
+          "trust": 1,
+          "interest": 1,
+          "doubt": -1,
+          "reply": "Sözün yanında davranışı da görmek isterim."
+        },
+        {
+          "text": "Bu soruyu tartışmayacağız; söylediklerimi kabul et.",
+          "trust": -2,
+          "interest": -2,
+          "doubt": 2,
+          "reply": "Sorumu geçiştirmen beni senden uzaklaştırıyor."
+        },
+        {
+          "text": "Şu an yeterli bir cevabım yok; kesin konuşmak istemiyorum.",
+          "trust": 0,
+          "interest": 0,
+          "doubt": 0,
+          "reply": "Peki. Bu soruyu düşünmek için zamana ihtiyacımız var."
+        }
+      ]
+    }
+  ],
+  "justice": [
+    {
+      "id": "leader",
+      "question": "Sen bir hata yaptığında bunu sana nasıl söyleyebiliriz?",
+      "answers": [
+        {
+          "text": "Somut olayı anlat; aynı kuralları kendime de uygulamalıyım.",
+          "trust": 1,
+          "interest": 1,
+          "doubt": -1,
+          "reply": "Bunu gerektiğinde yapabilmek isterim."
+        },
+        {
+          "text": "Bu soruyu tartışmayacağız; söylediklerimi kabul et.",
+          "trust": -2,
+          "interest": -2,
+          "doubt": 2,
+          "reply": "Sorumu geçiştirmen beni senden uzaklaştırıyor."
+        },
+        {
+          "text": "Şu an yeterli bir cevabım yok; kesin konuşmak istemiyorum.",
+          "trust": 0,
+          "interest": 0,
+          "doubt": 0,
+          "reply": "Peki. Bu soruyu düşünmek için zamana ihtiyacımız var."
+        }
+      ]
+    },
+    {
+      "id": "hearing",
+      "question": "İki kişi birbirini suçluyorsa ilk konuşana mı inanacağız?",
+      "answers": [
+        {
+          "text": "İkisini de dinleyip bildiğimizle tahminimizi ayıralım.",
+          "trust": 1,
+          "interest": 1,
+          "doubt": -1,
+          "reply": "Acele karar vermemek daha adil geliyor."
+        },
+        {
+          "text": "Bu soruyu tartışmayacağız; söylediklerimi kabul et.",
+          "trust": -2,
+          "interest": -2,
+          "doubt": 2,
+          "reply": "Sorumu geçiştirmen beni senden uzaklaştırıyor."
+        },
+        {
+          "text": "Şu an yeterli bir cevabım yok; kesin konuşmak istemiyorum.",
+          "trust": 0,
+          "interest": 0,
+          "doubt": 0,
+          "reply": "Peki. Bu soruyu düşünmek için zamana ihtiyacımız var."
+        }
+      ]
+    },
+    {
+      "id": "equal",
+      "question": "Aynı kural, imkânı az olanla çok olana nasıl uygulanmalı?",
+      "answers": [
+        {
+          "text": "Koşulları dinleyelim; eşit davranmak her ihtiyacın aynı olduğu anlamına gelmez.",
+          "trust": 1,
+          "interest": 1,
+          "doubt": -1,
+          "reply": "Koşulları da konuşmamız gerektiğine katılıyorum."
+        },
+        {
+          "text": "Bu soruyu tartışmayacağız; söylediklerimi kabul et.",
+          "trust": -2,
+          "interest": -2,
+          "doubt": 2,
+          "reply": "Sorumu geçiştirmen beni senden uzaklaştırıyor."
+        },
+        {
+          "text": "Şu an yeterli bir cevabım yok; kesin konuşmak istemiyorum.",
+          "trust": 0,
+          "interest": 0,
+          "doubt": 0,
+          "reply": "Peki. Bu soruyu düşünmek için zamana ihtiyacımız var."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "doubt",
+      "question": "Bir yorumundan şüphe etmem topluluğa karşı olduğum anlamına mı gelir?",
+      "answers": [
+        {
+          "text": "Hayır. Hangi kısmına itiraz ettiğini birlikte inceleyebiliriz.",
+          "trust": 1,
+          "interest": 1,
+          "doubt": -1,
+          "reply": "Sorumu saklamadan konuşabilmek istiyorum."
+        },
+        {
+          "text": "Bu soruyu tartışmayacağız; söylediklerimi kabul et.",
+          "trust": -2,
+          "interest": -2,
+          "doubt": 2,
+          "reply": "Sorumu geçiştirmen beni senden uzaklaştırıyor."
+        },
+        {
+          "text": "Şu an yeterli bir cevabım yok; kesin konuşmak istemiyorum.",
+          "trust": 0,
+          "interest": 0,
+          "doubt": 0,
+          "reply": "Peki. Bu soruyu düşünmek için zamana ihtiyacımız var."
+        }
+      ]
+    },
+    {
+      "id": "change",
+      "question": "Yeni bir bilgi eski sözünle çelişirse fikrini değiştirir misin?",
+      "answers": [
+        {
+          "text": "Kanıtı inceleyip yanıldıysam bunu açıkça söylemeliyim.",
+          "trust": 1,
+          "interest": 1,
+          "doubt": -1,
+          "reply": "Bunu uygulamada da görmek isterim."
+        },
+        {
+          "text": "Bu soruyu tartışmayacağız; söylediklerimi kabul et.",
+          "trust": -2,
+          "interest": -2,
+          "doubt": 2,
+          "reply": "Sorumu geçiştirmen beni senden uzaklaştırıyor."
+        },
+        {
+          "text": "Şu an yeterli bir cevabım yok; kesin konuşmak istemiyorum.",
+          "trust": 0,
+          "interest": 0,
+          "doubt": 0,
+          "reply": "Peki. Bu soruyu düşünmek için zamana ihtiyacımız var."
+        }
+      ]
+    },
+    {
+      "id": "unknown",
+      "question": "Kaynakta açıkça yazmayan bir konuda kesin konuşmak doğru mu?",
+      "answers": [
+        {
+          "text": "Bilmediğimiz yeri belirtelim; yorumumuzu kesin bilgi diye sunmayalım.",
+          "trust": 1,
+          "interest": 1,
+          "doubt": -1,
+          "reply": "Belirsizliği açıkça söylemen benim için önemli."
+        },
+        {
+          "text": "Bu soruyu tartışmayacağız; söylediklerimi kabul et.",
+          "trust": -2,
+          "interest": -2,
+          "doubt": 2,
+          "reply": "Sorumu geçiştirmen beni senden uzaklaştırıyor."
+        },
+        {
+          "text": "Şu an yeterli bir cevabım yok; kesin konuşmak istemiyorum.",
+          "trust": 0,
+          "interest": 0,
+          "doubt": 0,
+          "reply": "Peki. Bu soruyu düşünmek için zamana ihtiyacımız var."
+        }
+      ]
+    }
+  ]
+}

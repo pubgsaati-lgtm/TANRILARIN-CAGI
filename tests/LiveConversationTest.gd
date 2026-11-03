@@ -43,9 +43,17 @@ func run() -> void:
 	check(not chat.answer(0).ok and int(person.data.trust)==before,"duplicate answer has no reward")
 	chat.ask_next()
 	check(chat.data().pending.is_empty(),"same question cannot be farmed")
+	var answered_keys=chat.data().asked.duplicate(true)
+	game.day+=1
+	var next_question=chat.question_for(person)
+	check(not next_question.is_empty(),"next visit offers a different unresolved question")
+	check(not chat.QUESTIONS.seen(answered_keys,str(person.data.uid),str(next_question.get("id",""))),"next visit does not repeat saved question")
+	check(life.state.restore(life.state.snapshot()).is_empty(),"question history reloads")
+	check(chat.question_for(person).get("id","")==next_question.get("id",""),"reload preserves next question")
+
 	chat.set_topic("mercy")
 	person.data.education = {"faith":80}
-	check(chat.question_for(person).id=="evidence","educated NPC asks for sources")
+	check(str(chat.question_for(person).id).begins_with("mercy:"),"education does not replace the selected topic")
 	chat.ask_next()
 	before = int(person.data.interest)
 	check(chat.answer(1).ok and int(person.data.interest)<before,"dismissive answer alienates NPC")
