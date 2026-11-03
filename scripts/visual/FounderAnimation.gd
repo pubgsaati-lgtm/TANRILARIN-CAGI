@@ -56,8 +56,7 @@ func travel(delta: float, displacement: Vector2, stride: float) -> void:
 		return
 	reaction=""
 	play("walk")
-	# Slightly shorter screen-space stride towards/away from the camera.
-	# Keep input speed normalized; only the foot cadence changes.
+	# Match foot cadence to distance without accelerating vertical directions.
 	var screen_stride: float = preload("res://scripts/visual/CharacterGait.gd").stride(clip,displacement,stride/29.59)
 	elapsed += displacement.length()/maxf(1.0,screen_stride)*float(clip_info(clip).duration)
 
