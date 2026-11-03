@@ -22,9 +22,12 @@ func promise(id: int, kind: String) -> Dictionary:
 	promises().append({"id":str(data().serial),"uid":str(person.data.uid),"npc":id,"region":state.data.region_id,"kind":kind,"created":state.now(),"due":state.now()+1440,"status":"pending"})
 	life.conversation.record("promise",str(person.data.name)+": bir gün içinde "+{"food":"bir öğün","health":"bakım/ilaç","money":"maddi destek"}[kind]+" sözü verildi.")
 	return result(true,"Söz kaydedildi. Bir oyun günü içinde gerçek yardım gerekiyor; söz vermek güven kazandırmaz.")
-func on_help(person, kind: String) -> void:
+func on_help(person, kind: String, amount: int = 0) -> void:
 	if person==null: return
-	life.community.remember(person.data,"direct_help:"+str(game.day)+":"+kind,"İhtiyacım olduğunda bana gerçekten yardım ettin.",0)
+	var memory="İhtiyacım olduğunda bana gerçekten yardım ettin."
+	if kind=="coins" and amount>0: memory="Geçen görüşmede bana %d altın verdin. Yardımın ardından geçim için eksik miktarım %d altın." % [amount,int(life.requests.describe(int(person.data.id)).money)]
+	elif kind=="food.bread" and amount>0: memory="Bana %d ekmek verdin; o sırada açlığım azaldı." % amount
+	life.community.remember(person.data,"direct_help:"+str(game.day)+":"+kind,memory,0)
 	var need: String = "food" if kind=="food.bread" else ("money" if kind=="coins" else kind)
 	for job in promises():
 		if job.status!="pending" or job.uid!=str(person.data.uid) or job.kind!=need: continue
@@ -33,12 +36,13 @@ func on_help(person, kind: String) -> void:
 		life.community.remember(person.data,"care_ok:"+job.id,"Verdiğin yardım sözünü tuttun.",2)
 		life.conversation.record("fulfilled",str(person.data.name)+": yardım sözü tutuldu.")
 	life.conversation.record("help",str(person.data.name)+": gerçek "+{"food":"yemek","health":"bakım","money":"para"}.get(need,need)+" yardımı aldı.")
-func help(id: int, kind: String) -> Dictionary:
+func help(id: int, kind: String, amount: int = 5) -> Dictionary:
 	var person = npc(id)
 	if not nearby(person) or not known(person) or busy(): return result(false,"Gerçek yardım için kişiye yaklaş; sohbeti gizleyip yanına yürüyebilirsin.")
+	if amount<1 or amount>10000: return result(false,"Geçerli bir yardım miktarı seç.")
 	if not needed(person,kind): return result(false,"Bu yardıma ihtiyacı yok.")
 	if kind=="food": return life.requests.aid(id,"food.bread",1)
-	if kind=="money": return life.requests.aid(id,"coins",mini(5,int(life.requests.describe(id).money)))
+	if kind=="money": return life.requests.aid(id,"coins",mini(amount,int(life.requests.describe(id).money)))
 	if kind=="health":
 		for key in life.alchemy.RECIPES:
 			if life.requests.has_status(person.data,str(life.alchemy.RECIPES[key].status)) and life.alchemy.knows(key) and life.alchemy.count(key)>0: return life.alchemy.apply(key,id)
@@ -64,3 +68,17 @@ func recall(profile: Dictionary) -> String:
 	for index in range(memories.size()-1,-1,-1):
 		if str(memories[index].get("key","")).begins_with("direct_help:") or str(memories[index].get("key","")).begins_with("lodge_meal:"): return str(memories[index].text)
 	return ""
+
+func details(id: int) -> String:
+	var person=npc(id)
+	if person==null or id not in life.conversation.audience(): return ""
+	var needs: Dictionary=life.requests.describe(id)
+	var lines: Array[String]=[]
+	if int(needs.get("money",0))>0: lines.append("Geçim için eksik miktar: %d altın. Verebileceğin: %d altın." % [int(needs.money),mini(int(needs.money),int(game.coins))])
+	if int(needs.get("food",0))>0: lines.append("Açlık: %d/100. Bir ekmek açlığı 15 azaltır." % int(needs.food))
+	if needs.get("health",false): lines.append("Bakım ihtiyacı sürüyor; uygun ilaç ve yakından müdahale gerekiyor.")
+	return "\n".join(lines)
+func continue_need(id: int) -> bool:
+	for kind in ["food","money","health"]:
+		if needed(npc(id),kind): return true
+	return false

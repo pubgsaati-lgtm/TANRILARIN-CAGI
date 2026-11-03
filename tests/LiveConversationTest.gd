@@ -48,6 +48,8 @@ func run() -> void:
 	check(life.requests.has_status(person.data,"illness"),"words do not magically heal")
 	before = int(person.data.trust)
 	check(not chat.answer(0).ok and int(person.data.trust)==before,"duplicate answer has no reward")
+	check(not chat.data().pending.is_empty(),"need discussion remains open after answer")
+	chat.finish_turn()
 	chat.ask_next()
 	check(chat.data().pending.is_empty(),"same question cannot be farmed")
 	var answered_keys=chat.data().asked.duplicate(true)

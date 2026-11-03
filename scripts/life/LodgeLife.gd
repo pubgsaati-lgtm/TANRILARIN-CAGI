@@ -72,7 +72,7 @@ func accept_private(id: int) -> Dictionary:
 	person.data.gathering_venue=private_venue
 	person.visible=false
 	life.conversation.start()
-	life.conversation.set_topic(topic)
+	life.conversation.set_topic("aid" if topic=="money" else topic)
 	life.conversation.data().serial=1
 	life.conversation.data().present=[id]
 	life.conversation.data().arrived[str(id)]=state.now()

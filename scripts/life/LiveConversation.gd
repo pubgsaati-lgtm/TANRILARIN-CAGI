@@ -207,11 +207,16 @@ func answer(index: int) -> Dictionary:
 		return result(false,"Kişinin ihtiyacı veya konu değişti; soruyu yeniden değerlendirelim.")
 	var options: Array = pending.topic.answers
 	if index<0 or index>=options.size(): return result(false,"Geçerli cevap seç.")
-	var answer: Dictionary = options[index]
+	var answer: Dictionary = options[index].duplicate(true)
+	# Good words earn at most one trust point per person per day.
+	var trust_receipt="chat_trust:"+str(game.day)+":"+str(person.data.uid)
+	if int(answer.trust)>0:
+		answer.trust=0 if data().resolved.has(trust_receipt) else 1
 	var key: String = str(pending.key)
 	var receipt := "chat:"+key
 	if data().resolved.has(receipt): return result(false,"Bu cevap zaten işlendi.")
 	data().resolved[receipt] = true
+	if int(answer.trust)>0: data().resolved[trust_receipt]=true
 	while data().resolved.size()>512: data().resolved.erase(data().resolved.keys()[0])
 	life.community.remember(person.data,receipt,str(answer.reply),int(answer.trust))
 	person.data.interest = clampi(int(person.data.get("interest",0))+int(answer.interest),0,100)
@@ -219,7 +224,8 @@ func answer(index: int) -> Dictionary:
 	if person.data.get("follower",false): person.data.loyalty = clampi(int(person.data.get("loyalty",0))+int(answer.interest),0,100)
 	var member: Dictionary = life.faith_books.data().members.get(str(person.data.uid),{})
 	if data().topic=="own" and member.get("book","")==data().book: member.conviction = clampi(int(member.get("conviction",50))+int(answer.interest),0,100)
-	data().pending = {}
+	var needs_followup: bool = str(pending.topic.get("need","")) in ["money","food","health"] and int(answer.trust)>=0 and life.conversation_care.continue_need(int(person.data.id))
+	if not needs_followup: data().pending = {}
 	add_line("Sen",str(answer.text))
 	animate_speech(str(answer.text))
 	data().last_spoke = state.now()
@@ -229,6 +235,8 @@ func answer(index: int) -> Dictionary:
 		elif int(person.data.get("trust",0))>=65: reaction += " Sana eskisinden daha rahat danışabiliyorum."
 	else:
 		if life.personality.reluctant(person.data): reaction += " Daha önceki sözün de aklımda."
+	if needs_followup:
+		reaction += " İhtiyacımı şimdi konuşabilir miyiz? Yardım edeceksen ne zaman olacağını da bilmek isterim."
 	social.enqueue(int(person.data.id),reaction)
 	if int(answer.trust)>0 and int(person.data.get("doubt",0))<60:
 		game.v07_home.react_guest(int(person.data.id),"clap" if int(person.data.get("trust",0))>=80 else "nod")

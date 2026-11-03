@@ -216,7 +216,7 @@ func refresh() -> void:
 	var meeting: Dictionary = life.state.data.meetings.get(broadcast.get("meeting",""),{})
 	status.text = "Dinleyen %d · Söz isteyen %d · Haber ulaşan %d" % [chat.audience().size(),chat.waiting().size(),meeting.get("notified_ids",[]).size()] if chat.data().active else "Sohbet sona erdi · sonuçlar kaydedildi"
 	var pending: Dictionary = chat.data().pending
-	var signature := JSON.stringify([pending,chat.waiting(),life.conversation_care.promises()])
+	var signature := JSON.stringify([pending,chat.waiting(),life.conversation_care.promises(),chat.data().resolved,life.game.coins])
 	if signature!=reply_signature:
 		reply_signature=signature
 		clear_box(replies)
@@ -230,11 +230,21 @@ func refresh() -> void:
 				button(replies,"Bu yanıtı ver",func(): notice.text=chat.answer(answer_index).reason; refresh())
 			var id: int = int(pending.npc)
 			var person = chat.npc(id)
+			label(replies,life.conversation_care.details(id))
 			for kind in ["food","health","money"]:
 				if not life.conversation_care.needed(person,kind): continue
 				var need: String = kind
 				var caption: String = {"food":"Ekmek ver · 1 adet","health":"Uygun ilacı uygula","money":"Para ver · en fazla 5 altın"}[kind]
-				button(replies,caption,func(): notice.text=life.conversation_care.help(id,need).reason; refresh())
+				if need=="money":
+					var amount=SpinBox.new()
+					amount.min_value=1
+					amount.max_value=maxi(1,mini(int(life.game.coins),int(life.requests.describe(id).money)))
+					amount.value=minf(5,amount.max_value)
+					amount.suffix=" altın"
+					replies.add_child(amount)
+					button(replies,"Seçtiğin miktarı ver · yanına yaklaş",func(): notice.text=life.conversation_care.help(id,"money",int(amount.value)).reason; reply_signature=""; refresh())
+				else:
+					button(replies,caption,func(): notice.text=life.conversation_care.help(id,need).reason; reply_signature=""; refresh())
 				button(replies,"Bir gün içinde "+{"food":"yemek","health":"bakım","money":"para"}[kind]+" sözü ver",func(): notice.text=life.conversation_care.promise(id,need).reason; refresh())
 			button(replies,"Söz sırasını bitir",func(): chat.finish_turn())
 		else:

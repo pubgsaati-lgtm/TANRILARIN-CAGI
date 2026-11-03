@@ -48,7 +48,7 @@ func aid(identifier: int, kind: String, amount: Variant) -> Dictionary:
 	life.powers.reward("aid",str(person.data.get("uid","")))
 	life.events.dispatch("aid",str(person.data.get("uid","")),"aid:"+str(state.now())+":"+str(person.data.life_aid))
 	life.narrative.on_help(person,kind)
-	life.conversation_care.on_help(person,kind)
+	life.conversation_care.on_help(person,kind,quantity)
 	return result(true,"Yardım ulaştı. Güven +%d" % gain)
 
 func expire(profile: Dictionary, now: float) -> void:

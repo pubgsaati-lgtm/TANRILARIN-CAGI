@@ -77,6 +77,7 @@ func run() -> void:
 	check(0 in chat.data().left and 0 not in meeting.attendee_ids,"hungry listener chooses departure")
 	check(chat.departure_guests().size()==1 and chat.departure_guests()[0].leaving_worship,"departure walks to door")
 	game.v07_home.guest_positions["0"] = game.v07_home.ENTRY
+	for step in range(30): chat.tick(0.1)
 	chat.advance_departures()
 	check(chat.departure_guests().is_empty(),"door reached releases visitor")
 	check(life.broadcast_equipment.begin_move("speaker").ok,"owner can start visual placement")
