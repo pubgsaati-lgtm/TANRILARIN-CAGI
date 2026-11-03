@@ -1,6 +1,13 @@
 extends Node
 
 var game
+var continuity = preload("res://scripts/life/VillageContinuity.gd").new()
+var garden = preload("res://scripts/life/HomeGarden.gd").new()
+var visit_reputation = preload("res://scripts/life/VisitReputation.gd").new()
+var village_letters = preload("res://scripts/life/VillageLetters.gd").new()
+var member_offers = preload("res://scripts/life/MemberOffers.gd").new()
+var village_scenes = preload("res://scripts/life/VillageScenes.gd").new()
+var road_party = preload("res://scripts/life/RoadParty.gd").new()
 var offscreen_village = preload("res://scripts/life/OffscreenVillage.gd").new()
 var village_calendar = preload("res://scripts/life/VillageCalendar.gd").new()
 var road_discoveries = preload("res://scripts/life/RoadDiscoveries.gd").new()
@@ -117,6 +124,7 @@ func setup(owner_game) -> void:
 	visual_props.setup(self)
 	personality.setup(self)
 	progression.setup(self)
+	for service in [continuity,garden,visit_reputation,village_letters,member_offers,village_scenes,road_party]: service.setup(self)
 	offscreen_village.setup(self)
 	village_calendar.setup(self)
 	road_discoveries.setup(self)
@@ -280,6 +288,7 @@ func _process(_delta: float) -> void:
 	escort_tick += _delta
 	if escort_tick>=0.5 and not panel.visible and not game.game_over:
 		escort_tick = 0
+		continuity.tick()
 		escort.tick()
 		funerals.tick()
 		property_links.tick()
@@ -349,6 +358,7 @@ func sync_presentation() -> void:
 		else: player_action.remaining = 1
 
 func advance(from: float, to: float) -> void:
+	continuity.advance(to)
 	conversation_care.advance(to)
 	seasonal.advance(from,to)
 	doctrine.advance(to)
@@ -480,6 +490,7 @@ func interact() -> bool:
 		"own_home": game._v07_enter_home()
 		"grave": open("grave",{"uid":selected_target.id})
 		"property": open("properties",{"property":selected_target.id})
+		"garden": garden.show_plot(str(selected_target.id))
 		"regions": open("regions")
 	return true
 
@@ -534,6 +545,9 @@ func refresh_markers() -> void:
 	markers = Node2D.new()
 	game.world.depth_root.add_child(markers)
 	markers.y_sort_enabled = true
+	var garden_visual=preload("res://scripts/life/GardenVisual.gd").new()
+	garden_visual.life=self
+	markers.add_child(garden_visual)
 	var graves = preload("res://scripts/life/GraveVisual.gd").new()
 	graves.life = self
 	markers.add_child(graves)

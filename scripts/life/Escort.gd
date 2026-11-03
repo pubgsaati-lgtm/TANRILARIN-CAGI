@@ -46,6 +46,7 @@ func release(person) -> void:
 func command(mode: String) -> Dictionary:
 	if mode not in ["follow","wait","dismiss"] or game.game_over: return result(false,"Grup komutu geçersiz.")
 	for person in game.villagers:
+		if life.road_party.reserved(str(person.data.get("uid",""))): continue
 		if not reserved(person.data): continue
 		if mode=="dismiss": release(person)
 		else:
@@ -56,6 +57,7 @@ func command(mode: String) -> Dictionary:
 func tick() -> void:
 	var index := 0
 	for person in game.villagers:
+		if life.road_party.reserved(str(person.data.get("uid",""))): continue
 		if not reserved(person.data): continue
 		if not willing(person.data) or person.data.get("escort_region","")!=state.data.region_id or life.operations.reserved(str(person.data.get("uid",""))):
 			release(person)

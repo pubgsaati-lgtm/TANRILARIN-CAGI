@@ -65,6 +65,7 @@ static func visit(lodge, job: Dictionary, stage: Dictionary) -> void:
 	if lodge.room().served.has(stage.receipt) and lodge.state.now()-float(lodge.room().served[stage.receipt])<120: return
 	var meal: Dictionary=lodge.MEALS[job.kind]
 	lodge.room().served[stage.receipt]=lodge.state.now()
+	lodge.life.visit_reputation.record(person.data,"meal")
 	while lodge.room().served.size()>128: lodge.room().served.erase(lodge.room().served.keys()[0])
 	person.data.life_hunger=maxi(0,int(person.data.get("life_hunger",0))-int(meal.hunger))
 	person.data.life_thirst=maxi(0,int(person.data.get("life_thirst",0))-int(meal.thirst))

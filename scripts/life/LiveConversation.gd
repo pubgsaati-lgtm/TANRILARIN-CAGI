@@ -246,6 +246,7 @@ func answer(index: int) -> Dictionary:
 		game.v07_home.react_guest(int(person.data.id),"clap" if int(person.data.get("trust",0))>=80 else "nod")
 	elif int(answer.trust)<0: game.v07_home.react_guest(int(person.data.id),"disappointed")
 	life.lodge.habits.response(int(person.data.id),int(answer.trust),str(answer.text))
+	if int(answer.trust)!=0: life.visit_reputation.record(person.data,"listened" if int(answer.trust)>0 else "dismissed")
 	record("answer",str(person.data.name)+": güven %+d, öğretiye ilgi %+d · %s" % [int(answer.trust),int(answer.interest),reaction])
 	life.voice.speak(str(answer.text))
 	return result(true,"İhtiyaç görüşmesi açık; ayrıntısını sorabilir veya söz sırasını bitirebilirsin." if needs_followup else "Cevabını verdin. Devam etmek için başka birine söz verebilirsin.")

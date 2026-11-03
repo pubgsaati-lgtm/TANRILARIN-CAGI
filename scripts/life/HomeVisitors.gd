@@ -71,6 +71,12 @@ func tick() -> void:
 			if outcome.ok: life.quick.hide()
 			else: life.quick.feedback.text=outcome.reason
 			game._toast(outcome.reason))
+		life.quick.button("Kapıda halini sor",func():
+			var visitor=npc(int(pending.get("id",-1)))
+			if visitor==null or pending.is_empty(): life.quick.hide(); return
+			life.quick.feedback.text=str(visitor.data.name)+": "+str(pending.get("reason","Sohbet için uğradım."))+"\nİstersen içeri davet et; yardım için ayrıca konuşmalısın."
+			life.visit_reputation.record(visitor.data,"listened"))
+		life.quick.button("Bugün müsait değilim",func(): dismiss(); life.quick.hide())
 		life.quick.button("Cevap verme",func():
 			pending.stage = "ignored"
 			life.quick.hide())

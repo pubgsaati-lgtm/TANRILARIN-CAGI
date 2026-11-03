@@ -45,7 +45,7 @@ func cards() -> Array:
 	return [
 		{"title":"Köyün günlük hayatı","text":"%d dükkân şu anda alışverişe açık. Köylülerin işi, öğünleri ve alışveriş saatleri var; alışveriş için satıcıya git." % shops,"page":"shops"},
 		{"title":"Keşif ve sırlar","text":clue_text+" Yolda terk edilmiş kulübe, yıkık değirmen ve eski mezarın izlerini de inceleyebilirsin.","page":"mystery"},
-		{"title":"Köydeki itibarın","text":reputation(),"page":"politics"},
+		{"title":"Köydeki itibarın","text":reputation()+"\n"+life.visit_reputation.summary(),"page":"politics"},
 		{"title":"Sözler ve küçük hikâyeler","text":"%d aktif söz. Tahıl teslimi, değirmen ve ortak sofra hikâyesi için Karakuyu Hanı'ndaki panoyu incele; sonuçları görev verenle yüz yüze konuş." % pending,"page":"stories"},
 		{"title":"Yol hazırlığı","text":"\n".join(life.travel_conditions.lines()),"page":"regions"},
 		{"title":"Evde yaşam","text":"Yemek için ocak, yakacak ve tarif malzemeleri gerekir. Kendi evinde dinlen, kitap oku ve misafir ağırlamadan önce erzak hazırla.","page":"inventory"},
@@ -57,6 +57,7 @@ func cards() -> Array:
 static func render(panel) -> void:
 	panel.text(panel.body,"KÖY YAŞAMI · Bilgi ve hazırlık")
 	panel.text(panel.body,"Burada işleri takip edersin. Konuşma, alışveriş ve keşif için dünyadaki yerine gitmelisin.")
+	panel.button(panel.body,"Gelen mektuplar",func(): panel.life.village_letters.show_letters())
 	for card in panel.life.outlook.cards():
 		var box := VBoxContainer.new()
 		box.add_theme_constant_override("separation",8)

@@ -70,6 +70,8 @@ func render(panel) -> void:
 	detail.add_child(actions)
 	var enter: Button = panel.button(actions,"İçeri gir",func(): panel.perform(func(): return life.enter(selected)))
 	enter.disabled = not life.properties.at_property(selected) or not life.properties.can_enter(selected)
+	if -1 in property.owners and property.built and not property.has("secret_parent"):
+		panel.button(actions,"Ev bahçesi",func(): life.garden.show_plot(selected))
 	if int(property.price)>0 and -1 not in property.owners:
 		panel.button(actions,"Döşeli satın al · %d altın" % (int(property.price)+(9 if property.layout.is_empty() else 0)),func(): panel.confirmed("Döşeli satın al",func(): return life.properties.purchase(selected)))
 		panel.button(actions,"Eşyasız satın al · %d altın" % int(property.price),func(): panel.confirmed("Eşyasız satın al",func(): return life.properties.purchase(selected,false)))

@@ -34,6 +34,7 @@ func data() -> Dictionary:
 func begin() -> Dictionary:
 	if life.game.inside_home or life.requests.busy() or life.game.player.position.distance_to(Vector2(1250,1500))>85: return {"ok":false,"reason":"Önce köyün güney çıkışına git."}
 	if data().active: return {"ok":false,"reason":"Zaten yoldasın."}
+	life.road_party.begin()
 	life.close()
 	life.quick.hide()
 	life.calls.cancel()
@@ -46,6 +47,7 @@ func begin() -> Dictionary:
 func arrive(region: String) -> Dictionary:
 	if life.exploration.cave().inside: return {"ok":false,"reason":"Önce mağaradan çık."}
 	if not data().active or region not in ["karakuyu","sile"] or Vector2(data().x,data().y).distance_to(PLACES[region])>75: return {"ok":false,"reason":"Önce köyün girişine ulaş."}
+	life.road_party.arrive(region)
 	data().active = false
 	hide()
 	life.regions.capture_current()
@@ -105,7 +107,7 @@ func interact() -> void:
 			life.needs.initialize()
 			life.state.data.needs.player.thirst = maxf(0,float(life.state.data.needs.player.thirst)-25)
 			life.game._advance_time(15)
-			hint = "Kamp çeşmesinde su içtin; 15 dakika geçti. Yiyeceğini çantandan kullan."
+			hint = "Kamp çeşmesinde su içtin; 15 dakika geçti. Yiyeceğini çantandan kullan."+life.road_party.rest()
 		else:
 			if identifier not in data().visited: data().visited.append(identifier)
 			hint = life.exploration.discover(identifier)
@@ -178,6 +180,7 @@ func _draw() -> void:
 		draw_texture_rect(HOUSE if id=="cabin" else ROCKS,Rect2(at-Vector2(65,100),Vector2(130,120)),false)
 		draw_string(ThemeDB.fallback_font,at+Vector2(-70,48),life.road_discoveries.NAMES[id],HORIZONTAL_ALIGNMENT_LEFT,-1,17,Color("fff0c7"))
 	var frame := int(elapsed*8)%4 if moving else 0
+	life.road_party.paint(self,size/2,moving,facing,elapsed)
 	CHARACTER.paint(self,size/2,{},0,facing,frame)
 	draw_rect(Rect2(0,0,size.x,100),Color("111a20"))
 	draw_string(ThemeDB.fallback_font,Vector2(25,30),"DİYAR YOLU · Karakuyu — Şile",HORIZONTAL_ALIGNMENT_LEFT,-1,22,Color("e6c786"))

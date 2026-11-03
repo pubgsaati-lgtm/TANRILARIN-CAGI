@@ -86,6 +86,12 @@ func _draw() -> void:
 		furniture(5,Rect2(985,310,80,85))
 		# Actual milling prop; state feedback is separate from the static painted machinery.
 		var repaired: bool = bool(state.get("mill_repaired",false))
+		if repaired:
+			var axle:=Vector2(947,343)
+			draw_arc(axle,13,0,TAU,24,Color("9a7545"),3,true)
+			for spoke in range(6):
+				var direction:=Vector2.from_angle(ambient_clock*1.5+spoke*TAU/6)
+				draw_line(axle,axle+direction*12,Color("c29a62"),2,true)
 		MATERIALS.warmth(self,Vector2(870,340),125,1.2+sin(ambient_clock*2.0)*0.3 if repaired else 0.35)
 		draw_string(BODY_FONT,Vector2(740,228),"Çark çalışıyor" if repaired else "Çark durmuş · onarım bekliyor",HORIZONTAL_ALIGNMENT_CENTER,300,18,Color("e6d3a9"))
 	var people: Array = visits.life.chapter.room_people()

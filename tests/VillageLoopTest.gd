@@ -14,7 +14,7 @@ func run():
 	outlook.setup(life)
 	check(outlook.cards().size()==10,"ten connected world topics")
 	life.open("outlook")
-	check(life.panel.body.get_child_count()==12,"world overview renders ten cards")
+	check(life.panel.body.get_child_count()==13,"world overview renders ten cards")
 	life.close()
 	var travel = load("res://scripts/life/TravelConditions.gd").new()
 	travel.setup(life)

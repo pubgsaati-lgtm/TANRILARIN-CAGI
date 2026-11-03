@@ -46,6 +46,7 @@ func profile(uid: String) -> Dictionary:
 
 func reserved(uid: String) -> bool:
 	if uid.is_empty(): return false
+	if life.get("road_party")!=null and life.road_party.reserved(uid): return true
 	if life.get("leadership")!=null and (life.leadership.reserved(uid) or str(life.leadership.data().represented_by_player)==uid): return true
 	for job in state.data.operations.values():
 		if job.stage in TERMINAL: continue

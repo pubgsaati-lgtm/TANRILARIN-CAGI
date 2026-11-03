@@ -1,0 +1,59 @@
+KÖYDE YAŞAM — DENEME NOTLARI
+
+1. EV BAHÇESİ
+Kendi evinin kapısına git. I > Mülk > Ev bahçesi.
+Bir domates veya şifalı ot ayırıp ek. Bir su, bir günlük nem sağlar.
+İlkbahar/yaz iki günlük nemli büyüme; sonbaharda büyüme yarı hızda,
+kış sulamasında durur. Susuz saatler büyüme sağlamaz.
+Hasat üç ürün verir; yeniden ekim için birini sakla.
+Ekili bahçe kapının yanında görünür; yaklaşınca E ile açılır.
+Mülk devredildiyse eski sahibi bahçeyi uzaktan kullanamaz.
+
+2. KAPI ZİYARETİ
+Evdeyken gerçek ziyaretçi kapıya yürür. İçeri davet et, kapıda halini sor
+veya bugün müsait olmadığını söyle. Kapıda dinlemek yardım malzemesi vermez.
+
+3. GÖNÜLLÜLER
+Tanıdığın, sağlıklı ve güvenen bir müritle yüz yüze konuş.
+Boş sorumluluk varsa aşçı/toplantı sorumlusu/haberci olmayı önerebilir.
+Kabul gerçek görevi atar; reddedilen teklif iki gün tekrar edilmez.
+
+4. PAZAR OLAYI
+Pazarda yakınındaki, tanıdığın ve aralarında gerilim olan iki kişiyle
+küçük bir tartışma başlayabilir. E ile iki tarafı dinle; gerilim azalır.
+Günde en fazla bir olay. Uzakta çözemezsin; ödülü tekrar alınamaz.
+Bu sürümde olay türü pazar tartışmasıdır; kayıp hayvan/sınır kavgası yoktur.
+
+5. ZİYARET İTİBARI
+İkram gerçekten teslim edildiğinde ve sohbet yanıtı verildiğinde deneyim kaydolur.
+Aynı kişiden aynı gün aynı deneyim tekrar sayılmaz.
+Köylüler gerçek karşılaşmalarında deneyimlerini anlatır; duyum ilk el deneyime dönüşmez.
+I > Dünya > Köy yaşamı ekranında özeti görebilirsin.
+
+6. MEKTUPLAR
+I > Dünya > Köy yaşamı > Gelen mektuplar.
+Başka köydeki tanıdığın açsa yardım, yakınsa sohbet daveti gönderebilir.
+Yaklaşan yardım sözü için hatırlatma gelir. Haberler 180 oyun dakikası yol alır.
+Mektup uzaktan yardım vermez; ihtiyacın güncel durumunu kişiye giderek öğren.
+Mektup taşıyan ayrı bir NPC modeli henüz yok; teslim oyun zamanıyla simüle edilir.
+
+7. YOL ARKADAŞI
+Önce uygun müride yüz yüze eşlik teklif et. Yanına geldikten sonra güney çıkışından
+yürüyerek yolculuğa başla. Yakın refakatçiler yol haritasında yanında görünür,
+kampta su içer. Köye varınca kendi köylerine süreli dönüş yaparlar.
+Başka köyün nüfusuna kopyalanmazlar. Hızlı seyahat bu yürüyüş grubunu kullanmaz.
+
+8. KALICI İZLER
+Gerçek yardımın anısı sonraki yüz yüze konuşmada görünür.
+Onarılan değirmenin çark hareketi kayıtlı onarım durumuna bağlıdır.
+Ev erişimi mevcut sahip/sakin sistemini kullanır; bu paket tapuları değiştirmez.
+
+KAYITLAR
+Yeni alan isteğe bağlıdır; eski kayıtlar korunur. Yeni veriler ayrıca doğrulanır.
+Harita, iç mekân döşemesi ve karakter hızı dosyaları bu pakette değiştirilmedi.
+
+TEST
+PowerShell, proje klasöründe:
+./tests/RunContent.ps1 -Test VillageContinuityTest -TimeoutSeconds 20
+./tests/RunContent.ps1 -Test VillageContinuitySocialTest -TimeoutSeconds 20
+./tests/RunContent.ps1 -Test OffscreenTimeTest -TimeoutSeconds 45

@@ -150,8 +150,14 @@ func person(identifier: int) -> void:
 		button("Şimdi değil · Esc",func(): life.calls.dismiss(identifier); hide())
 		return
 	clear(str(actor.data.name))
+	life.member_offers.menu(actor)
+	life.village_scenes.menu(actor)
 	focus_actor = actor
 	feedback.text = life.personality.greeting(actor.data)
+	for memory in actor.data.get("community_memories",[]):
+		if str(memory.get("key","")).begins_with("care_ok:") or str(memory.get("key","")).begins_with("aid_") or str(memory.get("key","")).begins_with("direct_help:"):
+			feedback.text += "\nDesteğini unutmadım. "+str(memory.get("text",""))
+			break
 	var status_row := HBoxContainer.new()
 	content.add_child(status_row)
 	for status in life.requests.status_details(actor.data):

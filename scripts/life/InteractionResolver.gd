@@ -64,6 +64,12 @@ static func target(life) -> Dictionary:
 				if str(hotspot.id)==identifier: has_door=true; break
 		if not has_door and game.player.position.distance_to(at)<=60 and clear_path(game,at):
 			found.append({"kind":"property","id":identifier,"position":at,"label":"Mülkü incele"})
+	for id in life.garden.data():
+		var property: Dictionary=life.state.data.properties.get(id,{})
+		if property.get("region")!=life.state.data.region_id or -1 not in property.get("owners",[]): continue
+		var at: Vector2=life.garden.position_for(id)
+		if game.player.position.distance_to(at)<=40 and clear_path(game,at):
+			found.append({"kind":"garden","id":id,"position":at,"label":"Bahçeyi sula / hasat et"})
 	found.sort_custom(func(a,b):
 		var da: float=game.player.position.distance_squared_to(a.position)
 		var db: float=game.player.position.distance_squared_to(b.position)

@@ -44,6 +44,7 @@ static func valid_stock(person: Dictionary) -> bool:
 static func validate(data: Dictionary) -> Array[String]:
 	var errors: Array[String] = []
 	if data.is_empty(): return errors
+	if data.has("village_continuity") and not preload("res://scripts/life/VillageContinuitySchema.gd").valid(data.village_continuity): errors.append("Köy yaşamı kaydı geçersiz.")
 	if data.get("version")!=1: errors.append("living sürümü geçersiz")
 	if data.has("workplace_staff") and not preload("res://scripts/life/WorkplaceStaffSchema.gd").valid(data.workplace_staff): errors.append("İş yeri personeli kaydı geçersiz.")
 	if data.has("personal_prayer") and not preload("res://scripts/life/PersonalPrayerSchema.gd").valid(data.personal_prayer): errors.append("Bireysel ibadet kaydı geçersiz.")
