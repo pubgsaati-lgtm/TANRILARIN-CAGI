@@ -787,8 +787,6 @@ func _draw_guest(guest: Dictionary) -> void:
 	var at: Vector2 = guest_render_point(guest)
 	if get_local_mouse_position().distance_to(at+Vector2(0,-35))<36:
 		draw_string(ThemeDB.fallback_font,at+Vector2(-50,-100),life.lodge.intent(int(guest.id),guest),HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color("ffe3a0"))
-	if seated_guest and not guest.get("worship_seated",false):
-		draw_rect(Rect2(at-Vector2(20,6),Vector2(40,15)),Color("8f493e"))
 	var person = life.requests.npc(int(guest.id))
 	var profile: Dictionary = person.data if person!=null else {}
 	var look: int = int(guest.get("facing",0)) if seated_guest else int(guest_facing.get(key,0))
