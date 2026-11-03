@@ -163,6 +163,11 @@ func give_floor(id: int, private_followup: bool = false) -> Dictionary:
 	if topic.is_empty(): return result(false,"Bu kişinin konuya uygun sorusu kalmadı.")
 	var key := str(game.day)+":"+str(person.data.uid)+":"+str(topic.id)
 	data().asked[key] = true
+	var listeners: Array=[]
+	for listener_id in audience():
+		var listener=npc(int(listener_id))
+		if listener!=null: listeners.append(str(listener.data.uid))
+	QUESTIONS.remember_heard(data().asked,listeners,str(topic.id))
 	while data().asked.size()>512: data().asked.erase(data().asked.keys()[0])
 	data().last_spoke = state.now()
 	data().pending = {"npc":id,"key":key,"topic":topic.duplicate(true)}

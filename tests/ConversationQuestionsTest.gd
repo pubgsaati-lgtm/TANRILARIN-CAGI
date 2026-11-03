@@ -13,5 +13,19 @@ func _initialize() -> void:
  assert(not q.choose(base,{"uid":"village:2"},receipts,variants).is_empty())
  assert(q.detect("Hastalara şifa ve tedavi","mercy")=="health")
  assert(q.detect("Merhaba dostlar","justice")=="justice")
+ var shared={}
+ var listeners=[]
+ for i in range(10): listeners.append("listener:"+str(i))
+ var questions={}
+ for uid in listeners:
+  var chosen=q.choose(base,{"uid":uid},shared,variants)
+  if chosen.is_empty(): continue
+  assert(not questions.has(chosen.id),"Audience repeats a question it already heard")
+  questions[chosen.id]=true
+  q.remember_heard(shared,listeners,str(chosen.id))
+ assert(questions.size()==2)
+ assert(q.choose(base,{"uid":"late_arrival"},shared,variants).size()>0)
+ var restored=JSON.parse_string(JSON.stringify(shared))
+ assert(q.choose(base,{"uid":listeners[0]},restored,variants).is_empty())
  print("ConversationQuestionsTest PASS")
  quit()

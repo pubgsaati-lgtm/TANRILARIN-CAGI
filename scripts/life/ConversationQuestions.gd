@@ -4,6 +4,10 @@ static func seen(asked: Dictionary, uid: String, id: String) -> bool:
  for key in asked:
   if str(key).ends_with(":"+uid+":"+id): return true
  return false
+static func remember_heard(asked: Dictionary, listeners: Array, question_id: String) -> void:
+ for uid in listeners:
+  asked["heard:"+str(uid)+":"+question_id]=true
+ while asked.size()>512: asked.erase(asked.keys()[0])
 static func choose(base: Dictionary, profile: Dictionary, asked: Dictionary, variants: Dictionary) -> Dictionary:
  if base.is_empty(): return {}
  var uid=str(profile.get("uid",""))
