@@ -1,0 +1,9 @@
+EVLERİ DENEME
+EVLERI_DENE.bat dosyasını çalıştır.
+F1-F5: beş farklı ev paketi. F6: gündüz/gece. WASD: yürü. E: kapı/merdiven/eşya.
+Üç iki katlı evde merdiven orta koridorda; üst kattaki sağ kapı balkona açılır.
+Bu deneme ayrı APPDATA kullanır; ana oyun kaydını değiştirmez.
+Toolkit: Hazır bina + kapı listesinin sonundaki beş yeni paketi seç, ekle ve kaydet.
+Eski evler ve kullanıcı döşemeleri otomatik değiştirilmez.
+Beşinci konak çiziminin arka planı üretimde temiz çıkmadığı için oyunda geçici mevcut han dış cephesi kullanılır. anatolian_5.png konsepttir.
+Görseller image_gen ile üretildi. İstem: isolated transparent Anatolian village house, elevated orthographic RPG sprite; iki tek katlı, üç balkonlu iki katlı varyant.

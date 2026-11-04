@@ -134,6 +134,41 @@ static func surface(canvas: CanvasItem, bounds: Rect2, material: String, tile_si
 		for column in range(ceili(bounds.size.x/tile_size.x)):
 			var tile := Rect2(bounds.position+Vector2(column,row)*tile_size,tile_size).intersection(bounds)
 			canvas.draw_texture_rect_region(texture,tile,Rect2(Vector2.ZERO,tile.size/tile_size*source))
+static func daylight(minute: float) -> float:
+	return maxf(0.0,sin((fposmod(minute,1440.0)-360.0)/720.0*PI))
+static func draw_daylight(home, floor: Dictionary) -> void:
+	if home.life==null: return
+	var sun: float = daylight(float(home.life.game.minute))
+	var rain: float = clampf(float(home.life.game.climate.rain),0.0,1.0)
+	for point in floor.get("windows",[]):
+		var position := Vector2(point[0],point[1])
+		var glass := Color("7192c3").lerp(Color("ffe6ad"),sun)
+		glass.a = lerpf(0.08,0.24,sun)*(1.0-rain*0.6)
+		home.draw_rect(Rect2(position.x-24,105,48,52),glass)
+		var tint := Color("a8c8ef").lerp(Color("ffe5aa"),sun)
+		tint.a = lerpf(0.04,0.19,sun)*(1.0-rain*0.7)
+		# Clip light strips to their room so they never cross an interior partition.
+		for room in floor.get("rooms",[]):
+			var bounds: Rect2 = area(room.rect)
+			if position.x<bounds.position.x or position.x>bounds.end.x or bounds.position.y>200: continue
+			for strip in range(4):
+				var beam := Rect2(position.x-35+strip*21,bounds.position.y,14,lerpf(100,210,sun)).intersection(bounds)
+				home.draw_rect(beam,tint)
+	for room in floor.get("rooms",[]):
+		if not room.get("outdoor",false): continue
+		var bounds: Rect2 = area(room.rect)
+		# Replace the upper wall over the outdoor deck with an open village skyline.
+		var sky := Rect2(bounds.position.x,83,bounds.size.x,107)
+		home.draw_rect(sky,Color("172238").lerp(Color("a5b8ad"),sun))
+		var hills := PackedVector2Array([sky.position+Vector2(0,75),sky.position+Vector2(70,43),sky.position+Vector2(160,70),sky.position+Vector2(245,35),sky.position+Vector2(sky.size.x,68),sky.end,Vector2(sky.position.x,sky.end.y)])
+		home.draw_colored_polygon(hills,Color("182b28").lerp(Color("526b45"),sun))
+		home.draw_line(Vector2(bounds.position.x,83),Vector2(bounds.position.x,190),Color("735132"),9)
+		home.draw_line(Vector2(bounds.end.x-5,83),Vector2(bounds.end.x-5,190),Color("735132"),9)
+		home.draw_rect(bounds,Color(0.65,0.78,1.0,0.08*(1.0-sun)))
+		for x in range(int(bounds.position.x)+12,int(bounds.end.x),24):
+			home.draw_line(Vector2(x,bounds.end.y-25),Vector2(x,bounds.end.y-3),Color("735132"),5)
+		home.draw_line(Vector2(bounds.position.x,bounds.end.y-25),Vector2(bounds.end.x,bounds.end.y-25),Color("aa8050"),7)
+		home.draw_string(ThemeDB.fallback_font,bounds.position+Vector2(18,30),"BALKON",HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color("ecd7b4"))
 static func draw(home) -> void:
 	var floor: Dictionary = floor_data(home)
 	for room in floor.get("rooms",[]):
@@ -148,6 +183,7 @@ static func draw(home) -> void:
 				break
 		home.draw_rect(bounds.grow(2),Color("382a20"))
 		surface(home,bounds,"ready_"+material.trim_prefix("ready_"),Vector2(120,90))
+	draw_daylight(home,floor)
 	var states: Dictionary = property_for(home).get("floor_doors",{}).get(str(home.current_floor),{})
 	for door in floor.get("doors",[]):
 		var bounds: Rect2 = area(door.rect)

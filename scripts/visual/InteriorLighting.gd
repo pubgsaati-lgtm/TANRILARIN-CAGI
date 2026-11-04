@@ -72,8 +72,13 @@ func _process(delta: float) -> void:
 		if not is_instance_valid(surface): continue
 		surface.light_mask = 2
 		surface.self_modulate = Color.WHITE
-	for light in windows:
-		light.enabled = true
+	var floor_windows: Array = [[466,175],[756,175]]
+	if room.get("floorplan_id")!=null and not str(room.get("floorplan_id")).is_empty():
+		floor_windows = FLOORPLAN.floor_data(room).get("windows",floor_windows)
+	for index in windows.size():
+		var light: PointLight2D = windows[index]
+		light.enabled = index<floor_windows.size()
+		if index<floor_windows.size(): light.position = Vector2(floor_windows[index][0],floor_windows[index][1])
 		light.energy = lerpf(0.06,0.30,daylight)
 		light.color = Color("9fbbdf").lerp(Color("fff0cc"),daylight)
 	fire.enabled = not hearth.is_empty() and room.fire_lit

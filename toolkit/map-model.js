@@ -72,7 +72,7 @@ function validate(data){
  if(item.kind==='road'&&item.solid)errors.push(item.id+': yol çarpışması kapalı olmalı.');
  if(item.kind==='door'&&(item.solid||!id(item.building_id)))errors.push(item.id+': kapı için geçerli bina bağlantısı gerekli.');
  if(item.collision_custom!==undefined&&typeof item.collision_custom!=='boolean')errors.push(item.id+': çizimli çarpışma seçimi geçersiz.');
- if(item.ready_preset!==undefined&&(item.kind!=='building'||!['village','farm','merchant','tailor','carpenter','herbalist','dergah','rich_1','rich_2','rich_3','rich_4','rich_5','normal_1','normal_2','normal_3','dergah_2floor'].includes(item.ready_preset)))errors.push(item.id+': hazır bina türü geçersiz.');
+ if(item.ready_preset!==undefined&&(item.kind!=='building'||!['village','farm','merchant','tailor','carpenter','herbalist','dergah','rich_1','rich_2','rich_3','rich_4','rich_5','normal_1','normal_2','normal_3','dergah_2floor','anatolian_1','anatolian_2','anatolian_3','anatolian_4','anatolian_5'].includes(item.ready_preset)))errors.push(item.id+': hazır bina türü geçersiz.');
  if(item.staff_capacity!==undefined&&(item.kind!=='building'||!Number.isInteger(item.staff_capacity)||item.staff_capacity<0||item.staff_capacity>12))errors.push(item.id+': çalışan kapasitesi 0–12 olmalı.');
  if(item.service!==undefined){
    if(item.kind!=='building'||!['decor','house','shop','worship','inn'].includes(item.service))errors.push(item.id+': bilinmeyen hizmet türü.');

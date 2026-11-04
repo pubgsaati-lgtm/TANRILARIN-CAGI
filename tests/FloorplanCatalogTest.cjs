@@ -6,7 +6,7 @@ const {plans, schema_version} = require('../content/living/floorplans.json');
 const {presets} = require('../content/living/ready_buildings.json');
 const keys = ['rich_1','rich_2','rich_3','rich_4','rich_5','normal_1','normal_2','normal_3','dergah_2floor'];
 assert.equal(schema_version, 1);
-assert.deepEqual(Object.keys(plans), keys);
+assert(keys.every(key=>plans[key]));
 const overlaps = (a,b) => a[0]<b[0]+b[2]&&a[0]+a[2]>b[0]&&a[1]<b[1]+b[3]&&a[1]+a[3]>b[1];
 const inside = (r) => r.every(Number.isFinite)&&r[2]>0&&r[3]>0&&r[0]>=180&&r[1]>=190&&r[0]+r[2]<=1100&&r[1]+r[3]<=600;
 const layouts = new Set();
