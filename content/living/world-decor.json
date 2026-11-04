@@ -1702,13 +1702,13 @@
       },
       {
         "key": "decor.stage",
-        "name": "Köy sahnesi · korumalı",
-        "x": 1250,
-        "y": 780,
-        "width": 170,
-        "height": 95,
-        "asset": "res://assets/objects/stage.png",
-        "locked": true,
+        "name": "Meydan kürsüsü",
+        "x": 1050,
+        "y": 950,
+        "width": 70,
+        "height": 70,
+        "asset": "res://assets/packs/dergah-kit/rahle.png",
+        "locked": false,
         "type": "legacy"
       },
       {
@@ -3701,13 +3701,13 @@
       },
       {
         "key": "decor.stage",
-        "name": "Köy sahnesi · korumalı",
-        "x": 1250,
-        "y": 780,
-        "width": 170,
-        "height": 95,
-        "asset": "res://assets/objects/stage.png",
-        "locked": true,
+        "name": "Meydan kürsüsü",
+        "x": 1050,
+        "y": 950,
+        "width": 70,
+        "height": 70,
+        "asset": "res://assets/packs/dergah-kit/rahle.png",
+        "locked": false,
         "type": "legacy"
       },
       {

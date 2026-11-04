@@ -10,9 +10,12 @@ func data() -> Dictionary:
 	if not root.has("village_chapter"): root.village_chapter = SCHEMA.defaults()
 	return root.village_chapter
 
+func inn_door() -> Vector2:
+	return preload("res://scripts/life/WorldEditor.gd").native_point("karakuyu","legacy_2",INN_DOOR)
+
 func configure() -> void:
 	if state.data.region_id!="karakuyu": return
-	life.visits.register_door("karakuyu.inn",{"kind":"venue","venue":"inn","name":"Karakuyu Hanı","region":"karakuyu","position":INN_DOOR})
+	life.visits.register_door("karakuyu.inn",{"kind":"venue","venue":"inn","name":"Karakuyu Hanı","region":"karakuyu","position":inn_door()})
 	life.visits.register_door("karakuyu.mill",{"kind":"venue","venue":"mill","name":"Eski Su Değirmeni","region":"karakuyu","position":MILL_DOOR})
 
 func access(identifier: String) -> Dictionary:
@@ -35,11 +38,11 @@ func room_people() -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	if life.visits.active_id!="karakuyu.inn": return found
 	var host = npc(8)
-	if present(host,INN_DOOR): found.append({"person":host,"position":Vector2(875,350),"seated":false})
+	if present(host,inn_door()): found.append({"person":host,"position":Vector2(875,350),"seated":false})
 	var index := 0
 	for identifier in [1,2,0,3]:
 		var person = npc(identifier)
-		if not present(person,INN_DOOR): continue
+		if not present(person,inn_door()): continue
 		found.append({"person":person,"position":Vector2(490+150*index,445),"seated":true})
 		index+=1
 		if index>=3: break
@@ -243,7 +246,7 @@ func act(action: String, identifier: int = -1) -> Dictionary:
 			if chapter.feast_stage!=2: return result(false,feast_hint())
 			var hour := int(game.minute/60)%24
 			if hour<17 or hour>=20: return result(false,"Sofra saati 17.00–20.00. Bugün kaçırırsan başka akşam gelebilirsin.")
-			if not present(npc(8),INN_DOOR): return result(false,"Emre henüz handa değil; o gelmeden sofrayı başlatamazsın.")
+			if not present(npc(8),inn_door()): return result(false,"Emre henüz handa değil; o gelmeden sofrayı başlatamazsın.")
 			var guests: Array = []
 			for entry in room_people():
 				if int(entry.person.data.id)!=8: guests.append(entry.person)
@@ -268,12 +271,12 @@ func route(person) -> bool:
 	var hour := int(game.minute/60)%24
 	var identifier := int(person.data.id)
 	if identifier==8 and hour>=8 and hour<20:
-		person.go_to(INN_DOOR,"work" if hour<17 else "market")
+		person.go_to(inn_door(),"work" if hour<17 else "market")
 		return true
 	if data().feast_stage<2 or hour<17 or hour>=20 or identifier not in [1,2,0,3]: return false
 	var shop: Dictionary = life.visits.owner_shop(person)
 	if not shop.is_empty() and hour<int(shop.get("closes",19)): return false
-	person.go_to(INN_DOOR+Vector2((identifier%3-1)*18,20),"market")
+	person.go_to(inn_door()+Vector2((identifier%3-1)*18,20),"market")
 	return true
 
 func journal() -> Array[Dictionary]:

@@ -113,7 +113,7 @@ var v07_hub: Control
 var v07_home: Control
 var v07_fx: Node2D
 var home_owned: bool = false
-var home_pos: Vector2 = WORLD.COTTAGE_SITE
+var home_pos: Vector2 = preload("res://scripts/life/WorldEditor.gd").authored_position(preload("res://scripts/life/WorldEditor.gd").read_document(),"karakuyu","native_positions","founder",WORLD.COTTAGE_SITE)
 var home_items: Array = []
 var home_layout_started: bool = false
 var books: Array = []
@@ -224,6 +224,7 @@ func _ready() -> void:
 	_update_all_ui()
 
 func _start_inherited_home() -> void:
+	preload("res://scripts/life/InheritedLodge.gd").ensure(life)
 	home_items=v07_home._default_items()
 	home_layout_started=true
 	var property: Dictionary=life_state.data.properties["karakuyu.founder_home"]
@@ -731,6 +732,7 @@ func _try_sermon() -> void:
 func _sermon_person_busy(npc: CagiVillager) -> bool:
 	if not is_instance_valid(npc) or bool(npc.data.get("dead",false)):
 		return true
+	if npc.move_mode in ["work","shop_visit","worship","worship_to_meeting"]: return true
 	if npc == visitor or npc.move_mode in ["attack","defend","flee","down","life_call","life_meeting","life_operation","construction"]:
 		return true
 	if omens != null and omens.reserved(npc):
@@ -2246,6 +2248,8 @@ func _v07_install_home() -> void:
 	if life != null:
 		var identifier := str(life_state.data.region_id)+".founder_home"
 		if life_state.data.properties.has(identifier):
+			life_state.data.properties[identifier].x=home_pos.x
+			life_state.data.properties[identifier].y=home_pos.y
 			life_state.data.properties[identifier].built = true
 			life_state.data.properties[identifier].owners = [-1]
 	if home_model == null or not is_instance_valid(home_model):

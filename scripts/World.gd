@@ -166,7 +166,7 @@ func _ready() -> void:
 	_build_navigation()
 	preload("res://scripts/life/WorldDecor.gd").install(self)
 	_install_public_benches()
-	add_object("res://assets/objects/stage.png", Vector2(1250, 780), -1.0)
+	add_object("res://assets/objects/stage.png", stage_position(), -1.0,"","decor.stage")
 	add_object("res://assets/objects/well.png", Vector2(1475, 830), -1.0, "", "decor.well")
 	for index in range(MARKET_DISPLAYS.size()):
 		add_object("res://assets/visual/props/market.png",MARKET_DISPLAYS[index],0.0,"","decor.market."+str(index))
@@ -205,8 +205,11 @@ func _install_public_benches() -> void:
 		bench.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		depth_root.add_child(bench)
 
+func stage_position() -> Vector2:
+	return preload("res://scripts/life/WorldDecor.gd").position({"key":"decor.stage","x":1050,"y":950},authored_visual_overrides)
+
 func stage_speaker_position() -> Vector2:
-	return STAGE_POSITION + STAGE_VISUAL.SPEAKER_OFFSET
+	return Vector2.INF if _visual_hidden("decor.stage") else stage_position()+Vector2(0,-15)
 
 func _visual_asset(identifier: String, fallback: String) -> String:
 	var record: Dictionary = authored_visual_overrides.get(identifier,{})
@@ -219,7 +222,14 @@ func _visual_hidden(identifier: String) -> bool:
 func add_object(path: String, at: Vector2, zoffset: float, visual_kind: String = "", visual_id: String = "") -> void:
 	if _visual_hidden(visual_id): return
 	if path.ends_with("/stage.png"):
-		town_objects.append(STAGE_VISUAL.install(self,depth_root,at))
+		var lectern=Sprite2D.new()
+		lectern.texture=load(_visual_asset("decor.stage","res://assets/packs/dergah-kit/rahle.png"))
+		lectern.position=at
+		lectern.offset=Vector2(0,-lectern.texture.get_height()*0.5)
+		lectern.scale=Vector2.ONE*(70.0/lectern.texture.get_width())
+		lectern.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
+		depth_root.add_child(lectern)
+		town_objects.append(lectern)
 		return
 	var node := Node2D.new()
 	node.position = at
@@ -442,7 +452,9 @@ func home_door(home_id: int) -> Vector2:
 	return home_positions[posmod(home_id, home_positions.size())] + Vector2(0, 30)
 
 func work_site(job: String) -> Vector2:
-	return JOB_SITES.get(job, MARKET)
+	var at: Vector2=JOB_SITES.get(job,MARKET)
+	var anchor: String={"Demirci":"legacy_1","Dokumacı":"legacy_3","Terzi":"legacy_3","Fırıncı":"legacy_2","Marangoz":"legacy_4"}.get(job,"")
+	return preload("res://scripts/life/WorldEditor.gd").native_point(region_id,anchor,at)
 
 func market_spot(npc_id: int) -> Vector2:
 	return MARKET + Vector2((npc_id % 5 - 2) * 30, int(npc_id / 5) * 34)

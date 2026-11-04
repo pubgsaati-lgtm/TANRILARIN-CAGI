@@ -88,12 +88,15 @@ func permits_building(region: String, position: Vector2, residential := false, e
 		if not allowed_plots.is_empty():
 			var permitted := false
 			for plot in allowed_plots:
+				if plot.get("purpose","housing")!="housing": continue
 				var area := Rect2(float(plot.x),float(plot.y),float(plot.width),float(plot.height)).grow(-90)
 				# Keep the full new house footprint and south-side E doorway inside Living.
 				if area.has_point(position):
 					permitted = true
 					break
 			if not permitted: return false
+	for plot in layout.get("housing_zones",{}).get(region,[]):
+		if plot.get("purpose","housing")=="social" and Rect2(plot.x,plot.y,plot.width,plot.height).grow(60).has_point(position): return false
 	for kind in ["cemetery","water","fish","hunting","forest","stone","worship","meeting"]:
 		if bounds(region,kind).grow(60).has_point(position): return false
 	for death in life.powers.data().deaths.values():

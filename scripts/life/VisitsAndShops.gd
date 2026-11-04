@@ -215,6 +215,7 @@ func configure_region() -> void:
 		{"suffix":"market","name":"Bakkal","job":"Tüccar","position":Vector2(2050,1126)},
 		{"suffix":"smith","name":"Demirci","job":"Demirci","position":Vector2(922,460)}]
 	for definition in definitions:
+		definition.position=preload("res://scripts/life/WorldEditor.gd").native_point(region,{"butcher":"legacy_0","market":"legacy_7","smith":"legacy_1"}[definition.suffix],definition.position)
 		var identifier := region+"."+str(definition.suffix)
 		var saved: Dictionary = life.workplace_staff.data().shops.get(identifier,{})
 		var owner = npc(int(saved.get("owner",-1))) if not saved.is_empty() else null

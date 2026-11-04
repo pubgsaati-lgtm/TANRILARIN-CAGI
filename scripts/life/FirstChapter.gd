@@ -51,7 +51,7 @@ func read_letter() -> Dictionary:
 	if not game.inside_home or not life.visits.active_id.is_empty() or not str(life.home_id).ends_with(".founder_home") or busy(): return result(false,"Mektubu okumak için kendi evine gir ve devam eden işini bitir.")
 	data().letter = true
 	sync()
-	return result(true,"Evladım, bu ev artık senin. Kitaplarımı oku; fakat insanları dinlemeden onların hayatına hükmetme. Önce bir komşunun adını, sonra derdini öğren. Söylediğin sözün arkasında dur. — Baban")
+	return result(true,"Evladım, bu evle birlikte dergâhımı da sana bırakıyorum. Dergâhın anahtarı anahtarlığında. Kapısını sohbet etmek, dinlemek ve ihtiyacı olana el uzatmak için aç. Köy haritasından evini ve dergâhını bulabilirsin. Kitaplarımı oku; fakat insanları dinlemeden onların hayatına hükmetme. Önce bir komşunun adını, sonra derdini öğren. Söylediğin sözün arkasında dur. — Baban")
 
 func show_journal() -> void:
 	var current := objective()

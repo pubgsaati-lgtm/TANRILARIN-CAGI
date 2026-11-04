@@ -14,6 +14,9 @@ func run() -> void:
 	check(home.name=="Baba yadigârı ev" and not home.history.is_empty(),"inheritance exists in property history")
 	check(game.coins==16 and game.wood==8 and game.stone==3,"inheritance charges no purchase resources")
 	check(not game.home_items.is_empty() and home.layout==game.home_items,"home begins with usable basic furniture")
+	var inherited=preload("res://scripts/life/InheritedLodge.gd").identifier(game.life)
+	check(not inherited.is_empty(),"inherited lodge has a persistent key and owned deed")
+	check(not game.life.career.rewards.data().granted,"inheritance does not grant imam career rewards")
 	game._v07_enter_home()
 	check(game.inside_home and not game.v07_home.furniture.is_empty(),"can enter inherited home immediately")
 	game._v07_home_action("exit",{})
@@ -24,6 +27,7 @@ func run() -> void:
 	game._save_game()
 	game.day=12; game.player_age=80
 	game._load_game()
+	check(preload("res://scripts/life/InheritedLodge.gd").identifier(game.life)==inherited,"lodge key survives real save and load")
 	check(game.player_age==19 and game.home_owned,"new start survives actual save and load")
 	game._v07_new_day()
 	check(game.player_age==19,"saved birthday remains stable")

@@ -22,17 +22,29 @@ static func native_world_buildings() -> Array:
 		result.append(entry)
 	return result
 
+static func native_point(region: String, identifier: String, fallback: Vector2, candidate: Dictionary = {}) -> Vector2:
+	for entry in native_world_buildings():
+		if entry.id==identifier:
+			var old=Vector2(entry.x,entry.y)
+			return fallback+authored_position(read_document() if candidate.is_empty() else candidate,region,"native_positions",identifier,old)-old
+	return fallback
+
 static func native_inn(region: String) -> Dictionary:
 	if region not in ["karakuyu","sile"]: return {}
 	for entry in native_world_buildings():
 		if entry.get("id","")=="legacy_2" and entry.get("name","")=="Han" and entry.get("room_id","")=="native_han" and entry.get("service","")=="inn":
+			var at=native_point(region,str(entry.id),Vector2(entry.x,entry.y))
+			entry.x=at.x; entry.y=at.y
 			return entry
 	return {}
 
 static func native_worship(region: String) -> Dictionary:
 	if region not in ["karakuyu","sile"]: return {}
 	for entry in native_world_buildings():
-		if entry.get("id","")=="legacy_6" and entry.get("room_id","")=="native_legacy_6" and entry.get("service","")=="worship": return entry
+		if entry.get("id","")=="legacy_6" and entry.get("room_id","")=="native_legacy_6" and entry.get("service","")=="worship":
+			var at=native_point(region,str(entry.id),Vector2(entry.x,entry.y))
+			entry.x=at.x; entry.y=at.y
+			return entry
 	return {}
 
 static func read_document() -> Dictionary:
@@ -57,7 +69,7 @@ static func valid_positions(source: Variant, native: bool) -> bool:
 		for identifier in source[region]:
 			var key: String = str(identifier)
 			if native:
-				if key not in ["legacy_0","legacy_5","legacy_7"]: return false
+				if key not in ["founder","legacy_0","legacy_1","legacy_2","legacy_3","legacy_4","legacy_5","legacy_6","legacy_7"]: return false
 			elif not key.is_valid_int() or int(key)<0 or int(key)>31 or str(int(key))!=key: return false
 			var pos = source[region][identifier]
 			if not pos is Array or pos.size()!=2: return false
@@ -78,7 +90,7 @@ static func visual_key_allowed(key: String) -> bool:
 	if parts.size()==2 and parts[0]=="native" and parts[1].begins_with("legacy_"):
 		var identifier: String = parts[1].trim_prefix("legacy_")
 		return identifier.is_valid_int() and int(identifier)>=0 and int(identifier)<8 and str(int(identifier))==identifier
-	if key in ["decor.well","decor.watermill","decor.stage"]: return key!="decor.stage"
+	if key in ["decor.well","decor.watermill","decor.stage"]: return true
 	if parts.size()==3 and parts[0]=="decor":
 		if not parts[2].is_valid_int() or str(int(parts[2]))!=parts[2]: return false
 		if parts[1] in ["tree","plant","table","shrub"]: return int(parts[2])>=0 and int(parts[2])<1000
@@ -89,7 +101,7 @@ static func removable_decor(identifier: String) -> bool:
 	return visual_key_allowed(identifier) and (identifier.begins_with("decor.lantern.") or identifier.begins_with("decor.bench.") or identifier.begins_with("decor.market.") or movable_decor(identifier))
 
 static func movable_decor(key: String) -> bool:
-	return visual_key_allowed(key) and key.get_slice(".",1) in ["bench","tree","plant","table","shrub"]
+	return key=="decor.stage" or visual_key_allowed(key) and key.get_slice(".",1) in ["bench","tree","plant","table","shrub"]
 
 static func valid_visual_overrides(source: Variant) -> bool:
 	if source==null: return true
@@ -138,6 +150,7 @@ static func valid(value: Variant) -> bool:
 			var assigned: Array = []
 			for plot in plots:
 				if not plot is Dictionary: return false
+				if plot.get("purpose","housing") not in ["housing","social"]: return false
 				if not plot.get("id") is String or plot.id.is_empty() or plot.id.length()>120 or plot.id in assigned: return false
 				assigned.append(plot.id)
 				for field in ["x","y","width","height"]:
@@ -309,6 +322,13 @@ static func ensure_properties(life, candidate: Dictionary = {}) -> int:
 			"building_kind":"mescit","capacity":18
 		}
 		total += 1
+	for region in ["karakuyu","sile"]:
+		for entry in [native_inn(region),native_worship(region)]:
+			if entry.is_empty(): continue
+			var id=region+"."+str(entry.room_id)
+			if life.state.data.properties.has(id):
+				life.state.data.properties[id].x=entry.x
+				life.state.data.properties[id].y=entry.y+34
 	return total
 
 # Apply only opt-in house relocation to existing deeds and resident addresses.

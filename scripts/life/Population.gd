@@ -78,7 +78,7 @@ func residential_plots(region: String) -> Array[Vector2]:
 	var layout: Dictionary = preload("res://scripts/life/WorldEditor.gd").read_document()
 	var zones: Array = layout.get("housing_zones",{}).get(region,[])
 	for zone in zones:
-		if not zone is Dictionary: continue
+		if not zone is Dictionary or zone.get("purpose","housing")!="housing": continue
 		# A 200x200 drawing is useful for editing but too cramped for a
 		# house, its doorway and separation from neighboring buildings.
 		if float(zone.width)<240.0 or float(zone.height)<240.0: continue

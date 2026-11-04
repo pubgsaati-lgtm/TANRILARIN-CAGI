@@ -1,0 +1,15 @@
+KÖY YERLEŞİMİ VE MİRAS
+
+Toolkit sayfasını yenile. Kaydetmeden önce açık taslağını kaybetme.
+Living amacı: Konut alanı / Sohbet - köy kahvesi seç, LIVING BÖLGESİ ÇİZ ile alanı çiz, KAYDET.
+Mevcut Living alanını seçip amacını değiştirebilirsin. Eski alanlar konut olarak korunur.
+Sohbet bölgesindeki boş banklara köylüler oturur; bank yoksa yürünebilir boş noktalarda dururlar.
+İş, ibadet ve diğer görevler önceliklidir. Yakında V ile açık hava vaazı başlatılabilir; katılım garanti değildir.
+Konutlar sohbet bölgelerine inşa edilmez.
+
+EVİN - Baba yadigârı etiketi kurucunun evini gösterir. Ev ve özgün binalar taşınabilir.
+İçerisi, sahiplik ve görevleri olan binaların kalıcı silinmesi korunur. Taşımak için seçip sürükle.
+Kürsü artık küçük bir ahşap rahledir; seçip taşıyabilir veya Delete ile kaldırabilirsin.
+Dergâh mirası yeni oyunda verilir. Var olan oyuncu dergâhı kullanılır; yoksa uygun bir dergâh oluşturulur.
+Anahtar çantanın anahtarlık bölümündedir. Baba mektubu bu mirası açıklar.
+Eski kayıtların sahipliği zorla değiştirilmez; yeni başlangıcı denemek için ayrı bir kayıt aç.

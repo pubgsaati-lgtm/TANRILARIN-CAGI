@@ -8,6 +8,10 @@ func render(panel) -> void:
 		panel.text(panel.body,"ANAHTARLIK · İmam Dergâhı — kalıcı kullanım hakkı")
 		panel.text(panel.body,"Cübbe ve sarık · "+("Üzerinde" if rewards.equipped() else "Çantanda")+" | Eski kıyafetlerin saklanıyor")
 		panel.button(panel.body,"Eski kıyafetleri giy" if rewards.equipped() else "Cübbe ve sarığı giy",func(): panel.perform(func(): return rewards.equip(not rewards.equipped())))
+	var inherited=preload("res://scripts/life/InheritedLodge.gd").identifier(life)
+	if not inherited.is_empty():
+		var key=panel.button(panel.body,"ANAHTARLIK · Babamın dergâhının anahtarı",func(): panel.notice.text="Babandan kalan dergâh senin. M ile haritada bulabilir, kapıda E ile içeri girebilirsin.")
+		key.icon=ICONS.texture("key")
 	var items: Array[String] = []
 	for identifier in life.catalog.entries:
 		var entry: Dictionary = life.catalog.entries[identifier]

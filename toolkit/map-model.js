@@ -14,7 +14,7 @@ function validatePositions(doc,kind){
   if(!["karakuyu","sile"].includes(region)||!records||typeof records!=="object"||Array.isArray(records)){errors.push(kind+": unknown region");continue;}
   if(Object.keys(records).length>32){errors.push(kind+": too many houses");continue;}
   for(const [id,point] of Object.entries(records)){
-   const known=kind==="native_positions"?/^legacy_(0|5|7)$/.test(id):/^(?:[0-9]|[12][0-9]|3[01])$/.test(id);
+   const known=kind==="native_positions"?/^(?:legacy_[0-7]|founder)$/.test(id):/^(?:[0-9]|[12][0-9]|3[01])$/.test(id);
    if(!known||!Array.isArray(point)||point.length!==2||!num(point[0],100,2300)||!num(point[1],200,1460)){
     errors.push(kind+": invalid house location "+id);continue;
    }
@@ -27,9 +27,9 @@ function validatePositions(doc,kind){
  return errors;
 }
 // Visual overrides never remove a native building, collision, NPC, deed or room.
-const visualKey=key=>/^(?:native\.legacy_[0-7]|home\.(?:[0-9]|[12][0-9]|3[01])|decor\.(?:well|watermill|market\.[0-2]|lantern\.[0-4]|bench\.[0-9]|(?:tree|plant|table|shrub)\.(?:0|[1-9][0-9]{0,2})))$/.test(key);
-const safeHide=key=>/^decor\.(?:lantern\.[0-4]|bench\.[0-9]|(?:tree|plant|table|shrub)\.(?:0|[1-9][0-9]{0,2})|market\.[0-2])$/.test(key);
-const movableDecor=key=>/^decor\.(?:bench\.[0-9]|(?:tree|plant|table|shrub)\.(?:0|[1-9][0-9]{0,2}))$/.test(key);
+const visualKey=key=>/^(?:native\.legacy_[0-7]|home\.(?:[0-9]|[12][0-9]|3[01])|decor\.(?:well|watermill|stage|market\.[0-2]|lantern\.[0-4]|bench\.[0-9]|(?:tree|plant|table|shrub)\.(?:0|[1-9][0-9]{0,2})))$/.test(key);
+const safeHide=key=>/^decor\.(?:stage|lantern\.[0-4]|bench\.[0-9]|(?:tree|plant|table|shrub)\.(?:0|[1-9][0-9]{0,2})|market\.[0-2])$/.test(key);
+const movableDecor=key=>/^decor\.(?:stage|bench\.[0-9]|(?:tree|plant|table|shrub)\.(?:0|[1-9][0-9]{0,2}))$/.test(key);
 function validateVisualOverrides(data){
  const errors=[];
  if(data.visual_overrides===undefined)return errors;
@@ -59,7 +59,7 @@ function validate(data){
    if(!Array.isArray(zones)||zones.length>24){errors.push(r+": en fazla 24 Living bölgesi.");continue;}
    const ids=new Set();
    for(const z of zones){
-    if(!z||!id(z.id)||ids.has(z.id)||!num(z.x,0,2400)||!num(z.y,0,1560)||!num(z.width,96,1000)||!num(z.height,96,1000)||z.x+z.width>2496||z.y+z.height>1664)errors.push(r+": Living bölgesi geçersiz.");
+    if(!z||z.purpose!==undefined&&!['housing','social'].includes(z.purpose)||!id(z.id)||ids.has(z.id)||!num(z.x,0,2400)||!num(z.y,0,1560)||!num(z.width,96,1000)||!num(z.height,96,1000)||z.x+z.width>2496||z.y+z.height>1664)errors.push(r+": Living bölgesi geçersiz.");
     else ids.add(z.id);
    }
   }

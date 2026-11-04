@@ -13,8 +13,8 @@ func _initialize() -> void:
 	modified.visual_overrides.karakuyu["home.0"] = {"hidden":true}
 	safe = safe and not EDITOR.valid(modified)
 	modified = doc.duplicate(true)
-	modified.visual_overrides.karakuyu["decor.stage"] = {"hidden":true}
-	safe = safe and not EDITOR.valid(modified)
+	modified.visual_overrides.karakuyu["decor.stage"] = {"hidden":true,"x":1000,"y":950}
+	safe = safe and EDITOR.valid(modified)
 	modified = doc.duplicate(true)
 	modified.visual_overrides.karakuyu["decor.tree.0"] = {"x":400,"y":550}
 	safe = safe and EDITOR.valid(modified)

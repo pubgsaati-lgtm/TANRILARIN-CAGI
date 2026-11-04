@@ -281,6 +281,7 @@ func _process(_delta: float) -> void:
 		return
 	visits.tick(_delta)
 	shop_customers.tick(_delta)
+	leisure.tick(_delta)
 	home_visitors.tick()
 	sync_presentation()
 	if journey!=null and journey.data().active: return
