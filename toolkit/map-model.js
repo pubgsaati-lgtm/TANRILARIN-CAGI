@@ -27,19 +27,21 @@ function validatePositions(doc,kind){
  return errors;
 }
 // Visual overrides never remove a native building, collision, NPC, deed or room.
-const visualKey=key=>/^(?:native\.legacy_[0-7]|home\.(?:[0-9]|[12][0-9]|3[01])|decor\.(?:well|watermill|market\.[0-2]|lantern\.[0-4]|bench\.[0-5]))$/.test(key);
-const safeHide=key=>/^decor\.(?:lantern\.[0-4]|bench\.[0-5]|market\.[0-2])$/.test(key);
+const visualKey=key=>/^(?:native\.legacy_[0-7]|home\.(?:[0-9]|[12][0-9]|3[01])|decor\.(?:well|watermill|market\.[0-2]|lantern\.[0-4]|bench\.[0-9]|(?:tree|plant|table|shrub)\.(?:0|[1-9][0-9]{0,2})))$/.test(key);
+const safeHide=key=>/^decor\.(?:lantern\.[0-4]|bench\.[0-9]|(?:tree|plant|table|shrub)\.(?:0|[1-9][0-9]{0,2})|market\.[0-2])$/.test(key);
+const movableDecor=key=>/^decor\.(?:bench\.[0-9]|(?:tree|plant|table|shrub)\.(?:0|[1-9][0-9]{0,2}))$/.test(key);
 function validateVisualOverrides(data){
  const errors=[];
  if(data.visual_overrides===undefined)return errors;
  if(!data.visual_overrides||typeof data.visual_overrides!=='object'||Array.isArray(data.visual_overrides))return ['Görsel değiştirme kaydı geçersiz.'];
  for(const [region,records] of Object.entries(data.visual_overrides)){
-  if(!['karakuyu','sile'].includes(region)||!records||typeof records!=='object'||Array.isArray(records)||Object.keys(records).length>64){errors.push('Görsel kayıt bölgesi geçersiz.');continue;}
+  if(!['karakuyu','sile'].includes(region)||!records||typeof records!=='object'||Array.isArray(records)||Object.keys(records).length>512){errors.push('Görsel kayıt bölgesi geçersiz.');continue;}
   for(const [key,value] of Object.entries(records)){
-   if(!visualKey(key)||!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!['asset','hidden'].includes(k))){errors.push('Görsel kayıt kimliği geçersiz: '+key);continue;}
+   if(!visualKey(key)||!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!['asset','hidden','x','y'].includes(k))){errors.push('Görsel kayıt kimliği geçersiz: '+key);continue;}
    if(value.asset!==undefined&&!asset(value.asset))errors.push('Yeni PNG yolu geçersiz: '+key);
    if(value.hidden!==undefined&&(typeof value.hidden!=='boolean'||!safeHide(key)))errors.push('Bu oyun nesnesi gizlenemez: '+key);
-   if(value.asset===undefined&&value.hidden!==true)errors.push('Boş görsel kaydı: '+key);
+   if(('x' in value||'y' in value)&&(!movableDecor(key)||!Number.isFinite(value.x)||!Number.isFinite(value.y)||value.x<0||value.x>2496||value.y<0||value.y>1664))errors.push('Dekor konumu geçersiz: '+key);
+   if(value.asset===undefined&&value.hidden!==true&&value.x===undefined)errors.push('Boş görsel kaydı: '+key);
   }
  }
  return errors;
@@ -88,5 +90,5 @@ function validate(data){
  }return errors;
 }
 function move(data,region,id,x,y,grid){const result=structuredClone(data),item=result.regions[region].find(v=>v.id===id);if(item){item.x=Math.max(32,Math.min(2464,grid?Math.round(x/grid)*grid:x));item.y=Math.max(32,Math.min(1632,grid?Math.round(y/grid)*grid:y));}return result;}
-const api={validate,move,validateVisualOverrides,safeHide};if(typeof module!=='undefined')module.exports=api;else root.MapModel=api;
+const api={validate,move,validateVisualOverrides,safeHide,movableDecor};if(typeof module!=='undefined')module.exports=api;else root.MapModel=api;
 })(globalThis);

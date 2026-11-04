@@ -1,5 +1,5 @@
 extends "res://scripts/life/LifeService.gd"
-const LABELS := {"leisure":"Köy kahvesinde dinleniyor","sleep":"Uyku","shelter":"Handa sığınıyor","breakfast":"Kahvaltı","work":"İş","seek_work":"İş arıyor","shopping":"Alışveriş","home":"Eve dönüş","hungry":"Yiyeceği yok","routine":"Günlük düzen"}
+const LABELS := {"leisure":"Köy kahvesinde dinleniyor","sleep":"Uyku","shelter":"Handa sığınıyor","breakfast":"Kahvaltı","work":"İş","seek_work":"İş arıyor","shopping":"Alışveriş","shopping_trip":"Dükkâna gidiyor","home":"Eve dönüş","hungry":"Yiyeceği yok","routine":"Günlük düzen"}
 
 func phase(profile: Dictionary, minute: float) -> String:
 	var hour := int(minute/60)%24
@@ -33,8 +33,9 @@ func food_shop(region: String) -> String:
 
 func purchase(person, identifier: String) -> bool:
 	var entry: Dictionary = catalog.entries.get(identifier,{})
-	if entry.get("kind")!="shop" or entry.get("region")!=state.data.region_id or not person.visible or person.position.distance_to(point(entry))>65: return false
+	if entry.get("kind")!="shop" or entry.get("region")!=state.data.region_id or (not life.shop_customers.contains(person) and (not person.visible or person.position.distance_to(point(entry))>65)): return false
 	if life.visits!=null and not life.visits.shop_access(identifier).ok: return false
+	if not life.visits.shop_door(identifier).is_empty() and not life.shop_customers.contains_shop(person,identifier): return false
 	var profile: Dictionary = person.data
 	var day := int(state.now()/1440)
 	if int(profile.get("daily_purchase",-1))>=day: return false
@@ -63,6 +64,7 @@ func purchase(person, identifier: String) -> bool:
 	return false
 
 func route(person) -> bool:
+	if life.shop_customers.contains(person): return true
 	if life.doctrine.route(person): return true
 	if life.chapter.route(person): return true
 	# Shopkeepers remain at their real counter through the evening shopping period.
@@ -84,11 +86,17 @@ func route(person) -> bool:
 		if person.position.distance_to(home)<65: consume_meal(profile,int(state.now()/1440))
 		return true
 	if activity=="shopping":
-		if int(profile.get("daily_purchase",-1))>=int(state.now()/1440): return life.leisure.route(person)
+		if maxi(int(profile.get("daily_purchase",-1)),int(profile.get("daily_shop_attempt",-1)))>=int(state.now()/1440): return life.leisure.route(person)
 		var identifier := food_shop(state.data.region_id)
 		if identifier.is_empty(): return false
-		person.go_to(point(catalog.entries[identifier]),"market")
-		purchase(person,identifier)
+		var door: Dictionary=life.visits.shop_door(identifier)
+		if not door.is_empty():
+			person.go_to(life.shop_customers.entrance(door),"market")
+			profile.daily_action="shopping_trip"
+			life.shop_customers.begin(person,identifier)
+		else:
+			person.go_to(point(catalog.entries[identifier]),"market")
+			purchase(person,identifier)
 		return true
 	if activity=="seek_work":
 		return life.leisure.route(person)

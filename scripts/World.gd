@@ -108,10 +108,6 @@ func _ready() -> void:
 	painterly_ground.replace_legacy_roads = preload("res://scripts/life/WorldEditor.gd").use_custom_roads(region_id)
 	painterly_ground.modulate = Color(blueprint.region(region_id).get("ground","#ffffff"))
 	add_child(painterly_ground)
-	if region_id=="karakuyu":
-		var garden = preload("res://scripts/life/VillagePark.gd").new()
-		garden.position = Vector2(1260,1100)
-		painterly_ground.add_child(garden)
 	surface_sun = DirectionalLight2D.new()
 	surface_sun.name = "SurfaceSun"
 	surface_sun.energy = 0.28
@@ -168,39 +164,8 @@ func _ready() -> void:
 	for footprint in prop_footprints:
 		add_collision(footprint.get_center(),footprint.size)
 	_build_navigation()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 516771
-	# Woods are placed outside the central square and major footpaths.
-	for i in range(122):
-		var x := rng.randf_range(85.0, 2430.0)
-		var y := rng.randf_range(115.0, 1550.0)
-		if preload("res://scripts/life/WorldSites.gd").CEMETERY.grow(45).has_point(Vector2(x,y)): continue
-		if Rect2(2110,1190,300,260).has_point(Vector2(x,y)): continue
-		# Let the social garden stay clear of random procedural forest trees.
-		if region_id=="karakuyu" and (Rect2(798,910,305,248).has_point(Vector2(x,y)) or Rect2(1120,980,300,240).has_point(Vector2(x,y))): continue
-		if region_id=="karakuyu" and Rect2(1990,1070,250,240).has_point(Vector2(x,y)): continue
-		if pow((x - 1260.0) / 445.0, 2.0) + pow((y - 810.0) / 350.0, 2.0) < 1.0: continue
-		var beside_house := Vector2(x,y).distance_to(COTTAGE_SITE) < 145.0
-		for building_at in native_house_positions:
-			if building_at.distance_to(Vector2(x,y)) < 105.0:
-				beside_house = true
-		for home_pos in home_positions:
-			if home_pos.distance_to(Vector2(x, y)) < 125.0:
-				beside_house = true
-				break
-		for site in JOB_SITES.values():
-			if (site as Vector2).distance_to(Vector2(x,y)) < 92.0:
-				beside_house = true
-				break
-		if beside_house: continue
-		add_object("res://assets/objects/tree_%d.png" % rng.randi_range(0,4), Vector2(x,y), -1.0)
-	_install_cc0_pixels()
+	preload("res://scripts/life/WorldDecor.gd").install(self)
 	_install_public_benches()
-	# Three visible trees on the lumberjack's job site.
-	for i in range(3):
-		add_object("res://assets/objects/tree_%d.png" % (i % 5),
-			JOB_SITES["Oduncu"] + Vector2(54 + i*23, -13 + (i%2)*36), -1.0)
-		harvest_trees.append(town_objects[town_objects.size()-1])
 	add_object("res://assets/objects/stage.png", Vector2(1250, 780), -1.0)
 	add_object("res://assets/objects/well.png", Vector2(1475, 830), -1.0, "", "decor.well")
 	for index in range(MARKET_DISPLAYS.size()):
@@ -224,10 +189,10 @@ func _ready() -> void:
 
 func _install_public_benches() -> void:
 	# Public rest spots do not create new collisions that might block old saves.
-	for index in range(PUBLIC_SEATS.size()):
-		if _visual_hidden("decor.bench."+str(index)): continue
-		var at: Vector2 = PUBLIC_SEATS[index]
-		if region_id!="karakuyu" and PARK_SEATS.has(at): continue
+	for entry in preload("res://scripts/life/WorldDecor.gd").entries(region_id):
+		if not str(entry.key).begins_with("decor.bench.") or _visual_hidden(entry.key): continue
+		var index: int=int(str(entry.key).get_slice(".",2))
+		var at: Vector2=preload("res://scripts/life/WorldDecor.gd").position(entry,authored_visual_overrides)
 		var texture: Texture2D = load(_visual_asset("decor.bench."+str(index),"res://assets/visual/props/bench.png"))
 		var cell := Vector2i(int(at.x/32),int(at.y/32))
 		if nav_grid == null or not nav_grid.is_in_boundsv(cell) or nav_grid.is_point_solid(cell): continue
@@ -484,11 +449,9 @@ func market_spot(npc_id: int) -> Vector2:
 
 func public_seats() -> Array[Vector2]:
 	var result: Array[Vector2] = []
-	for index in range(PUBLIC_SEATS.size()):
-		if _visual_hidden("decor.bench."+str(index)): continue
-		var at: Vector2 = PUBLIC_SEATS[index]
-		if region_id!="karakuyu" and PARK_SEATS.has(at): continue
-		result.append(at)
+	for entry in preload("res://scripts/life/WorldDecor.gd").entries(region_id):
+		if str(entry.key).begins_with("decor.bench.") and not _visual_hidden(entry.key):
+			result.append(preload("res://scripts/life/WorldDecor.gd").position(entry,authored_visual_overrides))
 	return result
 
 # Extra immigrants can join the park without sharing a seated chair.

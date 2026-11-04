@@ -236,6 +236,7 @@ func _process(delta: float) -> void:
 	if physical_shape!=null:
 		var should_block: bool = visible and not bool(data.get("dead",false)) and not bool(data.get("inside",false))
 		if physical_shape.disabled==should_block: physical_shape.set_deferred("disabled",not should_block)
+	if move_mode=="shop_visit": return
 	if simulation_paused:
 		return
 	if work_cycle_active and (move_mode!="work" or bool(data.get("dead",false)) or bool(data.get("inside",false))):

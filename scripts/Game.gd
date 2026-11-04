@@ -566,6 +566,7 @@ func _update_routines() -> void:
 			continue
 		if npc == visitor or audience.has(npc) or pending_audience.has(npc) or npc.move_mode == "arriving":
 			continue
+		if life != null and life.shop_customers.contains(npc): continue
 		if life != null and life.civic_links.route(npc): continue
 		if life != null and not (npc.data.get("follower",false) and npc.data.get("task","") in ["Odun topla","Taş topla"]) and life.daily.route(npc): continue
 		var home: Vector2 = Vector2(float(npc.data["home_x"]),float(npc.data["home_y"]))

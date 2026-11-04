@@ -53,6 +53,7 @@ var journey
 var player_action
 var blueprint = preload("res://scripts/life/WorldBlueprint.gd").new()
 var leisure = preload("res://scripts/life/VillageLeisure.gd").new()
+var shop_customers = preload("res://scripts/life/ShopCustomers.gd").new()
 var daily = preload("res://scripts/life/DailyLife.gd").new()
 var social_life = preload("res://scripts/life/SocialLife.gd").new()
 var stories = preload("res://scripts/life/WorldStories.gd").new()
@@ -140,6 +141,7 @@ func setup(owner_game) -> void:
 	game.ui.add_child(journey)
 	blueprint.load_config("res://content/living/world.json")
 	daily.setup(self)
+	shop_customers.setup(self)
 	leisure.setup(self)
 	social_life.setup(self)
 	stories.setup(self)
@@ -278,6 +280,7 @@ func _process(_delta: float) -> void:
 		sync_presentation()
 		return
 	visits.tick(_delta)
+	shop_customers.tick(_delta)
 	home_visitors.tick()
 	sync_presentation()
 	if journey!=null and journey.data().active: return

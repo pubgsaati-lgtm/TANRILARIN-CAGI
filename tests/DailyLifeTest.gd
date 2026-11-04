@@ -34,7 +34,9 @@ func run() -> void:
 		var stock: int = shop.stock["food.bread"]
 		game.life.conversation_care.outcomes().fund(person.data,3)
 		check(game.life.conversation_care.outcomes().recall(person.data).is_empty(),"donation does not invent a purchase")
-		check(game.life.daily.purchase(person,"karakuyu.market"),"actual shop purchase")
+		person.position=game.life.shop_customers.entrance(game.life.visits.shop_door("karakuyu.market"))
+		check(game.life.shop_customers.begin(person,"karakuyu.market"),"enter actual shop")
+		game.life.shop_customers.tick(7)
 		check(person.data.money==18 and shop.stock["food.bread"]==stock-1,"purchase transfers price and stock")
 		check(not game.life.conversation_care.outcomes().recall(person.data).is_empty(),"actual purchase creates aid outcome")
 		check(game.life.conversation_care.outcomes().record_for(person.data).funds==1,"only spent support consumed")

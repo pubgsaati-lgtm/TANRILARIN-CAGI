@@ -81,30 +81,39 @@ static func visual_key_allowed(key: String) -> bool:
 	if key in ["decor.well","decor.watermill","decor.stage"]: return key!="decor.stage"
 	if parts.size()==3 and parts[0]=="decor":
 		if not parts[2].is_valid_int() or str(int(parts[2]))!=parts[2]: return false
-		return (parts[1]=="market" and int(parts[2])<3 and int(parts[2])>=0) or (parts[1]=="lantern" and int(parts[2])<5 and int(parts[2])>=0) or (parts[1]=="bench" and int(parts[2])<6 and int(parts[2])>=0)
+		if parts[1] in ["tree","plant","table","shrub"]: return int(parts[2])>=0 and int(parts[2])<1000
+		return (parts[1]=="market" and int(parts[2])<3 and int(parts[2])>=0) or (parts[1]=="lantern" and int(parts[2])<5 and int(parts[2])>=0) or (parts[1]=="bench" and int(parts[2])<10 and int(parts[2])>=0)
 	return false
 
 static func removable_decor(identifier: String) -> bool:
-	return visual_key_allowed(identifier) and (identifier.begins_with("decor.lantern.") or identifier.begins_with("decor.bench.") or identifier.begins_with("decor.market."))
+	return visual_key_allowed(identifier) and (identifier.begins_with("decor.lantern.") or identifier.begins_with("decor.bench.") or identifier.begins_with("decor.market.") or movable_decor(identifier))
+
+static func movable_decor(key: String) -> bool:
+	return visual_key_allowed(key) and key.get_slice(".",1) in ["bench","tree","plant","table","shrub"]
 
 static func valid_visual_overrides(source: Variant) -> bool:
 	if source==null: return true
 	if not source is Dictionary: return false
 	for region in source:
-		if region not in ["karakuyu","sile"] or not source[region] is Dictionary or source[region].size()>64: return false
+		if region not in ["karakuyu","sile"] or not source[region] is Dictionary or source[region].size()>512: return false
 		for key in source[region]:
 			var identifier: String = str(key)
 			var record: Variant = source[region][key]
 			if not visual_key_allowed(identifier) or not record is Dictionary: return false
 			if record.is_empty(): return false
 			for field in record:
-				if field not in ["asset","hidden"]: return false
+				if field not in ["asset","hidden","x","y"]: return false
 			if record.has("asset"):
 				var asset: Variant = record.asset
 				if not asset is String or not str(asset).begins_with("res://assets/") or not str(asset).ends_with(".png") or ".." in str(asset) or "\\" in str(asset): return false
 			if record.has("hidden"):
 				if not record.hidden is bool or not removable_decor(identifier): return false
-			if not record.has("asset") and record.get("hidden",false)!=true: return false
+			if record.has("x") or record.has("y"):
+				if not movable_decor(identifier): return false
+				for axis in ["x","y"]:
+					var value=record.get(axis)
+					if typeof(value) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(float(value)) or float(value)<0 or float(value)>(2496 if axis=="x" else 1664): return false
+			if not record.has("asset") and record.get("hidden",false)!=true and not record.has("x"): return false
 	return true
 
 static func visual_override(document: Dictionary, region: String, identifier: String) -> Dictionary:

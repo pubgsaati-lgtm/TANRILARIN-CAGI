@@ -15,6 +15,13 @@ func _initialize() -> void:
 	modified = doc.duplicate(true)
 	modified.visual_overrides.karakuyu["decor.stage"] = {"hidden":true}
 	safe = safe and not EDITOR.valid(modified)
+	modified = doc.duplicate(true)
+	modified.visual_overrides.karakuyu["decor.tree.0"] = {"x":400,"y":550}
+	safe = safe and EDITOR.valid(modified)
+	var entry = preload("res://scripts/life/WorldDecor.gd").entries("karakuyu").filter(func(v): return v.key=="decor.tree.0")[0]
+	safe = safe and preload("res://scripts/life/WorldDecor.gd").position(entry,modified.visual_overrides.karakuyu)==Vector2(400,550)
+	modified.visual_overrides.karakuyu["decor.tree.0"].x=-1
+	safe = safe and not EDITOR.valid(modified)
 	if safe:
 		print("WorldVisualOverridesGodotSmoke PASS")
 	else:

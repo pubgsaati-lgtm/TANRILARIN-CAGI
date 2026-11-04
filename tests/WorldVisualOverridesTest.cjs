@@ -19,7 +19,7 @@ try{
  const changed=Persist.save(root,"maplayout",draft,saved.sha);
  assert.equal(Persist.get(root,"maplayout").document.housing_zones.karakuyu[0].id,"safe_living","existing Living never erased");
  assert.ok(fs.readdirSync(path.join(root,"content","living","studio-backups")).length>0,"previous map backup exists");
- for(const [key,value] of Object.entries({"decor.stage":{hidden:true},"home.0":{hidden:true},"native.legacy_2":{hidden:true},"decor.well":{hidden:true},"decor.watermill":{hidden:true},"decor.lantern.6":{hidden:true},"decor.market.9":{hidden:true},"decor.bench.9":{hidden:true}})){
+ for(const [key,value] of Object.entries({"decor.stage":{hidden:true},"home.0":{hidden:true},"native.legacy_2":{hidden:true},"decor.well":{hidden:true},"decor.watermill":{hidden:true},"decor.lantern.6":{hidden:true},"decor.market.9":{hidden:true},"decor.bench.10":{hidden:true}})){
   const invalid=structuredClone(source);invalid.visual_overrides={karakuyu:{[key]:value}};
   assert.throws(()=>Persist.save(root,"maplayout",invalid,changed.sha),/PNG bulunamadı|gizlenemez|kimliği geçersiz|nesnesi/i,key+" must not be persisted");
  }

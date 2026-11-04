@@ -172,6 +172,9 @@ func _draw() -> void:
 	if person!=null and present:
 		if door.get("kind")!="shop": actor(person.data,keeper_position,0,0)
 		draw_string(BODY_FONT,keeper_position+Vector2(-130,-65),(str(person.data.name) if visits.known(person) else "Ev sahibi" if door.get("kind")=="home" else "Dükkân sahibi")+" · E",HORIZONTAL_ALIGNMENT_CENTER,260,18,Color("ffe2ac"))
+	if door.get("kind")=="shop":
+		for customer in visits.life.shop_customers.room_people(str(door.shop_id)):
+			actor(customer.person.data,customer.position,int(customer.facing),int(float(customer.elapsed)*5)%4 if customer.walking else 0)
 	draw_player()
 	MATERIALS.warmth(self,Vector2(260,250),170,2)
 	MATERIALS.warmth(self,Vector2(1010,400),160,2)
