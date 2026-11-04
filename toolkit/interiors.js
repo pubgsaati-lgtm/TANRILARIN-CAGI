@@ -458,7 +458,19 @@
       }
     });
   }
-  get("collision-tool").onchange=draw;get("collision-view").onchange=draw;
+  get("collision-tool").onchange=()=>{
+    const mode=get("collision-tool").value;
+    if(mode!=="off"){
+      if(seatMode!=="off")seatTool(seatMode);
+      get("collision-tool").value=mode;
+      warpMode=false;lightPlacement=false;seatDrag=null;lightDrag=null;
+      get("warp-mode").textContent="Şekli bük · 9 kontrol noktası";
+      get("collision-view").checked=true;
+      if(preview)notice("Önizleme açık: çizmek için önce ‘Seçili ev tipini bu kata uygula’ veya ‘Önizlemeyi kapat’ seç. Eşyaların korunur.");
+      else notice((mode==="draw"?"Basılı tutup sürükleyerek çiz":"Çizgiye tıklayarak sil")+" · Yalnız bu kat: "+room);
+    }
+    draw();
+  };get("collision-view").onchange=draw;
   for(const [key,side] of [["snap-top","top"],["snap-left","left"],["snap-right","right"],["snap-wall-center","middle"]]){
     get(key).onclick=()=>snapToWall(side);
   }
@@ -474,7 +486,7 @@
   }
   function point(event){const rect=canvas.getBoundingClientRect();return {x:(event.clientX-rect.left)*1280/rect.width,y:(event.clientY-rect.top)*720/rect.height};}
   canvas.onpointerdown=event=>{
-    if(preview)return;
+    if(preview){notice("Önizlemede düzenleme kapalı. Kat planını uygula veya önizlemeyi kapat; sonra çiz.");return;}
     const at=point(event);
     selectedSeat=null;
     const lightItem=current();
