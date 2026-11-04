@@ -63,7 +63,7 @@ func step(direction: Vector2, delta: float) -> void:
 		else: facing = 0 if direction.y>0 else 3
 	var location: Dictionary = life.exploration.cave() if life.exploration.cave().inside else data()
 	var previous := Vector2(location.x,location.y)
-	var motion: Vector2 = direction.limit_length()*260*life.travel_conditions.pace()*life.requests.movement_multiplier(life.exploration.data().player)*clampf(delta,0,0.1)
+	var motion: Vector2 = direction.limit_length()*260*preload("res://scripts/visual/CharacterGait.gd").multiplier()*life.travel_conditions.pace()*life.requests.movement_multiplier(life.exploration.data().player)*clampf(delta,0,0.1)
 	var at: Vector2 = ROOM.move(previous,motion) if life.exploration.cave().inside else (previous+motion).clamp(Vector2(80,120),Vector2(3520,1680))
 	location.x = at.x
 	location.y = at.y

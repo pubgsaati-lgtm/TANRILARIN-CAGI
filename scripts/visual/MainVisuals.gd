@@ -3,7 +3,7 @@ extends RefCounted
 static var anchors: Dictionary = {}
 static var glow: Texture2D
 
-static func building(sprite: Sprite2D, kind: String, max_size := Vector2(144,160)) -> void:
+static func building(sprite: Sprite2D, kind: String, max_size := Vector2(162,180)) -> void:
 	if anchors.is_empty():
 		anchors = JSON.parse_string(FileAccess.get_file_as_string("res://assets/visual/buildings/anchors.json"))
 	var data: Dictionary = anchors[kind]

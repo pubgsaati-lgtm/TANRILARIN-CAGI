@@ -1,0 +1,10 @@
+KÖY KAHVESİ VE GÖRSEL GÜNCELLEME
+- İşsiz yetişkinler gündüz boş vakitlerinde köy kahvesine yürür. Öncelikli işler, toplantılar ve ibadet günlük yaşam yönlendirmesinden önce değerlendirilir.
+- Yeni alan Karakuyu meydanının güneyinde: üç masa, altı yeni bank noktası. Eski gizlenmiş banklar gizli kalır. Yer kalmazsa ayrı ayakta bekleme noktaları kullanılır.
+- Kalabalıkta ilerleyemeyen köylüler çevresinden yeniden yol arar; birbirini itmez.
+- Toolkit: yürüme hızı ve animasyon temposu ayrı çubuklar. Kaydet düğmesi ikisini kaydeder. Animasyon ayarı üretim ve oyun saatini değiştirmez. Eski hareket JSON dosyaları geçerlidir.
+- Varsayılan ev görselleri yaklaşık yüzde 12 büyütüldü; kapı merkezleri, mülkiyet ve kayıt dosyaları değişmedi. Kullanıcının atanmış bina görselleri korunur.
+- Yeni büyük meşe görseli; çantada su ve şifalı ot için PNG ikonlar. Diğer eşya ikonları bu pakette değiştirilmedi.
+- Bu alan açık hava kahvesidir; yeni işletme ekonomisi veya ücretli çay servisi eklenmedi. Mevcut sosyal karşılaşma sistemi çalışır.
+Test: tests/RunContent.ps1 -Test VillageLeisureTest -TimeoutSeconds 30
+Test: node tests/MovementSettingsTest.cjs

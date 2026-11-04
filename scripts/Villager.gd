@@ -26,6 +26,8 @@ var bubble_timer: float = 0.0
 var tool_handle: Line2D
 var tool_head: Line2D
 var working_timer: float = 0.0
+var pedestrian_retry := 0.0
+var pedestrian_last_distance := INF
 var health_bar: ProgressBar
 var simulation_paused: bool = false
 var status_speed := 1.0
@@ -33,6 +35,7 @@ var action_visual
 var visual_skin := 0
 var public_seat_requested: bool = false
 var public_seat_active: bool = false
+var public_seat_facing := 0
 var work_cycle_active := false
 var work_animation_time := 0.0
 var shared_animation = preload("res://scripts/visual/SharedCharacterAnimation.gd").new()
@@ -266,6 +269,12 @@ func _process(delta: float) -> void:
 		if position.distance_to(waypoint) < 9.0:
 			route_index += 1
 			waypoint = route[route_index] if route_index < route.size() else destination
+	pedestrian_retry += delta
+	if pedestrian_retry>=1.5 and position.distance_to(destination)>8:
+		var remaining := position.distance_to(destination)
+		if remaining>=pedestrian_last_distance-3.0: _repath_around_people()
+		pedestrian_last_distance=remaining
+		pedestrian_retry=0.0
 	var dv: Vector2 = waypoint - position
 	walking = dv.length() > 5.0 or route_index < route.size()
 	if walking:
@@ -280,7 +289,7 @@ func _process(delta: float) -> void:
 			facing = 2 if dv.x > 0.0 else 1
 		else:
 			facing = 0 if dv.y > 0.0 else 3
-		frame_timer += delta
+		frame_timer += delta*preload("res://scripts/visual/CharacterGait.gd").animation_multiplier()
 		if frame_timer >= 0.13:
 			frame_timer = 0.0
 			frame_idx = (frame_idx + 1) % 4
@@ -307,7 +316,7 @@ func _process(delta: float) -> void:
 		if move_mode in ["work","construction"]:
 			# Actually perform a profession; Game.gd handles income and resources.
 			working_timer += delta
-			frame_timer += delta
+			frame_timer += delta*preload("res://scripts/visual/CharacterGait.gd").animation_multiplier()
 			if frame_timer >= 0.34:
 				frame_timer = 0.0
 				frame_idx = (frame_idx + 1) % 3
@@ -316,6 +325,8 @@ func _process(delta: float) -> void:
 				if move_mode == "work": worked.emit(self)
 		else:
 			frame_idx = 0
+	# Only actual displacement advances a walking pose, not an obstructed route.
+	walking = position.distance_to(previous_position)>0.01
 	var fighting: bool = move_mode == "attack" and not walking
 	var using_tool: bool = fighting or (move_mode == "construction" and not walking) or (move_mode == "work" and not walking and str(data.get("job","")) in ["Oduncu","Marangoz","Demirci","Avcı","Madenci","Balıkçı","Çiftçi"])
 	tool_handle.visible = fighting or (using_tool and move_mode == "construction")
@@ -325,7 +336,8 @@ func _process(delta: float) -> void:
 		var angle: float = sin(Time.get_ticks_msec()/120.0) * 0.65 if fighting else sin(working_timer * 5.0) * 0.30
 		tool_handle.rotation = angle
 		tool_head.rotation = angle
-	if public_seat_requested and move_mode=="market" and not walking:
+	if public_seat_requested and move_mode=="market" and not walking and position.distance_to(destination)<=6.0:
+		facing=public_seat_facing
 		if not public_seat_active:
 			sprite.texture = preload("res://scripts/CharacterVisual.gd").seated_texture(data,visual_skin)
 			sprite.hframes = 4
@@ -346,8 +358,8 @@ func _process(delta: float) -> void:
 	sprite.position.y = 0.0
 	var was_working := work_cycle_active
 	work_cycle_active = false
-	if move_mode=="work" and not walking:
-		work_animation_time += delta
+	if move_mode=="work" and not walking and position.distance_to(destination)<=6.0:
+		work_animation_time += delta*preload("res://scripts/visual/CharacterGait.gd").animation_multiplier()
 		work_cycle_active = preload("res://scripts/WorkAnimation.gd").apply(sprite,data,visual_skin,work_animation_time,facing)
 	else: work_animation_time = 0.0
 	if work_cycle_active:
@@ -366,3 +378,27 @@ func _update_shared(delta: float, movement: Vector2, sitting: bool=false) -> voi
 	shared_animation.update(data,delta,movement,bubble_timer>0,sitting,false)
 	if sitting: shared_animation.facing=facing
 	shared_animation.apply(sprite)
+
+func _repath_around_people() -> void:
+	var world_node=get_parent().get_parent() if get_parent()!=null else null
+	if world_node==null or not world_node.has_method("find_route"): return
+	var nav: AStarGrid2D=world_node.get("nav_grid")
+	if nav==null: return
+	var start=Vector2i(int(position.x/32),int(position.y/32))
+	var finish=Vector2i(int(destination.x/32),int(destination.y/32))
+	var temporary: Array[Vector2i]=[]
+	for other in get_tree().get_nodes_in_group("cagi_village_npc"):
+		if other==self or not other.visible or other.data.get("inside",false): continue
+		var center=Vector2i(int(other.position.x/32),int(other.position.y/32))
+		for dx in range(-1,2):
+			for dy in range(-1,2):
+				var cell=center+Vector2i(dx,dy)
+				if cell==start or cell==finish or not nav.is_in_boundsv(cell) or nav.is_point_solid(cell): continue
+				if (Vector2(cell)*32+Vector2(16,16)).distance_to(other.position)>40: continue
+				nav.set_point_solid(cell,true)
+				temporary.append(cell)
+	var replacement: PackedVector2Array=world_node.find_route(position,destination)
+	for cell in temporary: nav.set_point_solid(cell,false)
+	if not replacement.is_empty():
+		route=replacement
+		route_index=0

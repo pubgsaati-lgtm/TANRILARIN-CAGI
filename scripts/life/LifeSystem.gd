@@ -52,6 +52,7 @@ var village_map
 var journey
 var player_action
 var blueprint = preload("res://scripts/life/WorldBlueprint.gd").new()
+var leisure = preload("res://scripts/life/VillageLeisure.gd").new()
 var daily = preload("res://scripts/life/DailyLife.gd").new()
 var social_life = preload("res://scripts/life/SocialLife.gd").new()
 var stories = preload("res://scripts/life/WorldStories.gd").new()
@@ -139,6 +140,7 @@ func setup(owner_game) -> void:
 	game.ui.add_child(journey)
 	blueprint.load_config("res://content/living/world.json")
 	daily.setup(self)
+	leisure.setup(self)
 	social_life.setup(self)
 	stories.setup(self)
 	tuning.load_config("res://content/living/tuning.json")

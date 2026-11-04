@@ -58,7 +58,7 @@ func travel(delta: float, displacement: Vector2, stride: float) -> void:
 	play("walk")
 	# Match foot cadence to distance without accelerating vertical directions.
 	var screen_stride: float = preload("res://scripts/visual/CharacterGait.gd").stride(clip,displacement,stride/29.59)
-	elapsed += displacement.length()/maxf(1.0,screen_stride)*float(clip_info(clip).duration)
+	elapsed += (displacement.length()/maxf(1.0,screen_stride)*float(clip_info(clip).duration))*preload("res://scripts/visual/CharacterGait.gd").animation_multiplier()
 
 func play(key: String) -> void:
 	action_key=key
@@ -88,7 +88,7 @@ func react(key: String) -> void:
 	if STUDIO.available("founder",wanted): reaction=wanted; play(wanted); elapsed=0
 
 func step(delta: float, walking: bool, talking: bool = false, reading: bool = false) -> void:
-	elapsed += maxf(0,delta)
+	elapsed += (maxf(0,delta))*preload("res://scripts/visual/CharacterGait.gd").animation_multiplier()
 	if not reaction.is_empty():
 		if not walking and not talking and elapsed<float(clip_info(clip).get("duration",1)): return
 		reaction=""

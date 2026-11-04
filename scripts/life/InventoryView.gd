@@ -43,7 +43,7 @@ func render(panel) -> void:
 		var entry: Dictionary = life.catalog.entries[identifier]
 		var count: int = life.economy.count(identifier)
 		var slot: Button = panel.button(grid,"%s\n×%d" % [entry.name,count],func(): panel.selected_item = identifier; panel.render())
-		slot.custom_minimum_size = Vector2(106,100)
+		slot.custom_minimum_size = Vector2(112,132)
 		slot.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		slot.clip_text = true
 		slot.tooltip_text = entry.name
@@ -54,11 +54,14 @@ func render(panel) -> void:
 		elif identifier.contains("wax") or identifier.contains("candle"): icon_key = "candle"
 		elif entry.has("nutrition"): icon_key = "offering"
 		slot.icon = ICONS.texture(icon_key)
+		var art: Texture2D = preload("res://scripts/visual/ItemArt.gd").texture(identifier)
+		if art!=null: slot.icon=art
 		var custom_icon: Texture2D = life.visuals.texture_for(identifier,"icon")
 		if custom_icon!=null: slot.icon = custom_icon
 		slot.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		slot.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-		slot.add_theme_constant_override("icon_max_width",30)
+		slot.add_theme_constant_override("icon_max_width",64)
+		slot.expand_icon=true
 		slot.set_meta("count",count)
 		slot.modulate = Color("efca83") if identifier==panel.selected_item else Color.WHITE
 	var detail := VBoxContainer.new()

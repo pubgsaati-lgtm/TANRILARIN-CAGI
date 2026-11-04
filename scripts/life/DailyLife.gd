@@ -1,5 +1,5 @@
 extends "res://scripts/life/LifeService.gd"
-const LABELS := {"sleep":"Uyku","shelter":"Handa sığınıyor","breakfast":"Kahvaltı","work":"İş","seek_work":"İş arıyor","shopping":"Alışveriş","home":"Eve dönüş","hungry":"Yiyeceği yok","routine":"Günlük düzen"}
+const LABELS := {"leisure":"Köy kahvesinde dinleniyor","sleep":"Uyku","shelter":"Handa sığınıyor","breakfast":"Kahvaltı","work":"İş","seek_work":"İş arıyor","shopping":"Alışveriş","home":"Eve dönüş","hungry":"Yiyeceği yok","routine":"Günlük düzen"}
 
 func phase(profile: Dictionary, minute: float) -> String:
 	var hour := int(minute/60)%24
@@ -84,14 +84,14 @@ func route(person) -> bool:
 		if person.position.distance_to(home)<65: consume_meal(profile,int(state.now()/1440))
 		return true
 	if activity=="shopping":
+		if int(profile.get("daily_purchase",-1))>=int(state.now()/1440): return life.leisure.route(person)
 		var identifier := food_shop(state.data.region_id)
 		if identifier.is_empty(): return false
 		person.go_to(point(catalog.entries[identifier]),"market")
 		purchase(person,identifier)
 		return true
 	if activity=="seek_work":
-		person.go_to(game.world.market_spot(int(profile.id)),"market")
-		return true
+		return life.leisure.route(person)
 	return false
 
 func advance(from: float, to: float) -> void:

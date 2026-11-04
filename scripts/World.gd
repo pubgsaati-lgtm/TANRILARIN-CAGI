@@ -11,10 +11,12 @@ const MAIN_GROUND := preload("res://scripts/visual/MainGround.gd")
 const COTTAGE_SITE := Vector2(1518,1163)
 # Village bench positions remain visual; NPCs only sit if navigable and unreserved.
 const PARK_CENTER := Vector2(950,1040)
-const PARK_SEATS: Array[Vector2] = [Vector2(900,1080),Vector2(1030,1080)]
+const PARK_SEATS: Array[Vector2] = [Vector2(900,1080),Vector2(1030,1080),Vector2(1170,1050),Vector2(1260,1050),Vector2(1350,1050),Vector2(1170,1160),Vector2(1260,1160),Vector2(1350,1160)]
 const PUBLIC_SEATS: Array[Vector2] = [
 	Vector2(900,1080),Vector2(1030,1080),
-	Vector2(1050,807),Vector2(1530,806)
+	Vector2(1050,807),Vector2(1530,806),
+	Vector2(1170,1050),Vector2(1260,1050),Vector2(1350,1050),
+	Vector2(1170,1160),Vector2(1260,1160),Vector2(1350,1160)
 ]
 var player_cottage: Node2D
 ## Visible landscape and non-destructive collision footprints.
@@ -108,7 +110,7 @@ func _ready() -> void:
 	add_child(painterly_ground)
 	if region_id=="karakuyu":
 		var garden = preload("res://scripts/life/VillagePark.gd").new()
-		garden.position = PARK_CENTER
+		garden.position = Vector2(1260,1100)
 		painterly_ground.add_child(garden)
 	surface_sun = DirectionalLight2D.new()
 	surface_sun.name = "SurfaceSun"
@@ -175,7 +177,7 @@ func _ready() -> void:
 		if preload("res://scripts/life/WorldSites.gd").CEMETERY.grow(45).has_point(Vector2(x,y)): continue
 		if Rect2(2110,1190,300,260).has_point(Vector2(x,y)): continue
 		# Let the social garden stay clear of random procedural forest trees.
-		if region_id=="karakuyu" and Rect2(798,910,305,248).has_point(Vector2(x,y)): continue
+		if region_id=="karakuyu" and (Rect2(798,910,305,248).has_point(Vector2(x,y)) or Rect2(1120,980,300,240).has_point(Vector2(x,y))): continue
 		if region_id=="karakuyu" and Rect2(1990,1070,250,240).has_point(Vector2(x,y)): continue
 		if pow((x - 1260.0) / 445.0, 2.0) + pow((y - 810.0) / 350.0, 2.0) < 1.0: continue
 		var beside_house := Vector2(x,y).distance_to(COTTAGE_SITE) < 145.0
@@ -233,8 +235,8 @@ func _install_public_benches() -> void:
 		bench.name = "PublicRestBench"
 		bench.texture = texture
 		bench.scale = Vector2.ONE * minf(70.0/float(texture.get_width()),1.0)
-		bench.position = at+Vector2(0,4)
-		bench.offset = Vector2(0,-float(texture.get_height())*0.55)
+		bench.position = at-Vector2(0,10)
+		bench.offset = Vector2(0,float(texture.get_height())*0.30+10.0/bench.scale.y)
 		bench.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		depth_root.add_child(bench)
 
@@ -281,8 +283,11 @@ func add_object(path: String, at: Vector2, zoffset: float, visual_kind: String =
 		s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	elif path.contains("/tree_") or path.ends_with("/lantern.png"):
 		var original_size: Vector2 = s.texture.get_size()
-		s.texture = load(_visual_asset(visual_id,"res://assets/visual/props/" + ("tree.png" if path.contains("/tree_") else "lantern.png")))
+		var tree_default := "res://assets/packs/village-refresh/oak.png"
+		s.texture = load(_visual_asset(visual_id,tree_default if path.contains("/tree_") else "res://assets/visual/props/lantern.png"))
 		var ratio: float = minf(original_size.x/s.texture.get_width(),original_size.y/s.texture.get_height())
+		if path.contains("/tree_") and _visual_asset(visual_id,tree_default)==tree_default:
+			ratio=(175.0+float(posmod(int(at.x+at.y),40)))/s.texture.get_height()
 		s.scale = Vector2.ONE*ratio
 		s.offset = Vector2(0,-float(s.texture.get_height())*0.5)
 		s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -489,13 +494,9 @@ func public_seats() -> Array[Vector2]:
 # Extra immigrants can join the park without sharing a seated chair.
 func park_standing_spot(identifier: int) -> Vector2:
 	var index: int = maxi(0,identifier-10)
-	# Deterministic rings keep waiting immigrants apart from occupied benches,
+	# Deterministic spaced rows keep waiting immigrants apart from occupied benches,
 	# instead of stacking them at the same market target.
-	var radial_slot: int = posmod(index,12)
-	var ring: int = int(index/12)
-	var angle: float = TAU*float(radial_slot)/12.0
-	var radius: float = 145.0+float(ring)*55.0
-	var candidate: Vector2 = PARK_CENTER+Vector2(cos(angle)*radius,sin(angle)*radius*0.82)
+	var candidate := Vector2(1130+posmod(index,6)*48,1240+int(index/6)*48)
 	if nav_grid!=null:
 		var cell := Vector2i(int(candidate.x/32.0),int(candidate.y/32.0))
 		if nav_grid.is_in_boundsv(cell) and not nav_grid.is_point_solid(cell):

@@ -79,7 +79,7 @@ func update(profile: Dictionary, delta: float, movement: Vector2, talking: bool,
 	var walking: bool = movement.length()>0.01
 	if walking or posture_changed: reaction=""
 	if not reaction.is_empty():
-		elapsed+=maxf(0,delta)
+		elapsed+= (maxf(0,delta))*preload("res://scripts/visual/CharacterGait.gd").animation_multiplier()
 		if elapsed<float(info(actor,clip).get("duration",1)): return
 		reaction=""
 	var wanted: String = (("floor_talk" if talking else "floor_idle") if floor_seat else ("chair_talk_alt" if talking else "chair_idle")) if sitting else choose(profile,walking,talking)
@@ -88,7 +88,7 @@ func update(profile: Dictionary, delta: float, movement: Vector2, talking: bool,
 		if STUDIO.available(actor,listening_pose): wanted=listening_pose
 	if not requested_action.is_empty() and STUDIO.available(actor,requested_action): wanted=requested_action
 	play(wanted)
-	elapsed += movement.length()/preload("res://scripts/visual/CharacterGait.gd").stride(clip,movement)*float(info(actor,clip).get("duration",1)) if walking and not sitting else maxf(0,delta)
+	elapsed += (movement.length()/preload("res://scripts/visual/CharacterGait.gd").stride(clip,movement)*float(info(actor,clip).get("duration",1)) if walking and not sitting else maxf(0,delta))*preload("res://scripts/visual/CharacterGait.gd").animation_multiplier()
 func frame_index() -> int:
 	var data := info(actor,clip)
 	var duration := maxf(0.01,float(data.get("duration",1)))

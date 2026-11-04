@@ -15,3 +15,12 @@ func _ready() -> void:
 		plant.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		add_child(plant)
 
+
+	# Open-air village coffee garden: chairs retain their existing world IDs.
+	for at in [Vector2(-90,-10),Vector2(0,-10),Vector2(90,-10)]:
+		var table := Sprite2D.new()
+		table.texture = load("res://assets/packs/dergah-kit/table.png")
+		table.position = at
+		table.scale = Vector2.ONE * (60.0/table.texture.get_width())
+		table.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		add_child(table)

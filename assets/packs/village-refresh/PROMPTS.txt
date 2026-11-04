@@ -1,0 +1,4 @@
+Builtin imagegen; transparent background.
+Oak: full-grown tall oak, elevated three-quarter orthographic medieval Anatolian village, painted earthy bark and olive foliage, visible tall trunk, no ground or text.
+Water: medieval clay water flask, cork and rope handle, blue glazed stripe, painted RPG icon readable at 64px.
+Herb: bundle of broad sage leaves, tiny purple flowers and twine, painted RPG icon readable at 64px.
