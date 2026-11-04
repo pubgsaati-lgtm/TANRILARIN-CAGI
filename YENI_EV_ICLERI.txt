@@ -1,0 +1,23 @@
+YENİ EV İÇLERİ
+EVLERI_DENE.bat: F1 beğenilen döşeli ev; F2-F5 dört yeni boş plan. F6 gündüz/gece.
+Yeni görseller zemin katlara bağlıdır; mevcut üst kat ve balkon sistemi korunur.
+Toolkit: Hazır bina paketinden ilgili evi ekle. İç mekân editörünü o binadan aç.
+İç Mekân Studio üstündeki ev seçicisi + önizle, beş planı gösterir. Önizleme kayıt değiştirmez.
+Gerçek binanın iç editöründe eşyalarını yerleştirip Kaydet ve Oyunda Dene kullan.
+Eski kayıtların eşyaları ve duvar planları otomatik sıfırlanmaz. Yeni planları yeni binalarda veya test dosyasında görürsün.
+
+ÜRETİM
+Built-in image_gen kullanıldı. Görseller assets/packs/cutaway-house/layout-2.png ... layout-5.png.
+Ortak istem: sıcak ayrıntılı ahşap/sıva, boş eşya içermeyen kesit ev; düz önden yükseltilmiş kamera; kapısız geniş geçişler; iki arka pencere; yazı ve arayüz yok.
+Plan 2: solda yatak odası, sağda geniş salon, ortada açık geçiş.
+Plan 3: solda üç bölüm, sağda geniş koridor ve sağ giriş.
+Plan 4: solda ve altta L salon, sağda iki küçük bölüm.
+Plan 5: asimetrik konak; solda çalışma bölümleri, sağda yatak/kiler, geniş orta salon.
+Cam renkleri oyun saatinde shader ile değişir; güneş/ay şeritleri oyun tarafından çizilir.
+
+TESTLER
+node tests/ImageHouseCatalogTest.cjs
+node tests/StudioUiTest.cjs
+powershell -File tests/RunContent.ps1 -Test ImageHouseRuntimeTest
+powershell -File tests/RunContent.ps1 -Test FloorplanRoomsTest
+powershell -File tests/RunContent.ps1 -Test FloorplanSafetyTest

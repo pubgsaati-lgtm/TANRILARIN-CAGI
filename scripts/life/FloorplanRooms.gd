@@ -36,6 +36,7 @@ static func install(property: Dictionary, plan_id: String, definition: Dictionar
 	var plan: Dictionary = definition if not definition.is_empty() else catalog().get(plan_id,{})
 	if plan.get("floors",[]).is_empty(): return false
 	property.floorplan = plan_id
+	if plan_id.begins_with("anatolian_"): property.shell_revision = 2
 	property.floor_layouts = {}
 	property.floor_doors = {}
 	property.active_floor = 0
@@ -59,7 +60,10 @@ static func active(home) -> bool:
 	return catalog().has(home.floorplan_id)
 static func floor_data(home) -> Dictionary:
 	if not active(home): return {}
-	return catalog()[home.floorplan_id].floors[home.current_floor]
+	var key: String = home.floorplan_id
+	if key.begins_with("anatolian_") and not key.ends_with("_legacy") and int(property_for(home).get("shell_revision",0))<2:
+		key += "_legacy"
+	return catalog()[key].floors[home.current_floor]
 static func capture(home) -> void:
 	if not active(home) or not home.can_edit(): return
 	var property: Dictionary = property_for(home)
@@ -95,6 +99,8 @@ static func switch_floor(home, index: int) -> bool:
 	home.guest_seat_visuals.clear()
 	home.guest_frame.clear()
 	home.seats.reset(home)
+	var entrance: Array = floor_data(home).get("entry",[640,565])
+	home.ENTRY = Vector2(entrance[0],entrance[1])
 	home.actor_position = home.ENTRY
 	for stair in floor_data(home).get("stairs",[]):
 		if int(stair.target)==previous: home.actor_position = area(stair.rect).get_center()
@@ -140,17 +146,18 @@ static func draw_daylight(home, floor: Dictionary) -> void:
 	if home.life==null: return
 	var sun: float = daylight(float(home.life.game.minute))
 	var rain: float = clampf(float(home.life.game.climate.rain),0.0,1.0)
+	var panes: Array = floor.get("presentation",{}).get("window_panes",[])
 	for point in floor.get("windows",[]):
 		var position := Vector2(point[0],point[1])
 		var glass := Color("7192c3").lerp(Color("ffe6ad"),sun)
 		glass.a = lerpf(0.08,0.24,sun)*(1.0-rain*0.6)
-		home.draw_rect(Rect2(position.x-24,105,48,52),glass)
+		if panes.is_empty(): home.draw_rect(Rect2(position.x-24,105,48,52),glass)
 		var tint := Color("a8c8ef").lerp(Color("ffe5aa"),sun)
 		tint.a = lerpf(0.15,0.28,sun)*(1.0-rain*0.7)
 		# Clip light strips to their room so they never cross an interior partition.
 		for room in floor.get("rooms",[]):
 			var bounds: Rect2 = area(room.rect)
-			if position.x<bounds.position.x or position.x>bounds.end.x or bounds.position.y>200: continue
+			if position.x<bounds.position.x or position.x>bounds.end.x or bounds.position.y>position.y+45: continue
 			var slant: float = float(floor.get("presentation",{}).get("window_slant",0.48))
 			var slants: Array = floor.get("presentation",{}).get("window_slants",[])
 			var window_index: int = floor.get("windows",[]).find(point)
@@ -204,12 +211,7 @@ static func draw(home) -> void:
 	var states: Dictionary = property_for(home).get("floor_doors",{}).get(str(home.current_floor),{})
 	for door in floor.get("doors",[]):
 		var bounds: Rect2 = area(door.rect)
-		if floor.get("presentation",{}).get("baked_shell",false):
-			if not states.get(str(door.id),false):
-				surface(home,bounds,"ready_planks",Vector2(43,80))
-				home.draw_rect(bounds,Color("4c2c18"),false,3)
-				home.draw_circle(bounds.get_center(),2,Color("c49a53"))
-			continue
+		if floor.get("presentation",{}).get("baked_shell",false): continue
 		if floor.has("presentation") and not floor.presentation.get("baked_shell",false):
 			for y in [bounds.position.y,bounds.end.y]:
 				home.draw_rect(Rect2(bounds.position.x-12,y-4,float(floor.presentation.wall_width)+12,8),Color("5c3a23"))

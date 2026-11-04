@@ -10,10 +10,10 @@
     }
   }
   const images=new Map();
-  let sampleFloor=null,sampleItems=null;
+  let sampleFloor=null,sampleItems=null,roomFloor=null;
   get("sample-house").onclick=async()=>{
     const doc=await fetch("/content/living/floorplans.json").then(r=>r.json());
-    sampleFloor=doc.plans.anatolian_1.floors[0];
+    sampleFloor=doc.plans["anatolian_"+(get("sample-house-type")?.value||"1")].floors[0];
     sampleItems=sampleFloor.items.map(item=>model.furnitureDefaults(structuredClone(item)));
     preview=sampleItems;draw();notice("Örnek köy evi: aynı kat planı oyunda EVLERI_DENE.bat ile açılır. Önizlemeyi kapat mevcut döşemene döner; bu örnek kaydını değiştirmez.");
   };
@@ -56,12 +56,14 @@
   function draw(){
     const items=preview||list(),route=model.routes(items,get("building").value,history.data.collision_paths?.[room]||[]);
     const sample=sampleFloor&&preview===sampleItems;
-    const gameMode=sample||Boolean(get("game-view").checked);
+    const floorPlan=sample?sampleFloor:roomFloor;
+    const gameMode=Boolean(floorPlan)||Boolean(get("game-view").checked);
     context.clearRect(0,0,1280,720);
     context.fillStyle=gameMode?"#10151a":"#382d22";context.fillRect(0,0,1280,720);
-    if(gameMode&&gameRoom.complete&&gameRoom.naturalWidth){
+    const backdrop=floorPlan?.presentation?image(floorPlan.presentation.backplate):gameRoom;
+    if(gameMode&&backdrop.complete&&backdrop.naturalWidth){
       // Godot backplate exactly: ROOM(165,115,950,500) + (0,-40) + (0,40).
-      context.drawImage(gameRoom,165,75,950,540);
+      context.drawImage(backdrop,165,75,950,540);
       context.fillStyle="#1b2025";context.fillRect(18,12,1244,54);
       context.fillRect(18,640,1244,64);
     }else{
@@ -74,7 +76,7 @@
       // Godot overlays this floor design only when no room backplate exists.
       if(!gameMode||!gameRoom.naturalWidth)context.fillRect(area.x,area.y,area.w,area.h);
     }
-    if(!sample){context.fillStyle="#8c7c69";for(const wall of route.walls)context.fillRect(...wall);}
+    if(!floorPlan){context.fillStyle="#8c7c69";for(const wall of route.walls)context.fillRect(...wall);}
     const authoredBoxes=item=>Array.isArray(item.seat_boxes)?item.seat_boxes:null;
     const boxCorners=box=>[
       [box.x-box.width/2,box.y-box.height/2],
@@ -137,21 +139,21 @@
       context.restore();
     };
     const type=key=>items.filter(item=>layerModel.infer(item)===key).sort((a,b)=>(a.z||0)-(b.z||0)||a.y-b.y);
-    if(!sample){window.RoomMaterials?.draw(context);window.WindowLights?.draw(context);}
+    if(!floorPlan){window.RoomMaterials?.draw(context);window.WindowLights?.draw(context);}
     else {
-      const style=sampleFloor.presentation;
-      for(const [x,y,w,h] of sampleFloor.walls){
+      const style=floorPlan.presentation;
+      for(const [x,y,w,h] of (style.baked_shell?[]:floorPlan.walls)){
         context.fillStyle="rgba(0,0,0,.22)";context.fillRect(x-3,y+4,style.wall_width+7,h);
         context.fillStyle=style.partition_color;context.fillRect(x-9,y,style.wall_width,h);
         context.strokeStyle=style.timber_color;context.lineWidth=5;context.strokeRect(x-9,y,style.wall_width,h);
         context.fillStyle=style.timber_color;for(const end of [y,y+h-8])context.fillRect(x-12,end,style.wall_width+6,8);
       }
-      for(const [x] of sampleFloor.windows){
-        context.fillStyle="rgba(255,230,173,.24)";context.fillRect(x-24,105,48,52);
-        for(const room of sampleFloor.rooms){
-          const [rx,ry,rw,rh]=room.rect;if(x<rx||x>rx+rw||ry>200)continue;
+      for(const [x,windowY] of floorPlan.windows){
+        if(!style.window_panes){context.fillStyle="rgba(255,230,173,.24)";context.fillRect(x-24,105,48,52);}
+        for(const room of floorPlan.rooms){
+          const [rx,ry,rw,rh]=room.rect;if(x<rx||x>rx+rw||ry>windowY+45)continue;
           context.save();context.beginPath();context.rect(rx,ry,rw,rh);context.clip();
-          const slant=sampleFloor.presentation?.window_slant??.48,length=310;
+          const slant=floorPlan.presentation?.window_slant??.48,length=310;
           for(let strip=0;strip<4;strip++)for(let segment=0;segment<24;segment++){
             const t=segment/24,n=(segment+1)/24,ax=x-40+strip*22+length*t*slant,ay=ry+length*t,bx=x-40+strip*22+length*n*slant,by=ry+length*n;
             context.fillStyle=`rgba(255,229,170,${.28*.75*Math.pow(1-t,1.6)})`;
@@ -702,10 +704,14 @@ get("export").onclick=()=>{
   Promise.all([StudioSave.load("interiors"),fetch("/content/living/bridge-revision.json").then(response=>response.json()).catch(()=>({revision:0}))]).then(([data,revision])=>{if(!edited&&!InteriorSchema.validate(data).length){for(const key of Object.keys(data.rooms))data.rooms[key]=data.rooms[key].map(model.furnitureDefaults);history.data=data;}get("revision").value=revision.revision;sync();}).catch(()=>{});
   window.addEventListener("beforeunload",event=>{if(edited){event.preventDefault();event.returnValue="";}});
   // Look up the selected Toolkit building type; worship rooms preview as mescit.
-  StudioSave.load("maplayout").then(doc=>{
+  StudioSave.load("maplayout").then(async doc=>{
     const selectedRoom=room,match=/^(karakuyu|sile)\.toolkit_(.+)$/.exec(selectedRoom);
     if(!match)return;
     const asset=doc.regions?.[match[1]]?.find(e=>e.id===match[2]&&e.kind==="building");
+    if(asset?.ready_preset?.startsWith("anatolian_")){
+      const catalog=await fetch("/content/living/floorplans.json").then(r=>r.json());
+      if(room===selectedRoom){roomFloor=catalog.plans[asset.ready_preset]?.floors[0]||null;draw();}
+    }
     if(asset?.service==="worship"){get("building").value="mescit";draw();}
   }).catch(()=>{});
   window.RoomMaterials?.init(()=>room,draw);

@@ -20,7 +20,12 @@ func run():
 		await create_timer(1).timeout
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("res://.test-runs/cutaway-day.png")
-		load("res://scripts/life/FloorplanRooms.gd").switch_floor(game.v07_home,1) if current>2 else false
+		var owner: Dictionary = game.life.state.data.properties[game.life.home_id]
+		for door in owner.floor_doors["0"]: owner.floor_doors["0"][door] = true
+		game.v07_home.queue_redraw()
+		await create_timer(0.5).timeout
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://.test-runs/cutaway-open.png")
 		game.minute = 0
 		game.v07_home.queue_redraw()
 		await create_timer(1).timeout

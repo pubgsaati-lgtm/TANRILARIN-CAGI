@@ -3434,7 +3434,7 @@
       ]
     },
     "anatolian_1": {
-      "name": "Köy evi · iki oda",
+      "name": "Köy evi · sıcak ahşap",
       "asset": "res://assets/packs/anatolian-houses/anatolian_1.png",
       "service": "house",
       "building_kind": "house",
@@ -3443,137 +3443,277 @@
       "floorplan": "anatolian_1",
       "items": [
         {
-          "id": "anatolian_1_f0_normal_1_ground_bedroom_bed_260_245",
+          "id": "anatolian_2_cutaway_bed",
           "asset": "res://assets/packs/room-kit/bed.png",
           "behavior": "bed",
-          "x": 260,
-          "y": 245,
-          "width": 128,
-          "height": 88,
+          "x": 295,
+          "y": 225,
+          "width": 130,
+          "height": 100,
           "angle": 0,
           "z": 0,
           "flip_x": false,
           "flip_y": false,
           "solid": true,
+          "layer": "object",
           "collision": {
-            "width": 65,
+            "width": 78.0,
             "height": 18
           }
         },
         {
-          "id": "anatolian_1_f0_normal_1_ground_bedroom_cabinet_462_245",
-          "asset": "res://assets/packs/room-kit/cabinet.png",
+          "id": "anatolian_2_cutaway_chest",
+          "asset": "res://assets/packs/room-kit/kucuk_sandik.png",
           "behavior": "decor",
-          "x": 462,
-          "y": 245,
-          "width": 70,
-          "height": 88,
+          "x": 380,
+          "y": 242,
+          "width": 60,
+          "height": 44,
           "angle": 0,
           "z": 0,
           "flip_x": false,
           "flip_y": false,
           "solid": true,
+          "layer": "object",
           "collision": {
-            "width": 45.5,
+            "width": 36.0,
             "height": 18
           }
         },
         {
-          "id": "anatolian_1_f0_normal_1_ground_bedroom_rug_345_552",
-          "asset": "res://assets/packs/room-kit/rug.png",
+          "id": "anatolian_2_cutaway_sittingrug",
+          "asset": "res://assets/packs/room-kit/kucuk_hali.png",
           "behavior": "decor",
-          "x": 345,
-          "y": 552,
-          "width": 150,
+          "x": 315,
+          "y": 460,
+          "width": 175,
           "height": 60,
           "angle": 0,
-          "z": -1,
+          "z": 0,
           "flip_x": false,
           "flip_y": false,
           "solid": false,
+          "layer": "floor",
           "collision": {
-            "width": 65,
+            "width": 80,
             "height": 18
           }
         },
         {
-          "id": "anatolian_1_f0_normal_1_ground_hall_fireplace_unlit_805_245",
+          "id": "anatolian_2_cutaway_pantry",
+          "asset": "res://assets/packs/room-kit/cekmeceli_dolap_ve_kitaplar.png",
+          "behavior": "decor",
+          "x": 955,
+          "y": 210,
+          "width": 125,
+          "height": 98,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "layer": "object",
+          "collision": {
+            "width": 75.0,
+            "height": 18
+          }
+        },
+        {
+          "id": "anatolian_2_cutaway_barrel",
+          "asset": "res://assets/packs/room-kit/ahsap_fici.png",
+          "behavior": "decor",
+          "x": 1040,
+          "y": 240,
+          "width": 50,
+          "height": 65,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "layer": "object",
+          "collision": {
+            "width": 30.0,
+            "height": 18
+          }
+        },
+        {
+          "id": "anatolian_2_cutaway_sack",
+          "asset": "res://assets/packs/room-kit/hasir_sepet.png",
+          "behavior": "decor",
+          "x": 900,
+          "y": 185,
+          "width": 45,
+          "height": 50,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "layer": "object",
+          "collision": {
+            "width": 27.0,
+            "height": 18
+          }
+        },
+        {
+          "id": "anatolian_2_cutaway_stove",
           "asset": "res://assets/packs/room-kit/fireplace_unlit.png",
           "behavior": "fireplace",
-          "x": 805,
-          "y": 245,
+          "x": 1010,
+          "y": 385,
           "width": 110,
-          "height": 90,
+          "height": 100,
           "angle": 0,
           "z": 0,
           "flip_x": false,
           "flip_y": false,
           "solid": true,
+          "layer": "object",
           "collision": {
-            "width": 65,
+            "width": 66.0,
             "height": 18
           }
         },
         {
-          "id": "anatolian_1_f0_normal_1_ground_hall_rug_805_380",
-          "asset": "res://assets/packs/room-kit/rug.png",
+          "id": "anatolian_2_cutaway_pot",
+          "asset": "res://assets/packs/room-kit/cauldron.png",
           "behavior": "decor",
-          "x": 805,
-          "y": 380,
-          "width": 240,
-          "height": 120,
+          "x": 1040,
+          "y": 465,
+          "width": 65,
+          "height": 60,
           "angle": 0,
-          "z": -1,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "layer": "object",
+          "collision": {
+            "width": 39.0,
+            "height": 18
+          }
+        },
+        {
+          "id": "anatolian_2_cutaway_kitchentable",
+          "asset": "res://assets/packs/room-kit/table.png",
+          "behavior": "decor",
+          "x": 935,
+          "y": 410,
+          "width": 85,
+          "height": 55,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "layer": "object",
+          "collision": {
+            "width": 51.0,
+            "height": 18
+          }
+        },
+        {
+          "id": "anatolian_2_cutaway_hearth",
+          "asset": "res://assets/packs/room-kit/fireplace_unlit.png",
+          "behavior": "fireplace",
+          "x": 650,
+          "y": 210,
+          "width": 150,
+          "height": 140,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "layer": "object",
+          "collision": {
+            "width": 80,
+            "height": 18
+          }
+        },
+        {
+          "id": "anatolian_2_cutaway_mainrug",
+          "asset": "res://assets/packs/room-kit/buyuk_desenli_hali.png",
+          "behavior": "decor",
+          "x": 650,
+          "y": 395,
+          "width": 300,
+          "height": 175,
+          "angle": 0,
+          "z": 0,
           "flip_x": false,
           "flip_y": false,
           "solid": false,
+          "layer": "floor",
           "collision": {
-            "width": 65,
+            "width": 80,
             "height": 18
           }
         },
         {
-          "id": "anatolian_1_f0_normal_1_ground_hall_divan_586_535",
-          "asset": "res://assets/packs/room-kit/divan.png",
-          "behavior": "seat",
-          "x": 586,
-          "y": 535,
-          "width": 125,
-          "height": 66,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 65,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_1_f0_normal_1_ground_hall_table_586_470",
-          "asset": "res://assets/packs/room-kit/table.png",
+          "id": "anatolian_2_cutaway_table",
+          "asset": "res://assets/packs/room-kit/alcak_ahsap_masa.png",
           "behavior": "decor",
-          "x": 586,
-          "y": 470,
-          "width": 86,
-          "height": 62,
+          "x": 650,
+          "y": 385,
+          "width": 135,
+          "height": 85,
           "angle": 0,
           "z": 0,
           "flip_x": false,
           "flip_y": false,
           "solid": true,
+          "layer": "object",
           "collision": {
-            "width": 55.9,
+            "width": 80,
             "height": 18
           }
         },
         {
-          "id": "anatolian_1_f0_normal_1_ground_hall_candle_unlit_586_460",
+          "id": "anatolian_2_cutaway_stool1",
+          "asset": "res://assets/packs/room-kit/ahsap_tabure_01.png",
+          "behavior": "seat",
+          "x": 545,
+          "y": 400,
+          "width": 48,
+          "height": 50,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "layer": "object",
+          "collision": {
+            "width": 28.799999999999997,
+            "height": 18
+          }
+        },
+        {
+          "id": "anatolian_2_cutaway_stool2",
+          "asset": "res://assets/packs/room-kit/ahsap_tabure_01.png",
+          "behavior": "seat",
+          "x": 755,
+          "y": 400,
+          "width": 48,
+          "height": 50,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": true,
+          "layer": "object",
+          "collision": {
+            "width": 28.799999999999997,
+            "height": 18
+          }
+        },
+        {
+          "id": "anatolian_2_cutaway_light",
           "asset": "res://assets/packs/room-kit/candle_unlit.png",
           "behavior": "decor",
-          "x": 586,
-          "y": 460,
+          "x": 650,
+          "y": 365,
           "width": 22,
           "height": 40,
           "angle": 0,
@@ -3581,1105 +3721,164 @@
           "flip_x": false,
           "flip_y": false,
           "solid": false,
+          "layer": "object",
           "collision": {
-            "width": 14.3,
+            "width": 13.2,
             "height": 18
           },
           "effect": {
             "kind": "candle",
             "x": 0,
             "y": -12,
-            "scale": 0.6,
+            "scale": 0.7,
+            "enabled": true
+          }
+        },
+        {
+          "id": "anatolian_2_cutaway_lamp0",
+          "asset": "res://assets/packs/room-kit/demir_fener.png",
+          "behavior": "decor",
+          "x": 290,
+          "y": 145,
+          "width": 24,
+          "height": 52,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "layer": "wall",
+          "collision": {
+            "width": 14.399999999999999,
+            "height": 18
+          },
+          "effect": {
+            "kind": "light",
+            "x": 0,
+            "y": 8,
+            "scale": 1,
+            "enabled": true
+          }
+        },
+        {
+          "id": "anatolian_2_cutaway_lamp1",
+          "asset": "res://assets/packs/room-kit/demir_fener.png",
+          "behavior": "decor",
+          "x": 480,
+          "y": 145,
+          "width": 24,
+          "height": 52,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "layer": "wall",
+          "collision": {
+            "width": 14.399999999999999,
+            "height": 18
+          },
+          "effect": {
+            "kind": "light",
+            "x": 0,
+            "y": 8,
+            "scale": 1,
+            "enabled": true
+          }
+        },
+        {
+          "id": "anatolian_2_cutaway_lamp2",
+          "asset": "res://assets/packs/room-kit/demir_fener.png",
+          "behavior": "decor",
+          "x": 820,
+          "y": 145,
+          "width": 24,
+          "height": 52,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "layer": "wall",
+          "collision": {
+            "width": 14.399999999999999,
+            "height": 18
+          },
+          "effect": {
+            "kind": "light",
+            "x": 0,
+            "y": 8,
+            "scale": 1,
+            "enabled": true
+          }
+        },
+        {
+          "id": "anatolian_2_cutaway_lamp3",
+          "asset": "res://assets/packs/room-kit/demir_fener.png",
+          "behavior": "decor",
+          "x": 1010,
+          "y": 145,
+          "width": 24,
+          "height": 52,
+          "angle": 0,
+          "z": 0,
+          "flip_x": false,
+          "flip_y": false,
+          "solid": false,
+          "layer": "wall",
+          "collision": {
+            "width": 14.399999999999999,
+            "height": 18
+          },
+          "effect": {
+            "kind": "light",
+            "x": 0,
+            "y": 8,
+            "scale": 1,
             "enabled": true
           }
         }
       ]
     },
     "anatolian_2": {
-      "name": "Çiftçi evi · üç oda",
+      "name": "Çiftçi evi · iki oda",
       "asset": "res://assets/packs/anatolian-houses/anatolian_2.png",
       "service": "house",
       "building_kind": "house",
       "floor": "wood",
       "wall": "plaster",
       "floorplan": "anatolian_2",
-      "items": [
-        {
-          "id": "anatolian_2_f0_normal_2_ground_bedroom_bed_260_245",
-          "asset": "res://assets/packs/room-kit/bed.png",
-          "behavior": "bed",
-          "x": 260,
-          "y": 245,
-          "width": 128,
-          "height": 88,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 65,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_2_f0_normal_2_ground_bedroom_cabinet_532_245",
-          "asset": "res://assets/packs/room-kit/cabinet.png",
-          "behavior": "decor",
-          "x": 532,
-          "y": 245,
-          "width": 70,
-          "height": 88,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 45.5,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_2_f0_normal_2_ground_bedroom_rug_380_347",
-          "asset": "res://assets/packs/room-kit/rug.png",
-          "behavior": "decor",
-          "x": 380,
-          "y": 347,
-          "width": 150,
-          "height": 60,
-          "angle": 0,
-          "z": -1,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": false,
-          "collision": {
-            "width": 65,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_2_f0_normal_2_ground_kitchen_cauldron_228_443",
-          "asset": "res://assets/packs/room-kit/cauldron.png",
-          "behavior": "decor",
-          "x": 228,
-          "y": 443,
-          "width": 64,
-          "height": 58,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 41.6,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_2_f0_normal_2_ground_kitchen_table_512_443",
-          "asset": "res://assets/packs/room-kit/table.png",
-          "behavior": "decor",
-          "x": 512,
-          "y": 443,
-          "width": 86,
-          "height": 62,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 55.9,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_2_f0_normal_2_ground_kitchen_mortar_512_433",
-          "asset": "res://assets/packs/room-kit/mortar.png",
-          "behavior": "decor",
-          "x": 512,
-          "y": 433,
-          "width": 28,
-          "height": 26,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": false,
-          "collision": {
-            "width": 18.2,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_2_f0_normal_2_ground_kitchen_herbs_228_565",
-          "asset": "res://assets/packs/room-kit/herbs.png",
-          "behavior": "decor",
-          "x": 228,
-          "y": 565,
-          "width": 48,
-          "height": 40,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": false,
-          "collision": {
-            "width": 31.200000000000003,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_2_f0_normal_2_ground_hall_fireplace_unlit_840_245",
-          "asset": "res://assets/packs/room-kit/fireplace_unlit.png",
-          "behavior": "fireplace",
-          "x": 840,
-          "y": 245,
-          "width": 110,
-          "height": 90,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 65,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_2_f0_normal_2_ground_hall_rug_840_380",
-          "asset": "res://assets/packs/room-kit/rug.png",
-          "behavior": "decor",
-          "x": 840,
-          "y": 380,
-          "width": 240,
-          "height": 120,
-          "angle": 0,
-          "z": -1,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": false,
-          "collision": {
-            "width": 65,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_2_f0_normal_2_ground_hall_divan_656_535",
-          "asset": "res://assets/packs/room-kit/divan.png",
-          "behavior": "seat",
-          "x": 656,
-          "y": 535,
-          "width": 125,
-          "height": 66,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 65,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_2_f0_normal_2_ground_hall_table_656_470",
-          "asset": "res://assets/packs/room-kit/table.png",
-          "behavior": "decor",
-          "x": 656,
-          "y": 470,
-          "width": 86,
-          "height": 62,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 55.9,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_2_f0_normal_2_ground_hall_candle_unlit_656_460",
-          "asset": "res://assets/packs/room-kit/candle_unlit.png",
-          "behavior": "decor",
-          "x": 656,
-          "y": 460,
-          "width": 22,
-          "height": 40,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": false,
-          "collision": {
-            "width": 14.3,
-            "height": 18
-          },
-          "effect": {
-            "kind": "candle",
-            "x": 0,
-            "y": -12,
-            "scale": 0.6,
-            "enabled": true
-          }
-        }
-      ]
+      "items": []
     },
     "anatolian_3": {
-      "name": "Balkonlu aile evi · iki kat",
+      "name": "Aile evi · yan koridor · iki kat",
       "asset": "res://assets/packs/anatolian-houses/anatolian_3.png",
       "service": "house",
       "building_kind": "house",
       "floor": "wood",
       "wall": "plaster",
       "floorplan": "anatolian_3",
-      "items": [
-        {
-          "id": "anatolian_3_f0_dergah_2floor_upper_bedroom_cabinet_532_245",
-          "asset": "res://assets/packs/room-kit/cabinet.png",
-          "behavior": "decor",
-          "x": 532,
-          "y": 245,
-          "width": 70,
-          "height": 88,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 45.5,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_3_f0_dergah_2floor_upper_bedroom_rug_380_552",
-          "asset": "res://assets/packs/room-kit/rug.png",
-          "behavior": "decor",
-          "x": 380,
-          "y": 450,
-          "width": 260,
-          "height": 170,
-          "angle": 0,
-          "z": -1,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": false,
-          "collision": {
-            "width": 65,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_3_f0_dergah_2floor_upper_study_bookshelf_795_240",
-          "asset": "res://assets/packs/room-kit/bookshelf.png",
-          "behavior": "bookshelf",
-          "x": 795,
-          "y": 240,
-          "width": 88,
-          "height": 86,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 57.2,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_3_f0_dergah_2floor_upper_study_table_1035_238",
-          "asset": "res://assets/packs/room-kit/table.png",
-          "behavior": "decor",
-          "x": 1035,
-          "y": 238,
-          "width": 86,
-          "height": 62,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 55.9,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_3_f0_dergah_2floor_upper_study_candle_unlit_1035_228",
-          "asset": "res://assets/packs/room-kit/candle_unlit.png",
-          "behavior": "decor",
-          "x": 1035,
-          "y": 228,
-          "width": 22,
-          "height": 40,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": false,
-          "collision": {
-            "width": 14.3,
-            "height": 18
-          },
-          "effect": {
-            "kind": "candle",
-            "x": 0,
-            "y": -12,
-            "scale": 0.6,
-            "enabled": true
-          }
-        },
-        {
-          "id": "anatolian_3_f0_dergah_2floor_upper_study_cushion_1035_290",
-          "asset": "res://assets/packs/room-kit/cushion.png",
-          "behavior": "seat",
-          "x": 1035,
-          "y": 290,
-          "width": 42,
-          "height": 30,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 27.3,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_3_f0_dergah_2floor_upper_bedroom_table_385_250",
-          "asset": "res://assets/packs/room-kit/table.png",
-          "behavior": "decor",
-          "x": 385,
-          "y": 250,
-          "width": 86,
-          "height": 62,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 55.9,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_3_f0_dergah_2floor_upper_bedroom_candle_unlit_385_238",
-          "asset": "res://assets/packs/room-kit/candle_unlit.png",
-          "behavior": "decor",
-          "x": 385,
-          "y": 238,
-          "width": 22,
-          "height": 40,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": false,
-          "collision": {
-            "width": 14.3,
-            "height": 18
-          },
-          "effect": {
-            "kind": "candle",
-            "x": 0,
-            "y": -12,
-            "scale": 0.6,
-            "enabled": true
-          }
-        },
-        {
-          "id": "anatolian_3_f0_dergah_2floor_upper_bedroom_divan_290_520",
-          "asset": "res://assets/packs/room-kit/divan.png",
-          "behavior": "seat",
-          "x": 290,
-          "y": 520,
-          "width": 125,
-          "height": 66,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 65,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_3_f0_dergah_2floor_upper_study_rug_930_425",
-          "asset": "res://assets/packs/room-kit/rug.png",
-          "behavior": "decor",
-          "x": 930,
-          "y": 425,
-          "width": 250,
-          "height": 140,
-          "angle": 0,
-          "z": -1,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": false,
-          "collision": {
-            "width": 65,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_3_f0_dergah_2floor_upper_study_bookshelf_795_500",
-          "asset": "res://assets/packs/room-kit/bookshelf.png",
-          "behavior": "bookshelf",
-          "x": 795,
-          "y": 500,
-          "width": 88,
-          "height": 86,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 57.2,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_3_f0_dergah_2floor_upper_study_divan_1000_520",
-          "asset": "res://assets/packs/room-kit/divan.png",
-          "behavior": "seat",
-          "x": 1000,
-          "y": 520,
-          "width": 125,
-          "height": 66,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 65,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_3_f0_dergah_2floor_upper_study_lantern_1040_460",
-          "asset": "res://assets/packs/dergah-kit/lantern.png",
-          "behavior": "decor",
-          "x": 1040,
-          "y": 460,
-          "width": 25,
-          "height": 42,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": false,
-          "collision": {
-            "width": 16.25,
-            "height": 18
-          },
-          "effect": {
-            "kind": "candle",
-            "x": 0,
-            "y": -12,
-            "scale": 0.6,
-            "enabled": true
-          }
-        },
-        {
-          "id": "anatolian_3_kitchen_cauldron",
-          "asset": "res://assets/packs/room-kit/cauldron.png",
-          "behavior": "decor",
-          "x": 260,
-          "y": 260,
-          "width": 64,
-          "height": 58,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 41.6,
-            "height": 18
-          }
-        }
-      ]
+      "items": []
     },
     "anatolian_4": {
-      "name": "Esnaf evi · iki kat",
+      "name": "Esnaf evi · L salon · iki kat",
       "asset": "res://assets/packs/anatolian-houses/anatolian_4.png",
       "service": "house",
       "building_kind": "house",
       "floor": "wood",
       "wall": "plaster",
       "floorplan": "anatolian_4",
-      "items": [
-        {
-          "id": "anatolian_4_f0_dergah_2floor_upper_bedroom_cabinet_532_245",
-          "asset": "res://assets/packs/room-kit/cabinet.png",
-          "behavior": "decor",
-          "x": 532,
-          "y": 245,
-          "width": 70,
-          "height": 88,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 45.5,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_4_f0_dergah_2floor_upper_bedroom_rug_380_552",
-          "asset": "res://assets/packs/room-kit/rug.png",
-          "behavior": "decor",
-          "x": 380,
-          "y": 450,
-          "width": 260,
-          "height": 170,
-          "angle": 0,
-          "z": -1,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": false,
-          "collision": {
-            "width": 65,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_4_f0_dergah_2floor_upper_study_bookshelf_795_240",
-          "asset": "res://assets/packs/room-kit/bookshelf.png",
-          "behavior": "bookshelf",
-          "x": 795,
-          "y": 240,
-          "width": 88,
-          "height": 86,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 57.2,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_4_f0_dergah_2floor_upper_study_table_1035_238",
-          "asset": "res://assets/packs/room-kit/table.png",
-          "behavior": "decor",
-          "x": 1035,
-          "y": 238,
-          "width": 86,
-          "height": 62,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 55.9,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_4_f0_dergah_2floor_upper_study_candle_unlit_1035_228",
-          "asset": "res://assets/packs/room-kit/candle_unlit.png",
-          "behavior": "decor",
-          "x": 1035,
-          "y": 228,
-          "width": 22,
-          "height": 40,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": false,
-          "collision": {
-            "width": 14.3,
-            "height": 18
-          },
-          "effect": {
-            "kind": "candle",
-            "x": 0,
-            "y": -12,
-            "scale": 0.6,
-            "enabled": true
-          }
-        },
-        {
-          "id": "anatolian_4_f0_dergah_2floor_upper_study_cushion_1035_290",
-          "asset": "res://assets/packs/room-kit/cushion.png",
-          "behavior": "seat",
-          "x": 1035,
-          "y": 290,
-          "width": 42,
-          "height": 30,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 27.3,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_4_f0_dergah_2floor_upper_bedroom_table_385_250",
-          "asset": "res://assets/packs/room-kit/table.png",
-          "behavior": "decor",
-          "x": 385,
-          "y": 250,
-          "width": 86,
-          "height": 62,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 55.9,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_4_f0_dergah_2floor_upper_bedroom_candle_unlit_385_238",
-          "asset": "res://assets/packs/room-kit/candle_unlit.png",
-          "behavior": "decor",
-          "x": 385,
-          "y": 238,
-          "width": 22,
-          "height": 40,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": false,
-          "collision": {
-            "width": 14.3,
-            "height": 18
-          },
-          "effect": {
-            "kind": "candle",
-            "x": 0,
-            "y": -12,
-            "scale": 0.6,
-            "enabled": true
-          }
-        },
-        {
-          "id": "anatolian_4_f0_dergah_2floor_upper_bedroom_divan_290_520",
-          "asset": "res://assets/packs/room-kit/divan.png",
-          "behavior": "seat",
-          "x": 290,
-          "y": 520,
-          "width": 125,
-          "height": 66,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 65,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_4_f0_dergah_2floor_upper_study_rug_930_425",
-          "asset": "res://assets/packs/room-kit/rug.png",
-          "behavior": "decor",
-          "x": 930,
-          "y": 425,
-          "width": 250,
-          "height": 140,
-          "angle": 0,
-          "z": -1,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": false,
-          "collision": {
-            "width": 65,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_4_f0_dergah_2floor_upper_study_bookshelf_795_500",
-          "asset": "res://assets/packs/room-kit/bookshelf.png",
-          "behavior": "bookshelf",
-          "x": 795,
-          "y": 500,
-          "width": 88,
-          "height": 86,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 57.2,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_4_f0_dergah_2floor_upper_study_divan_1000_520",
-          "asset": "res://assets/packs/room-kit/divan.png",
-          "behavior": "seat",
-          "x": 1000,
-          "y": 520,
-          "width": 125,
-          "height": 66,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 65,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_4_f0_dergah_2floor_upper_study_lantern_1040_460",
-          "asset": "res://assets/packs/dergah-kit/lantern.png",
-          "behavior": "decor",
-          "x": 1040,
-          "y": 460,
-          "width": 25,
-          "height": 42,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": false,
-          "collision": {
-            "width": 16.25,
-            "height": 18
-          },
-          "effect": {
-            "kind": "candle",
-            "x": 0,
-            "y": -12,
-            "scale": 0.6,
-            "enabled": true
-          }
-        },
-        {
-          "id": "anatolian_4_kitchen_cauldron",
-          "asset": "res://assets/packs/room-kit/cauldron.png",
-          "behavior": "decor",
-          "x": 260,
-          "y": 260,
-          "width": 64,
-          "height": 58,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 41.6,
-            "height": 18
-          }
-        }
-      ]
+      "items": []
     },
     "anatolian_5": {
-      "name": "Ahşap konak · iki kat",
+      "name": "Konak · asimetrik plan · iki kat",
       "asset": "res://assets/visual/buildings/inn.png",
       "service": "house",
       "building_kind": "house",
       "floor": "wood",
       "wall": "plaster",
       "floorplan": "anatolian_5",
-      "items": [
-        {
-          "id": "anatolian_5_f0_dergah_2floor_upper_bedroom_cabinet_532_245",
-          "asset": "res://assets/packs/room-kit/cabinet.png",
-          "behavior": "decor",
-          "x": 532,
-          "y": 245,
-          "width": 70,
-          "height": 88,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 45.5,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_5_f0_dergah_2floor_upper_bedroom_rug_380_552",
-          "asset": "res://assets/packs/room-kit/rug.png",
-          "behavior": "decor",
-          "x": 380,
-          "y": 450,
-          "width": 260,
-          "height": 170,
-          "angle": 0,
-          "z": -1,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": false,
-          "collision": {
-            "width": 65,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_5_f0_dergah_2floor_upper_study_bookshelf_795_240",
-          "asset": "res://assets/packs/room-kit/bookshelf.png",
-          "behavior": "bookshelf",
-          "x": 795,
-          "y": 240,
-          "width": 88,
-          "height": 86,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 57.2,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_5_f0_dergah_2floor_upper_study_table_1035_238",
-          "asset": "res://assets/packs/room-kit/table.png",
-          "behavior": "decor",
-          "x": 1035,
-          "y": 238,
-          "width": 86,
-          "height": 62,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 55.9,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_5_f0_dergah_2floor_upper_study_candle_unlit_1035_228",
-          "asset": "res://assets/packs/room-kit/candle_unlit.png",
-          "behavior": "decor",
-          "x": 1035,
-          "y": 228,
-          "width": 22,
-          "height": 40,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": false,
-          "collision": {
-            "width": 14.3,
-            "height": 18
-          },
-          "effect": {
-            "kind": "candle",
-            "x": 0,
-            "y": -12,
-            "scale": 0.6,
-            "enabled": true
-          }
-        },
-        {
-          "id": "anatolian_5_f0_dergah_2floor_upper_study_cushion_1035_290",
-          "asset": "res://assets/packs/room-kit/cushion.png",
-          "behavior": "seat",
-          "x": 1035,
-          "y": 290,
-          "width": 42,
-          "height": 30,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 27.3,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_5_f0_dergah_2floor_upper_bedroom_table_385_250",
-          "asset": "res://assets/packs/room-kit/table.png",
-          "behavior": "decor",
-          "x": 385,
-          "y": 250,
-          "width": 86,
-          "height": 62,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 55.9,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_5_f0_dergah_2floor_upper_bedroom_candle_unlit_385_238",
-          "asset": "res://assets/packs/room-kit/candle_unlit.png",
-          "behavior": "decor",
-          "x": 385,
-          "y": 238,
-          "width": 22,
-          "height": 40,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": false,
-          "collision": {
-            "width": 14.3,
-            "height": 18
-          },
-          "effect": {
-            "kind": "candle",
-            "x": 0,
-            "y": -12,
-            "scale": 0.6,
-            "enabled": true
-          }
-        },
-        {
-          "id": "anatolian_5_f0_dergah_2floor_upper_bedroom_divan_290_520",
-          "asset": "res://assets/packs/room-kit/divan.png",
-          "behavior": "seat",
-          "x": 290,
-          "y": 520,
-          "width": 125,
-          "height": 66,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 65,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_5_f0_dergah_2floor_upper_study_rug_930_425",
-          "asset": "res://assets/packs/room-kit/rug.png",
-          "behavior": "decor",
-          "x": 930,
-          "y": 425,
-          "width": 250,
-          "height": 140,
-          "angle": 0,
-          "z": -1,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": false,
-          "collision": {
-            "width": 65,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_5_f0_dergah_2floor_upper_study_bookshelf_795_500",
-          "asset": "res://assets/packs/room-kit/bookshelf.png",
-          "behavior": "bookshelf",
-          "x": 795,
-          "y": 500,
-          "width": 88,
-          "height": 86,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 57.2,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_5_f0_dergah_2floor_upper_study_divan_1000_520",
-          "asset": "res://assets/packs/room-kit/divan.png",
-          "behavior": "seat",
-          "x": 1000,
-          "y": 520,
-          "width": 125,
-          "height": 66,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 65,
-            "height": 18
-          }
-        },
-        {
-          "id": "anatolian_5_f0_dergah_2floor_upper_study_lantern_1040_460",
-          "asset": "res://assets/packs/dergah-kit/lantern.png",
-          "behavior": "decor",
-          "x": 1040,
-          "y": 460,
-          "width": 25,
-          "height": 42,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": false,
-          "collision": {
-            "width": 16.25,
-            "height": 18
-          },
-          "effect": {
-            "kind": "candle",
-            "x": 0,
-            "y": -12,
-            "scale": 0.6,
-            "enabled": true
-          }
-        },
-        {
-          "id": "anatolian_5_kitchen_cauldron",
-          "asset": "res://assets/packs/room-kit/cauldron.png",
-          "behavior": "decor",
-          "x": 260,
-          "y": 260,
-          "width": 64,
-          "height": 58,
-          "angle": 0,
-          "z": 0,
-          "flip_x": false,
-          "flip_y": false,
-          "solid": true,
-          "collision": {
-            "width": 41.6,
-            "height": 18
-          }
-        }
-      ]
+      "items": []
     }
   }
 }

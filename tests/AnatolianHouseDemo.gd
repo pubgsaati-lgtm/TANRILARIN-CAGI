@@ -17,16 +17,16 @@ func run():
 	help.z_index = 100
 	game.add_child(help)
 	if "--capture" in OS.get_cmdline_user_args():
-		await create_timer(1).timeout
-		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png("res://.test-runs/house-day.png")
-		load("res://scripts/life/FloorplanRooms.gd").switch_floor(game.v07_home,1) if current>2 else false
-		game.minute = 0
-		game.v07_home.queue_redraw()
-		await create_timer(1).timeout
-		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png("res://.test-runs/house-night-balcony.png")
+		for number in range(1,6):
+			choose(number)
+			for minute in [720,0]:
+				game.minute = minute
+				game.v07_home.queue_redraw()
+				await create_timer(0.5).timeout
+				await RenderingServer.frame_post_draw
+				root.get_texture().get_image().save_png("res://.test-runs/house-%s-%s.png"%[number,minute])
 		quit()
+
 func choose(number: int):
 	current = number
 	var property: Dictionary = game.life.state.data.properties[game.life.home_id]

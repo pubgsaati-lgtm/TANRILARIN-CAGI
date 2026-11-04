@@ -13,7 +13,7 @@ const CHARACTER = preload("res://scripts/CharacterVisual.gd")
 const INTERIOR_LAYERS = preload("res://scripts/life/InteriorObjects.gd")
 const LAMPS = preload("res://scripts/life/InteriorLamps.gd")
 const ROOM := Rect2(165,115,950,500)
-const ENTRY := Vector2(640,565)
+var ENTRY := Vector2(640,565)
 const NAMES := ["Yatak","Koltuk","Sandalye","Masa","Ocak","Sandık","Kitaplık","Halı","Kiler","Minder"]
 const VERBS := ["Uyku saatini seç","Otur","Otur","Yaz / oku","Yak / söndür","Sandığı aç","Kitapları incele","Dinlen","Kileri aç","Otur"]
 # Physical personal space for real interior actors; furniture/collision geometry
@@ -189,13 +189,19 @@ func configure(items: Array, start_furnished: bool = true) -> void:
 	opened_chest = -1
 	actor_position = ENTRY
 	FLOORPLANS.restore(self)
+	var entrance: Array = FLOORPLANS.floor_data(self).get("entry",[640,565])
+	ENTRY = Vector2(entrance[0],entrance[1])
+	actor_position = ENTRY
+	actor_visual = ENTRY
 	IMPORTED.clear_surfaces(self)
 	imported_room_id = ""
 	if FLOORPLANS.active(self) and building_title!=null:
 		var preset_id: String = str(life.state.data.properties.get(life.home_id,{}).get("ready_preset",floorplan_id))
 		var preset: Dictionary = preload("res://scripts/life/ReadyBuildings.gd").catalog().get(preset_id,{})
 		building_title.text = str(preset.get("name",FLOORPLANS.catalog().get(floorplan_id,{}).get("name",floorplan_id))).to_upper()
-	if life!=null and not FLOORPLANS.active(self): life.interiors.apply(self)
+	if life!=null and (not FLOORPLANS.active(self) or current_floor==0):
+		life.interiors.apply(self)
+		if FLOORPLANS.active(self): FLOORPLANS.capture(self)
 	if not FLOORPLANS.active(self) and not studio_authored(): _migrate_pantry()
 	if life!=null and current_floor==0: life.personal_prayer.ensure_public_mats(self)
 	seats.reset(self)
@@ -828,7 +834,7 @@ func _draw() -> void:
 	if room_texture==null and life!=null: room_texture = life.visuals.texture_for("room.house")
 	var authored_plan: bool = FLOORPLANS.floor_data(self).has("presentation")
 	if authored_plan: room_texture = IMPORTED.texture({"path":FLOORPLANS.floor_data(self).presentation.backplate})
-	if studio_authored(): room_texture = IMPORTED.texture({"path":"res://assets/packs/lodge-demo/room.png"})
+	if studio_authored() and not authored_plan: room_texture = IMPORTED.texture({"path":"res://assets/packs/lodge-demo/room.png"})
 	var material_room := str(life.home_id) if life!=null else ""
 	if life!=null: preload("res://scripts/life/ReadyBuildings.gd").select_room(material_room,life.state.data.properties.get(material_room,{}))
 	if imported_room_id!=material_room or imported_generation!=IMPORTED.generation:
@@ -836,6 +842,7 @@ func _draw() -> void:
 		imported_room_id = material_room
 		imported_generation = IMPORTED.generation
 	if material_backplate!=null:
+		if life!=null: material_backplate.configure_windows(FLOORPLANS.floor_data(self).get("presentation",{}).get("window_panes",[]),FLOORPLANS.daylight(float(life.game.minute)),float(life.game.climate.rain))
 		var background_area: Rect2 = Rect2(ROOM.position-Vector2(0,40),ROOM.size+Vector2(0,40))
 		if material_backplate.room_texture!=room_texture or material_backplate.texture_area!=background_area:
 			material_backplate.room_texture = room_texture
