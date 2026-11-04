@@ -6,7 +6,7 @@
   if(window.location&&typeof URLSearchParams!=="undefined"){
     const requested=new URLSearchParams(window.location.search).get("room");
     if(requested&&/^[a-zA-Z0-9_.-]{1,120}$/.test(requested)){
-      room=requested;get("room").value=requested;
+      room=requested;get("room").value=requested;get("house-floor").value=/\.floor_1$/.test(requested)?"1":"0";
     }
   }
   const images=new Map();
@@ -165,6 +165,12 @@
           context.restore();
         }
       }
+    }
+    for(const stair of floorPlan?.stairs||[]){
+      const [x,y,w,h]=stair.rect;
+      if(!stair.baked){const img=image("res://assets/packs/multiroom/stairs.png");if(img.complete&&img.naturalWidth)context.drawImage(img,x,y,w,h);}
+      context.save();context.strokeStyle="#ffd578";context.setLineDash([5,3]);context.strokeRect(x,y,w,h);context.fillStyle="#ffe5a6";context.font="14px system-ui";
+      context.fillText(stair.target===0?"↓ Alt kata · E":"↑ Üst kata · E",x,y-7);context.restore();
     }
     type("floor").forEach(drawItem);
     type("wall").forEach(drawItem);
@@ -733,9 +739,9 @@ get("export").onclick=()=>{
     notice("Bu katın planı değişti; eşyaların korundu. Yeni duvarlara denk gelen eşyaları taşı, ardından KAYDET.");
   };
   if(get("house-floor"))get("house-floor").onchange=()=>{
-    if(preview===sampleItems){get("sample-house").onclick();return;}
+    const wasSample=preview===sampleItems;
     room=room.replace(/\.floor_\d+$/,"")+(get("house-floor").value==="1"?".floor_1":"");
-    get("room").value=room;selected=[];preview=null;loadFloor();sync();
+    get("room").value=room;selected=[];preview=null;loadFloor();sync();if(wasSample)get("sample-house").onclick();
   };
   if(get("house-night"))get("house-night").onchange=draw;
   loadFloor();

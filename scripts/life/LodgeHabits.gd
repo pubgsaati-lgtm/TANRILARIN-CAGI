@@ -129,7 +129,7 @@ static func overhear(home, origin: Vector2, target: Vector2) -> bool:
 			if Geometry2D.segment_intersects_segment(origin,target,corners[i],corners[(i+1)%4])!=null: return false
 	var steps=maxi(1,int(ceil(origin.distance_to(target)/8)))
 	for i in range(steps+1):
-		if home.life.interiors.stroke_blocked(str(home.life.home_id),origin.lerp(target,float(i)/steps)): return false
+		if home.life.interiors.stroke_blocked(home.interior_room_key(),origin.lerp(target,float(i)/steps)): return false
 	return true
 
 func followup(person) -> Dictionary:

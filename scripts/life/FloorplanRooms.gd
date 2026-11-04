@@ -236,13 +236,21 @@ static func draw_daylight(home, floor: Dictionary) -> void:
 			home.draw_line(Vector2(x,bounds.end.y-25),Vector2(x,bounds.end.y-3),Color("735132"),5)
 		home.draw_line(Vector2(bounds.position.x,bounds.end.y-25),Vector2(bounds.end.x,bounds.end.y-25),Color("aa8050"),7)
 		home.draw_string(ThemeDB.fallback_font,bounds.position+Vector2(18,30),"BALKON",HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color("ecd7b4"))
+static func stair_cutouts(floor: Dictionary) -> Array[Rect2]:
+	var result: Array[Rect2] = []
+	for stair in floor.get("stairs",[]):
+		if stair.get("baked",false):
+			var r: Rect2 = area(stair.rect)
+			result.append(Rect2(r.position-Vector2(8,90),r.size+Vector2(16,98)))
+	return result
+
 static func draw(home) -> void:
 	var floor: Dictionary = floor_data(home)
 	if home.life!=null:
 		var room_id: String=str(home.life.home_id)+(".floor_%d" % home.current_floor if home.current_floor>0 else "")
 		if IMPORTED.has_custom_surface(room_id,"floor"):
 			for space in floor.get("rooms",[]):
-				if not space.get("outdoor",false): IMPORTED.surface(home,room_id,"floor",area(space.rect))
+				if not space.get("outdoor",false): IMPORTED.surface(home,room_id,"floor",area(space.rect),stair_cutouts(floor))
 	for room in floor.get("rooms",[]):
 		if floor.has("presentation"): continue
 		var material: String = str(room.get("floor","wood"))

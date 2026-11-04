@@ -47,12 +47,14 @@
   for(const [slot,area] of areas){
    const settings=doc.rooms[roomId()]?.[slot],entry=doc.library[settings?.material];if(!entry)continue;
    const im=picture(entry.maps.color);if(!im.complete||!im.naturalWidth)continue;
-   const signature=JSON.stringify([slot,settings,area]);let layer=surfaces.get(signature);if(!layer){
+   const signature=JSON.stringify([slot,settings,area,floorPlan?.stairs]);let layer=surfaces.get(signature);if(!layer){
    layer=document.createElement('canvas');layer.width=area[2];layer.height=area[3];const c=layer.getContext('2d');
    const pattern=c.createPattern(im,'repeat');pattern.setTransform(new DOMMatrix().rotate(-(settings.angle||0)).scale(settings.tile/im.naturalWidth,settings.tile/im.naturalHeight));c.fillStyle=pattern;c.fillRect(0,0,layer.width,layer.height);
    c.globalCompositeOperation='multiply';c.fillStyle=settings.tint||'#ffffff';c.fillRect(0,0,layer.width,layer.height);if(slot==='wall'){c.globalCompositeOperation='destination-out';for(const [x,y,w,h] of [[423,91,86,76],[713,91,86,76]])c.clearRect(x-area[0],y-area[1],w,h);}
    if(surfaces.size>8)surfaces.clear();surfaces.set(signature,layer);}
-   ctx.drawImage(layer,area[0],area[1]);
+   ctx.save();ctx.beginPath();ctx.rect(area[0],area[1],area[2],area[3]);
+   for(const stair of floorPlan?.stairs||[]){if(!stair.baked)continue;const [x,y,w,h]=stair.rect;ctx.rect(x-8,y-90,w+16,h+98);}
+   ctx.clip('evenodd');ctx.drawImage(layer,area[0],area[1]);ctx.restore();
   }
  }
  async function save(room){

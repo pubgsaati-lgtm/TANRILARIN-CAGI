@@ -259,6 +259,9 @@ func _item_rect(item: Dictionary) -> Rect2:
 	if int(item.get("rotation",0))%2 != 0: dimensions = Vector2(dimensions.y,dimensions.x)
 	return Rect2(Vector2(float(item.x),float(item.y))-dimensions*0.5,dimensions)
 
+func interior_room_key() -> String:
+	return str(life.home_id)+(".floor_%d" % current_floor if current_floor>0 else "") if life!=null else ""
+
 func walkable(point: Vector2) -> bool:
 	var allowed: Array = FLOORPLANS.floor_data(self).get("walk_areas",[])
 	if not allowed.is_empty():
@@ -266,7 +269,7 @@ func walkable(point: Vector2) -> bool:
 		for raw in allowed:
 			if FLOORPLANS.area(raw).has_point(point): inside = true; break
 		if not inside: return false
-	if life!=null and not FLOORPLANS.active(self) and life.interiors.stroke_blocked(str(life.home_id),point): return false
+	if life!=null and life.interiors.stroke_blocked(interior_room_key(),point): return false
 	if not Rect2(ROOM.position+Vector2(15,66),ROOM.size-Vector2(30,78)).has_point(point): return false
 	for wall in interior_walls():
 		if wall.grow(10).has_point(point): return false
