@@ -10,6 +10,10 @@
   function validate(data) {
     if(!object(data)||data.schema_version!==1||!object(data.rooms)||Object.keys(data.rooms).length>100) return ["İç mekân şeması geçersiz."];
     const errors=[...lights.validate(data.window_lights),...paint.validate(data.collision_paths,1280,720,name=>/^[a-zA-Z0-9_.-]{1,120}$/.test(name)&&!["__proto__","constructor","prototype"].includes(name))];
+    if(data.room_plans!==undefined){
+      if(!object(data.room_plans))errors.push('Kat planları geçersiz.');
+      else for(const [key,v] of Object.entries(data.room_plans))if(!/^[a-zA-Z0-9_.-]{1,120}$/.test(key)||['__proto__','constructor','prototype'].includes(key)||!object(v)||!/^anatolian_[1-5]$/.test(v.plan)||![0,1].includes(v.floor))errors.push('Kat planı seçimi geçersiz.');
+    }
     for(const [room,items] of Object.entries(data.rooms)) {
       if(["__proto__","constructor","prototype"].includes(room)||!/^[a-zA-Z0-9_.-]{1,120}$/.test(room)||!Array.isArray(items)||items.length>100) {errors.push("Oda kimliği veya nesne sayısı geçersiz.");continue;}
       const seen=new Set();

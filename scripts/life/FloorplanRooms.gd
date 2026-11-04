@@ -2,6 +2,20 @@ extends RefCounted
 ## Explicit, property-owned floorplans. Legacy properties remain untouched.
 const IMPORTED = preload("res://scripts/visual/ImportedMaterials.gd")
 static var cached: Dictionary = {}
+static var plan_overrides: Dictionary = {}
+static var override_read := 0
+static var override_path := "res://content/living/interiors.json"
+static func selected_plan(room_id: String) -> Dictionary:
+	if Time.get_ticks_msec()>=override_read:
+		override_read=Time.get_ticks_msec()+1000
+		if FileAccess.file_exists(override_path):
+			var doc=JSON.parse_string(FileAccess.get_file_as_string(override_path))
+			if doc is Dictionary and doc.get("room_plans",{}) is Dictionary: plan_overrides=doc.get("room_plans",{})
+	var choice=plan_overrides.get(room_id,{})
+	if not choice is Dictionary or not catalog().has(choice.get("plan","")): return {}
+	var index=int(choice.get("floor",-1))
+	if index<0 or index>=catalog()[choice.plan].floors.size(): return {}
+	return catalog()[choice.plan].floors[index]
 static var stair_texture: Texture2D
 static func catalog() -> Dictionary:
 	if cached.is_empty() and FileAccess.file_exists("res://content/living/floorplans.json"):
@@ -66,6 +80,12 @@ static func upgrade_upper(property: Dictionary, has_books: bool = false) -> void
 
 static func restore(home) -> void:
 	var property: Dictionary = property_for(home)
+	if home.life!=null and not selected_plan(str(home.life.home_id)).is_empty() and not property.has("floorplan"):
+		property.floorplan = str(plan_overrides[str(home.life.home_id)].plan)
+		property.shell_revision = 3
+		property.floor_layouts = {"0":property.get("layout",[]).duplicate(true),"1":[]}
+		property.floor_doors = {"0":{},"1":{}}
+		property.active_floor = 0
 	var has_books := false
 	if home.life!=null:
 		for item in property.get("floor_layouts",{}).get("1",[]):
@@ -79,6 +99,9 @@ static func active(home) -> bool:
 	return catalog().has(home.floorplan_id)
 static func floor_data(home) -> Dictionary:
 	if not active(home): return {}
+	if home.life!=null:
+		var selected: Dictionary=selected_plan(str(home.life.home_id)+(".floor_%d" % home.current_floor if home.current_floor>0 else ""))
+		if not selected.is_empty(): return selected
 	var key: String = home.floorplan_id
 	if key.begins_with("anatolian_") and not key.ends_with("_legacy") and int(property_for(home).get("shell_revision",0))<2:
 		key += "_legacy"
@@ -215,6 +238,11 @@ static func draw_daylight(home, floor: Dictionary) -> void:
 		home.draw_string(ThemeDB.fallback_font,bounds.position+Vector2(18,30),"BALKON",HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color("ecd7b4"))
 static func draw(home) -> void:
 	var floor: Dictionary = floor_data(home)
+	if home.life!=null:
+		var room_id: String=str(home.life.home_id)+(".floor_%d" % home.current_floor if home.current_floor>0 else "")
+		if IMPORTED.has_custom_surface(room_id,"floor"):
+			for space in floor.get("rooms",[]):
+				if not space.get("outdoor",false): IMPORTED.surface(home,room_id,"floor",area(space.rect))
 	for room in floor.get("rooms",[]):
 		if floor.has("presentation"): continue
 		var material: String = str(room.get("floor","wood"))

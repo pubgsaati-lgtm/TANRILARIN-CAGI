@@ -843,7 +843,7 @@ func _draw() -> void:
 	if studio_authored() and not authored_plan: room_texture = IMPORTED.texture({"path":"res://assets/packs/lodge-demo/room.png"})
 	var material_room := str(life.home_id) if life!=null else ""
 	if life!=null: preload("res://scripts/life/ReadyBuildings.gd").select_room(material_room,life.state.data.properties.get(material_room,{}))
-	if imported_room_id!=material_room or imported_generation!=IMPORTED.generation:
+	if authored_plan or imported_room_id!=material_room or imported_generation!=IMPORTED.generation:
 		IMPORTED.clear_surfaces(self)
 		imported_room_id = material_room
 		imported_generation = IMPORTED.generation

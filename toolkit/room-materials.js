@@ -35,18 +35,19 @@
   roomId=currentRoom;redraw=draw;
   const panel=document.createElement('fieldset');panel.style.cssText='margin:12px 0;padding:12px;border:1px solid #806647';
   panel.innerHTML='<legend>ZEMİN / DUVAR · Malzeme paketleri</legend><button id="surface-scan" type="button">ZIP klasörünü yeniden tara</button><p>assets/ altındaki PNG malzeme ZIP’leri otomatik okunur. En fazla 4K / 48 MB. Seçim kaydetmeden odada önizlenir.</p>'+['floor','wall'].map(slot=>'<div style="display:inline-block;margin:8px;vertical-align:top"><strong>'+(slot==='floor'?'Zemin':'Duvar')+'</strong><br><img id="'+slot+'-thumb" width="96" height="96" style="object-fit:cover" hidden><select id="surface-'+slot+'"></select><label>Doku boyutu <input id="'+slot+'-tile" type="number" min="16" max="1024" value="160"></label><label>Renk tonu <input id="'+slot+'-tint" type="color" value="#ffffff"></label></div>').join('')+'<pre id="surface-status"></pre>';
-  get('canvas').parentElement.insertBefore(panel,get('canvas'));
+  const details=document.createElement('details');details.innerHTML='<summary>Zemin / duvar malzemelerini düzenle</summary>';details.append(panel);get('canvas').parentElement.insertBefore(details,get('canvas'));
   for(const slot of ['floor','wall'])for(const id of ['surface-'+slot,slot+'-tile',slot+'-tint'])get(id).onchange=()=>change(slot);
   get('surface-scan').onclick=scan;
   ready=StudioSave.load('materials').then(data=>{doc=data;controls();redraw();return scan();}).catch(e=>{message('Malzemeler yüklenemedi: '+e.message+' · Toolkit sunucusunu yeniden başlat.');});
   window.addEventListener('beforeunload',event=>{if(dirty.size){event.preventDefault();event.returnValue='';}});
  }
- function draw(ctx){
+ function draw(ctx,floorPlan=null){
   if(!doc)return;if(shown!==roomId())controls();
-  for(const [slot,area] of [['floor',[185,171,910,424]],['wall',[155,83,970,82]]]){
+  const areas=floorPlan?(floorPlan.rooms||[]).filter(r=>!r.outdoor).map(r=>['floor',r.rect]):[['floor',[185,171,910,424]],['wall',[155,83,970,82]]];
+  for(const [slot,area] of areas){
    const settings=doc.rooms[roomId()]?.[slot],entry=doc.library[settings?.material];if(!entry)continue;
    const im=picture(entry.maps.color);if(!im.complete||!im.naturalWidth)continue;
-   const signature=JSON.stringify([slot,settings]);let layer=surfaces.get(signature);if(!layer){
+   const signature=JSON.stringify([slot,settings,area]);let layer=surfaces.get(signature);if(!layer){
    layer=document.createElement('canvas');layer.width=area[2];layer.height=area[3];const c=layer.getContext('2d');
    const pattern=c.createPattern(im,'repeat');pattern.setTransform(new DOMMatrix().rotate(-(settings.angle||0)).scale(settings.tile/im.naturalWidth,settings.tile/im.naturalHeight));c.fillStyle=pattern;c.fillRect(0,0,layer.width,layer.height);
    c.globalCompositeOperation='multiply';c.fillStyle=settings.tint||'#ffffff';c.fillRect(0,0,layer.width,layer.height);if(slot==='wall'){c.globalCompositeOperation='destination-out';for(const [x,y,w,h] of [[423,91,86,76],[713,91,86,76]])c.clearRect(x-area[0],y-area[1],w,h);}

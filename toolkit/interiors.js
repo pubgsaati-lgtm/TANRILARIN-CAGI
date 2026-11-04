@@ -10,6 +10,9 @@
     }
   }
   const images=new Map();
+  // Keep asset search beside the canvas even while the material controls scroll.
+  const assetAside=get("assets").parentElement;
+  for(const id of ["refresh","search"])assetAside.insertBefore(get(id),get("assets"));
   let sampleFloor=null,sampleItems=null,roomFloor=null;
   get("sample-house").onclick=async()=>{
     const doc=await fetch("/content/living/floorplans.json").then(r=>r.json());
@@ -139,7 +142,7 @@
       context.restore();
     };
     const type=key=>items.filter(item=>layerModel.infer(item)===key).sort((a,b)=>(a.z||0)-(b.z||0)||a.y-b.y);
-    if(!floorPlan){window.RoomMaterials?.draw(context);window.WindowLights?.draw(context);}
+    window.RoomMaterials?.draw(context,floorPlan);if(!floorPlan)window.WindowLights?.draw(context);
     else {
       const style=floorPlan.presentation;
       for(const [x,y,w,h] of (style.baked_shell?[]:floorPlan.walls)){
@@ -629,8 +632,8 @@
     drag=null;meshDrag=null;sync();return;
   }drag=null;meshDrag=null;sync();};
   canvas.onpointercancel=()=>{if(resizeDrag?.checkpoint||lightDrag)history.undo();lightDrag=null;resizeDrag=null;seatDrag=null;collisionDrag=null;drag=null;meshDrag=null;sync();};
-  function undo(){history.undo();preview=null;selected=[];selectedSeat=null;edited=true;sync();}
-  function redo(){history.redo();preview=null;selected=[];selectedSeat=null;edited=true;sync();}
+  function undo(){history.undo();loadFloor();preview=null;selected=[];selectedSeat=null;edited=true;sync();}
+  function redo(){history.redo();loadFloor();preview=null;selected=[];selectedSeat=null;edited=true;sync();}
   function duplicate(){const additions=model.duplicate(list(),selected,()=> "object_"+crypto.randomUUID());if(!additions.length)return;if(list().length+additions.length>100)return notice("En fazla 100 nesne.");change(items=>items.push(...additions));selected=additions.map(item=>item.id);sync();}
   get("undo").onclick=undo;get("redo").onclick=redo;get("duplicate").onclick=duplicate;
   get("align").onchange=()=>{if(get("align").value){const mode=get("align").value;change((items,data)=>data.rooms[room]=model.align(items,selected,mode));get("align").value="";}};
@@ -658,7 +661,7 @@
   const parsed=JSON.parse(await file.text()),data=parsed.documents?.interiors||parsed,errors=InteriorSchema.validate(data);
   if(errors.length)throw Error(errors.join("\n"));
   if(!window.confirm("Dosyadaki odalar taslağa eklensin mi? Diğer odalar korunacak."))return;
-  history.change(doc=>{doc.rooms??={};for(const [id,items] of Object.entries(data.rooms)){doc.rooms[id]=structuredClone(items);for(const field of ["collision_paths","window_lights"]){if(Object.hasOwn(data[field]||{},id)){doc[field]??={};doc[field][id]=structuredClone(data[field][id]);}}}});
+  history.change(doc=>{doc.rooms??={};for(const [id,items] of Object.entries(data.rooms)){doc.rooms[id]=structuredClone(items);for(const field of ["collision_paths","window_lights","room_plans"]){if(Object.hasOwn(data[field]||{},id)){doc[field]??={};doc[field][id]=structuredClone(data[field][id]);}}}});
   selected=[];preview=null;edited=true;sync();notice("Oda içe aktarıldı. Şimdi KAYDET'e bas.");
  }catch(error){notice(error.message);}
  get("import").value="";
@@ -701,13 +704,16 @@ get("export").onclick=()=>{
     const route=model.routes(list(),get("building").value,history.data.collision_paths?.[room]||[]);if((route.entryBlocked||route.blocked.length)&&!window.confirm("Geçiş yolu kapalı. Uyarıya rağmen dışa aktarılsın mı?"))return;
     const blob=new Blob([JSON.stringify(packet,null,2)],{type:"application/json"});if(blob.size>2000000)return notice("Paket 2 MB sınırını aşıyor.");const url=URL.createObjectURL(blob),anchor=document.createElement("a");anchor.href=url;anchor.download="interiors-bridge.json";anchor.click();URL.revokeObjectURL(url);
   };
-  Promise.all([StudioSave.load("interiors"),fetch("/content/living/bridge-revision.json").then(response=>response.json()).catch(()=>({revision:0}))]).then(([data,revision])=>{if(!edited&&!InteriorSchema.validate(data).length){for(const key of Object.keys(data.rooms))data.rooms[key]=data.rooms[key].map(model.furnitureDefaults);history.data=data;}get("revision").value=revision.revision;sync();}).catch(()=>{});
+  Promise.all([StudioSave.load("interiors"),fetch("/content/living/bridge-revision.json").then(response=>response.json()).catch(()=>({revision:0}))]).then(([data,revision])=>{if(!edited&&!InteriorSchema.validate(data).length){for(const key of Object.keys(data.rooms))data.rooms[key]=data.rooms[key].map(model.furnitureDefaults);history.data=data;loadFloor();}get("revision").value=revision.revision;sync();}).catch(()=>{});
   window.addEventListener("beforeunload",event=>{if(edited){event.preventDefault();event.returnValue="";}});
   // Look up the selected Toolkit building type; worship rooms preview as mescit.
   async function loadFloor(){
     const selectedRoom=room,base=room.replace(/\.floor_\d+$/,""),index=Number(/\.floor_(\d+)$/.exec(room)?.[1]||0);
     roomFloor=null;
     try{
+      const choice=history.data.room_plans?.[selectedRoom];
+      if(choice){const catalog=await fetch("/content/living/floorplans.json").then(r=>r.json());if(room===selectedRoom){roomFloor=catalog.plans[choice.plan]?.floors[choice.floor]||null;draw();}return;}
+
       const doc=await StudioSave.load("maplayout"),match=/^(karakuyu|sile)\.toolkit_(.+)$/.exec(base);
       if(!match)return;
       const asset=doc.regions?.[match[1]]?.find(e=>e.id===match[2]&&e.kind==="building");
@@ -718,6 +724,14 @@ get("export").onclick=()=>{
       if(asset?.service==="worship"){get("building").value="mescit";draw();}
     }catch{}
   }
+  get("apply-house-plan").onclick=async()=>{
+    const plan="anatolian_"+get("sample-house-type").value,index=Number(get("house-floor").value);
+    const catalog=await fetch("/content/living/floorplans.json").then(r=>r.json());
+    room=room.replace(/\.floor_\d+$/,"")+(index?".floor_1":"");get("room").value=room;
+    change((items,data)=>{data.room_plans??={};data.room_plans[room]={plan,floor:index};});
+    sampleFloor=null;preview=null;roomFloor=catalog.plans[plan].floors[index];draw();
+    notice("Bu katın planı değişti; eşyaların korundu. Yeni duvarlara denk gelen eşyaları taşı, ardından KAYDET.");
+  };
   if(get("house-floor"))get("house-floor").onchange=()=>{
     if(preview===sampleItems){get("sample-house").onclick();return;}
     room=room.replace(/\.floor_\d+$/,"")+(get("house-floor").value==="1"?".floor_1":"");
