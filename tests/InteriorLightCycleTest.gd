@@ -32,7 +32,7 @@ func run() -> void:
 	room.life.game.minute = 0
 	lighting._process(0.3)
 	assert(lighting.windows[0].energy<noon*0.25,"Window light follows time")
-	assert(surface.light_mask==2 and lighting.night_darkness>=0.85)
+	assert(surface.light_mask==2 and lighting.night_darkness>=0.70 and lighting.night_darkness<=0.82)
 	assert(label.self_modulate==Color.WHITE and room.modulate==Color.WHITE,"HUD brightness is not inherited from room artwork")
 	room.fire_lit = false
 	lighting._process(0.01)

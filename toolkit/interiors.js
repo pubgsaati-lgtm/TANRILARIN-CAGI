@@ -148,9 +148,16 @@
       }
       for(const [x] of sampleFloor.windows){
         context.fillStyle="rgba(255,230,173,.24)";context.fillRect(x-24,105,48,52);
-        for(let strip=0;strip<4;strip++)for(let segment=0;segment<12;segment++){
-          context.fillStyle=`rgba(255,229,170,${.19*.55*Math.pow(1-segment/12,2)})`;
-          context.fillRect(x-35+strip*21,190+210*segment/12,14,210/12);
+        for(const room of sampleFloor.rooms){
+          const [rx,ry,rw,rh]=room.rect;if(x<rx||x>rx+rw||ry>200)continue;
+          context.save();context.beginPath();context.rect(rx,ry,rw,rh);context.clip();
+          const slant=sampleFloor.presentation?.window_slant??.48,length=310;
+          for(let strip=0;strip<4;strip++)for(let segment=0;segment<24;segment++){
+            const t=segment/24,n=(segment+1)/24,ax=x-40+strip*22+length*t*slant,ay=ry+length*t,bx=x-40+strip*22+length*n*slant,by=ry+length*n;
+            context.fillStyle=`rgba(255,229,170,${.28*.75*Math.pow(1-t,1.6)})`;
+            context.beginPath();context.moveTo(ax,ay);context.lineTo(ax+17,ay);context.lineTo(bx+17,by);context.lineTo(bx,by);context.closePath();context.fill();
+          }
+          context.restore();
         }
       }
     }

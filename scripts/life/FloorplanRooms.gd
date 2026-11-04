@@ -146,17 +146,16 @@ static func draw_daylight(home, floor: Dictionary) -> void:
 		glass.a = lerpf(0.08,0.24,sun)*(1.0-rain*0.6)
 		home.draw_rect(Rect2(position.x-24,105,48,52),glass)
 		var tint := Color("a8c8ef").lerp(Color("ffe5aa"),sun)
-		tint.a = lerpf(0.04,0.19,sun)*(1.0-rain*0.7)
+		tint.a = lerpf(0.15,0.28,sun)*(1.0-rain*0.7)
 		# Clip light strips to their room so they never cross an interior partition.
 		for room in floor.get("rooms",[]):
 			var bounds: Rect2 = area(room.rect)
 			if position.x<bounds.position.x or position.x>bounds.end.x or bounds.position.y>200: continue
-			for strip in range(4):
-				var beam := Rect2(position.x-35+strip*21,bounds.position.y,14,lerpf(100,210,sun)).intersection(bounds)
-				for segment in range(12):
-					var fade := tint
-					fade.a *= 0.55*pow(1.0-float(segment)/12.0,2)
-					home.draw_rect(Rect2(beam.position+Vector2(0,beam.size.y*segment/12.0),Vector2(beam.size.x,beam.size.y/12.0)),fade)
+			var slant: float = float(floor.get("presentation",{}).get("window_slant",0.48))
+			for patch in preload("res://scripts/visual/WindowBeam.gd").patches(position,bounds,sun,slant):
+				var fade := tint
+				fade.a *= float(patch.alpha)
+				home.draw_colored_polygon(patch.polygon,fade)
 	for room in floor.get("rooms",[]):
 		if not room.get("outdoor",false): continue
 		var bounds: Rect2 = area(room.rect)

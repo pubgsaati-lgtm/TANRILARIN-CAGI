@@ -67,7 +67,7 @@ func _process(delta: float) -> void:
 	var daylight := maxf(0.0,sin((fposmod(minute,1440.0)-360.0)/720.0*PI))
 	# Modulate only drawn room artwork; child UI remains at full brightness.
 	room.self_modulate = Color.WHITE
-	night_darkness = lerpf(0.90,0.0,daylight)
+	night_darkness = lerpf(0.78,0.0,daylight)
 	for surface in surface_nodes:
 		if not is_instance_valid(surface): continue
 		surface.light_mask = 2
@@ -99,7 +99,7 @@ func _process(delta: float) -> void:
 	for light in windows+effects+[fire]:
 		if not light.enabled: continue
 		var radius: float = 220.0 if light in windows else (260.0 if light==fire else 180.0*light.texture_scale/0.8)
-		points.append(Vector4(light.position.x,light.position.y,radius,0.18 if light in windows else 0.9))
+		points.append(Vector4(light.position.x,light.position.y,radius,0.32 if light in windows else 0.9))
 	var count: int = points.size()
 	points.resize(20)
 	night_veil.material.set_shader_parameter("darkness",night_darkness)
