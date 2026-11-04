@@ -71,9 +71,10 @@ static func prayer_posture(_time: float) -> Dictionary:
 static func paint_prayer(canvas: CanvasItem, at: Vector2, profile: Dictionary, skin: int, time: float, actor_scale: float = 1.0) -> void:
 	var library=preload("res://scripts/visual/SharedCharacterAnimation.gd")
 	var model: String = library.actor_for(profile)
-	if not model.is_empty() and not library.info(model,"kneel_pray").is_empty():
+	if not model.is_empty() and library.STUDIO.available(model,"kneel_pray"):
 		var animation=library.new()
 		animation.actor=model
+		animation.selection_seed=absi(hash(str(profile.get("uid",skin))))
 		animation.play("kneel_pray")
 		animation.elapsed=time
 		animation.facing=3

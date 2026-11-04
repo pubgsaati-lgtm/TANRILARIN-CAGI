@@ -5,6 +5,9 @@ static var manifest: Dictionary = {}
 static var textures: Dictionary = {}
 const STUDIO=preload("res://scripts/visual/ActionStudioRuntime.gd")
 var action_key := "idle"
+var selected_variant: Dictionary = {}
+var variant_signature := ""
+var selection_seed := -1
 var clip := "idle"
 var elapsed := 0.0
 var walk_elapsed := 0.0
@@ -13,9 +16,7 @@ var floor_seat := false
 var reaction := ""
 
 static func clip_info(key: String) -> Dictionary:
-	if manifest.is_empty(): manifest = JSON.parse_string(FileAccess.get_file_as_string(DIRECTORY+"manifest.json"))
-	return manifest.get("clips",{}).get(key,{})
-
+	return STUDIO.info("founder").get(key,{})
 static func texture(key: String) -> Texture2D:
 	if textures.has(key): return textures[key]
 	var info := clip_info(key)
@@ -61,13 +62,17 @@ func travel(delta: float, displacement: Vector2, stride: float) -> void:
 	elapsed += (displacement.length()/maxf(1.0,screen_stride)*float(clip_info(clip).duration))*preload("res://scripts/visual/CharacterGait.gd").animation_multiplier()
 
 func play(key: String) -> void:
+	var signature: String = str("founder")+key+JSON.stringify(STUDIO.variants("founder",key))
+	var changed: bool = signature!=variant_signature
+	if changed:
+		variant_signature=signature
+		selected_variant=STUDIO.select_variant("founder",key,selection_seed)
 	action_key=key
-	key=STUDIO.resolve("founder",key)
-	if clip==key: return
+	key=str(selected_variant.clip) if not selected_variant.is_empty() else STUDIO.resolve("founder",key)
+	if clip==key and not changed: return
 	if clip=="walk": walk_elapsed=elapsed
 	clip = key
 	elapsed = walk_elapsed if key=="walk" else 0.0
-
 func locked() -> bool:
 	return clip in ["sit_down","stand_up"]
 
@@ -90,10 +95,10 @@ func react(key: String) -> void:
 func step(delta: float, walking: bool, talking: bool = false, reading: bool = false) -> void:
 	elapsed += (maxf(0,delta))*preload("res://scripts/visual/CharacterGait.gd").animation_multiplier()
 	if not reaction.is_empty():
-		if not walking and not talking and elapsed<float(clip_info(clip).get("duration",1)): return
+		if not walking and not talking and elapsed<STUDIO.variant_duration(selected_variant,clip_info(clip)): return
 		reaction=""
 	if locked():
-		if elapsed<float(clip_info(clip).get("duration",1)): return
+		if elapsed<STUDIO.variant_duration(selected_variant,clip_info(clip)): return
 		if clip=="sit_down": play("chair_idle")
 		else:
 			sitting = false
@@ -106,6 +111,7 @@ func step(delta: float, walking: bool, talking: bool = false, reading: bool = fa
 	else: play("walk" if walking else ("talk_calm" if talking else "idle"))
 
 func frame_index() -> int:
+	if not selected_variant.is_empty(): return STUDIO.variant_frame(selected_variant,clip_info(clip),elapsed)
 	var info := clip_info(clip)
 	var count: int = int(info.get("frames",1))
 	var duration: float = maxf(0.01,float(info.get("duration",1)))

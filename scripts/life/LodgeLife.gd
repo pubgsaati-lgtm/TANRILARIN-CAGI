@@ -177,6 +177,7 @@ func adjust_guests(found: Array) -> Array:
 			var phase: String=str(stages[int(job.get("stage",0))].type) if not stages.is_empty() else "work"
 			var action: String=("carry_walk" if int(job.get("stage",0))>0 else "") if moving else ("pickup" if phase in ["pickup","return","collect"] else ("clean" if job.kind=="clean" else "give"))
 			if not moving and phase=="return": action="carry_idle"
+			if job.kind=="tea": action=str({"pickup":"tea_pickup","carry_walk":"tea_carry","give":"tea_serve"}.get(action,action))
 			guest.merge({"x":job.x,"y":job.y,"can_sit":false,"seated":false,"action":"","studio_action":action,"studio_facing":int(job.get("facing",3))},true)
 	return found
 func tick(delta: float) -> void:

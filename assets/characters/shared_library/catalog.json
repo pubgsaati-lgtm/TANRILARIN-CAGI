@@ -354,7 +354,7 @@
       "frames": 16,
       "sha256": "1ee249d14d49e5699b3002bb6891428141ea95166d10dfb0c7d3cedfe2fe17a7",
       "lower_pose": "kneel",
-      "playback_duration": 12.0,
+      "playback_duration": 12,
       "max_frames": 24,
       "sample_fps": 8
     },
@@ -525,6 +525,42 @@
       "procedural": "clean",
       "playback_duration": 4,
       "sha256": "af8a66c1f022bde68d8000fd540146608d7d4c463fb35f5eeb48548a9d22307a"
+    },
+    "prayer_test_b6491e59": {
+      "source": "sources/imported/src_373c08c7e4d7d539a5a2.fbx",
+      "source_range": [
+        1,
+        31
+      ],
+      "frames": 16,
+      "max_frames": 48,
+      "sample_fps": 12,
+      "loop": true,
+      "category": "imported",
+      "playback_duration": 1,
+      "sha256": "373c08c7e4d7d539a5a2261469285094d70f0bb2dc3b3d53c5332c51ba4844e0",
+      "actors": [
+        "founder"
+      ],
+      "label": "İçe aktarılan prayer_test_b6491e59"
+    },
+    "preview_7d2d3363": {
+      "source": "sources/imported/src_2132c8f8acfb1d63f0fc.fbx",
+      "source_range": [
+        1,
+        2
+      ],
+      "frames": 16,
+      "max_frames": 48,
+      "sample_fps": 12,
+      "loop": true,
+      "category": "imported",
+      "playback_duration": 0.03333333333333333,
+      "sha256": "2132c8f8acfb1d63f0fc488eea2983c10f2f663a3312acb75cbec0d6eac2ac7f",
+      "actors": [
+        "founder"
+      ],
+      "label": "İçe aktarılan preview_7d2d3363"
     }
   }
 }

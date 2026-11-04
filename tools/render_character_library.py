@@ -14,12 +14,14 @@ p=argparse.ArgumentParser()
 p.add_argument('--actor',default='elder')
 p.add_argument('--preview',action='store_true')
 p.add_argument('--only',default='')
+p.add_argument('--catalog',default='')
+p.add_argument('--out',default='')
 args=p.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
 root=pathlib.Path(__file__).resolve().parents[1]
 library=root/'assets/characters/shared_library'
-catalog=json.loads((library/'catalog.json').read_text())
+catalog=json.loads((pathlib.Path(args.catalog) if args.catalog else library/'catalog.json').read_text(encoding='utf-8-sig'))
 actor=catalog['actors'][args.actor]
-out=root/('assets/characters/'+args.actor+'_mixamo')
+out=pathlib.Path(args.out) if args.out else root/('assets/characters/'+args.actor+'_mixamo')
 out.mkdir(parents=True,exist_ok=True)
 scratch=root/('.test-runs/shared-render-'+args.actor)
 scratch.mkdir(parents=True,exist_ok=True)
@@ -29,12 +31,21 @@ manifest={'cell':128,'directions':['down','left','right','up','down_right','down
 for key,(filename,count,loop) in clips.items():
     if args.only and key not in args.only.split(','): continue
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.context.scene.render.fps=30
     bpy.ops.import_scene.gltf(filepath=str(library/actor['model']))
-    source=next(o for o in bpy.data.objects if o.type=='MESH')
-    materials=list(source.data.materials);source.hide_render=True
-    bpy.ops.import_scene.fbx(filepath=str(library/actor['rig']))
-    arm=next(o for o in bpy.data.objects if o.type=='ARMATURE')
-    mesh=next(o for o in bpy.data.objects if o.type=='MESH' and o!=source)
+    sources=[o for o in bpy.data.objects if o.type=='MESH']
+    source=sources[0]
+    materials=list(source.data.materials)
+    rigged=next((o for o in bpy.data.objects if o.type=='ARMATURE'),None)
+    if actor.get('rig'):
+        for o in sources:o.hide_render=True
+        bpy.ops.import_scene.fbx(filepath=str(library/actor['rig']))
+        arm=next(o for o in bpy.data.objects if o.type=='ARMATURE' and o!=rigged)
+        mesh=next(o for o in bpy.data.objects if o.type=='MESH' and o not in sources)
+    elif rigged:
+        arm=rigged;mesh=source
+    else: raise ValueError('Model has no skeleton. Supply a skinned Mixamo FBX rig.')
+    arm.animation_data_create()
     spec=catalog['clips'][key]
     lower={}
     if spec.get('lower_pose'):
@@ -54,6 +65,20 @@ for key,(filename,count,loop) in clips.items():
     imported=[o for o in bpy.data.objects if o not in previous]
     motion=next(o for o in imported if o.type=='ARMATURE')
     action=motion.animation_data.action
+    if action is None: raise ValueError('FBX contains no animated action')
+    # Match Mixamo namespace prefixes without guessing incompatible skeletons.
+    target={b.name.split(':')[-1]:b.name for b in arm.pose.bones}
+    from pose_composition import curves
+    for fc in curves(action):
+        import re
+        m=re.search(r'pose.bones\["([^"]+)"\]',fc.data_path)
+        if m:
+            name=m.group(1).split(':')[-1]
+            if name not in target:
+                if any(part in name for part in ['Thumb','Index','Middle','Ring','Pinky','Toe','End']): continue
+                raise ValueError('Incompatible bone: '+name)
+            fc.data_path=fc.data_path.replace(m.group(1),target[name])
+
     if lower: pose_composition.strip_lower_channels(action,lower.keys())
     arm.animation_data.action=action
     if hasattr(action,'slots') and len(action.slots):arm.animation_data.action_slot=action.slots[0]

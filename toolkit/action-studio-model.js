@@ -9,6 +9,13 @@
    if(!id(actor)||!object(a)||!object(a.bindings)||!object(a.props)){e.push('Karakter tanımı geçersiz.');continue;}
    if(Object.keys(a.bindings).length>100||Object.keys(a.props).length>100)e.push('Eylem sınırı aşıldı.');
    for(const [key,clip] of Object.entries(a.bindings))if(!id(key)||!id(clip))e.push('Animasyon kimliği geçersiz.');
+   if(a.variants!==undefined){
+    if(!object(a.variants)||Object.keys(a.variants).length>100)e.push('Varyasyon listesi geçersiz.');
+    else for(const [key,list] of Object.entries(a.variants)){
+     if(!id(key)||!Array.isArray(list)||list.length>20){e.push('Eylem başına en fazla 20 varyasyon.');continue;}
+     for(const v of list)if(!object(v)||!id(v.clip)||!num(v.speed,.1,4)||!num(v.duration,0,3600)||!['loop','hold'].includes(v.mode))e.push('Varyasyon hızı/süresi geçersiz.');
+    }
+   }
    for(const [key,p] of Object.entries(a.props)){
     if(!id(key)||!object(p)){e.push('Elde eşya geçersiz.');continue;}
     if(typeof p.asset!=='string'||!/^res:\/\/assets\/[^\\:\u0000-\u001f]+\.png$/i.test(p.asset)||p.asset.includes('..'))e.push('PNG assets altında olmalı.');

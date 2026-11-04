@@ -4,8 +4,12 @@ const ROOT := "res://assets/characters/"
 static var manifests: Dictionary = {}
 static var textures: Dictionary = {}
 static var actors: Dictionary = {}
+static var actors_next := 0
 const STUDIO=preload("res://scripts/visual/ActionStudioRuntime.gd")
 var action_key := "idle"
+var selected_variant: Dictionary = {}
+var variant_signature := ""
+var selection_seed := -1
 var requested_action := ""
 var floor_seated := false
 var actor := "elder"
@@ -15,7 +19,8 @@ var facing := 0
 var seated := false
 var reaction := ""
 static func actor_for(profile: Dictionary) -> String:
-	if actors.is_empty():
+	if actors.is_empty() or Time.get_ticks_msec()>=actors_next:
+		actors_next=Time.get_ticks_msec()+2000
 		var parsed = JSON.parse_string(FileAccess.get_file_as_string(ROOT+"shared_library/catalog.json"))
 		if parsed is Dictionary: actors=parsed.get("actors",{})
 	var explicit: String = str(profile.get("animation_actor",""))
@@ -24,16 +29,15 @@ static func actor_for(profile: Dictionary) -> String:
 	for model in actors:
 		if not uid.is_empty() and uid in actors[model].get("npc_uids",[]): return model
 	if profile.get("appearance","")=="young_bearded_player": return "founder"
+	var category: String = "elder" if int(profile.get("age",30))>=60 else ("visitor" if profile.get("visitor",false) or profile.get("is_visitor",false) or profile.get("status","")=="visiting" else "villager")
+	var pool: Array = []
+	for model in actors:
+		if actors[model].get("category","")==category and str(actors[model].get("gender","male")) in [str(profile.get("gender","male")),"any"] and not info(model,"idle").is_empty(): pool.append(model)
+	if not pool.is_empty(): return str(pool[posmod(hash(uid),pool.size())])
 	if int(profile.get("age",30))>=60 and str(profile.get("gender","male"))=="male": return "elder"
 	return ""
 static func info(model: String, key: String) -> Dictionary:
-	if not manifests.has(model):
-		var file := ROOT+model+"_mixamo/manifest.json"
-		if not FileAccess.file_exists(file): return {}
-		var data = JSON.parse_string(FileAccess.get_file_as_string(file))
-		if not data is Dictionary: return {}
-		manifests[model]=data
-	return manifests[model].get("clips",{}).get(key,{})
+	return STUDIO.info(model).get(key,{})
 static func texture(model: String, key: String) -> Texture2D:
 	var id := model+":"+key
 	if textures.has(id): return textures[id]
@@ -56,16 +60,21 @@ static func choose(profile: Dictionary, walking: bool, talking: bool) -> String:
 	if talking: return "yell" if int(profile.get("anger",0))>=70 else "talk_calm"
 	return "elder_idle" if int(profile.get("age",30))>=60 else "idle"
 func play(key: String) -> void:
+	var signature: String = str(actor)+key+JSON.stringify(STUDIO.variants(actor,key))
+	var changed: bool = signature!=variant_signature
+	if changed:
+		variant_signature=signature
+		selected_variant=STUDIO.select_variant(actor,key,selection_seed)
 	action_key=key
-	key=STUDIO.resolve(actor,key)
+	key=str(selected_variant.clip) if not selected_variant.is_empty() else STUDIO.resolve(actor,key)
 	if info(actor,key).is_empty(): key="idle"
-	if clip!=key: clip=key; elapsed=0
+	if clip!=key or changed: clip=key; elapsed=0
 func react(key: String) -> void:
 	if key=="drink" and seated: key="floor_drink" if floor_seated else "chair_drink"
 	if key in ["drink","floor_drink","chair_drink","give"] and STUDIO.available(actor,key):
 		reaction=key; play(key); elapsed=0; return
 	if seated:
-		if key=="nod": key="floor_nod" if clip.begins_with("floor_") else "chair_nod"
+		if key=="nod": key="floor_nod" if floor_seated else "chair_nod"
 		elif key not in ["floor_nod","chair_nod"]: return
 	if key in ["shove","disappointed","injured_turn","drunk_turn","nod","floor_nod","chair_nod","clap"] and not info(actor,key).is_empty():
 		reaction=key; play(key); elapsed=0
@@ -80,7 +89,7 @@ func update(profile: Dictionary, delta: float, movement: Vector2, talking: bool,
 	if walking or posture_changed: reaction=""
 	if not reaction.is_empty():
 		elapsed+= (maxf(0,delta))*preload("res://scripts/visual/CharacterGait.gd").animation_multiplier()
-		if elapsed<float(info(actor,clip).get("duration",1)): return
+		if elapsed<STUDIO.variant_duration(selected_variant,info(actor,clip)): return
 		reaction=""
 	var wanted: String = (("floor_talk" if talking else "floor_idle") if floor_seat else ("chair_talk_alt" if talking else "chair_idle")) if sitting else choose(profile,walking,talking)
 	if listening and not walking and not talking:
@@ -90,6 +99,7 @@ func update(profile: Dictionary, delta: float, movement: Vector2, talking: bool,
 	play(wanted)
 	elapsed += (movement.length()/preload("res://scripts/visual/CharacterGait.gd").stride(clip,movement)*float(info(actor,clip).get("duration",1)) if walking and not sitting else maxf(0,delta))*preload("res://scripts/visual/CharacterGait.gd").animation_multiplier()
 func frame_index() -> int:
+	if not selected_variant.is_empty(): return STUDIO.variant_frame(selected_variant,info(actor,clip),elapsed)
 	var data := info(actor,clip)
 	var duration := maxf(0.01,float(data.get("duration",1)))
 	var progress := fposmod(elapsed,duration)/duration if data.get("loop",true) else clampf(elapsed/duration,0,0.9999)

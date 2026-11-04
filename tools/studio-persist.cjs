@@ -26,6 +26,7 @@ function checkAssets(root,kind,doc){
    if(!fs.existsSync(manifestFile))fail('Karakter animasyonları bulunamadı: '+actor);
    const manifest=JSON.parse(fs.readFileSync(manifestFile,'utf8'));
    for(const clip of Object.values(profile.bindings))if(!Object.hasOwn(manifest.clips,clip))fail('Animasyon bulunamadı: '+clip);
+   for(const list of Object.values(profile.variants||{}))for(const v of list)if(!Object.hasOwn(manifest.clips,v.clip))fail('Varyasyon henüz hazırlanmadı: '+v.clip);
    for(const [action,prop] of Object.entries(profile.props)){
     refs.push(prop.asset);const clip=profile.bindings[action]||action;
     if(!Object.hasOwn(manifest.clips,clip))fail('Eşya için önce mevcut animasyon ata.');

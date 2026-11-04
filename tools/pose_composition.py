@@ -51,3 +51,15 @@ def strip_lower_channels(action, names):
     for curves in collections:
         for curve in list(curves):
             if any(('pose.bones["'+name+'"]') in curve.data_path for name in names): curves.remove(curve)
+
+def curves(action):
+    if hasattr(action,'layers'):
+        for layer in action.layers:
+            for strip in layer.strips:
+                if hasattr(strip,'channelbag'):
+                    for slot in action.slots:
+                        bag=strip.channelbag(slot)
+                        if bag:
+                            yield from bag.fcurves
+    elif hasattr(action,'fcurves'):
+        yield from action.fcurves

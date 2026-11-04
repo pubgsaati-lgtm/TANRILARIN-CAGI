@@ -1,0 +1,32 @@
+KARAKTER / ANİMASYON ATÖLYESİ
+Toolkit sunucusunu bir kez kapatıp yeniden aç. Harita veya İç Mekân sayfasındaki KARAKTER / ANİMASYON ATÖLYESİ bağlantısını kullan.
+Doğrudan: http://127.0.0.1:8765/toolkit/animation-lab.html
+
+1. Karakteri ve oyundaki eylemi seç.
+2. Hazırlanmış klip seç, hız / süre / döngü ayarla, alternatif ekle.
+3. Aynı eyleme birkaç klip ekleyebilirsin. Eylem başlangıcında biri seçilir; kare kare değişmez.
+4. Karakterin atamalarını kaydet. Döşeme ve oyuncu kayıtları değişmez.
+
+FBX: Gözat ile birden fazla WITHOUT SKIN FBX seç ve içe aktar.
+Kaynak listesinde seç; Önizleme hazırla. Sekiz yönden izle, kaydırıcıyla başlangıç ve bitişi işaretle. Seçili aralığı hazırla; yeni klibi eyleme ekleyip kaydet. Orijinal dosya korunur.
+Dönüşüm Blender gerektirir. Bekleme sırasında Toolkit penceresini kapatma.
+100 MB dosya sınırı vardır. Aynı anda bir render yürütülür.
+
+Süre ve hız farklıdır. Hız hareketi hızlandırır/yavaşlatır. Süre tek seferlik tepkiyi uzatır; döngü tekrar eder veya son poz tutulur. Oturma ve ibadet, oyun görevi boyunca sürer; bu alan görev takvimini değiştirmez. Eylem/tehlike durumu animasyondan önceliklidir.
+Çay servisi: tepsiyi alma, taşıma, ikram eylemleri ayrı bağlanır.
+Elde eşya noktaları farklı kliplerde aynı değildir. Atama değişince eski el bağlantısı temizlenir; Eylem ve İş Noktası Stüdyosu üzerinden yeniden ayarla.
+
+Yeni karakter: renkli GLB + aynı karakterin Mixamo WITH SKIN FBX iskeleti. Mixamo uyumlu iskeletli GLB tek başına kullanılabilir. İskeletsiz Trellis modeli otomatik riglenmez.
+Benzersiz küçük harfli kimlik (koylu_ayse) ve kategori seç. Dört temel animasyon hazırlanır. Diğer eylemleri ayrıca bağla. Kategori, henüz özel görünüm atanmamış uygun NPC'lere görünüm sağlar; mevcut kimlikler/aileler değişmez ve kendiliğinden yeni nüfus yaratılmaz.
+
+Testler:
+node tests/AnimationVariantsTest.cjs
+node tests/ActionStudioSaveTest.cjs
+powershell -File tests/RunContent.ps1 -Test AnimationVariantRuntimeTest
+
+Blender ile gerçek karakter içe alma testi (geçici klasörde):
+node tests/CharacterImportIntegrationTest.cjs
+
+Bilinen eski test: LodgeLifeTest, sohbet bitişinde kapıya bırakma beklentisinde mevcut ana sürümde de başarısız. Bu güncellemenin animasyon testlerinden bağımsızdır.
+
+StudioWorkpointsTest de mevcut ana sürümde iş noktasına erişim beklentisinde başarısızdır. Her iki hata eski kodla karşılaştırılarak doğrulandı; döşemeniz değiştirilmedi.
