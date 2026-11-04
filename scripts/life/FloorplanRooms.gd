@@ -152,6 +152,9 @@ static func draw_daylight(home, floor: Dictionary) -> void:
 			var bounds: Rect2 = area(room.rect)
 			if position.x<bounds.position.x or position.x>bounds.end.x or bounds.position.y>200: continue
 			var slant: float = float(floor.get("presentation",{}).get("window_slant",0.48))
+			var slants: Array = floor.get("presentation",{}).get("window_slants",[])
+			var window_index: int = floor.get("windows",[]).find(point)
+			if window_index>=0 and window_index<slants.size(): slant = float(slants[window_index])
 			for patch in preload("res://scripts/visual/WindowBeam.gd").patches(position,bounds,sun,slant):
 				var fade := tint
 				fade.a *= float(patch.alpha)
@@ -178,6 +181,7 @@ static func draw(home) -> void:
 		var material: String = str(room.get("floor","wood"))
 		surface(home,area(room.rect),"ready_"+material.trim_prefix("ready_"),Vector2(190,190))
 	for wall in floor.get("walls",[]):
+		if floor.get("presentation",{}).get("baked_shell",false): continue
 		var bounds: Rect2 = area(wall)
 		if floor.has("presentation"):
 			var style: Dictionary = floor.presentation
@@ -200,6 +204,15 @@ static func draw(home) -> void:
 	var states: Dictionary = property_for(home).get("floor_doors",{}).get(str(home.current_floor),{})
 	for door in floor.get("doors",[]):
 		var bounds: Rect2 = area(door.rect)
+		if floor.get("presentation",{}).get("baked_shell",false):
+			if not states.get(str(door.id),false):
+				surface(home,bounds,"ready_planks",Vector2(43,80))
+				home.draw_rect(bounds,Color("4c2c18"),false,3)
+				home.draw_circle(bounds.get_center(),2,Color("c49a53"))
+			continue
+		if floor.has("presentation") and not floor.presentation.get("baked_shell",false):
+			for y in [bounds.position.y,bounds.end.y]:
+				home.draw_rect(Rect2(bounds.position.x-12,y-4,float(floor.presentation.wall_width)+12,8),Color("5c3a23"))
 		if states.get(str(door.id),false):
 			home.draw_rect(bounds,Color("67492f") if floor.has("presentation") else Color(0.8,0.7,0.4,0.2),false,2)
 		else:

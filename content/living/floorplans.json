@@ -6489,6 +6489,577 @@
           ]
         }
       ]
+    },
+    "cutaway_demo": {
+      "name": "Ahşap ev · beş alanlı deneme",
+      "floors": [
+        {
+          "id": "ground",
+          "name": "Ahşap ev · deneme",
+          "presentation": {
+            "backplate": "res://assets/packs/cutaway-house/shell.png",
+            "baked_shell": true,
+            "wall_width": 28,
+            "partition_color": "#ba986e",
+            "timber_color": "#5c3b24"
+          },
+          "rooms": [
+            {
+              "id": "hall",
+              "rect": [
+                455,
+                180,
+                390,
+                370
+              ],
+              "floor": "wood",
+              "wall": "plaster"
+            },
+            {
+              "id": "bedroom",
+              "rect": [
+                195,
+                180,
+                260,
+                95
+              ],
+              "floor": "wood",
+              "wall": "plaster"
+            },
+            {
+              "id": "sitting",
+              "rect": [
+                195,
+                350,
+                260,
+                150
+              ],
+              "floor": "wood",
+              "wall": "plaster"
+            },
+            {
+              "id": "pantry",
+              "rect": [
+                845,
+                180,
+                240,
+                95
+              ],
+              "floor": "wood",
+              "wall": "plaster"
+            },
+            {
+              "id": "kitchen",
+              "rect": [
+                845,
+                350,
+                240,
+                150
+              ],
+              "floor": "wood",
+              "wall": "plaster"
+            }
+          ],
+          "windows": [
+            [
+              560,
+              175
+            ],
+            [
+              740,
+              175
+            ]
+          ],
+          "walls": [
+            [
+              438,
+              160,
+              18,
+              90
+            ],
+            [
+              840,
+              160,
+              18,
+              90
+            ],
+            [
+              438,
+              340,
+              18,
+              155
+            ],
+            [
+              840,
+              340,
+              18,
+              155
+            ],
+            [
+              190,
+              275,
+              180,
+              70
+            ],
+            [
+              910,
+              275,
+              185,
+              70
+            ],
+            [
+              190,
+              500,
+              370,
+              110
+            ],
+            [
+              720,
+              500,
+              375,
+              110
+            ]
+          ],
+          "doors": [
+            {
+              "id": "bedroom",
+              "rect": [
+                438,
+                250,
+                18,
+                85
+              ]
+            },
+            {
+              "id": "pantry",
+              "rect": [
+                840,
+                250,
+                18,
+                85
+              ]
+            }
+          ],
+          "stairs": [],
+          "items": [
+            {
+              "id": "cutaway_bed",
+              "asset": "res://assets/packs/room-kit/bed.png",
+              "behavior": "bed",
+              "x": 295,
+              "y": 225,
+              "width": 130,
+              "height": 100,
+              "angle": 0,
+              "z": 0,
+              "flip_x": false,
+              "flip_y": false,
+              "solid": true,
+              "layer": "object",
+              "collision": {
+                "width": 78.0,
+                "height": 18
+              }
+            },
+            {
+              "id": "cutaway_chest",
+              "asset": "res://assets/packs/room-kit/kucuk_sandik.png",
+              "behavior": "decor",
+              "x": 380,
+              "y": 242,
+              "width": 60,
+              "height": 44,
+              "angle": 0,
+              "z": 0,
+              "flip_x": false,
+              "flip_y": false,
+              "solid": true,
+              "layer": "object",
+              "collision": {
+                "width": 36.0,
+                "height": 18
+              }
+            },
+            {
+              "id": "cutaway_sofa",
+              "asset": "res://assets/packs/room-kit/uzun_sedir_ve_yan_sehpa.png",
+              "behavior": "seat",
+              "x": 300,
+              "y": 390,
+              "width": 185,
+              "height": 100,
+              "angle": 0,
+              "z": 0,
+              "flip_x": false,
+              "flip_y": false,
+              "solid": true,
+              "layer": "object",
+              "collision": {
+                "width": 80,
+                "height": 18
+              }
+            },
+            {
+              "id": "cutaway_sittingrug",
+              "asset": "res://assets/packs/room-kit/kucuk_hali.png",
+              "behavior": "decor",
+              "x": 315,
+              "y": 460,
+              "width": 175,
+              "height": 60,
+              "angle": 0,
+              "z": 0,
+              "flip_x": false,
+              "flip_y": false,
+              "solid": false,
+              "layer": "floor",
+              "collision": {
+                "width": 80,
+                "height": 18
+              }
+            },
+            {
+              "id": "cutaway_pantry",
+              "asset": "res://assets/packs/room-kit/cekmeceli_dolap_ve_kitaplar.png",
+              "behavior": "decor",
+              "x": 955,
+              "y": 210,
+              "width": 125,
+              "height": 98,
+              "angle": 0,
+              "z": 0,
+              "flip_x": false,
+              "flip_y": false,
+              "solid": true,
+              "layer": "object",
+              "collision": {
+                "width": 75.0,
+                "height": 18
+              }
+            },
+            {
+              "id": "cutaway_barrel",
+              "asset": "res://assets/packs/room-kit/ahsap_fici.png",
+              "behavior": "decor",
+              "x": 1040,
+              "y": 240,
+              "width": 50,
+              "height": 65,
+              "angle": 0,
+              "z": 0,
+              "flip_x": false,
+              "flip_y": false,
+              "solid": true,
+              "layer": "object",
+              "collision": {
+                "width": 30.0,
+                "height": 18
+              }
+            },
+            {
+              "id": "cutaway_sack",
+              "asset": "res://assets/packs/room-kit/hasir_sepet.png",
+              "behavior": "decor",
+              "x": 900,
+              "y": 185,
+              "width": 45,
+              "height": 50,
+              "angle": 0,
+              "z": 0,
+              "flip_x": false,
+              "flip_y": false,
+              "solid": true,
+              "layer": "object",
+              "collision": {
+                "width": 27.0,
+                "height": 18
+              }
+            },
+            {
+              "id": "cutaway_stove",
+              "asset": "res://assets/packs/room-kit/fireplace_unlit.png",
+              "behavior": "fireplace",
+              "x": 1010,
+              "y": 385,
+              "width": 110,
+              "height": 100,
+              "angle": 0,
+              "z": 0,
+              "flip_x": false,
+              "flip_y": false,
+              "solid": true,
+              "layer": "object",
+              "collision": {
+                "width": 66.0,
+                "height": 18
+              }
+            },
+            {
+              "id": "cutaway_pot",
+              "asset": "res://assets/packs/room-kit/cauldron.png",
+              "behavior": "decor",
+              "x": 1040,
+              "y": 465,
+              "width": 65,
+              "height": 60,
+              "angle": 0,
+              "z": 0,
+              "flip_x": false,
+              "flip_y": false,
+              "solid": true,
+              "layer": "object",
+              "collision": {
+                "width": 39.0,
+                "height": 18
+              }
+            },
+            {
+              "id": "cutaway_kitchentable",
+              "asset": "res://assets/packs/room-kit/table.png",
+              "behavior": "decor",
+              "x": 935,
+              "y": 410,
+              "width": 85,
+              "height": 55,
+              "angle": 0,
+              "z": 0,
+              "flip_x": false,
+              "flip_y": false,
+              "solid": true,
+              "layer": "object",
+              "collision": {
+                "width": 51.0,
+                "height": 18
+              }
+            },
+            {
+              "id": "cutaway_hearth",
+              "asset": "res://assets/packs/room-kit/fireplace_unlit.png",
+              "behavior": "fireplace",
+              "x": 650,
+              "y": 210,
+              "width": 150,
+              "height": 140,
+              "angle": 0,
+              "z": 0,
+              "flip_x": false,
+              "flip_y": false,
+              "solid": true,
+              "layer": "object",
+              "collision": {
+                "width": 80,
+                "height": 18
+              }
+            },
+            {
+              "id": "cutaway_mainrug",
+              "asset": "res://assets/packs/room-kit/buyuk_desenli_hali.png",
+              "behavior": "decor",
+              "x": 650,
+              "y": 395,
+              "width": 300,
+              "height": 175,
+              "angle": 0,
+              "z": 0,
+              "flip_x": false,
+              "flip_y": false,
+              "solid": false,
+              "layer": "floor",
+              "collision": {
+                "width": 80,
+                "height": 18
+              }
+            },
+            {
+              "id": "cutaway_table",
+              "asset": "res://assets/packs/room-kit/alcak_ahsap_masa.png",
+              "behavior": "decor",
+              "x": 650,
+              "y": 385,
+              "width": 135,
+              "height": 85,
+              "angle": 0,
+              "z": 0,
+              "flip_x": false,
+              "flip_y": false,
+              "solid": true,
+              "layer": "object",
+              "collision": {
+                "width": 80,
+                "height": 18
+              }
+            },
+            {
+              "id": "cutaway_stool1",
+              "asset": "res://assets/packs/room-kit/ahsap_tabure_01.png",
+              "behavior": "seat",
+              "x": 545,
+              "y": 400,
+              "width": 48,
+              "height": 50,
+              "angle": 0,
+              "z": 0,
+              "flip_x": false,
+              "flip_y": false,
+              "solid": true,
+              "layer": "object",
+              "collision": {
+                "width": 28.799999999999997,
+                "height": 18
+              }
+            },
+            {
+              "id": "cutaway_stool2",
+              "asset": "res://assets/packs/room-kit/ahsap_tabure_01.png",
+              "behavior": "seat",
+              "x": 755,
+              "y": 400,
+              "width": 48,
+              "height": 50,
+              "angle": 0,
+              "z": 0,
+              "flip_x": false,
+              "flip_y": false,
+              "solid": true,
+              "layer": "object",
+              "collision": {
+                "width": 28.799999999999997,
+                "height": 18
+              }
+            },
+            {
+              "id": "cutaway_light",
+              "asset": "res://assets/packs/room-kit/candle_unlit.png",
+              "behavior": "decor",
+              "x": 650,
+              "y": 365,
+              "width": 22,
+              "height": 40,
+              "angle": 0,
+              "z": 0,
+              "flip_x": false,
+              "flip_y": false,
+              "solid": false,
+              "layer": "object",
+              "collision": {
+                "width": 13.2,
+                "height": 18
+              },
+              "effect": {
+                "kind": "candle",
+                "x": 0,
+                "y": -12,
+                "scale": 0.7,
+                "enabled": true
+              }
+            },
+            {
+              "id": "cutaway_lamp0",
+              "asset": "res://assets/packs/room-kit/demir_fener.png",
+              "behavior": "decor",
+              "x": 290,
+              "y": 145,
+              "width": 24,
+              "height": 52,
+              "angle": 0,
+              "z": 0,
+              "flip_x": false,
+              "flip_y": false,
+              "solid": false,
+              "layer": "wall",
+              "collision": {
+                "width": 14.399999999999999,
+                "height": 18
+              },
+              "effect": {
+                "kind": "light",
+                "x": 0,
+                "y": 8,
+                "scale": 1,
+                "enabled": true
+              }
+            },
+            {
+              "id": "cutaway_lamp1",
+              "asset": "res://assets/packs/room-kit/demir_fener.png",
+              "behavior": "decor",
+              "x": 480,
+              "y": 145,
+              "width": 24,
+              "height": 52,
+              "angle": 0,
+              "z": 0,
+              "flip_x": false,
+              "flip_y": false,
+              "solid": false,
+              "layer": "wall",
+              "collision": {
+                "width": 14.399999999999999,
+                "height": 18
+              },
+              "effect": {
+                "kind": "light",
+                "x": 0,
+                "y": 8,
+                "scale": 1,
+                "enabled": true
+              }
+            },
+            {
+              "id": "cutaway_lamp2",
+              "asset": "res://assets/packs/room-kit/demir_fener.png",
+              "behavior": "decor",
+              "x": 820,
+              "y": 145,
+              "width": 24,
+              "height": 52,
+              "angle": 0,
+              "z": 0,
+              "flip_x": false,
+              "flip_y": false,
+              "solid": false,
+              "layer": "wall",
+              "collision": {
+                "width": 14.399999999999999,
+                "height": 18
+              },
+              "effect": {
+                "kind": "light",
+                "x": 0,
+                "y": 8,
+                "scale": 1,
+                "enabled": true
+              }
+            },
+            {
+              "id": "cutaway_lamp3",
+              "asset": "res://assets/packs/room-kit/demir_fener.png",
+              "behavior": "decor",
+              "x": 1010,
+              "y": 145,
+              "width": 24,
+              "height": 52,
+              "angle": 0,
+              "z": 0,
+              "flip_x": false,
+              "flip_y": false,
+              "solid": false,
+              "layer": "wall",
+              "collision": {
+                "width": 14.399999999999999,
+                "height": 18
+              },
+              "effect": {
+                "kind": "light",
+                "x": 0,
+                "y": 8,
+                "scale": 1,
+                "enabled": true
+              }
+            }
+          ]
+        }
+      ]
     }
   }
 }

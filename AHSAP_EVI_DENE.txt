@@ -1,0 +1,4 @@
+AHŞAP EV DENEMESİ
+AHSAP_EVI_DENE.bat dosyasını aç. WASD: yürü; E: kapı/eşya; F6: gündüz/gece.
+Kişisel kayıt yerine .test-runs/cutaway-demo kullanılır. Haritadaki evler değiştirilmez.
+Mimari sabit bir deneme zemini; mobilyalar ve ışıklar ayrıdır. Henüz modüler duvar editörü değildir.

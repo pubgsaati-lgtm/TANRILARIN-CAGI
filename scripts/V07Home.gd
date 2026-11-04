@@ -189,10 +189,12 @@ func configure(items: Array, start_furnished: bool = true) -> void:
 	opened_chest = -1
 	actor_position = ENTRY
 	FLOORPLANS.restore(self)
+	IMPORTED.clear_surfaces(self)
+	imported_room_id = ""
 	if FLOORPLANS.active(self) and building_title!=null:
 		var preset_id: String = str(life.state.data.properties.get(life.home_id,{}).get("ready_preset",floorplan_id))
 		var preset: Dictionary = preload("res://scripts/life/ReadyBuildings.gd").catalog().get(preset_id,{})
-		building_title.text = str(preset.get("name",floorplan_id)).to_upper()
+		building_title.text = str(preset.get("name",FLOORPLANS.catalog().get(floorplan_id,{}).get("name",floorplan_id))).to_upper()
 	if life!=null and not FLOORPLANS.active(self): life.interiors.apply(self)
 	if not FLOORPLANS.active(self) and not studio_authored(): _migrate_pantry()
 	if life!=null and current_floor==0: life.personal_prayer.ensure_public_mats(self)
