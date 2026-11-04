@@ -17,7 +17,7 @@ func run() -> void:
 	participant.data.trust = 90
 	participant.data.life_statuses.clear()
 	participant.position = game.home_pos+Vector2(200,0)
-	var scheduled: Dictionary = life.gatherings.schedule("21:00",1,"zikir",life.home_id,true)
+	var scheduled: Dictionary = life.gatherings.schedule("21:00",1,"sohbet",life.home_id,true)
 	check(scheduled.ok,"meeting scheduled")
 	life.gatherings.announce(scheduled.id,[1])
 	var meeting: Dictionary = life.state.data.meetings[scheduled.id]

@@ -38,26 +38,9 @@ func ensure_public_schedule() -> void:
 	if config.is_empty(): return
 	var venues: Dictionary = data().venues
 	for region in ["karakuyu","sile"]:
-		var preferred: String = region+".native_legacy_6"
-		var native: Dictionary = state.data.properties.get(preferred,{})
 		var current: String = str(venues.get(region,""))
-		var old: Dictionary = state.data.properties.get(current,{})
-		var native_ready: bool = native.get("built",false) and native.get("public_access",false) and int(native.get("damage",0))==0
-		# Repair only the old automatic alphabetical selection of an unowned
-		# authored public chapel. Explicit player venues and live services stay put.
-		var legacy_auto: bool = old.get("visual_from_map",false) and not old.get("native_world",false) and old.get("public_access",false) and old.get("owners",[]).is_empty() and not data().get("explicit_venues",{}).get(region,false)
-		var occupied := false
-		for meeting in state.data.meetings.values():
-			if meeting.get("region","")==region and meeting.has("worship") and (meeting.get("status","")=="gathering" or not meeting.get("attendee_ids",[]).is_empty() and meeting.get("status","")=="scheduled" or not meeting.get("exiting_ids",[]).is_empty()): occupied = true
-		if native_ready and (current.is_empty() or legacy_auto and not occupied):
-			venues[region] = preferred
-			for meeting in state.data.meetings.values():
-				if meeting.get("region","")==region and meeting.has("worship") and meeting.get("status","")=="scheduled" and meeting.get("attendee_ids",[]).is_empty():
-					meeting.venue = preferred
-					meeting.positions = {}
-			var contract: Dictionary = life.career.data().contract
-			if contract.get("region","")==region and contract.get("venue","")==current: contract.venue = preferred
-		if venues.has(region): continue
+		if worship_venue(current,region): continue
+		venues.erase(region)
 		var candidates: Array[String] = []
 		for identifier in state.data.properties:
 			var property: Dictionary = state.data.properties[identifier]
@@ -68,6 +51,24 @@ func ensure_public_schedule() -> void:
 			candidates.append(str(identifier))
 		candidates.sort()
 		if not candidates.is_empty(): venues[region]=candidates[0]
+	# Move only unfinished legacy worship; personal meetings are untouched.
+	for meeting in state.data.meetings.values():
+		if not meeting.has("worship") or meeting.get("status","") not in ["scheduled","gathering"]: continue
+		var region: String = str(meeting.get("region",""))
+		if worship_venue(str(meeting.get("venue","")),region): continue
+		if meeting.get("status","")=="gathering": life.gatherings.release(meeting)
+		var destination: String = str(venues.get(region,""))
+		if destination.is_empty():
+			meeting.status = "finished"
+			meeting.cancel_reason = "Eski ibadet alanı kaldırıldı."
+		else:
+			meeting.venue = destination
+			meeting.positions = {}
+			meeting.attendee_ids = []
+			meeting.status = "scheduled"
+	var contract: Dictionary = life.career.data().contract
+	if not contract.is_empty() and not worship_venue(str(contract.get("venue","")),str(contract.get("region",""))):
+		contract.venue = str(venues.get(str(contract.get("region","")),""))
 	realign_pending()
 	advance(state.now(),state.now())
 
@@ -107,7 +108,7 @@ func eligible(record: Dictionary) -> bool:
 	return bool(record.get("believes_in_creator",default_belief))
 
 func enable(venue: String) -> Dictionary:
-	var valid: bool = life.zones.allowed(state.data.region_id,"worship") if venue=="square" else life.gatherings.venue_valid(venue)
+	var valid: bool = worship_venue(venue,state.data.region_id) and life.gatherings.venue_valid(venue)
 	if config.is_empty() or not valid: return result(false,"Geçerli ibadet mekânı seç.")
 	if data().venues.get(state.data.region_id,"")==venue: return result(false,"Bu mekânın takvimi zaten etkin.")
 	if data().venues.has(state.data.region_id): return result(false,"Etkin köy takvimi var; önce mevcut görevleri bitir.")
@@ -121,6 +122,7 @@ func advance(from: float, to: float) -> void:
 	if config.is_empty(): return
 	var today := int(floorf(to/1440))
 	for region in data().venues:
+		if not worship_venue(str(data().venues[region]),str(region)): continue
 		for date in [today,today+1]:
 			var key: String = str(region)+":"+str(date)
 			if data().planned.has(key): continue
@@ -185,6 +187,7 @@ func leader_position(venue: String, region: String) -> Vector2:
 	return life.zones.center(region,"worship")+Vector2(0,-65) if venue=="square" else Vector2(640,220)
 
 func present(meeting: Dictionary) -> bool:
+	if not worship_venue(str(meeting.get("venue","")),str(meeting.get("region",""))): return false
 	if game.inside_home and game.v07_home.current_floor>0: return false
 	if not life.career.authorized(meeting) or not life.lessons.present(meeting): return false
 	var position: Vector2 = game.v07_home.actor_position if game.inside_home else game.player.position
@@ -207,3 +210,8 @@ func take_position() -> Dictionary:
 	var permission: Dictionary = leadership_available()
 	if not permission.ok: return permission
 	return result(true,"Cemaate imamlık yapıyorsun. Görev boyunca mihrabın önünde uyanık kal.")
+
+func worship_venue(identifier: String, region: String) -> bool:
+	if identifier.is_empty() or identifier=="square" or identifier.ends_with(".native_legacy_6"): return false
+	var property: Dictionary = state.data.properties.get(identifier,{})
+	return property.get("region","")==region and property.get("built",false) and int(property.get("damage",0))==0 and property.get("building_kind","") in ["mescit","dergah","tekke","mosque","worship"]

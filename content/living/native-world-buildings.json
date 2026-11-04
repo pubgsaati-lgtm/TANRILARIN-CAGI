@@ -69,7 +69,8 @@
       "style": 0,
       "visual": "chapel",
       "room_id": "native_legacy_6",
-      "service": "worship"
+      "service": "worship",
+      "retired": true
     },
     {
       "id": "legacy_7",

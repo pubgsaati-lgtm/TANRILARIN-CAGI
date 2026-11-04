@@ -135,6 +135,10 @@ func _ready() -> void:
 		var h: Array = HOUSES[index]
 		var original := Vector2(float(h[1]),float(h[2]))
 		var position: Vector2 = preload("res://scripts/life/WorldEditor.gd").authored_position(authoring,region_id,"native_positions","legacy_"+str(index),original)
+		# Retain index compatibility for old authored building references.
+		if index==6:
+			native_house_positions.append(Vector2(-10000,-10000))
+			continue
 		native_house_positions.append(position)
 		add_object("res://assets/objects/house_%d.png" % int(h[3]),position,0.0,str(h[0]),"native.legacy_"+str(index))
 		add_collision(position+Vector2(0,-17),Vector2(102,34))
@@ -337,28 +341,8 @@ func set_lighting(hour: float, winter: bool) -> void:
 	apply_environment(hour,1,"Kış" if winter else "Yaz",{})
 
 func show_meeting_circle() -> void:
-	if meeting_node != null:
-		return
-	meeting_node = Node2D.new()
-	meeting_node.position = Vector2(1285, 1075)
-	depth_root.add_child(meeting_node)
-	var ground: Polygon2D = Polygon2D.new()
-	ground.polygon = PackedVector2Array([Vector2(-70,-13),Vector2(62,-13),Vector2(85,17),Vector2(58,38),Vector2(-66,38),Vector2(-83,10)])
-	ground.color = Color("51432d")
-	meeting_node.add_child(ground)
-	for i in range(7):
-		var plank: Polygon2D = Polygon2D.new()
-		var xx: float = -60.0 + float(i)*19.0
-		plank.polygon = PackedVector2Array([Vector2(xx,-6),Vector2(xx+13,-6),Vector2(xx+15,31),Vector2(xx,31)])
-		plank.color = Color("806044") if i%2 else Color("a27b51")
-		meeting_node.add_child(plank)
-	var fire: PointLight2D = PointLight2D.new()
-	fire.texture = load("res://assets/terrain/light_glow.png")
-	fire.color = Color(1,0.58,0.19)
-	fire.energy = 0.7
-	fire.texture_scale = 1.8
-	fire.position = Vector2.ZERO
-	meeting_node.add_child(fire)
+	# Compatibility for old saves; gatherings no longer spawn a fixed structure.
+	hide_meeting_circle()
 
 func hide_meeting_circle() -> void:
 	if meeting_node != null:

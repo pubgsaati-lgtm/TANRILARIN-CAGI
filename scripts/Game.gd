@@ -1102,18 +1102,6 @@ func _assign_task(task_name: String) -> void:
 	_update_routines()
 
 func _build_shrine() -> void:
-	if not meeting_built:
-		if wood < 6 or stone < 2:
-			_toast("İlk toplantı yeri: 6 odun, 2 taş gerek.")
-			return
-		wood -= 6
-		stone -= 2
-		meeting_built = true
-		world.show_meeting_circle()
-		_event("Köyde ilk açık toplantı yeri inşa edildi!")
-		_toast("Toplantı alanı kuruldu. Şimdi gönüllüler kazan.",5.0)
-		_advance_story("toplanti")
-		return
 	if shrine_built:
 		_toast("Sunak zaten inşa edilmiş.")
 		return
@@ -2064,8 +2052,8 @@ func _update_story_ui() -> void:
 	if story_step == 0:
 		story_info.text += " (%d/2)" % met_residents.size()
 	if buttons.has("construction"):
-		buttons["construction"].text = "SUNAK KUR" if meeting_built else "TOPLANTI YERİ KUR"
-		buttons["construction"].tooltip_text = "18 odun + 12 taş" if meeting_built else "6 odun + 2 taş"
+		buttons["construction"].text = "SUNAK KUR"
+		buttons["construction"].tooltip_text = "18 odun + 12 taş"
 
 
 ## ---- V0.7 living-world interactions -------------------------------------------------

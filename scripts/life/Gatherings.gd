@@ -4,14 +4,15 @@ func zone_kind(meeting: Dictionary) -> String:
 	return "worship" if meeting.has("worship") else "meeting"
 
 func anchor(meeting: Dictionary) -> Vector2:
-	return life.zones.center(meeting.region,zone_kind(meeting))
+	return life.zones.square_bounds(meeting.region).get_center()
 
 func venue_valid(venue: String) -> bool:
-	if venue == "square": return life.zones.allowed(state.data.region_id,"meeting")
+	if venue == "square": return true
 	var property: Dictionary = state.data.properties.get(venue,{})
 	return property.get("region") == state.data.region_id and property.get("built",false) and int(property.get("damage",0)) == 0 and (property.get("public_access",false) or -1 in property.get("owners",[]) or life.career.rewards.has_key(venue))
 
 func schedule(clock: String, days: int, kind: String, venue: String, repeat: bool) -> Dictionary:
+	if kind=="zikir" and not life.worship.worship_venue(venue,state.data.region_id): return result(false,"Zikir için dergâh veya ibadethane seç.")
 	var parts := clock.split(":")
 	if parts.size() != 2 or not parts[0].is_valid_int() or not parts[1].is_valid_int(): return result(false,"Saat HH:MM biçiminde olmalı.")
 	var hour := int(parts[0])
@@ -20,6 +21,8 @@ func schedule(clock: String, days: int, kind: String, venue: String, repeat: boo
 	var at: float = floorf(state.now()/1440)*1440+days*1440+hour*60+minute
 	var outcome: Dictionary = life.messages.schedule(state.data.region_id,at)
 	if not outcome.ok: return outcome
+	game.meeting_built = true # Preserve old story progression through actual planning.
+	game._advance_story("toplanti")
 	var meeting: Dictionary = state.data.meetings[outcome.id]
 	meeting.merge({"custom":true,"venue":venue,"kind":kind,"repeat":repeat,"decisions":{},"positions":{},"leader_present":false,"rewarded":false})
 	outcome.reason = "%s · %s · %s. Vaazda duyur veya haberci gönder." % [kind,"Köy meydanı" if venue=="square" else str(state.data.properties.get(venue,{}).get("name","Toplantı yeri")),clock]
@@ -216,8 +219,8 @@ func complete_worship_exit(identifier: int) -> bool:
 func slots(meeting: Dictionary) -> Array:
 	var positions: Array = []
 	if meeting.venue=="square":
-		var area: Rect2 = life.zones.bounds(meeting.region,"worship" if meeting.has("worship") else "meeting")
-		var limit: int = int(life.zones.entries(meeting.region).get("worship" if meeting.has("worship") else "meeting",{}).get("capacity",12))
+		var area: Rect2 = life.zones.square_bounds(meeting.region)
+		var limit: int = 40
 		for row in range(maxi(1,int(area.size.y/35)-1)):
 			for column in range(maxi(1,int(area.size.x/30))):
 				if positions.size()>=limit: return positions

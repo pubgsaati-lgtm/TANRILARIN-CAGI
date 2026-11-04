@@ -12,8 +12,8 @@ func run() -> void:
 	check(life.get("zones")!=null,"zone service exists")
 	if life.get("zones")!=null:
 		var zones = life.zones
-		check(zones.entries("karakuyu").size()>=7,"village has special zones")
-		check(zones.center("karakuyu","meeting")==Vector2(1285,1075),"legacy meeting location preserved")
+		check(zones.entries("karakuyu").size()>=6,"village has special zones")
+		check(zones.center("karakuyu","meeting")==zones.square_bounds("karakuyu").get_center(),"meeting anchor follows social area")
 		var original: Dictionary = zones.config.duplicate(true)
 		check(JSON.parse_string(JSON.stringify(zones.defaults()))==original,"safe built-in defaults match shipped zone file")
 		var invalid: Dictionary = original.duplicate(true)
@@ -39,12 +39,7 @@ func run() -> void:
 		smaller.regions.karakuyu.cemetery.capacity = 16
 		check(zones.install(smaller),"smaller cemetery capacity accepted")
 		check(zones.grave_location("karakuyu",16).x>=2600,"configured cemetery capacity controls expansion")
-		smaller.regions.karakuyu.worship.x = 1900
-		check(zones.install(smaller),"separate worship site")
-		life.career.data().contract = {"region":"karakuyu","venue":"square","accepted":life.state.now(),"missed":0,"paid":0}
-		var meeting := {"venue":"square","region":"karakuyu","worship":"Sabah","starts_at":life.state.now()}
-		game.player.position = life.worship.leader_position("square","karakuyu")
-		check(life.worship.present(meeting),"worship uses its own edited location")
+		check(not life.worship.enable("square").ok,"outdoor worship is rejected")
 		check(not zones.permits_building("karakuyu",zones.center("karakuyu","cemetery")),"cemetery protected from building")
 		var validator = load("res://scripts/life/LifeState.gd").new()
 		check(validator.restore(life.state.snapshot()).is_empty(),"resource stock and cooldown persist")

@@ -41,7 +41,7 @@ static func native_inn(region: String) -> Dictionary:
 static func native_worship(region: String) -> Dictionary:
 	if region not in ["karakuyu","sile"]: return {}
 	for entry in native_world_buildings():
-		if entry.get("id","")=="legacy_6" and entry.get("room_id","")=="native_legacy_6" and entry.get("service","")=="worship":
+		if not entry.get("retired",false) and entry.get("id","")=="legacy_6" and entry.get("room_id","")=="native_legacy_6" and entry.get("service","")=="worship":
 			var at=native_point(region,str(entry.id),Vector2(entry.x,entry.y))
 			entry.x=at.x; entry.y=at.y
 			return entry
@@ -329,6 +329,12 @@ static func ensure_properties(life, candidate: Dictionary = {}) -> int:
 			if life.state.data.properties.has(id):
 				life.state.data.properties[id].x=entry.x
 				life.state.data.properties[id].y=entry.y+34
+	# Keep history/layout in old saves but retire the temple from usable properties.
+	for region in ["karakuyu","sile"]:
+		var old_id: String = region+".native_legacy_6"
+		if life.state.data.properties.has(old_id):
+			life.state.data.properties[old_id].built = false
+			life.state.data.properties[old_id].public_access = false
 	return total
 
 # Apply only opt-in house relocation to existing deeds and resident addresses.

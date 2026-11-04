@@ -35,6 +35,7 @@ func reserved(position: Vector2) -> bool:
 	return false
 
 func available() -> Dictionary:
+	if not life.worship.worship_venue(life.home_id,state.data.region_id): return result(false,"İbadet için dergâha veya ibadethaneye git.")
 	if busy() or not game.inside_home or life.home_id.is_empty() or life.sleeping.active or life.library.occupied or life.lessons.studying: return result(false,"İbadet için iç mekânda boş bir seccadeye yaklaş.")
 	for item in game.v07_home.furniture:
 		if not is_mat(item): continue

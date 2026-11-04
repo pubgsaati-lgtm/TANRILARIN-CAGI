@@ -28,11 +28,11 @@
     cemetery:zone(1360,120,420,250,32),water:zone(2140,1240,240,180,0),
     hunting:zone(1800,150,240,180,8,2),forest:zone(2074,308,160,160,80,12),
     stone:zone(260,350,160,160,80,12),field:zone(1420,1370,160,160,80,12),
-    worship:zone(1185,975,200,200,18),meeting:zone(1185,975,200,200,40)
+
   };
   defaults.zones = {schema_version:1,regions:{karakuyu:structuredClone(villageZones),sile:{...structuredClone(villageZones),fish:zone(2180,1250,160,160,80,12)}}};
   defaults.events = {schema_version:1,rules:{}};
-  const zoneTypes = ["cemetery","water","fish","hunting","forest","stone","field","worship","meeting"];
+  const zoneTypes = ["cemetery","water","fish","hunting","forest","stone","field"];
   const eventTypes = ["aid","heal","nightmare","fire","assault","prayer","grave_prayer","property_transfer","gather","lesson","death","hauling"];
   const object = value => value !== null && typeof value === "object" && !Array.isArray(value);
   const integer = (value, low, high) => Number.isInteger(value) && value >= low && value <= high;
@@ -45,8 +45,9 @@
       for (const region of ["karakuyu","sile"]) {
         const entries = data.regions[region];
         if (!object(entries)) {errors.push(`${region} bölgeleri gerekli.`); continue;}
-        for (const required of ["cemetery","water","hunting","forest","stone","worship","meeting"]) if (!entries[required]) errors.push(`${region}.${required} gerekli.`);
+        for (const required of ["cemetery","water","hunting","forest","stone"]) if (!entries[required]) errors.push(`${region}.${required} gerekli.`);
         for (const [key,entry] of Object.entries(entries)) {
+          if (["worship","meeting"].includes(key)) continue; // Read old documents without restoring retired zones.
           if (!zoneTypes.includes(key) || !object(entry)) {errors.push(`${region}.${key}: tür geçersiz.`); continue;}
           if (["x","y","width","height","capacity","regrowth"].some(field => !integer(entry[field],0,10000)) || entry.width<96 || entry.height<96 || entry.x+entry.width>2400 || entry.y+entry.height>1560 || entry.regrowth>entry.capacity || !["public","followers","closed"].includes(entry.access)) errors.push(`${region}.${key}: sınır / erişim / kaynak geçersiz.`);
           if (key==="cemetery" && (entry.capacity<1 || entry.capacity>Math.floor((entry.width-32)/48)*Math.floor((entry.height-32)/48))) errors.push("Mezar kapasitesi en az 1 olmalı ve alana sığmalı.");

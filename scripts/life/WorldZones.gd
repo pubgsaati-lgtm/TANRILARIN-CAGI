@@ -1,13 +1,13 @@
 extends "res://scripts/life/LifeService.gd"
 
-const TYPES := ["cemetery","water","fish","hunting","forest","stone","field","worship","meeting"]
+const TYPES := ["cemetery","water","fish","hunting","forest","stone","field"]
 const NAMES := {"cemetery":"Mezarlık","water":"Su kaynağı","fish":"Balık tut","hunting":"Av alanı","forest":"Odun topla","stone":"Taş çıkar","field":"Tarla","worship":"İbadet alanı","meeting":"Toplantı alanı"}
 var config: Dictionary = defaults()
 var error := ""
 
 static func defaults() -> Dictionary:
 	var common: Dictionary = {}
-	var specifications := {"cemetery":[1360,120,420,250,32,0],"water":[2140,1240,240,180,0,0],"hunting":[1800,150,240,180,8,2],"forest":[2074,308,160,160,80,12],"stone":[260,350,160,160,80,12],"field":[1420,1370,160,160,80,12],"worship":[1185,975,200,200,18,0],"meeting":[1185,975,200,200,40,0]}
+	var specifications := {"cemetery":[1360,120,420,250,32,0],"water":[2140,1240,240,180,0,0],"hunting":[1800,150,240,180,8,2],"forest":[2074,308,160,160,80,12],"stone":[260,350,160,160,80,12],"field":[1420,1370,160,160,80,12]}
 	for kind in specifications:
 		var values: Array = specifications[kind]
 		common[kind] = {"x":values[0],"y":values[1],"width":values[2],"height":values[3],"capacity":values[4],"regrowth":values[5],"access":"public"}
@@ -29,9 +29,13 @@ func load_config(path: String) -> bool:
 func install(candidate: Variant) -> bool:
 	error = "Özel bölge tanımı geçersiz; son geçerli tanımlar korunuyor."
 	if not candidate is Dictionary or candidate.get("schema_version")!=1 or not candidate.get("regions") is Dictionary: return false
+	candidate = candidate.duplicate(true)
 	for region in ["karakuyu","sile"]:
+		if candidate.regions.get(region) is Dictionary:
+			candidate.regions[region].erase("meeting")
+			candidate.regions[region].erase("worship")
 		if not candidate.regions.get(region) is Dictionary: return false
-		for required in ["cemetery","water","hunting","forest","stone","field","worship","meeting"]:
+		for required in ["cemetery","water","hunting","forest","stone","field"]:
 			if not candidate.regions[region].has(required): return false
 		for kind in candidate.regions[region]:
 			var zone = candidate.regions[region][kind]
@@ -50,6 +54,8 @@ func entries(region: String) -> Dictionary:
 	return config.regions.get(region,{})
 
 func bounds(region: String, kind: String) -> Rect2:
+	# Compatibility for old callers; no authored meeting zone remains.
+	if kind=="meeting": return square_bounds(region)
 	var zone: Dictionary = entries(region).get(kind,{})
 	return Rect2(float(zone.get("x",0)),float(zone.get("y",0)),float(zone.get("width",0)),float(zone.get("height",0)))
 
@@ -57,6 +63,8 @@ func center(region: String, kind: String) -> Vector2:
 	return bounds(region,kind).get_center()
 
 func allowed(region: String, kind: String, person: Dictionary = {}) -> bool:
+	if kind=="meeting": return true # Player-created public gatherings, not a map zone.
+	if kind=="worship": return false
 	var access: String = entries(region).get(kind,{}).get("access","closed")
 	return access=="public" or (access=="followers" and (person.is_empty() or person.get("follower",false)))
 
@@ -97,7 +105,7 @@ func permits_building(region: String, position: Vector2, residential := false, e
 			if not permitted: return false
 	for plot in layout.get("housing_zones",{}).get(region,[]):
 		if plot.get("purpose","housing")=="social" and Rect2(plot.x,plot.y,plot.width,plot.height).grow(60).has_point(position): return false
-	for kind in ["cemetery","water","fish","hunting","forest","stone","worship","meeting"]:
+	for kind in ["cemetery","water","fish","hunting","forest","stone"]:
 		if bounds(region,kind).grow(60).has_point(position): return false
 	for death in life.powers.data().deaths.values():
 		if death.region==region and life.burials.position_for(death).distance_to(position)<90: return false
@@ -161,3 +169,10 @@ func use(kind: String) -> Dictionary:
 	ledger.cooldowns[key] = state.now()+30
 	life.events.dispatch("gather","player",key+":"+str(state.now()))
 	return result(true,""+NAMES[kind]+": işlem tamamlandı.")
+
+func square_bounds(region: String) -> Rect2:
+	var layout: Dictionary = preload("res://scripts/life/WorldEditor.gd").read_document()
+	for plot in layout.get("housing_zones",{}).get(region,[]):
+		if plot.get("purpose","")=="social": return Rect2(plot.x,plot.y,plot.width,plot.height)
+	# Default public square when no social area has been authored yet.
+	return Rect2(1185,975,200,200)

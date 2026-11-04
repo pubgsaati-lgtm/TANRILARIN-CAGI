@@ -26,7 +26,7 @@ const EVENTS := [
 		{"label":"Müritleri aramaya yönlendir","followers_required":true,"effects":{"trust":4},"outcome":"Toplulugunuz el ele vererek çocugu buldu."},
 		{"label":"Köy muhafizlarini çagir","effects":{"trust":1},"outcome":"Muhafizlar arama baslatti."}
 	]},
-	{"title":"Eski Tapinak Muhafizi","body":"Eski tanrilarin bir muhafizi seni sorguluyor. Köylüler karari izliyor.","choices":[
+	{"title":"Gezgin Muhafız","body":"Gezgin bir muhafız seni sorguluyor. Köylüler karari izliyor.","choices":[
 		{"label":"Sakin bir tartismaya gir","effects":{"trust":2,"doubt":-2,"suspicion":1},"outcome":"Muhafiz karsit görüsünü korudu ama saygili davrandi."},
 		{"label":"Kalabaligi korkut","effects":{"trust":-3,"doubt":5,"suspicion":7},"outcome":"Bircok kisi dagildi; muhafiz rapor tutuyor."},
 		{"label":"Tartismayi reddet","effects":{"doubt":1},"outcome":"Muhafiz konuyu kapatip gitti."}

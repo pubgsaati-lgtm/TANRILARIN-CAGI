@@ -46,7 +46,7 @@ function items(){
   result.push({...v,x:Array.isArray(saved)?saved[0]:v.x,y:Array.isArray(saved)?saved[1]:v.y,key,kind:'home',width:144,height:160,asset:override?.asset||'res://assets/objects/house_'+v.style+'.png',overrideAsset:override?.asset||''});
  }
  for(const v of doc.world?.regions[r]?.npcs||[])result.push({...v,key:'npc.'+v.id,kind:'npc',width:24,height:36});
- for(const [id,v]of Object.entries(doc.zones?.regions[r]||{}))result.push({...v,id,key:'zone.'+id,kind:'zone'});
+ for(const [id,v]of Object.entries(doc.zones?.regions[r]||{}).filter(([id])=>!['worship','meeting'].includes(id)))result.push({...v,id,key:'zone.'+id,kind:'zone'});
  for(const v of doc.maplayout?.regions[r]||[])result.push({...v,key:'extra.'+v.id});
  for(const [i,v] of (doc.maplayout?.housing_zones?.[r]||[]).entries())result.push({...v,key:'housing.'+v.id,kind:'housing',name:(v.purpose==='social'?'Sohbet alanı ':'Konut alanı ')+(i+1)});
  for(const native of nativeBuildings)result.push(nativeItem(native));
@@ -377,7 +377,7 @@ Promise.all([
  fetch('/content/living/native-world-buildings.json',{cache:'no-store'}).then(x=>x.ok?x.json():{}),
  fetch('/assets/visual/buildings/anchors.json',{cache:'no-store'}).then(x=>x.ok?x.json():{})
 ]).then(([catalog,anchors])=>{
- nativeBuildings=Array.isArray(catalog.native_world_houses)?catalog.native_world_houses.filter(v=>v&&typeof v.id==='string'&&typeof v.visual==='string'):[];
+ nativeBuildings=Array.isArray(catalog.native_world_houses)?catalog.native_world_houses.filter(v=>v&&!v.retired&&typeof v.id==='string'&&typeof v.visual==='string'):[];
  buildingAnchors=anchors&&typeof anchors==='object'?anchors:{};nativeLoaded=nativeBuildings.length>0;
  sync();
 }).catch(()=>{get('map-status').textContent='Mevcut bina kataloğu yüklenemedi; oyunun yerleşik binaları henüz listelenmiyor.';});
