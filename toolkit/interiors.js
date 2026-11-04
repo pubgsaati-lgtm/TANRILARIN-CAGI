@@ -10,6 +10,13 @@
     }
   }
   const images=new Map();
+  let sampleFloor=null,sampleItems=null;
+  get("sample-house").onclick=async()=>{
+    const doc=await fetch("/content/living/floorplans.json").then(r=>r.json());
+    sampleFloor=doc.plans.anatolian_1.floors[0];
+    sampleItems=sampleFloor.items.map(item=>model.furnitureDefaults(structuredClone(item)));
+    preview=sampleItems;draw();notice("Örnek köy evi: aynı kat planı oyunda EVLERI_DENE.bat ile açılır. Önizlemeyi kapat mevcut döşemene döner; bu örnek kaydını değiştirmez.");
+  };
   let resizeDrag=null,selectedSeat=null,lightPlacement=false,lightDrag=null;
   const lightGeometry=item=>({...item,warp:undefined});
   const resizeHandles=[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
@@ -48,7 +55,8 @@
   }
   function draw(){
     const items=preview||list(),route=model.routes(items,get("building").value,history.data.collision_paths?.[room]||[]);
-    const gameMode=Boolean(get("game-view").checked);
+    const sample=sampleFloor&&preview===sampleItems;
+    const gameMode=sample||Boolean(get("game-view").checked);
     context.clearRect(0,0,1280,720);
     context.fillStyle=gameMode?"#10151a":"#382d22";context.fillRect(0,0,1280,720);
     if(gameMode&&gameRoom.complete&&gameRoom.naturalWidth){
@@ -66,7 +74,7 @@
       // Godot overlays this floor design only when no room backplate exists.
       if(!gameMode||!gameRoom.naturalWidth)context.fillRect(area.x,area.y,area.w,area.h);
     }
-    context.fillStyle="#8c7c69";for(const wall of route.walls)context.fillRect(...wall);
+    if(!sample){context.fillStyle="#8c7c69";for(const wall of route.walls)context.fillRect(...wall);}
     const authoredBoxes=item=>Array.isArray(item.seat_boxes)?item.seat_boxes:null;
     const boxCorners=box=>[
       [box.x-box.width/2,box.y-box.height/2],
@@ -129,8 +137,23 @@
       context.restore();
     };
     const type=key=>items.filter(item=>layerModel.infer(item)===key).sort((a,b)=>(a.z||0)-(b.z||0)||a.y-b.y);
-    window.RoomMaterials?.draw(context);
-    window.WindowLights?.draw(context);
+    if(!sample){window.RoomMaterials?.draw(context);window.WindowLights?.draw(context);}
+    else {
+      const style=sampleFloor.presentation;
+      for(const [x,y,w,h] of sampleFloor.walls){
+        context.fillStyle="rgba(0,0,0,.22)";context.fillRect(x-3,y+4,style.wall_width+7,h);
+        context.fillStyle=style.partition_color;context.fillRect(x-9,y,style.wall_width,h);
+        context.strokeStyle=style.timber_color;context.lineWidth=5;context.strokeRect(x-9,y,style.wall_width,h);
+        context.fillStyle=style.timber_color;for(const end of [y,y+h-8])context.fillRect(x-12,end,style.wall_width+6,8);
+      }
+      for(const [x] of sampleFloor.windows){
+        context.fillStyle="rgba(255,230,173,.24)";context.fillRect(x-24,105,48,52);
+        for(let strip=0;strip<4;strip++)for(let segment=0;segment<12;segment++){
+          context.fillStyle=`rgba(255,229,170,${.19*.55*Math.pow(1-segment/12,2)})`;
+          context.fillRect(x-35+strip*21,190+210*segment/12,14,210/12);
+        }
+      }
+    }
     type("floor").forEach(drawItem);
     type("wall").forEach(drawItem);
     const props=type("object").sort((a,b)=>(a.z||0)-(b.z||0)||(a.y+a.collision.height/2)-(b.y+b.collision.height/2));

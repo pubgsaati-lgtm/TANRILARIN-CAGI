@@ -1,6 +1,6 @@
 extends SceneTree
 var game
-var current := 3
+var current := 1
 var night_key := false
 func _initialize(): call_deferred("run")
 func run():
@@ -10,7 +10,7 @@ func run():
 	game.set_process(false)
 	game.home_owned = true
 	game._v07_enter_home()
-	choose(3)
+	choose(1)
 	var help := Label.new()
 	help.text = "EV DENEMESİ · F1–F5: ev seç · F6: gündüz/gece · E: kapı/merdiven · WASD: yürü"
 	help.position = Vector2(24,35)
@@ -20,7 +20,7 @@ func run():
 		await create_timer(1).timeout
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("res://.test-runs/house-day.png")
-		load("res://scripts/life/FloorplanRooms.gd").switch_floor(game.v07_home,1)
+		load("res://scripts/life/FloorplanRooms.gd").switch_floor(game.v07_home,1) if current>2 else false
 		game.minute = 0
 		game.v07_home.queue_redraw()
 		await create_timer(1).timeout

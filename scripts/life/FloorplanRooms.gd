@@ -153,7 +153,10 @@ static func draw_daylight(home, floor: Dictionary) -> void:
 			if position.x<bounds.position.x or position.x>bounds.end.x or bounds.position.y>200: continue
 			for strip in range(4):
 				var beam := Rect2(position.x-35+strip*21,bounds.position.y,14,lerpf(100,210,sun)).intersection(bounds)
-				home.draw_rect(beam,tint)
+				for segment in range(12):
+					var fade := tint
+					fade.a *= 0.55*pow(1.0-float(segment)/12.0,2)
+					home.draw_rect(Rect2(beam.position+Vector2(0,beam.size.y*segment/12.0),Vector2(beam.size.x,beam.size.y/12.0)),fade)
 	for room in floor.get("rooms",[]):
 		if not room.get("outdoor",false): continue
 		var bounds: Rect2 = area(room.rect)
@@ -172,10 +175,21 @@ static func draw_daylight(home, floor: Dictionary) -> void:
 static func draw(home) -> void:
 	var floor: Dictionary = floor_data(home)
 	for room in floor.get("rooms",[]):
+		if floor.has("presentation"): continue
 		var material: String = str(room.get("floor","wood"))
 		surface(home,area(room.rect),"ready_"+material.trim_prefix("ready_"),Vector2(190,190))
 	for wall in floor.get("walls",[]):
 		var bounds: Rect2 = area(wall)
+		if floor.has("presentation"):
+			var style: Dictionary = floor.presentation
+			var face := Rect2(bounds.position-Vector2(9,0),Vector2(float(style.wall_width),bounds.size.y))
+			home.draw_rect(Rect2(face.position+Vector2(6,4),face.size+Vector2(7,0)),Color(0,0,0,0.22))
+			home.draw_rect(face,Color(style.partition_color))
+			surface(home,face,"ready_plaster",Vector2(120,90))
+			home.draw_rect(face,Color(style.timber_color),false,5)
+			for y in [face.position.y,face.end.y-8]:
+				home.draw_rect(Rect2(face.position.x-3,y,face.size.x+6,8),Color(style.timber_color))
+			continue
 		var material: String = "plaster"
 		for room in floor.get("rooms",[]):
 			if area(room.rect).grow(16).intersects(bounds):
@@ -188,7 +202,7 @@ static func draw(home) -> void:
 	for door in floor.get("doors",[]):
 		var bounds: Rect2 = area(door.rect)
 		if states.get(str(door.id),false):
-			home.draw_rect(bounds,Color(0.8,0.7,0.4,0.2),false,2)
+			home.draw_rect(bounds,Color("67492f") if floor.has("presentation") else Color(0.8,0.7,0.4,0.2),false,2)
 		else:
 			surface(home,bounds,"ready_planks",Vector2(80,80))
 			home.draw_circle(bounds.get_center(),3,Color("e4bf70"))

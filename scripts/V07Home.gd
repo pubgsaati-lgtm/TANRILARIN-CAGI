@@ -824,6 +824,8 @@ func _draw() -> void:
 	draw_line(Vector2(18,640),Vector2(1262,640),Color("8a7046"),1)
 	var room_texture: Texture2D = life.visuals.texture_for("room."+building_kind()) if life!=null else null
 	if room_texture==null and life!=null: room_texture = life.visuals.texture_for("room.house")
+	var authored_plan: bool = FLOORPLANS.floor_data(self).has("presentation")
+	if authored_plan: room_texture = IMPORTED.texture({"path":FLOORPLANS.floor_data(self).presentation.backplate})
 	if studio_authored(): room_texture = IMPORTED.texture({"path":"res://assets/packs/lodge-demo/room.png"})
 	var material_room := str(life.home_id) if life!=null else ""
 	if life!=null: preload("res://scripts/life/ReadyBuildings.gd").select_room(material_room,life.state.data.properties.get(material_room,{}))
@@ -837,7 +839,7 @@ func _draw() -> void:
 			material_backplate.room_texture = room_texture
 			material_backplate.texture_area = background_area
 			material_backplate.queue_redraw()
-	if room_texture!=null:
+	if room_texture!=null and not authored_plan:
 		if (not studio_authored() and building_kind() not in ["mescit","worship","mosque","chapel"]) or IMPORTED.has_custom_surface(material_room,"floor"):
 			IMPORTED.surface(self,material_room,"floor",Rect2(185,171,910,424) if studio_authored() else Rect2(165,171,950,444))
 		if (not studio_authored() and building_kind() not in ["mescit","worship","mosque","chapel"]) or IMPORTED.has_custom_surface(material_room,"wall"):
@@ -848,7 +850,7 @@ func _draw() -> void:
 			if wall_imported: draw_rect(wall.grow(2),Color("382a20"),false,2)
 			else: draw_rect(wall.grow(2),Color("382a20"))
 			if not wall_imported: draw_rect(wall,Color("927653"))
-	else:
+	elif room_texture==null:
 		ART.room(self,ROOM,material_room,interior_walls())
 		if not FLOORPLANS.active(self): BUILDINGS.paint(self,building_kind(),material_room)
 	if FLOORPLANS.active(self): FLOORPLANS.draw(self)
