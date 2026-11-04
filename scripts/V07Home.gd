@@ -199,7 +199,7 @@ func configure(items: Array, start_furnished: bool = true) -> void:
 		var preset_id: String = str(life.state.data.properties.get(life.home_id,{}).get("ready_preset",floorplan_id))
 		var preset: Dictionary = preload("res://scripts/life/ReadyBuildings.gd").catalog().get(preset_id,{})
 		building_title.text = str(preset.get("name",FLOORPLANS.catalog().get(floorplan_id,{}).get("name",floorplan_id))).to_upper()
-	if life!=null and (not FLOORPLANS.active(self) or current_floor==0):
+	if life!=null:
 		life.interiors.apply(self)
 		if FLOORPLANS.active(self): FLOORPLANS.capture(self)
 	if not FLOORPLANS.active(self) and not studio_authored(): _migrate_pantry()
@@ -260,6 +260,12 @@ func _item_rect(item: Dictionary) -> Rect2:
 	return Rect2(Vector2(float(item.x),float(item.y))-dimensions*0.5,dimensions)
 
 func walkable(point: Vector2) -> bool:
+	var allowed: Array = FLOORPLANS.floor_data(self).get("walk_areas",[])
+	if not allowed.is_empty():
+		var inside := false
+		for raw in allowed:
+			if FLOORPLANS.area(raw).has_point(point): inside = true; break
+		if not inside: return false
 	if life!=null and not FLOORPLANS.active(self) and life.interiors.stroke_blocked(str(life.home_id),point): return false
 	if not Rect2(ROOM.position+Vector2(15,66),ROOM.size-Vector2(30,78)).has_point(point): return false
 	for wall in interior_walls():
@@ -842,7 +848,7 @@ func _draw() -> void:
 		imported_room_id = material_room
 		imported_generation = IMPORTED.generation
 	if material_backplate!=null:
-		if life!=null: material_backplate.configure_windows(FLOORPLANS.floor_data(self).get("presentation",{}).get("window_panes",[]),FLOORPLANS.daylight(float(life.game.minute)),float(life.game.climate.rain))
+		if life!=null: material_backplate.configure_environment(FLOORPLANS.floor_data(self).get("presentation",{}),FLOORPLANS.daylight(float(life.game.minute)),float(life.game.climate.rain))
 		var background_area: Rect2 = Rect2(ROOM.position-Vector2(0,40),ROOM.size+Vector2(0,40))
 		if material_backplate.room_texture!=room_texture or material_backplate.texture_area!=background_area:
 			material_backplate.room_texture = room_texture

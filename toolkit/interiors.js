@@ -13,7 +13,7 @@
   let sampleFloor=null,sampleItems=null,roomFloor=null;
   get("sample-house").onclick=async()=>{
     const doc=await fetch("/content/living/floorplans.json").then(r=>r.json());
-    sampleFloor=doc.plans["anatolian_"+(get("sample-house-type")?.value||"1")].floors[0];
+    sampleFloor=doc.plans["anatolian_"+(get("sample-house-type")?.value||"1")].floors[Number(get("house-floor")?.value||0)];
     sampleItems=sampleFloor.items.map(item=>model.furnitureDefaults(structuredClone(item)));
     preview=sampleItems;draw();notice("Örnek köy evi: aynı kat planı oyunda EVLERI_DENE.bat ile açılır. Önizlemeyi kapat mevcut döşemene döner; bu örnek kaydını değiştirmez.");
   };
@@ -60,7 +60,7 @@
     const gameMode=Boolean(floorPlan)||Boolean(get("game-view").checked);
     context.clearRect(0,0,1280,720);
     context.fillStyle=gameMode?"#10151a":"#382d22";context.fillRect(0,0,1280,720);
-    const backdrop=floorPlan?.presentation?image(floorPlan.presentation.backplate):gameRoom;
+    const backdrop=floorPlan?.presentation?image(get("house-night")?.checked&&floorPlan.presentation.night_backplate?floorPlan.presentation.night_backplate:floorPlan.presentation.backplate):gameRoom;
     if(gameMode&&backdrop.complete&&backdrop.naturalWidth){
       // Godot backplate exactly: ROOM(165,115,950,500) + (0,-40) + (0,40).
       context.drawImage(backdrop,165,75,950,540);
@@ -635,7 +635,7 @@
   get("undo").onclick=undo;get("redo").onclick=redo;get("duplicate").onclick=duplicate;
   get("align").onchange=()=>{if(get("align").value){const mode=get("align").value;change((items,data)=>data.rooms[room]=model.align(items,selected,mode));get("align").value="";}};
   get("remove").onclick=removeSelected;
-  get("load-room").onclick=()=>{const next=get("room").value.trim();if(!/^[a-zA-Z0-9_.-]{1,120}$/.test(next)||["__proto__","constructor","prototype"].includes(next))return notice("Geçersiz oda kimliği.");room=next;selected=[];preview=null;sync();};
+  get("load-room").onclick=()=>{const next=get("room").value.trim();if(!/^[a-zA-Z0-9_.-]{1,120}$/.test(next)||["__proto__","constructor","prototype"].includes(next))return notice("Geçersiz oda kimliği.");room=next;selected=[];preview=null;loadFloor();sync();};
   for(const item of model.templates)get("template").add(new Option(item.name,item.id));
   get("preview-template").onclick=()=>{preview=model.instantiate(get("template").value,()=>crypto.randomUUID());sync();};
   get("cancel-preview").onclick=()=>{preview=null;sync();};
@@ -704,16 +704,27 @@ get("export").onclick=()=>{
   Promise.all([StudioSave.load("interiors"),fetch("/content/living/bridge-revision.json").then(response=>response.json()).catch(()=>({revision:0}))]).then(([data,revision])=>{if(!edited&&!InteriorSchema.validate(data).length){for(const key of Object.keys(data.rooms))data.rooms[key]=data.rooms[key].map(model.furnitureDefaults);history.data=data;}get("revision").value=revision.revision;sync();}).catch(()=>{});
   window.addEventListener("beforeunload",event=>{if(edited){event.preventDefault();event.returnValue="";}});
   // Look up the selected Toolkit building type; worship rooms preview as mescit.
-  StudioSave.load("maplayout").then(async doc=>{
-    const selectedRoom=room,match=/^(karakuyu|sile)\.toolkit_(.+)$/.exec(selectedRoom);
-    if(!match)return;
-    const asset=doc.regions?.[match[1]]?.find(e=>e.id===match[2]&&e.kind==="building");
-    if(asset?.ready_preset?.startsWith("anatolian_")){
-      const catalog=await fetch("/content/living/floorplans.json").then(r=>r.json());
-      if(room===selectedRoom){roomFloor=catalog.plans[asset.ready_preset]?.floors[0]||null;draw();}
-    }
-    if(asset?.service==="worship"){get("building").value="mescit";draw();}
-  }).catch(()=>{});
+  async function loadFloor(){
+    const selectedRoom=room,base=room.replace(/\.floor_\d+$/,""),index=Number(/\.floor_(\d+)$/.exec(room)?.[1]||0);
+    roomFloor=null;
+    try{
+      const doc=await StudioSave.load("maplayout"),match=/^(karakuyu|sile)\.toolkit_(.+)$/.exec(base);
+      if(!match)return;
+      const asset=doc.regions?.[match[1]]?.find(e=>e.id===match[2]&&e.kind==="building");
+      if(asset?.ready_preset?.startsWith("anatolian_")){
+        const catalog=await fetch("/content/living/floorplans.json").then(r=>r.json());
+        if(room===selectedRoom){roomFloor=catalog.plans[asset.ready_preset]?.floors[index]||null;draw();}
+      }
+      if(asset?.service==="worship"){get("building").value="mescit";draw();}
+    }catch{}
+  }
+  if(get("house-floor"))get("house-floor").onchange=()=>{
+    if(preview===sampleItems){get("sample-house").onclick();return;}
+    room=room.replace(/\.floor_\d+$/,"")+(get("house-floor").value==="1"?".floor_1":"");
+    get("room").value=room;selected=[];preview=null;loadFloor();sync();
+  };
+  if(get("house-night"))get("house-night").onchange=draw;
+  loadFloor();
   window.RoomMaterials?.init(()=>room,draw);
   window.WindowLights?.init(()=>room,()=>history.data,change,draw);
   refresh();sync();

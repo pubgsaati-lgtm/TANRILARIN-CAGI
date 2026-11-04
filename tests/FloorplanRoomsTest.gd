@@ -79,7 +79,11 @@ func run():
 				var reached: bool = false
 				for y in range(int(bounds.position.y)+30,int(bounds.end.y)-15,20):
 					for x in range(int(bounds.position.x)+30,int(bounds.end.x)-15,20):
-						if not home.guest_route(home.ENTRY,Vector2(x,y)).is_empty():
+						var start: Vector2 = home.ENTRY
+						if room.get("outdoor",false) and not floor.get("passages",[]).is_empty():
+							var destination: Array = floor.passages[0].destination
+							start = Vector2(destination[0],destination[1])
+						if not home.guest_route(start,Vector2(x,y)).is_empty():
 							reached = true
 							break
 					if reached: break

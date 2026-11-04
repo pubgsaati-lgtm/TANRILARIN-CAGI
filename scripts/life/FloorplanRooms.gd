@@ -36,7 +36,7 @@ static func install(property: Dictionary, plan_id: String, definition: Dictionar
 	var plan: Dictionary = definition if not definition.is_empty() else catalog().get(plan_id,{})
 	if plan.get("floors",[]).is_empty(): return false
 	property.floorplan = plan_id
-	if plan_id.begins_with("anatolian_"): property.shell_revision = 2
+	if plan_id.begins_with("anatolian_"): property.shell_revision = 3
 	property.floor_layouts = {}
 	property.floor_doors = {}
 	property.active_floor = 0
@@ -50,8 +50,27 @@ static func install(property: Dictionary, plan_id: String, definition: Dictionar
 static func property_for(home) -> Dictionary:
 	if home.life==null: return {}
 	return home.life.state.data.properties.get(home.life.home_id,{})
+static func upgrade_upper(property: Dictionary, has_books: bool = false) -> void:
+	if has_books: return
+	var key: String = str(property.get("floorplan",""))
+	if not key in ["anatolian_1","anatolian_2","anatolian_3","anatolian_4","anatolian_5"]: return
+	if int(property.get("shell_revision",0))!=2: return
+	var old: Dictionary = catalog().get(key+"_v2",{})
+	var defaults: Array = []
+	if old.get("floors",[]).size()>1: defaults = items(old.floors[1].get("items",[]),"ready_f1_")
+	var saved: Array = property.get("floor_layouts",{}).get("1",[])
+	if saved!=defaults: return
+	property.shell_revision = 3
+	property.floor_layouts["1"] = []
+	property.floor_doors["1"] = {}
+
 static func restore(home) -> void:
 	var property: Dictionary = property_for(home)
+	var has_books := false
+	if home.life!=null:
+		for item in property.get("floor_layouts",{}).get("1",[]):
+			if home.life.library.shelf_count(home.life.home_id,str(item.get("studio_id","")))>0: has_books = true
+	upgrade_upper(property,has_books)
 	home.floorplan_id = str(property.get("floorplan",""))
 	home.current_floor = clampi(int(property.get("active_floor",0)),0,maxi(0,catalog().get(home.floorplan_id,{}).get("floors",[]).size()-1))
 	if not active(home): return
@@ -63,6 +82,8 @@ static func floor_data(home) -> Dictionary:
 	var key: String = home.floorplan_id
 	if key.begins_with("anatolian_") and not key.ends_with("_legacy") and int(property_for(home).get("shell_revision",0))<2:
 		key += "_legacy"
+	elif key.begins_with("anatolian_") and not key.ends_with("_v2") and not key.ends_with("_legacy") and int(property_for(home).get("shell_revision",0))==2:
+		key += "_v2"
 	return catalog()[key].floors[home.current_floor]
 static func capture(home) -> void:
 	if not active(home) or not home.can_edit(): return
@@ -92,6 +113,9 @@ static func switch_floor(home, index: int) -> bool:
 	var property: Dictionary = property_for(home)
 	property.active_floor = index
 	home.furniture.assign(property.floor_layouts.get(str(index),[]).duplicate(true))
+	if home.life!=null:
+		home.life.interiors.apply(home)
+		capture(home)
 	home.selected = -1
 	home.seated = false
 	home.guest_positions.clear()
@@ -111,6 +135,13 @@ static func switch_floor(home, index: int) -> bool:
 	return true
 static func interact(home) -> bool:
 	if not active(home): return false
+	for passage in floor_data(home).get("passages",[]):
+		if area(passage.rect).grow(18).has_point(home.actor_position):
+			home.actor_position = Vector2(passage.destination[0],passage.destination[1])
+			home._ensure_free_position()
+			home.actor_visual = home.actor_position
+			home.queue_redraw()
+			return true
 	for stair in floor_data(home).get("stairs",[]):
 		if area(stair.rect).grow(25).has_point(home.actor_position): return switch_floor(home,int(stair.target))
 	for door in floor_data(home).get("doors",[]):
@@ -144,6 +175,7 @@ static func daylight(minute: float) -> float:
 	return maxf(0.0,sin((fposmod(minute,1440.0)-360.0)/720.0*PI))
 static func draw_daylight(home, floor: Dictionary) -> void:
 	if home.life==null: return
+	if floor.get("presentation",{}).has("night_backplate"): return
 	var sun: float = daylight(float(home.life.game.minute))
 	var rain: float = clampf(float(home.life.game.climate.rain),0.0,1.0)
 	var panes: Array = floor.get("presentation",{}).get("window_panes",[])
@@ -208,6 +240,9 @@ static func draw(home) -> void:
 		home.draw_rect(bounds.grow(2),Color("382a20"))
 		surface(home,bounds,"ready_"+material.trim_prefix("ready_"),Vector2(120,90))
 	draw_daylight(home,floor)
+	for passage in floor.get("passages",[]):
+		var at: Vector2 = area(passage.rect).get_center()
+		home.draw_string(ThemeDB.fallback_font,at,"E · "+str(passage.label),HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("f0ddba"))
 	var states: Dictionary = property_for(home).get("floor_doors",{}).get(str(home.current_floor),{})
 	for door in floor.get("doors",[]):
 		var bounds: Rect2 = area(door.rect)
@@ -224,5 +259,5 @@ static func draw(home) -> void:
 		var bounds: Rect2 = area(stair.rect)
 		if stair_texture==null and FileAccess.file_exists("res://assets/packs/multiroom/stairs.png"):
 			stair_texture = IMPORTED.texture({"path":"res://assets/packs/multiroom/stairs.png"})
-		if stair_texture!=null: home.draw_texture_rect(stair_texture,bounds,false)
+		if stair_texture!=null and not stair.get("baked",false): home.draw_texture_rect(stair_texture,bounds,false)
 		home.draw_string(ThemeDB.fallback_font,bounds.position-Vector2(0,5),"E · MERDİVEN",HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("f0ddba"))

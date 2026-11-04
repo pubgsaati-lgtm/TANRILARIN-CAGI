@@ -68,6 +68,8 @@ func _process(delta: float) -> void:
 	# Modulate only drawn room artwork; child UI remains at full brightness.
 	room.self_modulate = Color.WHITE
 	night_darkness = lerpf(0.78,0.0,daylight)
+	if room.get("floorplan_id")!=null and FLOORPLAN.floor_data(room).get("presentation",{}).has("night_backplate"):
+		night_darkness = lerpf(0.12,0.0,daylight)
 	for surface in surface_nodes:
 		if not is_instance_valid(surface): continue
 		surface.light_mask = 2

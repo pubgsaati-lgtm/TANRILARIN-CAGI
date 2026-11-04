@@ -11,7 +11,7 @@ for(let n=1;n<=5;n++){
  paths.add(f.presentation.backplate);
  assert.deepEqual(presets[id].items,f.items);
  assert(plans[id+'_legacy'],'old save geometry retained');
- assert.equal(plans[id].floors.length,plans[id+'_legacy'].floors.length);
+ assert.equal(plans[id].floors.length,2);
 }
 assert.equal(paths.size,5);
 const layouts=new Set();

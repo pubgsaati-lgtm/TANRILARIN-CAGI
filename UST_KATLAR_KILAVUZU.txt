@@ -1,0 +1,24 @@
+ÜST KAT VE BALKON DENEMESİ
+UST_KATLARI_DENE.bat dosyasını aç.
+F1–F5: beş farklı ev. F6: gündüz/gece. F7: yağmur aç/kapat.
+WASD: yürü. Merdiven yanında E: alt kata dön.
+Ön balkonlu 2. ve 5. evde E · Balkona çık / İçeri gir noktalarını kullan.
+Deneme ayrı kayıt klasörü kullanır, normal oyun kaydını değiştirmez.
+
+TOOLKIT
+İç Mekân Studio'da Zemin kat / Üst kat-balkon seçicisi var.
+Örnek ev seçip önizleyebilir, Gece önizle ile eşini görebilirsin.
+Yerleştirilmiş Toolkit binasının odasını açınca üst kat ayrı .floor_1 oda anahtarıyla kaydedilir.
+Alt ve üst kattaki eşya/kitaplık içerikleri birbirine karışmaz.
+Üst katlar boş bırakıldı; mobilyaları sen yerleştirebilirsin.
+
+KAYITLAR
+Yeni evler güncel iki katlı planı kullanır.
+Önceki sürümün değiştirilmemiş varsayılan üst katları yenilenir.
+Özel döşenmiş veya raflarında fiziksel kitap bulunan eski üst katlar korunur.
+Eski kayıtların alt kat döşemesi silinmez.
+
+TESTLER
+powershell -File tests/RunContent.ps1 -Test UpperHouseRuntimeTest
+powershell -File tests/RunContent.ps1 -Test FloorplanRoomsTest
+node tests/UpperHouseCatalogTest.cjs

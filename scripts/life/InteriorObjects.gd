@@ -107,14 +107,18 @@ func load_config(path: String) -> bool:
 	return true
 
 func apply(room) -> void:
-	if not rooms.has(life.home_id): return
+	var room_key: String = str(life.home_id)+(".floor_"+str(room.current_floor) if room.current_floor>0 else "")
+	if not rooms.has(room_key): return
 	var property: Dictionary = state.data.properties.get(life.home_id,{})
-	var signature: String = JSON.stringify(rooms[life.home_id])
-	if property.get("studio_signature","")==signature: return
+	var signature: String = JSON.stringify(rooms[room_key])
+	var signature_key: String = "studio_signature" if room.current_floor==0 else "studio_signature_floor_"+str(room.current_floor)
+	if property.get(signature_key,"")==signature: return
 	var retained: Array[Dictionary] = []
 	for item in room.furniture:
 		if not item.has("studio_id") or life.library.shelf_count(life.home_id,str(item.studio_id))>0: retained.append(item)
-	for spec in rooms[life.home_id]:
+	for raw_spec in rooms[room_key]:
+		var spec: Dictionary = raw_spec.duplicate(true)
+		if room.current_floor>0: spec.id = "floor_%d_" % room.current_floor+str(spec.id)
 		if spec.behavior!="bookshelf" and life.library.shelf_count(life.home_id,str(spec.id))>0: continue
 		retained = retained.filter(func(item): return item.get("studio_id","")!=spec.id)
 		var item: Dictionary = spec.duplicate(true)
@@ -124,7 +128,7 @@ func apply(room) -> void:
 		item.rotation = 0
 		retained.append(item)
 	room.furniture = retained
-	property.studio_signature = signature
+	property[signature_key] = signature
 
 func stroke_blocked(room_id: String, point: Vector2) -> bool:
 	return STROKES.blocks(collision_paths.get(room_id,[]),point,9.0)
