@@ -270,6 +270,7 @@ func add_object(path: String, at: Vector2, zoffset: float, visual_kind: String =
 		s.scale = Vector2.ONE*ratio
 		s.offset = Vector2(0,-float(s.texture.get_height())*0.5)
 		s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	preload("res://scripts/visual/VillageHousePalette.gd").apply(s)
 	node.add_child(s)
 	if path.contains("/house_"):
 		MAIN_VISUALS.occluder(node,Rect2(-48,-30,96,30))

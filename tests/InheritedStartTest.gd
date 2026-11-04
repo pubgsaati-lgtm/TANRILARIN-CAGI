@@ -12,7 +12,7 @@ func run() -> void:
 	var home: Dictionary=game.life.state.data.properties["karakuyu.founder_home"]
 	check(game.home_owned and home.built and -1 in home.owners,"inherited house has real ownership")
 	check(home.name=="Baba yadigârı ev" and not home.history.is_empty(),"inheritance exists in property history")
-	check(game.coins==16 and game.wood==8 and game.stone==3,"inheritance charges no purchase resources")
+	check(game.coins==500 and game.wood==8 and game.stone==3,"inheritance charges no purchase resources")
 	check(not game.home_items.is_empty() and home.layout==game.home_items,"home begins with usable basic furniture")
 	var inherited=preload("res://scripts/life/InheritedLodge.gd").identifier(game.life)
 	check(not inherited.is_empty(),"inherited lodge has a persistent key and owned deed")
@@ -24,9 +24,11 @@ func run() -> void:
 	check(game.player_age==18,"not nineteen before birthday")
 	game.day=372; game._v07_new_day()
 	check(game.player_age==19,"ages to nineteen after one game year")
+	game.coins=137
 	game._save_game()
 	game.day=12; game.player_age=80
 	game._load_game()
+	check(game.coins==137,"loading preserves spent gold instead of granting start money again")
 	check(preload("res://scripts/life/InheritedLodge.gd").identifier(game.life)==inherited,"lodge key survives real save and load")
 	check(game.player_age==19 and game.home_owned,"new start survives actual save and load")
 	game._v07_new_day()
@@ -42,6 +44,7 @@ func run() -> void:
 	old_home.name="Kurucunun evi"; old_home.built=false; old_home.owners=[]; old_home.layout=[]; old_home.furnished=false; old_home.history=[]
 	check(game.SAVE_STORE.write(game.SAVE_PATH,legacy)==OK,"legacy fixture saved in isolated profile")
 	game._load_game()
+	check(game.coins==137,"loading preserves spent gold instead of granting start money again")
 	game._v07_new_day()
 	check(game.player_age==27,"legacy protagonist remains twenty-seven")
 	check(not game.home_owned and game.home_model==null,"legacy save does not acquire inherited home")

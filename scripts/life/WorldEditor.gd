@@ -432,6 +432,7 @@ static func apply_world(world: Node2D, candidate: Dictionary = {}) -> int:
 				continue
 			var image := Sprite2D.new()
 			image.texture = load(item.asset)
+			preload("res://scripts/visual/VillageHousePalette.gd").apply(image)
 			image.scale = Vector2(item.width,item.height)/image.texture.get_size()
 			image.offset = Vector2(0,-image.texture.get_height()*0.5)
 			image.rotation_degrees = item.angle
