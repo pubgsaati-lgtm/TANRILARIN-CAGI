@@ -561,6 +561,150 @@
         "founder"
       ],
       "label": "İçe aktarılan preview_7d2d3363"
+    },
+    "lodge_dance_8b11046a": {
+      "source": "sources/imported/src_666215384c3b6845a192.fbx",
+      "sha256": "666215384c3b6845a192961cffa55bbaf365006983e0b3e9e99464ab0713e851",
+      "actors": [
+        "founder"
+      ],
+      "label": "Dancing Twerk.fbx",
+      "source_range": [
+        1,
+        121
+      ],
+      "frames": 16,
+      "max_frames": 48,
+      "sample_fps": 12,
+      "loop": true,
+      "category": "imported",
+      "playback_duration": 4
+    },
+    "lodge_dance_e5aea6d9": {
+      "source": "sources/imported/src_666215384c3b6845a192.fbx",
+      "sha256": "666215384c3b6845a192961cffa55bbaf365006983e0b3e9e99464ab0713e851",
+      "actors": [
+        "elder"
+      ],
+      "label": "Dancing Twerk.fbx",
+      "source_range": [
+        1,
+        121
+      ],
+      "frames": 16,
+      "max_frames": 48,
+      "sample_fps": 12,
+      "loop": true,
+      "category": "imported",
+      "playback_duration": 4
+    },
+    "lodge_dance_6cefd814": {
+      "source": "sources/imported/src_666215384c3b6845a192.fbx",
+      "sha256": "666215384c3b6845a192961cffa55bbaf365006983e0b3e9e99464ab0713e851",
+      "actors": [
+        "qoy4"
+      ],
+      "label": "Dancing Twerk.fbx",
+      "source_range": [
+        1,
+        121
+      ],
+      "frames": 16,
+      "max_frames": 48,
+      "sample_fps": 12,
+      "loop": true,
+      "category": "imported",
+      "playback_duration": 4
+    },
+    "lodge_dance_32521242": {
+      "source": "sources/imported/src_666215384c3b6845a192.fbx",
+      "sha256": "666215384c3b6845a192961cffa55bbaf365006983e0b3e9e99464ab0713e851",
+      "actors": [
+        "qoy5"
+      ],
+      "label": "Dancing Twerk.fbx",
+      "source_range": [
+        1,
+        121
+      ],
+      "frames": 16,
+      "max_frames": 48,
+      "sample_fps": 12,
+      "loop": true,
+      "category": "imported",
+      "playback_duration": 4
+    },
+    "lodge_dance_2584adaf": {
+      "source": "sources/imported/src_666215384c3b6845a192.fbx",
+      "sha256": "666215384c3b6845a192961cffa55bbaf365006983e0b3e9e99464ab0713e851",
+      "actors": [
+        "qoy7"
+      ],
+      "label": "Dancing Twerk.fbx",
+      "source_range": [
+        1,
+        121
+      ],
+      "frames": 16,
+      "max_frames": 48,
+      "sample_fps": 12,
+      "loop": true,
+      "category": "imported",
+      "playback_duration": 4
+    },
+    "lodge_dance_7cb609e7": {
+      "source": "sources/imported/src_666215384c3b6845a192.fbx",
+      "sha256": "666215384c3b6845a192961cffa55bbaf365006983e0b3e9e99464ab0713e851",
+      "actors": [
+        "qoy8"
+      ],
+      "label": "Dancing Twerk.fbx",
+      "source_range": [
+        1,
+        121
+      ],
+      "frames": 16,
+      "max_frames": 48,
+      "sample_fps": 12,
+      "loop": true,
+      "category": "imported",
+      "playback_duration": 4
+    },
+    "lodge_dance_e51e32cc": {
+      "source": "sources/imported/src_666215384c3b6845a192.fbx",
+      "sha256": "666215384c3b6845a192961cffa55bbaf365006983e0b3e9e99464ab0713e851",
+      "actors": [
+        "qoy9"
+      ],
+      "label": "Dancing Twerk.fbx",
+      "source_range": [
+        1,
+        121
+      ],
+      "frames": 16,
+      "max_frames": 48,
+      "sample_fps": 12,
+      "loop": true,
+      "category": "imported",
+      "playback_duration": 4
+    },
+    "lodge_dance_f829d049": {
+      "source": "sources/imported/src_666215384c3b6845a192.fbx",
+      "sha256": "666215384c3b6845a192961cffa55bbaf365006983e0b3e9e99464ab0713e851",
+      "actors": [
+        "qoy10"
+      ],
+      "label": "Dancing Twerk.fbx",
+      "source_range": [
+        1,
+        121
+      ],
+      "frames": 16,
+      "max_frames": 48,
+      "sample_fps": 12,
+      "loop": true,
+      "category": "imported",
+      "playback_duration": 4
     }
   }
 }

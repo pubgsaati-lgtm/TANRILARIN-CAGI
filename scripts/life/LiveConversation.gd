@@ -97,6 +97,10 @@ func excerpt() -> String:
 		return str(book.get("pages",[""])[clampi(int(data().page),0,book.get("pages",[]).size()-1)]).substr(0,450) if not book.get("pages",[]).is_empty() else ""
 	return str(topics.get(data().topic,{}).get("text",""))
 func send(text: String, mode: String, volume: int) -> Dictionary:
+	var demo=game.get_node_or_null("LodgeDanceDemo")
+	if demo!=null:
+		var command_result: Dictionary=demo.command(text)
+		if not command_result.is_empty(): return command_result
 	if text.strip_edges().length()<3 or text.length()>450: return result(false,"3–450 karakter yaz.")
 	if life.voice.queue_full(): return result(false,"Ses kuyruğu dolu; konuşmanın bitmesini bekle veya sesi durdur.")
 	var opened := start()
@@ -148,6 +152,8 @@ func base_question(person) -> Dictionary:
 	if need=="food" and int(needs.get("food",0))<25: return {}
 	return topic
 func waiting() -> Array:
+	var demo=game.get_node_or_null("LodgeDanceDemo")
+	if demo!=null and demo.dancing: return []
 	var result_list: Array = []
 	if not data().active or int(data().serial)==0: return result_list
 	for id in audience():
@@ -292,6 +298,10 @@ func tick(delta: float) -> void:
 	advance_departures()
 	if not data().active: return
 	if not game.inside_home or life.home_id!=data().venue or game.game_over or game.conflict.active(): end(); return
+	var demo=game.get_node_or_null("LodgeDanceDemo")
+	if demo!=null and demo.dancing:
+		data().last_spoke=state.now()
+		return
 	clock += delta
 	if clock<5: return
 	clock = 0

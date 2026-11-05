@@ -118,6 +118,13 @@ func _ready() -> void:
 		life.voice.speak("Merhaba komşularım. Sesimi böyle duyuyorsunuz.")
 		notice.text="Ses önizlemesi; toplantı veya inanç puanı değiştirmez.")
 	button(setup_box,"Sesi durdur",func(): life.voice.stop())
+	if "--dance-demo" in OS.get_cmdline_user_args():
+		button(setup_box,"Şarkıyı çal · 10 Ocak 12",func():
+			var demo=life.game.get_node_or_null("LodgeDanceDemo")
+			if demo!=null: notice.text=demo.play_music(["normal","megaphone","speaker"][mode.selected],int(volume.value)))
+		button(setup_box,"Şarkıyı durdur",func():
+			var demo=life.game.get_node_or_null("LodgeDanceDemo")
+			if demo!=null: demo.stop_music())
 	var range_toggle := CheckBox.new()
 	range_toggle.text = "Oda içindeki duyulma alanını göster"
 	range_toggle.toggled.connect(func(on): life.broadcast_equipment.show_range=on; game_redraw())

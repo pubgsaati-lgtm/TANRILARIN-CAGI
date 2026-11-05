@@ -412,6 +412,8 @@ func _process(delta: float) -> void:
 				guest_routes.clear()
 		for guest in guests:
 			var key := str(guest.id)
+			var dance_demo=life.game.get_node_or_null("LodgeDanceDemo")
+			if dance_demo!=null and dance_demo.animate_guest(self,guest,delta): continue
 			var initial: Vector2 = Vector2(float(guest.get("from_x",ENTRY.x)),float(guest.get("from_y",ENTRY.y))) if guest.get("leaving_worship",false) else ENTRY
 			# Admit one body at a time; unspawned guests wait outside the door.
 			if not guest_positions.has(key):

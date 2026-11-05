@@ -83,7 +83,16 @@ func run() -> void:
 	var game = load("res://scripts/Game.gd").new()
 	root.add_child(game)
 	await process_frame
-	if not prepare(game,"karakuyu.toolkit_ready_dergah_1",int(preload("res://tools/LodgeTestControls.gd").read_settings().visitors)): push_error("Kaydedilmiş dergâh odası veya 10 köylü bulunamadı."); quit(1); return
+	var dance_mode: bool="--dance-demo" in OS.get_cmdline_user_args()
+	if dance_mode:
+		var models=["qoy10","qoy4","qoy7","qoy5","qoy8","qoy9","elder","founder"]
+		for i in range(mini(8,game.villagers.size())): game.villagers[i].data.animation_actor=models[i]
+	if not prepare(game,"karakuyu.toolkit_ready_dergah_1",8 if dance_mode else int(preload("res://tools/LodgeTestControls.gd").read_settings().visitors)): push_error("Kaydedilmiş dergâh odası veya 10 köylü bulunamadı."); quit(1); return
+	if dance_mode:
+		var demo=preload("res://tools/LodgeDanceDemo.gd").new()
+		demo.name="LodgeDanceDemo"
+		demo.game=game
+		game.add_child(demo)
 	# Supplies belong only to this isolated interactive fixture, never normal saves.
 	for item in ["food.water","core.herb","food.bread"]: game.omens.rules.set_amount(item,20)
 	game.wood=maxi(game.wood,5)
