@@ -96,7 +96,7 @@ func _process(delta: float) -> void:
 		light.position = Vector2(item.x,item.y)+offset.rotated(deg_to_rad(float(item.get("angle",0))))
 		var is_fire: bool = effect.kind=="fire"
 		light.texture_scale = (1.5 if is_fire else 0.8)*clampf(float(effect.scale),0.25,2.0)
-		light.energy = (0.42 if is_fire else 0.22)*(1.0+sin(room.effect_time*13+index*1.7)*0.06)
+		light.energy = clampf(float(effect.get("intensity",1.0)),0.0,5.0)*(0.42 if is_fire else 0.22)*(1.0+sin(room.effect_time*13+index*1.7)*0.06)
 	var points := PackedVector4Array()
 	for light in windows+effects+[fire]:
 		if not light.enabled: continue

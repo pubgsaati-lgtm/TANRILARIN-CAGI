@@ -5,7 +5,7 @@ var elapsed := 0.0
 var signature := ""
 var settings: Dictionary={}
 static func read_settings() -> Dictionary:
-	var fallback: Dictionary={"schema_version":1,"hour":10,"gold":200,"visitors":10,"weather":"auto","show_targets":false}
+	var fallback: Dictionary={"schema_version":1,"hour":10,"gold":200,"visitors":0,"weather":"auto","show_targets":false}
 	var parsed=JSON.parse_string(FileAccess.get_file_as_string("res://content/living/playtest.json"))
 	if not parsed is Dictionary or parsed.get("schema_version")!=1: return fallback
 	for key in ["hour","gold","visitors"]:

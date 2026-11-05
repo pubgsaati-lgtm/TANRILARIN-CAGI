@@ -5,6 +5,11 @@ static func open_room(game, identifier: String) -> bool:
 	if not game.life.interiors.rooms.has(identifier): return false
 	var property: Dictionary = game.life.state.data.properties.get(identifier,{}).duplicate(true)
 	property.merge({"name":"Toolkit deneme odası","layout":[],"furnished":true,"fire_lit":false,"building_kind":"house"},false)
+	# Preview only explicitly authored furniture, never seeded household defaults.
+	property.layout = []
+	property.floor_layouts = {"0":[],"1":[]}
+	property.erase("studio_signature")
+	property.erase("studio_signature_floor_1")
 	property.owners = [-1]
 	game.life.state.data.properties[identifier] = property
 	game.life.home_id = identifier

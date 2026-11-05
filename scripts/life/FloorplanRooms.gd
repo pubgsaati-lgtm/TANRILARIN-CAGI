@@ -3,6 +3,7 @@ extends RefCounted
 const IMPORTED = preload("res://scripts/visual/ImportedMaterials.gd")
 static var cached: Dictionary = {}
 static var plan_overrides: Dictionary = {}
+static var room_objects: Dictionary = {}
 static var override_read := 0
 static var override_path := "res://content/living/interiors.json"
 static func selected_plan(room_id: String) -> Dictionary:
@@ -10,12 +11,21 @@ static func selected_plan(room_id: String) -> Dictionary:
 		override_read=Time.get_ticks_msec()+1000
 		if FileAccess.file_exists(override_path):
 			var doc=JSON.parse_string(FileAccess.get_file_as_string(override_path))
-			if doc is Dictionary and doc.get("room_plans",{}) is Dictionary: plan_overrides=doc.get("room_plans",{})
+			if doc is Dictionary and doc.get("room_plans",{}) is Dictionary: plan_overrides=doc.get("room_plans",{}); room_objects=doc.get("rooms",{})
 	var choice=plan_overrides.get(room_id,{})
 	if not choice is Dictionary or not catalog().has(choice.get("plan","")): return {}
 	var index=int(choice.get("floor",-1))
 	if index<0 or index>=catalog()[choice.plan].floors.size(): return {}
-	return catalog()[choice.plan].floors[index]
+	return customize_stairs(catalog()[choice.plan].floors[index],room_id)
+static func customize_stairs(floor: Dictionary, room_id: String) -> Dictionary:
+	var stairs: Array = []
+	for item in room_objects.get(room_id,[]):
+		if item.get("behavior","")=="stair":
+			stairs.append({"id":item.id,"rect":[float(item.x)-float(item.width)/2,float(item.y)-float(item.height)/2,float(item.width),float(item.height)],"target":int(item.get("target_floor",0)),"custom":true})
+	if stairs.is_empty(): return floor
+	var result: Dictionary = floor.duplicate(true)
+	result.stairs = stairs
+	return result
 static var stair_texture: Texture2D
 static func catalog() -> Dictionary:
 	if cached.is_empty() and FileAccess.file_exists("res://content/living/floorplans.json"):
@@ -55,7 +65,7 @@ static func install(property: Dictionary, plan_id: String, definition: Dictionar
 	property.floor_doors = {}
 	property.active_floor = 0
 	for index in range(plan.floors.size()):
-		property.floor_layouts[str(index)] = items(plan.floors[index].get("items",[]),"ready_f%d_" % index)
+		property.floor_layouts[str(index)] = [] if plan_id.begins_with("anatolian_") else items(plan.floors[index].get("items",[]),"ready_f%d_" % index)
 		property.floor_doors[str(index)] = {}
 		for door in plan.floors[index].get("doors",[]): property.floor_doors[str(index)][str(door.id)] = true
 	property.layout = property.floor_layouts["0"].duplicate(true)
@@ -107,7 +117,7 @@ static func floor_data(home) -> Dictionary:
 		key += "_legacy"
 	elif key.begins_with("anatolian_") and not key.ends_with("_v2") and not key.ends_with("_legacy") and int(property_for(home).get("shell_revision",0))==2:
 		key += "_v2"
-	return catalog()[key].floors[home.current_floor]
+	return customize_stairs(catalog()[key].floors[home.current_floor],str(home.life.home_id)+(".floor_%d" % home.current_floor if home.current_floor>0 else ""))
 static func capture(home) -> void:
 	if not active(home) or not home.can_edit(): return
 	var property: Dictionary = property_for(home)
@@ -295,5 +305,5 @@ static func draw(home) -> void:
 		var bounds: Rect2 = area(stair.rect)
 		if stair_texture==null and FileAccess.file_exists("res://assets/packs/multiroom/stairs.png"):
 			stair_texture = IMPORTED.texture({"path":"res://assets/packs/multiroom/stairs.png"})
-		if stair_texture!=null and not stair.get("baked",false): home.draw_texture_rect(stair_texture,bounds,false)
+		if stair_texture!=null and not stair.get("baked",false) and not stair.get("custom",false): home.draw_texture_rect(stair_texture,bounds,false)
 		home.draw_string(ThemeDB.fallback_font,bounds.position-Vector2(0,5),"E · MERDİVEN",HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("f0ddba"))

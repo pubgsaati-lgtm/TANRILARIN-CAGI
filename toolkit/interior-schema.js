@@ -1,7 +1,7 @@
 (function(root) {
   "use strict";
   const lights=typeof module!=="undefined"?require("./window-lights-model.js"):root.WindowLightModel;
-  const behaviors=["decor","bookshelf","seat","fireplace","door","altar","bed","standing"];
+  const behaviors=["decor","bookshelf","seat","fireplace","door","altar","bed","standing","stair"];
   const layers=["floor","wall","object","ceiling"];
   const paint=typeof module!=="undefined"?require("./collision-paint.js"):root.CollisionPaint;
   const mesh=typeof module!=="undefined"?require("./interior-warp.js"):root.InteriorWarp;
@@ -39,8 +39,10 @@
         if(item.warp!==undefined&&!mesh.valid(item.warp))errors.push(item.id+": dokuz noktalı şekil bozulmuş veya ters dönmüş.");
         if(!behaviors.includes(item.behavior)||typeof item.flip_x!=="boolean"||typeof item.flip_y!=="boolean"||typeof item.solid!=="boolean") errors.push("Davranış veya aynalama geçersiz.");
         if(!object(item.collision)||!number(item.collision.width,1,400)||!number(item.collision.height,1,400)) errors.push("Çarpışma boyutu geçersiz.");
+        if(item.behavior==="stair"&&![0,1].includes(item.target_floor))errors.push("Merdiven hedef katı 0 veya 1 olmalı.");
         if(item.effect!==undefined){
           const effect=item.effect;
+          if(effect.intensity!==undefined&&!number(effect.intensity,0,5))errors.push("Işık şiddeti 0–5 olmalı.");
           if(!object(effect)||!["none","candle","fire","steam","light"].includes(effect.kind)||!number(effect.x,-200,200)||!number(effect.y,-200,200)||!number(effect.scale,0.1,4)||typeof effect.enabled!=="boolean")errors.push("Efekt ayarı geçersiz.");
         }
       }

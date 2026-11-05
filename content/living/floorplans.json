@@ -4862,184 +4862,108 @@
         },
         {
           "id": "upper",
-          "name": "Üst kat ve balkon",
+          "name": "Üst kat · sol balkon",
           "entry": [
-            689.86,
-            378.31
+            700,
+            420
           ],
           "rooms": [
             {
-              "id": "upper_room_0",
+              "id": "salon",
               "rect": [
-                237.17,
-                273.9,
-                268.99,
-                119.34
+                445,
+                270,
+                410,
+                190
               ],
               "floor": "wood",
               "outdoor": false
             },
             {
-              "id": "upper_room_1",
+              "id": "oda",
               "rect": [
-                565.21,
-                256.49,
-                236.19,
-                144.2
+                880,
+                250,
+                190,
+                210
               ],
               "floor": "wood",
               "outdoor": false
             },
             {
-              "id": "upper_room_2",
+              "id": "balkon",
               "rect": [
-                886.69,
-                249.03,
-                157.46,
-                65
-              ],
-              "floor": "wood",
-              "outdoor": false
-            },
-            {
-              "id": "upper_room_3",
-              "rect": [
-                237.17,
-                497.65,
-                800.41,
-                54.7
+                235,
+                310,
+                150,
+                150
               ],
               "floor": "wood",
               "outdoor": true
             }
           ],
-          "walls": [
-            [
-              519.28,
-              249.03,
-              16.4,
-              134.25
-            ],
-            [
-              807.96,
-              293.78,
-              196.82,
-              84.53
-            ]
-          ],
+          "walls": [],
           "doors": [],
           "stairs": [
             {
               "id": "downstairs",
               "rect": [
-                873.56,
-                385.77,
-                85.29,
-                19.89
+                740,
+                385,
+                100,
+                65
               ],
-              "target": 0,
-              "baked": true
+              "target": 0
             }
           ],
           "items": [],
           "windows": [],
           "presentation": {
             "baked_shell": true,
-            "backplate": "res://assets/packs/upper-houses/upper-2-day.png",
-            "night_backplate": "res://assets/packs/upper-houses/upper-2-night.png",
+            "backplate": "res://assets/packs/upper-houses/upper-2-left-day.png",
+            "night_backplate": "res://assets/packs/upper-houses/upper-2-left-night.png",
             "rain_regions": [
               [
-                344.77,
-                186.88,
-                36.08,
-                52.21
+                215,
+                150,
+                175,
+                150
               ],
               [
-                406.44,
-                184.39,
-                32.8,
-                52.21
+                677,
+                175,
+                48,
+                52
               ],
               [
-                683.96,
-                179.42,
-                51.17,
-                42.27
-              ],
-              [
-                939.17,
-                166.99,
-                39.36,
-                32.32
-              ],
-              [
-                342.14,
-                440.47,
-                157.46,
-                19.89
-              ],
-              [
-                529.12,
-                440.47,
-                275.55,
-                19.89
-              ],
-              [
-                899.81,
-                440.47,
-                124.65,
-                19.89
+                945,
+                178,
+                45,
+                44
               ]
             ]
           },
           "walk_areas": [
             [
-              233.89,
-              256.49,
-              813.54,
-              154.14
+              235,
+              310,
+              835,
+              150
             ],
             [
-              893.25,
-              234.12,
-              144.34,
-              49.72
+              445,
+              270,
+              410,
+              40
             ],
             [
-              237.17,
-              497.65,
-              800.41,
-              57.18
+              880,
+              250,
+              190,
+              60
             ]
           ],
-          "passages": [
-            {
-              "rect": [
-                650.5,
-                383.29,
-                59.05,
-                22.38
-              ],
-              "destination": [
-                650.5,
-                510.08
-              ],
-              "label": "Balkona çık"
-            },
-            {
-              "rect": [
-                650.5,
-                510.08,
-                59.05,
-                22.38
-              ],
-              "destination": [
-                650.5,
-                383.29
-              ],
-              "label": "İçeri gir"
-            }
-          ]
+          "passages": []
         }
       ]
     },

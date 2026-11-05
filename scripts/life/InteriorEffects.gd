@@ -2,6 +2,8 @@ extends RefCounted
 
 static func valid(value: Variant) -> bool:
 	if not value is Dictionary or value.get("kind") not in ["none","candle","fire","steam","light"] or not value.get("enabled") is bool: return false
+	var intensity = value.get("intensity",1.0)
+	if not (intensity is int or intensity is float) or not is_finite(float(intensity)) or intensity<0 or intensity>5: return false
 	for field in ["x","y","scale"]:
 		var amount = value.get(field)
 		if not (amount is float or amount is int) or not is_finite(amount): return false

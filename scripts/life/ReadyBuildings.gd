@@ -32,7 +32,7 @@ static func furnish(property: Dictionary, preset_id: String) -> void:
 	var preset: Dictionary = catalog().get(preset_id,{})
 	if preset.is_empty(): return
 	var result: Array[Dictionary] = []
-	for definition in preset.items:
+	for definition in ([] if preset_id.begins_with("anatolian_") or preset_id in ["village","farm"] else preset.items):
 		var item: Dictionary = definition.duplicate(true)
 		item.studio_id = "ready_"+str(item.id)
 		item.type = {"decor":7,"bookshelf":6,"seat":1,"fireplace":4,"door":3,"altar":3,"bed":0}[item.behavior]
