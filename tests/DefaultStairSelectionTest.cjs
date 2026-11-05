@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync('toolkit/interiors.js','utf8');
+const fn=source.slice(source.indexOf('  function selectDefaultStair('),source.indexOf('  function point(event)'));
+const rooms={ground:[{id:'rug',x:400,y:400}],upper:[]};let room='ground';const snapshots=[];
+const state={roomFloor:{stairs:[{rect:[640,390,110,90],target:1}]},selected:[],model:{furnitureDefaults:x=>x},list:()=>rooms[room],change:cb=>{snapshots.push(structuredClone(rooms[room]));cb(rooms[room]);},notice(){}};
+vm.createContext(state);vm.runInContext(fn,state);
+state.selectDefaultStair({x:10,y:10});assert.equal(rooms.ground.length,1);
+state.selectDefaultStair({x:680,y:420});assert.equal(rooms.ground.length,2);
+const stair=rooms.ground[1];assert.equal(stair.target_floor,1);assert.equal(stair.x,695);assert.equal(stair.y,435);assert.equal(state.selected[0],stair.id);
+stair.x=850;stair.width=150;
+state.selectDefaultStair({x:680,y:420});assert.equal(rooms.ground.length,2);
+assert.equal(JSON.parse(JSON.stringify(rooms)).ground[1].x,850);assert.equal(rooms.upper.length,0);
+rooms.ground=snapshots.pop();assert.equal(rooms.ground.length,1);
+state.roomFloor={stairs:[{rect:[640,390,110,90],target:0,baked:true}]};state.selectDefaultStair({x:680,y:420});assert.equal(rooms.ground.length,1);
+assert(source.includes('if(!warpMode)selectDefaultStair(at);'));
+console.log('DefaultStairSelectionTest PASS: direct selection, no duplicate, movable data, floor isolation, undo, baked art protected');

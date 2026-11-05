@@ -493,6 +493,22 @@
       }notice(assets.length+" PNG tarandı.");
     }catch{notice("node tools/asset-studio.cjs çalıştır; http://127.0.0.1:8765 adresini aç.");}
   }
+  // Default standalone stairs are plan markers until first selection. Promote
+  // them to ordinary furniture so the existing drag/resize/save path owns them.
+  function selectDefaultStair(at){
+    if(!roomFloor||list().some(item=>item.behavior==="stair"))return;
+    const stairs=roomFloor.stairs||[];
+    const index=stairs.findIndex(stair=>!stair.baked&&!stair.custom&&at.x>=stair.rect[0]&&at.x<=stair.rect[0]+stair.rect[2]&&at.y>=stair.rect[1]&&at.y<=stair.rect[1]+stair.rect[3]);
+    if(index<0)return;
+    if(list().length+stairs.length>100)return notice("Merdiven için nesne sınırı dolu.");
+    const prefix="plan_stair_"+Date.now()+"_";
+    change(items=>stairs.forEach((stair,i)=>{
+      if(stair.baked||stair.custom)return;
+      const [x,y,width,height]=stair.rect;
+      items.push(model.furnitureDefaults({id:prefix+i,asset:"res://assets/packs/multiroom/stairs.png",behavior:"stair",target_floor:stair.target,x:x+width/2,y:y+height/2,width,height,angle:0,z:0,layer:"object",solid:false,seatable:false,flip_x:false,flip_y:false,collision:{width:20,height:20}}));
+    }));
+    selected=[prefix+index];
+  }
   function point(event){const rect=canvas.getBoundingClientRect();return {x:(event.clientX-rect.left)*1280/rect.width,y:(event.clientY-rect.top)*720/rect.height};}
   canvas.onpointerdown=event=>{
     if(preview){notice("Önizlemede düzenleme kapalı. Kat planını uygula veya önizlemeyi kapat; sonra çiz.");return;}
@@ -578,6 +594,7 @@
       const handle=active&&resizeHandles.find(handle=>{const [x,y]=handlePoint(active,handle);return Math.hypot(x-at.x,y-at.y)<=10;});
       if(handle){resizeDrag={original:structuredClone(active),handle,checkpoint:false};canvas.setPointerCapture(event.pointerId);return;}
     }
+    if(!warpMode)selectDefaultStair(at);
     const item=[...list()].sort((left,right)=>right.z-left.z||right.y-left.y).find(entry=>mesh.hit(entry,at));
     if(!item){selected=[];sync();return;}
     if(event.shiftKey){selected=selected.includes(item.id)?selected.filter(id=>id!==item.id):[...selected,item.id];sync();return;}
