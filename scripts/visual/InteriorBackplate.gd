@@ -23,10 +23,13 @@ func configure_windows(rectangles: Array, sun: float, rain: float) -> void:
 	material.set_shader_parameter("daylight",sun)
 	material.set_shader_parameter("rain",rain)
 
-func configure_environment(style: Dictionary, sun: float, rain: float) -> void:
+func configure_environment(style: Dictionary, sun: float, rain: float, snow: float = 0.0, fog: float = 0.0) -> void:
 	if not style.has("night_backplate"):
 		if material!=null and material.shader!=preload("res://shaders/visual/window_time.gdshader"): material = null
 		configure_windows(style.get("window_panes",[]),sun,rain)
+		if material!=null:
+			material.set_shader_parameter("snow",snow)
+			material.set_shader_parameter("fog",fog)
 		return
 	if material==null or material.shader!=preload("res://shaders/visual/upper_weather.gdshader"):
 		material = ShaderMaterial.new()
@@ -35,6 +38,8 @@ func configure_environment(style: Dictionary, sun: float, rain: float) -> void:
 	material.set_shader_parameter("night_texture",night)
 	material.set_shader_parameter("daylight",clampf(sun,0.0,1.0))
 	material.set_shader_parameter("rain",clampf(rain,0.0,1.0))
+	material.set_shader_parameter("snow",clampf(snow,0.0,1.0))
+	material.set_shader_parameter("fog",clampf(fog,0.0,1.0))
 	material.set_shader_parameter("image_area",Vector4(texture_area.position.x,texture_area.position.y,texture_area.size.x,texture_area.size.y))
 	var regions := PackedVector4Array()
 	for r in style.get("rain_regions",[]).slice(0,16): regions.append(Vector4(r[0],r[1],r[2],r[3]))

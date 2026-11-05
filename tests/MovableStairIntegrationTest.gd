@@ -21,6 +21,15 @@ func run():
  assert(home.furniture.is_empty())
  home.actor_position=Vector2(700,400)
  assert(plans.interact(home) and home.current_floor==0)
+ home.current_floor=1
+ plans.room_objects={}
+ plans.plan_overrides={id+".floor_1":{"plan":"anatolian_3","floor":1}}
+ home.actor_position=Vector2(300,410)
+ assert(plans.interact(home) and home.current_floor==0)
+ home.current_floor=1
+ home.actor_position=Vector2(300,410)
+ assert(plans.click_stair(home,Vector2(280,420)) and home.current_floor==0)
+ assert(plans.catalog().anatolian_3.floors[1].presentation.rain_regions.all(func(r): return float(r[1])<300))
  print("MovableStairIntegrationTest PASS: custom stairs ascend and descend; empty furniture preserved")
  game.free()
  quit(0)

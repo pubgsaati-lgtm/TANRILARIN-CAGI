@@ -671,6 +671,10 @@ func _finish_drag() -> void:
 	dragging = false
 
 func _gui_input(event: InputEvent) -> void:
+	if not editing and not seated and event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed:
+		if FLOORPLANS.click_stair(self,event.position):
+			accept_event()
+			return
 	if not editing or not can_edit(): return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
@@ -851,7 +855,7 @@ func _draw() -> void:
 		imported_room_id = material_room
 		imported_generation = IMPORTED.generation
 	if material_backplate!=null:
-		if life!=null: material_backplate.configure_environment(FLOORPLANS.floor_data(self).get("presentation",{}),FLOORPLANS.daylight(float(life.game.minute)),float(life.game.climate.rain))
+		if life!=null: material_backplate.configure_environment(FLOORPLANS.floor_data(self).get("presentation",{}),FLOORPLANS.daylight(float(life.game.minute)),float(life.game.climate.rain),float(life.game.climate.snowfall),float(life.game.climate.fog))
 		var background_area: Rect2 = Rect2(ROOM.position-Vector2(0,40),ROOM.size+Vector2(0,40))
 		if material_backplate.room_texture!=room_texture or material_backplate.texture_area!=background_area:
 			material_backplate.room_texture = room_texture

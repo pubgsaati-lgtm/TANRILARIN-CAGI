@@ -166,6 +166,22 @@ static func switch_floor(home, index: int) -> bool:
 	invalidate(home)
 	home._set_status(str(floor_data(home).get("name","Kat %d" % (index+1))))
 	return true
+static func stair_interaction_area(stair: Dictionary) -> Rect2:
+	var bounds := area(stair.rect)
+	if stair.get("baked",false):
+		# Painted stair openings extend above the small label anchor.
+		bounds = area(stair.cutout) if stair.has("cutout") else Rect2(bounds.position-Vector2(0,90),bounds.size+Vector2(0,90))
+	return bounds.grow(35)
+
+static func click_stair(home, point: Vector2) -> bool:
+	for stair in floor_data(home).get("stairs",[]):
+		if stair_interaction_area(stair).has_point(point):
+			if not stair_interaction_area(stair).has_point(home.actor_position):
+				home._set_status("Merdivene yaklaş; E ile kat değiştir.")
+				return true
+			return switch_floor(home,int(stair.target))
+	return false
+
 static func interact(home) -> bool:
 	if not active(home): return false
 	for passage in floor_data(home).get("passages",[]):
@@ -176,7 +192,7 @@ static func interact(home) -> bool:
 			home.queue_redraw()
 			return true
 	for stair in floor_data(home).get("stairs",[]):
-		if area(stair.rect).grow(25).has_point(home.actor_position): return switch_floor(home,int(stair.target))
+		if stair_interaction_area(stair).has_point(home.actor_position): return switch_floor(home,int(stair.target))
 	for door in floor_data(home).get("doors",[]):
 		var bounds: Rect2 = area(door.rect)
 		if not bounds.grow(35).has_point(home.actor_position): continue
@@ -306,4 +322,4 @@ static func draw(home) -> void:
 		if stair_texture==null and FileAccess.file_exists("res://assets/packs/multiroom/stairs.png"):
 			stair_texture = IMPORTED.texture({"path":"res://assets/packs/multiroom/stairs.png"})
 		if stair_texture!=null and not stair.get("baked",false) and not stair.get("custom",false): home.draw_texture_rect(stair_texture,bounds,false)
-		home.draw_string(ThemeDB.fallback_font,bounds.position-Vector2(0,5),"E · MERDİVEN",HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("f0ddba"))
+		home.draw_string(ThemeDB.fallback_font,bounds.position-Vector2(0,5),"E · Alt kata in" if int(stair.target)<home.current_floor else "E · Üst kata çık",HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("f0ddba"))
