@@ -1,7 +1,7 @@
 (function(root) {
   "use strict";
   const lights=typeof module!=="undefined"?require("./window-lights-model.js"):root.WindowLightModel;
-  const behaviors=["decor","bookshelf","seat","fireplace","door","altar","bed","standing","stair"];
+  const behaviors=["decor","bookshelf","seat","fireplace","door","altar","bed","standing","stair","light_switch"];
   const layers=["floor","wall","object","ceiling"];
   const paint=typeof module!=="undefined"?require("./collision-paint.js"):root.CollisionPaint;
   const mesh=typeof module!=="undefined"?require("./interior-warp.js"):root.InteriorWarp;
@@ -20,6 +20,8 @@
       for(const item of items) {
         if(!object(item)||typeof item.id!=="string"||!/^[a-zA-Z0-9_.-]{1,80}$/.test(item.id)||seen.has(item.id)) {errors.push("Nesne kimliği benzersiz olmalı.");continue;}
         seen.add(item.id);
+        if(item.switchable!==undefined&&typeof item.switchable!=="boolean")errors.push("Anahtar bağlantısı geçersiz.");
+        if(item.behavior==="light_switch"){const r=item.switch_area;if(!object(r)||!number(r.x,0,1280)||!number(r.y,0,720)||!number(r.width,1,1280)||!number(r.height,1,720)||r.x+r.width>1280||r.y+r.height>720)errors.push("Anahtar kontrol alanı geçersiz.");}
         if(typeof item.asset!=="string"||!/^res:\/\/assets\/[^\\:\u0000-\u001f]+\.png$/i.test(item.asset)||item.asset.includes("..")) errors.push("Asset proje assets klasöründe PNG olmalı.");
         for(const [key,min,max] of [["x",120,1160],["y",55,620],["width",16,400],["height",16,400],["angle",-180,180],["z",-20,20]]) if(!number(item[key],min,max)) errors.push(`${item.id}: ${key} geçersiz.`);
         if(item.layer!==undefined&&!layers.includes(item.layer))errors.push("Katman zemin / duvar / eşya / tavan olmalı.");

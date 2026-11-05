@@ -148,6 +148,7 @@ static func switch_floor(home, index: int) -> bool:
 	home.furniture.assign(property.floor_layouts.get(str(index),[]).duplicate(true))
 	if home.life!=null:
 		home.life.interiors.apply(home)
+		preload("res://scripts/life/InteriorLamps.gd").prepare(home)
 		capture(home)
 	home.selected = -1
 	home.seated = false

@@ -383,7 +383,7 @@ func nearest_item() -> int:
 	var distance: float = 52.0
 	for index in range(furniture.size()):
 		var current: float = item_distance(furniture[index])
-		if current < distance and (int(furniture[index].type) != 7 or bool(furniture[index].get("seatable",false)) or LAMPS.can_toggle(furniture[index])):
+		if current < distance and (int(furniture[index].type) != 7 or bool(furniture[index].get("seatable",false)) or LAMPS.can_toggle(furniture[index]) or furniture[index].get("behavior","")=="light_switch"):
 			distance = current
 			nearest = index
 	return nearest
@@ -505,6 +505,8 @@ func _process(delta: float) -> void:
 		use_button.disabled = not seated and actor_position.distance_to(ENTRY) >= 30 and selected < 0
 		if not seated and selected>=0 and LAMPS.can_toggle(furniture[selected]):
 			use_button.text = "E · LAMBAYI SÖNDÜR" if furniture[selected].get("lamp_on",true) else "E · LAMBAYI YAK"
+		if not seated and selected>=0 and furniture[selected].get("behavior","")=="light_switch":
+			use_button.text = "E · IŞIKLARI AÇ / KAPAT"
 		if feedback_seconds <= 0:
 			status.text = NAMES[int(furniture[selected].type)]+" · "+("Otur" if furniture[selected].get("seatable",false) else VERBS[int(furniture[selected].type)]) if selected >= 0 else "WASD ile yürü · F ile eşya düzenle · Kapıda E ile çık"
 		if life != null:
@@ -555,6 +557,9 @@ func interact() -> void:
 	var interaction: Dictionary=preload("res://scripts/life/StudioWorkpoints.gd").find(self,"interact",str(furniture[selected].get("studio_id",furniture[selected].get("id",""))))
 	if not interaction.is_empty(): facing=int(interaction.facing)
 	var kind := int(furniture[selected].type)
+	if furniture[selected].get("behavior","")=="light_switch":
+		preload("res://scripts/life/AreaLightSwitch.gd").toggle(self,furniture[selected])
+		return
 	if LAMPS.can_toggle(furniture[selected]):
 		var enabled: bool = not bool(furniture[selected].get("lamp_on",true))
 		LAMPS.set_enabled(self,furniture[selected],enabled)

@@ -1,5 +1,5 @@
 extends "res://scripts/life/LifeService.gd"
-const BEHAVIORS := ["decor","bookshelf","seat","fireplace","door","altar","bed","standing","stair"]
+const BEHAVIORS := ["decor","bookshelf","seat","fireplace","door","altar","bed","standing","stair","light_switch"]
 const RENDER_LAYERS := ["floor","wall","object","ceiling"]
 const STROKES = preload("res://scripts/life/CollisionStrokes.gd")
 
@@ -35,6 +35,7 @@ func setup(system) -> void:
 
 static func valid(item: Variant) -> bool:
 	if not item is Dictionary: return false
+	if not preload("res://scripts/life/AreaLightSwitch.gd").valid(item): return false
 	if item.get("behavior","")=="stair":
 		var target: Variant = item.get("target_floor",null)
 		if not (target is int or target is float) or not is_finite(float(target)) or float(target) not in [0.0,1.0]: return false
@@ -126,7 +127,7 @@ func apply(room) -> void:
 		retained = retained.filter(func(item): return item.get("studio_id","")!=spec.id)
 		var item: Dictionary = spec.duplicate(true)
 		item.studio_id = spec.id
-		item.type = {"decor":7,"bookshelf":6,"seat":1,"fireplace":4,"door":3,"altar":3,"bed":0,"standing":7,"stair":7}[spec.behavior]
+		item.type = {"decor":7,"bookshelf":6,"seat":1,"fireplace":4,"door":3,"altar":3,"bed":0,"standing":7,"stair":7,"light_switch":7}[spec.behavior]
 		if spec.behavior=="standing": item.solid=false; item.seatable=false
 		item.rotation = 0
 		retained.append(item)

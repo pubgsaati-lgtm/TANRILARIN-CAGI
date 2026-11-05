@@ -257,6 +257,8 @@
       for(let y=192;y<603;y+=step){context.moveTo(180,y);context.lineTo(1100,y);}
       context.stroke();
     }
+    const switchItem=current();
+    if(switchItem?.behavior==="light_switch"&&switchItem.switch_area){const r=switchItem.switch_area;context.save();context.strokeStyle="#66e5ff";context.lineWidth=2;context.strokeRect(r.x,r.y,r.width,r.height);for(const lamp of list()){if(lamp.switchable&&lamp.effect?.kind==="light"&&lamp.effect.enabled&&lamp.behavior!=="fireplace"&&lamp.x>=r.x&&lamp.x<r.x+r.width&&lamp.y>=r.y&&lamp.y<r.y+r.height){context.strokeRect(lamp.x-lamp.width/2,lamp.y-lamp.height/2,lamp.width,lamp.height);}}context.restore();}
     context.fillStyle=route.entryBlocked?"#ff4f4f":"#85d99c";
     context.fillRect(620,555,40,22);
     get("routes").textContent=(preview?"ŞABLON ÖNİZLEMESİ · ":"")+
@@ -266,6 +268,10 @@
     get("routes").style.color=route.entryBlocked||route.blocked.length?"#ff7777":"#a5dca9";
   }
   function sync(){
+    const sw=current();
+    get("switchable").disabled=!sw;get("switchable").checked=!!sw?.switchable;
+    get("switch-area").disabled=sw?.behavior!=="light_switch";
+    get("switch-status").textContent=sw?.behavior==="light_switch"?"Alan çiz; yalnızca işaretli alevsiz ışıklar bağlanır.":"Önce anahtar PNG’sini seç; davranışını Işık anahtarı yap.";
     window.WindowLights?.sync();
     const item=current();get("objects").replaceChildren();
     get("quick-order").disabled=!item;get("quick-order").value=String(item?.z===20?20:item?.z===-20?-20:0);
@@ -314,9 +320,9 @@
     change(items=>items.push({id,asset:"res://assets/characters/generated/adult.png",behavior:"standing",x:640,y:480,width:32,height:32,angle:0,z:0,layer:"floor",solid:false,seatable:false,seat_facing:3,flip_x:false,flip_y:false,collision:{width:1,height:1}}));
     selected=[id];sync();notice("Ayakta dinleme noktası eklendi. Sürükle, ok yönünü seç; Delete siler, Ctrl+Z geri alır.");
   };
-  const captions={decor:"Dekor",bookshelf:"Kitaplık",seat:"Oturak",fireplace:"Şömine",door:"Gizli geçit",altar:"Ayin masası",bed:"Yatak",standing:"Ayakta dinleme noktası",stair:"Merdiven · kat değiştir"};
+  const captions={decor:"Dekor",bookshelf:"Kitaplık",seat:"Oturak",fireplace:"Şömine",door:"Gizli geçit",altar:"Ayin masası",bed:"Yatak",standing:"Ayakta dinleme noktası",light_switch:"Işık anahtarı",stair:"Merdiven · kat değiştir"};
   for(const behavior of InteriorSchema.behaviors)get("behavior").add(new Option(captions[behavior]||behavior,behavior));
-  for(const field of ["behavior","flip_x","flip_y","solid","seatable"])get(field).onchange=()=>{if(current()){const id=current().id,value=field==="behavior"?get(field).value:get(field).checked;change(items=>{const item=items.find(item=>item.id===id);item[field]=value;if(field==="behavior"&&value==="stair")item.target_floor=/\.floor_1$/.test(room)?0:1;});}};
+  for(const field of ["behavior","flip_x","flip_y","solid","seatable"])get(field).onchange=()=>{if(current()){const id=current().id,value=field==="behavior"?get(field).value:get(field).checked;change(items=>{const item=items.find(item=>item.id===id);item[field]=value;if(field==="behavior"&&value==="light_switch"){item.switch_area??={x:120,y:55,width:1040,height:565};item.seatable=false;item.solid=false;}if(field==="behavior"&&value==="stair")item.target_floor=/\.floor_1$/.test(room)?0:1;});}};
   get("seat-count").onchange=()=>{
     const active=current(),count=Number(get("seat-count").value);
     if(!active||!active.seatable||!Number.isInteger(count)||count<1||count>6){sync();return;}
@@ -514,6 +520,13 @@
     selected=[prefix+index];
   }
   function point(event){const rect=canvas.getBoundingClientRect();return {x:(event.clientX-rect.left)*1280/rect.width,y:(event.clientY-rect.top)*720/rect.height};}
+  let switchDrawing=false,switchStart=null;
+  get("switchable").onchange=()=>{const item=current();if(!item)return;const id=item.id,value=get("switchable").checked;change(items=>{const lamp=items.find(i=>i.id===id);lamp.switchable=value;});};
+  get("switch-area").onclick=()=>{switchDrawing=true;notice("Odanın kontrol alanını sürükleyerek çiz.");};
+  const stopSwitch=event=>{event.stopImmediatePropagation();event.preventDefault();};
+  canvas.addEventListener("pointerdown",event=>{if(!switchDrawing||preview)return;stopSwitch(event);switchStart={...point(event),id:current()?.id};canvas.setPointerCapture(event.pointerId);},true);
+  canvas.addEventListener("pointermove",event=>{if(!switchStart)return;stopSwitch(event);draw();const p=point(event);context.save();context.setTransform(1,0,0,1,0,0);context.strokeStyle="#66e5ff";context.lineWidth=3;context.strokeRect(switchStart.x,switchStart.y,p.x-switchStart.x,p.y-switchStart.y);context.restore();},true);
+  canvas.addEventListener("pointerup",event=>{if(!switchStart)return;stopSwitch(event);const p=point(event),start=switchStart;switchStart=null;switchDrawing=false;const x=Math.max(0,Math.min(start.x,p.x)),y=Math.max(0,Math.min(start.y,p.y)),right=Math.min(1280,Math.max(start.x,p.x)),bottom=Math.min(720,Math.max(start.y,p.y));if(right-x<4||bottom-y<4)return sync();change(items=>{const item=items.find(i=>i.id===start.id);if(item)item.switch_area={x,y,width:right-x,height:bottom-y};});},true);
   canvas.onpointerdown=event=>{
     if(preview){notice("Önizlemede düzenleme kapalı. Kat planını uygula veya önizlemeyi kapat; sonra çiz.");return;}
     const at=point(event);
