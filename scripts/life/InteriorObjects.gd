@@ -35,7 +35,9 @@ func setup(system) -> void:
 
 static func valid(item: Variant) -> bool:
 	if not item is Dictionary: return false
-	if item.get("behavior","")=="stair" and item.get("target_floor",-1) not in [0,1]: return false
+	if item.get("behavior","")=="stair":
+		var target: Variant = item.get("target_floor",null)
+		if not (target is int or target is float) or not is_finite(float(target)) or float(target) not in [0.0,1.0]: return false
 	if item.has("effect") and not preload("res://scripts/life/InteriorEffects.gd").valid(item.effect): return false
 	if not item.get("id") is String or item.id.is_empty() or item.id.length()>80 or item.get("behavior") not in BEHAVIORS: return false
 	if item.has("layer") and item.layer not in RENDER_LAYERS: return false

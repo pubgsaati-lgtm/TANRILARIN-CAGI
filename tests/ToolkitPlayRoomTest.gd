@@ -8,7 +8,12 @@ func run() -> void:
 	var launcher = load("res://tools/ToolkitPlaytest.gd")
 	var identifier := "karakuyu.playtest_fixture"
 	game.life.interiors.rooms[identifier] = []
-	var ok: bool = not launcher.open_room(game,"missing")
+	var item: Dictionary = {"id":"stair_json","asset":"res://assets/packs/multiroom/stairs.png","behavior":"stair","target_floor":1,"x":500,"y":300,"width":100,"height":100,"angle":0,"z":0,"flip_x":false,"flip_y":false,"solid":false,"collision":{"width":20,"height":20}}
+	var parsed: Dictionary = JSON.parse_string(JSON.stringify(item))
+	var ok: bool = game.life.interiors.valid(parsed)
+	parsed.target_floor=1.5
+	ok = ok and not game.life.interiors.valid(parsed)
+	ok = ok and not launcher.open_room(game,"missing")
 	ok = ok and launcher.open_room(game,identifier)
 	ok = ok and game.inside_home and game.v07_home.visible and game.life.home_id==identifier
 	ok = ok and game.life.state.data.properties[identifier].owners==[-1]
