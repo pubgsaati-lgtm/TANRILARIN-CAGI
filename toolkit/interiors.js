@@ -2,6 +2,10 @@
   "use strict";
   const get=id=>document.getElementById(id),canvas=get("canvas"),context=canvas.getContext("2d"),model=StudioModel,mesh=InteriorWarp;
   const history=new model.History({schema_version:1,rooms:{}});
+  let persistedInteriors=null;
+  const draftKey="interior-studio-unsaved-v1";
+  function preserveDraft(){try{localStorage.setItem(draftKey,JSON.stringify({document:history.data,baseline:persistedInteriors,room,updated:Date.now()}));}catch{}}
+  const roomChanged=(a,b,key)=>["rooms","room_plans","collision_paths","window_lights"].some(field=>JSON.stringify(a?.[field]?.[key])!==JSON.stringify(b?.[field]?.[key]));
   let room=get("room").value,selected=[],drag=null,meshDrag=null,warpMode=false,preview=null,edited=false,collisionDrag=null,collisionSerial=0,seatMode="off",seatDrag=null;
   if(window.location&&typeof URLSearchParams!=="undefined"){
     const requested=new URLSearchParams(window.location.search).get("room");
@@ -51,7 +55,7 @@
   const current=()=>list().find(item=>selected.includes(item.id));
   const notice=text=>get("notice").textContent=text;
   const effect=item=>item.effect||(item.effect={kind:"none",x:0,y:0,scale:1,intensity:1,enabled:true});
-  function change(action){edited=true;preview=null;history.change(data=>{data.rooms[room]??=[];action(data.rooms[room],data);});sync();}
+  function change(action){edited=true;preview=null;history.change(data=>{data.rooms[room]??=[];action(data.rooms[room],data);});preserveDraft();sync();}
   function image(asset){
     if(!images.has(asset)){const picture=new Image();picture.onload=draw;picture.onerror=()=>notice("Görsel bulunamadı: "+asset);picture.src="/"+asset.slice(6).split("/").map(encodeURIComponent).join("/");images.set(asset,picture);}
     return images.get(asset);
@@ -652,6 +656,7 @@
     dy=Math.max(...drag.original.map(item=>55-item.y),Math.min(dy,...drag.original.map(item=>620-item.y)));
     for(const original of drag.original){const item=list().find(entry=>entry.id===original.id);item.x=original.x+dx;item.y=original.y+dy;}draw();
   };
+  canvas.addEventListener("pointerup",()=>{if(edited)preserveDraft();});
   canvas.onpointerup=()=>{if(lightDrag){lightDrag=null;sync();return;}if(resizeDrag){resizeDrag=null;sync();return;}if(seatDrag){
     const {kind,itemId,index,preview:box}=seatDrag;seatDrag=null;
     if(box){
@@ -718,16 +723,26 @@ get("save").onclick=async()=>{
   const errors=InteriorSchema.validate(history.data);
   if(errors.length)throw Error(errors.join(" / "));
   const routes=model.routes(list(),get("building").value,history.data.collision_paths?.[room]||[]);
-  if(routes.entryBlocked||routes.blocked.length)throw Error("Giriş veya etkileşim yolu kapalı. Nesneleri düzelt.");
+  const routeWarning=routes.entryBlocked||routes.blocked.length;
+  preserveDraft();
   control.disabled=true;notice("Oda kaydediliyor…");
   const savingRoom=room, snapshot=structuredClone(history.data), savedRoomJSON=JSON.stringify(snapshot.rooms[savingRoom]), savedPathsJSON=JSON.stringify(snapshot.collision_paths?.[savingRoom]||[]),savedLightsJSON=JSON.stringify(snapshot.window_lights?.[savingRoom]||[]);
-  const result=await StudioSave.save("interiors",snapshot,savingRoom);
+  let result;
+  const pending=Object.keys(snapshot.rooms).filter(key=>key===savingRoom||roomChanged(snapshot,persistedInteriors,key));
+  for(const key of pending){
+   result=await StudioSave.save("interiors",snapshot,key);
+   persistedInteriors??={};
+   for(const field of ["rooms","room_plans","collision_paths","window_lights"]){
+    if(snapshot[field]&&Object.hasOwn(snapshot[field],key)){persistedInteriors[field]??={};persistedInteriors[field][key]=structuredClone(snapshot[field][key]);}
+   }
+  }
   await window.RoomMaterials?.save(savingRoom);
-  const unchanged=room===savingRoom&&JSON.stringify(history.data.rooms[savingRoom])===savedRoomJSON&&JSON.stringify(history.data.collision_paths?.[savingRoom]||[])===savedPathsJSON&&JSON.stringify(history.data.window_lights?.[savingRoom]||[])===savedLightsJSON;
+  const unchanged=room===savingRoom&&[...new Set([...Object.keys(snapshot.rooms),...Object.keys(history.data.rooms)])].every(key=>!roomChanged(snapshot,history.data,key));
   edited=!unchanged;
-  notice(unchanged?"KAYDEDİLDİ ✓ "+result.path+" · Oda eşyaları projeye yazıldı.":"Oda kaydedildi, ancak açık odada yeni değişiklikler var. Yeniden KAYDET.");
+  if(unchanged){try{localStorage.removeItem(draftKey);}catch{}}else preserveDraft();
+  notice(unchanged?"KAYDEDİLDİ ✓ "+result.path+" · Düzenlenen katlar projeye yazıldı."+(routeWarning?" UYARI: bazı geçişler kapalı; döşemen yine de kaydedildi.":""):"Oda kaydedildi, ancak açık odada yeni değişiklikler var. Yeniden KAYDET.");
   return unchanged?savingRoom:null;
- }catch(error){notice("KAYDEDİLEMEDİ: "+error.message);}
+ }catch(error){preserveDraft();notice("KAYDEDİLEMEDİ: "+error.message);window.alert("Kayıt tamamlanamadı. Taslağın bu tarayıcıda korundu.\n"+error.message);}
  finally{control.disabled=false;}
 };
 get("play-game").onclick=async()=>{
@@ -748,8 +763,13 @@ get("export").onclick=()=>{
     const route=model.routes(list(),get("building").value,history.data.collision_paths?.[room]||[]);if((route.entryBlocked||route.blocked.length)&&!window.confirm("Geçiş yolu kapalı. Uyarıya rağmen dışa aktarılsın mı?"))return;
     const blob=new Blob([JSON.stringify(packet,null,2)],{type:"application/json"});if(blob.size>2000000)return notice("Paket 2 MB sınırını aşıyor.");const url=URL.createObjectURL(blob),anchor=document.createElement("a");anchor.href=url;anchor.download="interiors-bridge.json";anchor.click();URL.revokeObjectURL(url);
   };
-  Promise.all([StudioSave.load("interiors"),fetch("/content/living/bridge-revision.json").then(response=>response.json()).catch(()=>({revision:0}))]).then(([data,revision])=>{if(!edited&&!InteriorSchema.validate(data).length){for(const key of Object.keys(data.rooms))data.rooms[key]=data.rooms[key].map(model.furnitureDefaults);history.data=data;loadFloor();}get("revision").value=revision.revision;sync();}).catch(()=>{});
-  window.addEventListener("beforeunload",event=>{if(edited){event.preventDefault();event.returnValue="";}});
+  Promise.all([StudioSave.load("interiors"),fetch("/content/living/bridge-revision.json").then(response=>response.json()).catch(()=>({revision:0}))]).then(([data,revision])=>{if(!edited&&!InteriorSchema.validate(data).length){for(const key of Object.keys(data.rooms))data.rooms[key]=data.rooms[key].map(model.furnitureDefaults);persistedInteriors=structuredClone(data);history.data=data;
+try{const draft=JSON.parse(localStorage.getItem(draftKey)||"null");if(draft?.document&&!InteriorSchema.validate(draft.document).length&&window.confirm("Kaydedilmemiş oda taslağı bulundu. Geri yüklensin mi?")){for(const key of Object.keys(draft.document.rooms)){
+if(draft.baseline&&!roomChanged(draft.document,draft.baseline,key))continue;
+for(const field of ["rooms","room_plans","collision_paths","window_lights"]){if(draft.document[field]&&Object.hasOwn(draft.document[field],key)){history.data[field]??={};history.data[field][key]=draft.document[field][key];}}
+}edited=true;}}catch{}
+loadFloor();}get("revision").value=revision.revision;sync();}).catch(()=>{});
+  window.addEventListener("beforeunload",event=>{if(edited){preserveDraft();event.preventDefault();event.returnValue="";}});
   // Look up the selected Toolkit building type; worship rooms preview as mescit.
   async function loadFloor(){
     const selectedRoom=room,base=room.replace(/\.floor_\d+$/,""),index=Number(/\.floor_(\d+)$/.exec(room)?.[1]||0);

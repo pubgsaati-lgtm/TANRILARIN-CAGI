@@ -12,16 +12,19 @@ class Element{
   getContext(){return new Proxy({},{get:()=>()=>{}});}
   getBoundingClientRect(){return {left:0,top:0,width:1280,height:720};}
   setPointerCapture(){}
+  insertBefore(node){this.children.unshift(node);}
+  addEventListener(){}
   click(){this.onclick?.();}
 }
 const html=fs.readFileSync(require.resolve("../toolkit/interiors.html"),"utf8");
 for(const match of html.matchAll(/id="([^"]+)"/g)){const element=new Element();element.id=match[1];}
+elements.get("assets").parentElement=new Element();
 elements.get("room").value="karakuyu.founder_home";
 elements.get("grid").checked=true;elements.get("grid-size").value="16";elements.get("building").value="house";elements.get("revision").value="0";
 const events={};let confirmation=true,exported,serial=0;
 const environment={
  document:{getElementById:id=>elements.get(id),createElement:tag=>new Element(tag.toUpperCase()),createTextNode:text=>text},
- window:{addEventListener:(name,handler)=>events[name]=handler,confirm:()=>confirmation},
+ window:{addEventListener:(name,handler)=>events[name]=handler,confirm:()=>confirmation,alert:()=>{}},
  Option:class{constructor(text,value){this.text=text;this.value=value;this.selected=false;}},
  Image:class{constructor(){this.complete=true;this.naturalWidth=64;}},
  StudioModel:model,InteriorSchema:schema,ToolkitBridge:bridge,Blob,structuredClone,

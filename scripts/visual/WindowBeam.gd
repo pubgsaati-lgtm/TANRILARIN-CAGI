@@ -13,5 +13,7 @@ static func patches(window: Vector2, bounds: Rect2, sun: float, slant: float = 0
 			var b := start+Vector2(length*next*slant,length*next)
 			var polygon := PackedVector2Array([a,a+Vector2(17,0),b+Vector2(17,0),b])
 			for part in Geometry2D.intersect_polygons(polygon,clip):
+				# Clipping on a room edge can return a line or duplicate vertices.
+				if part.size()<3 or Geometry2D.triangulate_polygon(part).is_empty(): continue
 				result.append({"polygon":part,"alpha":pow(1.0-t,1.6)*0.75})
 	return result
