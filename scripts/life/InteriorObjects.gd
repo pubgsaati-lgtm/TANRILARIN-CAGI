@@ -151,6 +151,9 @@ func draw(canvas: CanvasItem, item: Dictionary) -> void:
 	if texture==null: return
 	texture = preload("res://scripts/visual/UnlitLampVisual.gd").texture(item,texture)
 	canvas.draw_set_transform(Vector2(item.x,item.y),deg_to_rad(float(item.angle)),Vector2(-1 if item.flip_x else 1,-1 if item.flip_y else 1))
+	var finish=preload("res://scripts/visual/FurnitureFinish.gd")
+	var tint: Color=finish.tint(canvas)
+	finish.shadow(canvas,item)
 	if item.has("warp") and item.warp is Array and item.warp.size()==9:
 		# Render the same four quads/eight textured triangles used by Toolkit.
 		# Local coordinates are centred on the asset; UV coordinates use pixels.
@@ -165,9 +168,9 @@ func draw(canvas: CanvasItem, item: Dictionary) -> void:
 					for index in triangle:
 						corners.append(Vector2(float(item.warp[index][0]),float(item.warp[index][1])))
 						uvs.append(Vector2(float(index%3)*texture_size.x/2.0,float(floori(float(index)/3.0))*texture_size.y/2.0))
-					canvas.draw_polygon(corners,PackedColorArray([Color.WHITE,Color.WHITE,Color.WHITE]),uvs,texture)
+					canvas.draw_polygon(corners,PackedColorArray([tint,tint,tint]),uvs,texture)
 	else:
-		canvas.draw_texture_rect(texture,Rect2(-Vector2(item.width,item.height)/2,Vector2(item.width,item.height)),false)
+		canvas.draw_texture_rect(texture,Rect2(-Vector2(item.width,item.height)/2,Vector2(item.width,item.height)),false,tint)
 	preload("res://scripts/life/InteriorEffects.gd").draw(canvas,item,canvas.effect_time,canvas.fire_lit)
 	canvas.draw_set_transform(Vector2.ZERO)
 
