@@ -251,7 +251,7 @@ static func stair_cutouts(floor: Dictionary) -> Array[Rect2]:
 	for stair in floor.get("stairs",[]):
 		if stair.get("baked",false):
 			var r: Rect2 = area(stair.rect)
-			result.append(Rect2(r.position-Vector2(8,90),r.size+Vector2(16,98)))
+			result.append(area(stair.cutout) if stair.has("cutout") else Rect2(r.position-Vector2(8,90),r.size+Vector2(16,98)))
 	return result
 
 static func draw(home) -> void:

@@ -53,7 +53,7 @@
    c.globalCompositeOperation='multiply';c.fillStyle=settings.tint||'#ffffff';c.fillRect(0,0,layer.width,layer.height);if(slot==='wall'){c.globalCompositeOperation='destination-out';for(const [x,y,w,h] of [[423,91,86,76],[713,91,86,76]])c.clearRect(x-area[0],y-area[1],w,h);}
    if(surfaces.size>8)surfaces.clear();surfaces.set(signature,layer);}
    ctx.save();ctx.beginPath();ctx.rect(area[0],area[1],area[2],area[3]);
-   for(const stair of floorPlan?.stairs||[]){if(!stair.baked)continue;const [x,y,w,h]=stair.rect;ctx.rect(x-8,y-90,w+16,h+98);}
+   for(const stair of floorPlan?.stairs||[]){if(!stair.baked)continue;const [x,y,w,h]=stair.rect;const cut=stair.cutout||[x-8,y-90,w+16,h+98];ctx.rect(...cut);}
    ctx.clip('evenodd');ctx.drawImage(layer,area[0],area[1]);ctx.restore();
   }
  }
