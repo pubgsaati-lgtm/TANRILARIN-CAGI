@@ -1,5 +1,6 @@
 extends Node2D
 var game
+var panel_weather := "auto"
 var pending_tea := false
 var elapsed := 0.0
 var signature := ""
@@ -17,6 +18,14 @@ static func read_settings() -> Dictionary:
 		var nonce=parsed.command_id
 		if not (nonce is int or nonce is float) or not is_finite(float(nonce)) or float(nonce)<0 or float(nonce)!=floorf(float(nonce)) or float(nonce)>9007199254740991: return fallback
 	return parsed
+func set_panel_hour(hour: int) -> void:
+	var forward := fposmod(float(clampi(hour,0,23))*60.0-float(game.minute),1440.0)
+	if forward>0: game._advance_time(forward)
+	game.v07_home.queue_redraw()
+
+func set_panel_weather(value: String) -> void:
+	if value in ["auto","clear","cloudy","rain","snow","fog"]: panel_weather=value
+
 func _ready() -> void:
 	var path=ProjectSettings.globalize_path("user://")
 	if not ("toolkit-play-" in path or "conversation-play-" in path): set_process(false); return
@@ -53,8 +62,15 @@ func _process(delta: float) -> void:
 			game.omens.rules.set_amount("core.herb",30)
 			game._toast(life.lodge.assign_job(int(life.lodge.workers()[0]),"tea").reason)
 
-	if settings.weather=="rain": game.climate.set_rain_override(10,0)
-	elif settings.weather=="clear": game.climate.rain_remaining=0; game.climate.rain=0; game.climate.snowfall=0
+	var weather: String = str(settings.weather) if panel_weather=="auto" else panel_weather
+	if panel_weather!="auto":
+		game.climate.rain=1.0 if weather=="rain" else 0.0
+		game.climate.snowfall=1.0 if weather=="snow" else 0.0
+		game.climate.fog=0.8 if weather=="fog" else 0.0
+		game.climate.clouds=0.85 if weather in ["cloudy","rain","snow"] else 0.0
+		game.climate.rain_remaining=0
+	if weather=="rain": game.climate.set_rain_override(10,0)
+	elif weather=="clear": game.climate.rain_remaining=0; game.climate.rain=0; game.climate.snowfall=0
 	queue_redraw()
 func _draw() -> void:
 	if not preload("res://scripts/life/TestTargetOverlay.gd").enabled or game.inside_home: return

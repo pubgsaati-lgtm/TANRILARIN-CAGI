@@ -19,6 +19,18 @@ func run() -> void:
 	ok = ok and game.life.state.data.properties[identifier].owners==[-1]
 	game.life.state.data.properties[identifier].building_kind = "dergah"
 	ok = ok and game.v07_home.studio_authored() and game.v07_home.interior_walls().is_empty()
+	var controls=preload("res://tools/LodgeTestControls.gd").new()
+	controls.game=game
+	game.add_child(controls)
+	controls.settings={"weather":"auto"}
+	controls.set_panel_weather("snow")
+	controls._process(0.01)
+	ok = ok and game.climate.snowfall==1.0 and game.climate.rain==0.0
+	controls.set_panel_weather("clear")
+	controls._process(0.01)
+	ok = ok and game.climate.snowfall==0.0 and game.climate.fog==0.0
+	controls.set_panel_hour(12)
+	ok = ok and is_equal_approx(float(game.minute),720.0)
 	game._v07_home_action("exit",{})
 	ok = ok and not game.inside_home
 	game.free()

@@ -85,7 +85,7 @@ func _process(delta: float) -> void:
 
 func build_controls() -> void:
 	var button := Button.new()
-	button.text = "IŞIK / YAĞMUR"
+	button.text = "IŞIK / HAVA"
 	button.tooltip_text = "Lambaları ve yağmur sesini ayarla"
 	button.position = Vector2(1080,76)
 	button.size = Vector2(164,32)
@@ -100,6 +100,7 @@ func build_controls() -> void:
 	panel.add_child(column)
 	var ambience_label=Label.new()
 	ambience_label.text="Ortam sesleri"
+	build_preview_controls(column)
 	column.add_child(ambience_label)
 	var ambience_gain=HSlider.new()
 	ambience_gain.max_value=1.0
@@ -156,3 +157,30 @@ func _exit_tree() -> void:
 		player.bus = &"Master"
 	var index := AudioServer.get_bus_index(bus_name)
 	if index>0: AudioServer.remove_bus(index)
+
+func preview_controller():
+	if room.life==null or room.life.game==null: return null
+	for child in room.life.game.get_children():
+		if child.has_method("set_panel_hour") and child.has_method("set_panel_weather"): return child
+	return null
+
+func build_preview_controls(column: VBoxContainer) -> void:
+	# Available in isolated toolkit runs, never changes a normal player's clock.
+	var path := ProjectSettings.globalize_path("user://")
+	if not ("toolkit-play-" in path or "conversation-play-" in path): return
+	var title := Label.new()
+	title.text="DENEME · Saat / hava"
+	column.add_child(title)
+	var hours := OptionButton.new()
+	for name in ["Saat seç…","Sabah · 08:00","Öğle · 12:00","Akşam · 18:00","Gece · 23:00"]: hours.add_item(name)
+	hours.tooltip_text="Deneme dünyasında zamanı ileri alır; NPC yaşamı da ilerler."
+	column.add_child(hours)
+	hours.item_selected.connect(func(index):
+		var controller=preview_controller()
+		if controller!=null and index>0: controller.set_panel_hour([8,12,18,23][index-1]))
+	var weather := OptionButton.new()
+	for name in ["Toolkit hava ayarı","Açık","Bulutlu","Yağmur","Kar","Sis"]: weather.add_item(name)
+	column.add_child(weather)
+	weather.item_selected.connect(func(index):
+		var controller=preview_controller()
+		if controller!=null: controller.set_panel_weather(["auto","clear","cloudy","rain","snow","fog"][index]))
