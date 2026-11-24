@@ -71,6 +71,8 @@ function validate(data){
  if(item.kind==='spawn'&&!['player','visitor'].includes(item.role))errors.push('Başlangıç rolü player / visitor olmalı.');
  if(item.kind==='road'&&item.solid)errors.push(item.id+': yol çarpışması kapalı olmalı.');
  if(item.kind==='door'&&(item.solid||!id(item.building_id)))errors.push(item.id+': kapı için geçerli bina bağlantısı gerekli.');
+ if(item.model_3d!==undefined&&(item.kind!=='building'||!Number.isInteger(item.model_3d)||!num(item.model_3d,0,15)))errors.push(item.id+': 3D model 0–15 arasında tam sayı olmalı.');
+ if(item.scale_3d!==undefined&&(item.kind!=='building'||!num(item.scale_3d,0.5,2)))errors.push(item.id+': 3D ölçek 0.5–2 arasında olmalı.');
  if(item.collision_custom!==undefined&&typeof item.collision_custom!=='boolean')errors.push(item.id+': çizimli çarpışma seçimi geçersiz.');
  if(item.ready_preset!==undefined&&(item.kind!=='building'||!['village','farm','merchant','tailor','carpenter','herbalist','dergah','rich_1','rich_2','rich_3','rich_4','rich_5','normal_1','normal_2','normal_3','dergah_2floor','anatolian_1','anatolian_2','anatolian_3','anatolian_4','anatolian_5'].includes(item.ready_preset)))errors.push(item.id+': hazır bina türü geçersiz.');
  if(item.staff_capacity!==undefined&&(item.kind!=='building'||!Number.isInteger(item.staff_capacity)||item.staff_capacity<0||item.staff_capacity>12))errors.push(item.id+': çalışan kapasitesi 0–12 olmalı.');

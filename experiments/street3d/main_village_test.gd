@@ -68,6 +68,11 @@ func run():
  check(large>=0 and float(village.building_catalog[large].width)>=9.0,"Long manor is still squeezed to cottage size")
  check(village.world.has_node("TexturedVillageTrees"),"Textured tree model was not installed")
  check(village.tree_points.size()>0,"No village trees placed")
+ check(village.grass_material!=null,"Grass material missing from main village")
+ var grass=village.world.get_children().filter(func(n):return str(n.name).begins_with("Grass_"))
+ check(not grass.is_empty(),"No real 3D grass in main village")
+ check(grass.all(func(n):return n.visibility_range_end==0 or n.visibility_range_end>120),"Orthographic camera hides grass")
+
  var widths={}
  for i in range(village.map_buildings.size()):
   if village.map_buildings[i].get("portal",false): continue

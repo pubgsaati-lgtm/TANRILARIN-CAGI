@@ -1,5 +1,6 @@
 extends "realistic_street.gd"
 const MAP=preload("village_map.gd")
+const BUILDING_GEOMETRY=preload("building_geometry.gd")
 # Atlas padding is not physical height: HQ bodies occupy ~88px in 128px
 # cells, while the legacy normalized bodies occupy 52px in 64px cells.
 const ADULT_HEIGHT=1.45
@@ -10,6 +11,8 @@ const SHARED=preload("res://scripts/visual/SharedCharacterAnimation.gd")
 var map_buildings: Array=[]
 var map_roads: Array=[]
 var footprints: Array[Rect2]=[]
+var building_solids: Array[Dictionary]=[]
+var grass_material: ShaderMaterial
 var npc_views: Array=[]
 var model_cache: Dictionary={}
 var bounds_cache: Dictionary={}
@@ -119,6 +122,7 @@ func _plan_houses() -> void:
     collect_materials(model_cache[key])
    var bounds: AABB=bounds_cache[key]
    entry["depth"]=bounds.size.z*float(entry.width)/maxf(bounds.size.x,.001)
+   entry["shape"]=BUILDING_GEOMETRY.placement(MAP.ground(entry.door),float(entry.width),float(entry.depth),float(entry.get("angle",0)))
   building_catalog.append(source)
   houses.append({"c":MAP.ground(entry.door),"tan":Vector2.RIGHT,"church":false})
   room_ids.append(str(entry.id))
@@ -142,13 +146,16 @@ func _build_houses() -> void:
   entry.width=bounds.size.x*factor
   entry.depth=bounds.size.z*factor
   var door=MAP.ground(map_buildings[i].door)
-  var c=door-Vector2(0,float(entry.depth)*.5+.85)
+  var shape: Dictionary=map_buildings[i].shape
+  var c: Vector2=shape.center
   houses[i].c=c
-  entry.door=[0,float(entry.depth)*.5+.85]
+  entry.door=[shape.offset.x,shape.offset.y]
+  holder.rotation.y=-float(shape.angle)
+  building_solids.append(shape)
   holder.position=Vector3(c.x,height(c.x,c.y),c.y)
   holder.name="Building_"+str(i)
   world.add_child(holder)
-  footprints.append(Rect2(c-Vector2(float(entry.width),float(entry.depth))*.5,Vector2(float(entry.width),float(entry.depth))).grow(.15))
+  footprints.append(shape.rect.grow(.15))
   var lamp=OmniLight3D.new()
   lamp.position=door_position(i)+Vector3(0,1.7,-.4)
   lamp.light_color=Color(1,.64,.34)
@@ -179,7 +186,8 @@ func _build_houses() -> void:
   material.albedo_color=Color(.34,.31,.26)
   material.roughness=.94
   apron.material_override=material
-  apron.position=door_position(i)+Vector3(0,-.025,-.35)
+  apron.rotation.y=-deg_to_rad(float(map_buildings[i].get("angle",0)))
+  apron.position=door_position(i)+Vector3(0,-.025,-.35).rotated(Vector3.UP,apron.rotation.y)
   world.add_child(apron)
 
 func height(_x: float,_z: float) -> float: return 0.0
@@ -217,9 +225,10 @@ func _ground_color(p: Vector2,_h: float) -> Color:
  var contact=1.0
  for entry in map_buildings:
   if entry.get("portal",false): continue
-  var door=MAP.ground(entry.door)
-  var rect=Rect2(door-Vector2(float(entry.width)*.5,float(entry.depth)+.85),Vector2(float(entry.width),float(entry.depth)))
-  var edge=p.distance_to(p.clamp(rect.position,rect.end))
+  var shape: Dictionary=entry.shape
+  var local=(p-Vector2(shape.center)).rotated(-float(shape.angle))
+  var half: Vector2=shape.half
+  var edge=local.distance_to(local.clamp(-half,half))
   contact=minf(contact,.84+.16*smoothstep(0,.85,edge))
  return Color(road,field,paving,contact)
 func _setup_materials() -> void:
@@ -248,8 +257,8 @@ func can_walk(p: Vector3) -> bool:
  var mp=to_map(p)
  if not Rect2(20,20,game.world.world_size.x-40,game.world.world_size.y-40).has_point(mp): return false
  var point=Vector2(p.x,p.z)
- for rect in footprints:
-  if rect.has_point(point): return false
+ for shape in building_solids:
+  if BUILDING_GEOMETRY.contains(shape,point): return false
  for tree in tree_points:
   if point.distance_to(tree)<.32: return false
  return true
@@ -398,6 +407,9 @@ func ui_busy() -> bool:
  return game._dialog_active() or game.life.quick.visible or game.life.panel.visible or game.v07_hub.visible or game.v08_panel.visible or game.life.village_map.visible or game.utility_popup.visible
 func _update_sun() -> void:
  super._update_sun()
+ if grass_material!=null:
+  grass_material.set_shader_parameter("snow",snow)
+  grass_material.set_shader_parameter("wet",wet)
  help.text="SOL TIK: yürü / kişi / kapı · E: kapıyı kullan · Sağ sürükle: kamera · Space: karakter · Q/Z: döndür · Tekerlek: zoom"
 func _input(event: InputEvent) -> void:
  if handle_camera_input(event): return
@@ -495,6 +507,7 @@ func _leaf_mesh() -> ArrayMesh:
 func _build_trees() -> void:
  leaf_material.shader=preload("tree_foliage.gdshader")
  preload("textured_village_trees.gd").build(self)
+ grass_material=preload("village_grass.gd").build(self)
 
 func track_player_camera(_delta: float) -> void:
  if camera_follow_held: target=actor.position

@@ -176,6 +176,14 @@ static func valid(value: Variant) -> bool:
 			if item.kind=="spawn" and item.get("role") not in ["player","visitor"]: return false
 			if item.kind=="road" and item.solid: return false
 			if item.kind=="door" and (item.solid or not item.get("building_id") is String or str(item.building_id).is_empty()): return false
+			if item.has("model_3d"):
+				var model: Variant = item.model_3d
+				if item.kind!="building" or not (model is int or model is float): return false
+				if not is_finite(model) or model != floor(model) or model<0 or model>15: return false
+			if item.has("scale_3d"):
+				var model_scale: Variant = item.scale_3d
+				if item.kind!="building" or not (model_scale is int or model_scale is float): return false
+				if not is_finite(model_scale) or model_scale<0.5 or model_scale>2.0: return false
 			if item.has("ready_preset"):
 				var preset_id: Variant = item.ready_preset
 				var ready: Dictionary = preload("res://scripts/life/ReadyBuildings.gd").catalog()

@@ -4,11 +4,11 @@ const ORIGIN=Vector2(1248,832)
 const SCALE=24.0
 static func ground(at: Vector2) -> Vector2: return (at-ORIGIN)/SCALE
 static func map_point(at: Vector2) -> Vector2: return at*SCALE+ORIGIN
-static func buildings(game) -> Array:
+static func buildings(game, candidate: Dictionary = {}) -> Array:
  var result: Array=[]
  var region: String=game.life_state.data.region_id
  var properties: Dictionary=game.life_state.data.properties
- var document=EDITOR.read_document()
+ var document=EDITOR.read_document() if candidate.is_empty() else candidate
  # Keep existing IDs and exact door coordinates; no new deeds or households.
  var ids=properties.keys()
  ids.sort()
@@ -22,7 +22,7 @@ static func buildings(game) -> Array:
   if str(id).begins_with(region+".home_"):
    var number=int(str(id).get_slice("home_",1))
    door=game.world.home_door(number)
-  for linked in EDITOR.linked_doors(region):
+  for linked in EDITOR.linked_doors(region,document):
    if linked.id==id: door=linked.position
   var model=posmod(hash(str(id)),10)
   if str(id).begins_with(region+".home_"): model=int(str(id).get_slice("home_",1))%10
@@ -32,14 +32,31 @@ static func buildings(game) -> Array:
   result.append({"id":str(id),"name":str(p.get("name","Ev")),"door":door,"model":model,"width":5.2,"visit":""})
  # Native workshops and authored decorative buildings retain their map locations.
  for native in EDITOR.native_world_buildings():
-  var at=EDITOR.native_point(region,str(native.id),Vector2(native.x,native.y))+Vector2(0,34)
+  var at=EDITOR.native_point(region,str(native.id),Vector2(native.x,native.y),document)+Vector2(0,34)
   if result.any(func(e): return e.door.distance_to(at)<45): continue
   result.append({"id":region+"."+str(native.room_id),"name":str(native.name),"door":at,"model":int(native.style)%10,"width":5.2,"visit":""})
  for item in document.regions.get(region,[]):
   if item.get("kind","")!="building": continue
   var at=Vector2(float(item.x),float(item.y)+30)
-  if result.any(func(e): return e.door.distance_to(at)<60): continue
-  result.append({"id":region+".toolkit_"+str(item.id),"name":str(item.get("name","Bina")),"door":at,"model":posmod(hash(str(item.id)),10),"width":5.2,"visit":""})
+  var identifier=region+".toolkit_"+str(item.id)
+  var matching=result.filter(func(e): return e.id==identifier)
+  if matching.is_empty():
+   # Legacy PNG decor kept its proximity rule. Explicit 3D placements never
+   # disappear merely because a neighboring authored building is nearby.
+   if not item.has("model_3d") and result.any(func(e): return e.door.distance_to(at)<60): continue
+   var added={"id":identifier,"name":str(item.get("name","Bina")),"door":at,"model":posmod(hash(str(item.id)),10),"width":5.2,"visit":""}
+   result.append(added)
+   matching.append(added)
+  if item.has("model_3d"):
+   var entry: Dictionary=matching[0]
+   entry.model=int(item.model_3d)
+   entry["scale_3d"]=float(item.get("scale_3d",1.0))
+   entry["angle"]=float(item.get("angle",0))
+   entry.door=at
+   for linked in document.regions.get(region,[]):
+    if linked.get("kind","")=="door" and linked.get("building_id","")==str(item.id):
+     entry.door=Vector2(float(linked.x),float(linked.y))
+     break
  # Shop/house visitors still go through the original access/knock system.
  for id in game.life.visits.doors:
   var door: Dictionary=game.life.visits.doors[id]
@@ -56,7 +73,7 @@ static func buildings(game) -> Array:
  var sizes: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://experiments/street3d/assets/trellis/village_sizes.json"))
  for entry in result:
   if not entry.get("portal",false):
-   entry.width=float(sizes.get("plot_widths",{}).get(str(entry.id),sizes.widths[int(entry.model)]))
+   entry.width=float(sizes.widths[int(entry.model)])*float(entry.scale_3d) if entry.has("scale_3d") else float(sizes.get("plot_widths",{}).get(str(entry.id),sizes.widths[int(entry.model)]))
  return result
 static func roads(region: String) -> Array:
  var result: Array=[]
