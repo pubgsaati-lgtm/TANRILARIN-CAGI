@@ -15,10 +15,10 @@ func run():
  await process_frame
  village.set_process(false)
  village.game.set_process(false)
- check(village.actor.pixel_size*88>=1.0 and village.actor.pixel_size*88<=1.2,"Player scale does not match house doors")
+ check(absf(village.actor.pixel_size*88-village.ADULT_HEIGHT)<.02,"Player scale does not match house doors")
  for view in village.npc_views:
   var body_pixels=52 if str(view.animation.actor).is_empty() else 89
-  check(absf(view.sprite.pixel_size*body_pixels-1.1)<.12,"NPC atlas resolution changed body height")
+  check(absf(view.sprite.pixel_size*body_pixels-village.ADULT_HEIGHT)<.12,"NPC atlas resolution changed body height")
  check(village.map_buildings.filter(func(e): return not e.get("portal",false)).all(func(e): return e.width>=5.0),"Buildings still use miniature width")
  check(village.game.villagers.size()==10,"Expected the ten real villagers")
  check(village.npc_views.size()==10,"Expected ten projected NPCs")
@@ -58,6 +58,12 @@ func run():
   if str(entry.visit).is_empty(): continue
   var access=village.game.life.visits.door_point(village.game.life.visits.doors[entry.visit])
   check(village.to_map(village.door_position(i)).distance_to(access)<=90,"Service outside access radius: "+str(entry.visit))
+ var walk_start=village.actor.position
+ village.move_player(Vector2.RIGHT,.2)
+ var travelled=village.actor.position.distance_to(walk_start)
+ check(travelled>.15 and travelled<.32,"3D player still moves at running speed: "+str(travelled))
+ village.actor.position=walk_start
+ check(village.terrain_material.shader.resource_path.ends_with("village_ground.gdshader"),"Main village still uses hard terrain transitions")
  var original_path=village.game.active_save_path
  village.actor.position=start
  village.game.player.position=expected

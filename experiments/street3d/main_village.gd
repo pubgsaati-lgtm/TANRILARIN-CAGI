@@ -2,7 +2,8 @@ extends "realistic_street.gd"
 const MAP=preload("village_map.gd")
 # Atlas padding is not physical height: HQ bodies occupy ~88px in 128px
 # cells, while the legacy normalized bodies occupy 52px in 64px cells.
-const ADULT_HEIGHT=1.1
+const ADULT_HEIGHT=1.45
+const WALK_SPEED=1.35
 const HQ_PIXEL_SIZE=ADULT_HEIGHT/88.0
 const LEGACY_PIXEL_SIZE=ADULT_HEIGHT/52.0
 const SHARED=preload("res://scripts/visual/SharedCharacterAnimation.gd")
@@ -198,31 +199,34 @@ func road_dist(p: Vector2) -> float:
  for path in map_roads: best=minf(best,dist_to_polyline(p,path))
  return best
 func _ground_color(p: Vector2,_h: float) -> Color:
- var c=Color(.36,.48,.25)
- if road_dist(p)<1.25: c=Color(.47,.38,.27)
+ # Vertex channels carry blend weights, not baked colors. Geometry stays flat.
+ var road=1.0-smoothstep(.65,1.85,road_dist(p)+color_noise.get_noise_2dv(p)*.35)
  var mp=MAP.map_point(p)
- if Rect2(1430,1342,286,191).has_point(mp) or Rect2(1780,1440,232,135).has_point(mp): c=Color(.32,.27,.18)
- return c
+ var field=0.0
+ for area in [Rect2(1430,1342,286,191),Rect2(1780,1440,232,135)]:
+  var closest=mp.clamp(area.position,area.end)
+  field=maxf(field,1.0-smoothstep(0,22,mp.distance_to(closest)))
+ var square=(mp-Vector2(1250,812))/Vector2(250,180)
+ var paving=1.0-smoothstep(.85,1.08,square.length()+color_noise.get_noise_2dv(p)*.055)
+ var contact=1.0
+ for entry in map_buildings:
+  if entry.get("portal",false): continue
+  var door=MAP.ground(entry.door)
+  var rect=Rect2(door-Vector2(float(entry.width)*.5,4.8),Vector2(float(entry.width),4.0))
+  var edge=p.distance_to(p.clamp(rect.position,rect.end))
+  contact=minf(contact,.84+.16*smoothstep(0,.85,edge))
+ return Color(road,field,paving,contact)
+func _setup_materials() -> void:
+ super._setup_materials()
+ terrain_material.shader=preload("village_ground.gdshader")
+ for pair in [["grass_tex","c_grass2.png"],["meadow_tex","c_meadow.png"],["dirt_tex","c_dirt.png"],["gravel_tex","c_gravel.png"],["soil_tex","c_plowed.png"]]:
+  var path=PACK+"terrain/"+pair[1]
+  var img: Image=load(path).get_image() if ResourceLoader.exists(path) else Image.load_from_file(path)
+  img.generate_mipmaps()
+  terrain_material.set_shader_parameter(pair[0],ImageTexture.create_from_image(img))
 func _build_terrain() -> void:
+ # Plaza, paths and lawns now share one surface: no floating oval or hard seam.
  super._build_terrain()
- # Same village square and road shapes, with the game's stone texture.
- var center=MAP.ground(Vector2(1250,812))
- var mesh=CylinderMesh.new()
- mesh.top_radius=1
- mesh.bottom_radius=1
- mesh.height=.025
- mesh.radial_segments=64
- var square=MeshInstance3D.new()
- square.mesh=mesh
- square.scale=Vector3(250/MAP.SCALE,1,180/MAP.SCALE)
- square.position=Vector3(center.x,.005,center.y)
- var material=StandardMaterial3D.new()
- material.albedo_texture=load("res://assets/visual/materials/stone.png")
- material.uv1_scale=Vector3(6,5,1)
- material.albedo_color=Color(.65,.65,.62)
- material.roughness=.94
- square.material_override=material
- world.add_child(square)
 func _blocked(p: Vector2) -> bool:
  var mp=MAP.map_point(p)
  if not Rect2(15,15,game.world.world_size.x-30,game.world.world_size.y-30).has_point(mp): return true
@@ -262,6 +266,9 @@ func install_npc_navigation() -> void:
   for x in range(grid.region.size.x): grid.set_point_solid(Vector2i(x,y),not can_walk(to_world(Vector2(x*32+16,y*32+16))))
  for npc in game.villagers:
   npc.process_mode=Node.PROCESS_MODE_ALWAYS
+  # Map pixels use a different scale from the old 2D rendering; compensate
+  # the global walk multiplier without changing saved NPC identity/settings.
+  npc.walk_speed=float(npc.data.get("walk_speed",65))*.36
   npc.set_path_solver(Callable(self,"map_route"))
   npc.walk_validator=func(point: Vector2): return can_walk(to_world(point))
   npc.position=to_map(safe_world(npc.position))
@@ -469,3 +476,6 @@ func _setup_view() -> void:
  # WebGL drivers may reject the multisampled 3D back buffer. The native
  # renderer keeps MSAA; the browser uses full-resolution linear rendering.
  if OS.has_feature("web"): sub.msaa_3d=Viewport.MSAA_DISABLED
+
+func move_player(input: Vector2,delta: float) -> void:
+ super.move_player(input,delta*WALK_SPEED/4.5)
