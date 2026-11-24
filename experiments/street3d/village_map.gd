@@ -53,10 +53,10 @@ static func buildings(game) -> Array:
    # Multiple services never disappear into the nearest building. Each real
    # door keeps its own target and access radius, without duplicating a model.
    result.append({"id":"visit:"+str(id),"name":str(door.get("name","Kapı")),"door":at,"access_point":at,"model":0,"width":0.0,"visit":str(id),"portal":true})
+ var sizes: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://experiments/street3d/assets/trellis/village_sizes.json"))
  for entry in result:
-  if not entry.get("portal",false) and int(entry.model)==5:
-   entry.width=9.4
-   entry["max_depth"]=8.7
+  if not entry.get("portal",false):
+   entry.width=float(sizes.get("plot_widths",{}).get(str(entry.id),sizes.widths[int(entry.model)]))
  return result
 static func roads(region: String) -> Array:
  var result: Array=[]

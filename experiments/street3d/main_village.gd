@@ -111,6 +111,14 @@ func _plan_houses() -> void:
   var source: Dictionary=catalog[int(entry.model)].duplicate(true)
   source.width=entry.width
   source.id=entry.id
+  if not entry.get("portal",false):
+   var key: String=source.file
+   if not model_cache.has(key):
+    model_cache[key]=load_model("res://experiments/street3d/assets/trellis/"+key)
+    bounds_cache[key]=model_bounds(model_cache[key],Transform3D.IDENTITY)
+    collect_materials(model_cache[key])
+   var bounds: AABB=bounds_cache[key]
+   entry["depth"]=bounds.size.z*float(entry.width)/maxf(bounds.size.x,.001)
   building_catalog.append(source)
   houses.append({"c":MAP.ground(entry.door),"tan":Vector2.RIGHT,"church":false})
   room_ids.append(str(entry.id))
@@ -123,13 +131,9 @@ func _build_houses() -> void:
    entry.door=[0,0]
    continue
   var key: String=entry.file
-  if not model_cache.has(key):
-   model_cache[key]=load_model("res://experiments/street3d/assets/trellis/"+key)
-   bounds_cache[key]=model_bounds(model_cache[key],Transform3D.IDENTITY)
-   collect_materials(model_cache[key])
   var model: Node3D=model_cache[key].duplicate()
   var bounds: AABB=bounds_cache[key]
-  var factor=minf(float(entry.width)/maxf(bounds.size.x,.001),float(map_buildings[i].get("max_depth",4.8))/maxf(bounds.size.z,.001))
+  var factor=float(entry.width)/maxf(bounds.size.x,.001)
   var center=bounds.position+bounds.size*.5
   var holder=Node3D.new()
   holder.add_child(model)
@@ -214,7 +218,7 @@ func _ground_color(p: Vector2,_h: float) -> Color:
  for entry in map_buildings:
   if entry.get("portal",false): continue
   var door=MAP.ground(entry.door)
-  var rect=Rect2(door-Vector2(float(entry.width)*.5,4.8),Vector2(float(entry.width),4.0))
+  var rect=Rect2(door-Vector2(float(entry.width)*.5,float(entry.depth)+.85),Vector2(float(entry.width),float(entry.depth)))
   var edge=p.distance_to(p.clamp(rect.position,rect.end))
   contact=minf(contact,.84+.16*smoothstep(0,.85,edge))
  return Color(road,field,paving,contact)
@@ -234,8 +238,11 @@ func _blocked(p: Vector2) -> bool:
  if not Rect2(15,15,game.world.world_size.x-30,game.world.world_size.y-30).has_point(mp): return true
  if road_dist(p)<2.2 or p.distance_to(MAP.ground(Vector2(1250,812)))<12: return true
  if Rect2(1400,1300,650,300).has_point(mp): return true
- for house in houses:
-  if p.distance_to(house.c)<6: return true
+ for rect in footprints:
+  if rect.grow(3.5).has_point(p): return true
+ for i in range(houses.size()):
+  var door=door_position(i)
+  if p.distance_to(Vector2(door.x,door.z))<3.5: return true
  return false
 func can_walk(p: Vector3) -> bool:
  var mp=to_map(p)
@@ -487,7 +494,7 @@ func _leaf_mesh() -> ArrayMesh:
  return preload("village_trees.gd").leaf_mesh(leaf_material)
 func _build_trees() -> void:
  leaf_material.shader=preload("tree_foliage.gdshader")
- preload("village_trees.gd").build(self)
+ preload("textured_village_trees.gd").build(self)
 
 func track_player_camera(_delta: float) -> void:
  if camera_follow_held: target=actor.position

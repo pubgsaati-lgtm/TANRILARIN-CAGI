@@ -66,7 +66,15 @@ func run():
  check(village.terrain_material.shader.resource_path.ends_with("village_ground.gdshader"),"Main village still uses hard terrain transitions")
  var large=village.room_ids.find("karakuyu.home_5")
  check(large>=0 and float(village.building_catalog[large].width)>=9.0,"Long manor is still squeezed to cottage size")
- check(village._leaf_mesh().get_aabb().size.length()<.4,"Trees still use oversized flat leaf cards")
+ check(village.world.has_node("TexturedVillageTrees"),"Textured tree model was not installed")
+ check(village.tree_points.size()>0,"No village trees placed")
+ var widths={}
+ for i in range(village.map_buildings.size()):
+  if village.map_buildings[i].get("portal",false): continue
+  var requested=float(village.map_buildings[i].width)
+  widths[requested]=true
+  check(absf(float(village.building_catalog[i].width)-requested)<.02,"Model squeezed by a shared depth cap")
+ check(widths.size()>=5,"Buildings still have one shared width")
  check(village.has_method("track_player_camera"),"Camera still permanently follows the player")
  if village.has_method("track_player_camera"):
   var camera_start=village.target

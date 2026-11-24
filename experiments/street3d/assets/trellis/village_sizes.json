@@ -1,0 +1,26 @@
+{
+  "description": "Uniform model scale from facade width; preserve authored proportions and door coordinates. Dimensions in village world units.",
+  "widths": [
+    8.0,
+    5.4,
+    6.4,
+    5.2,
+    7.2,
+    11.4,
+    5.0,
+    7.2,
+    5.2,
+    5.0,
+    9.0,
+    6.0,
+    7.6,
+    7.2,
+    5.6,
+    5.6
+  ],
+  "plot_widths": {
+    "karakuyu.native_legacy_4": 5.8,
+    "karakuyu.native_legacy_6": 6.0
+  },
+  "plot_notes": "Compact versions on two existing narrow plots keep neighboring authored entrances clear."
+}
