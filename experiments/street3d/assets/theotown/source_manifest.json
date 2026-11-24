@@ -1,0 +1,96 @@
+{
+  "source_project": "denemetheotown",
+  "models": [
+    {
+      "file": "source_d76cc6de.glb",
+      "source": "ChatGPT Görseli 24 Kas 2026 04_39_41-1_512_seed42_mwu13kga-fa1k65.glb",
+      "bytes": 4993656
+    },
+    {
+      "file": "source_5e457e8f.glb",
+      "source": "ChatGPT Görseli 24 Kas 2026 04_39_42-2_512_seed42_mwu15j7k-3fjln8.glb",
+      "bytes": 4551040
+    },
+    {
+      "file": "source_f9f40dd0.glb",
+      "source": "Gerçekçi Orta Çağ Ahşap Kale Kapısı_512_seed42_mwu4opyf-13sced.glb",
+      "bytes": 5920284
+    },
+    {
+      "file": "source_b43a0b73.glb",
+      "source": "İzole Ortaçağ Taş Kulesi_512_seed42_mwu6bbwc-7isqcm.glb",
+      "bytes": 4958104
+    },
+    {
+      "file": "source_1e239a4c.glb",
+      "source": "İzole Taş Kale Duvarı Segmenti_512_seed42_mwu66jy9-fr2qgj.glb",
+      "bytes": 4499608
+    },
+    {
+      "file": "source_a827ee8e.glb",
+      "source": "Kapalı Kapılı İskoç Kale Kapısı_512_seed42_mwu6g342-5yamko.glb",
+      "bytes": 5729224
+    },
+    {
+      "file": "source_0ac46099.glb",
+      "source": "Medieval Mossy Wooden Bridge Ramp_512_seed42_mwu1k9vh-33rnqu.glb",
+      "bytes": 5275984
+    },
+    {
+      "file": "source_fa777506.glb",
+      "source": "Modüler Taş ve Ahşap Köprü Rampası_512_seed42_mwu2qtyz-2b8rsp.glb",
+      "bytes": 4996224
+    },
+    {
+      "file": "source_14d9a466.glb",
+      "source": "Modüler Taş ve Ahşap Köprü Rampası_512_seed42_mwu41phf-9ocgpa.glb",
+      "bytes": 5777916
+    },
+    {
+      "file": "source_6ca28730.glb",
+      "source": "Ortaçağ Ahşap Gözetleme Kulesi_512_seed42_mwu4lkjn-1n5ts7.glb",
+      "bytes": 6021168
+    },
+    {
+      "file": "source_ae4719b1.glb",
+      "source": "Ortaçağ Ahşap Köprü Modülü_512_seed42_mwu1n05a-bnbmsl.glb",
+      "bytes": 5483444
+    },
+    {
+      "file": "source_68b2ca6c.glb",
+      "source": "Ortaçağ Ahşap Köprü Modülü_512_seed42_mwu2otn7-2gjy1k.glb",
+      "bytes": 5492948
+    },
+    {
+      "file": "source_89b87a7b.glb",
+      "source": "Ortaçağ Ahşap Palisade Duvarı_512_seed42_mwu4ifhc-ah4wkh.glb",
+      "bytes": 5774816
+    }
+  ],
+  "terrain": [
+    "c_crop_green.png",
+    "c_crop_ripe.png",
+    "c_crop_young.png",
+    "c_dirt.png",
+    "c_forest.png",
+    "c_grass.png",
+    "c_grass2.png",
+    "c_gravel.png",
+    "c_meadow.png",
+    "c_plowed.png",
+    "c_snow.png",
+    "forest.png",
+    "grass_a.png",
+    "grass_b.png",
+    "ice.png",
+    "moss.png",
+    "paving.png",
+    "road.png",
+    "rock.png",
+    "sand.png",
+    "snow_mask.png",
+    "soil.png",
+    "stones.png",
+    "stubble.png"
+  ]
+}

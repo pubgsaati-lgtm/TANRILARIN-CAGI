@@ -1,0 +1,178 @@
+[
+  {
+    "id": "ev1",
+    "file": "house_01.glb",
+    "width": 8.0,
+    "depth": 6.0,
+    "door": [
+      0,
+      4.1
+    ],
+    "kind": "house"
+  },
+  {
+    "id": "ev2",
+    "file": "house_02.glb",
+    "width": 8.0,
+    "depth": 6.0,
+    "door": [
+      0,
+      4.1
+    ],
+    "kind": "house"
+  },
+  {
+    "id": "ev3",
+    "file": "house_03.glb",
+    "width": 8.0,
+    "depth": 6.0,
+    "door": [
+      0,
+      4.1
+    ],
+    "kind": "house"
+  },
+  {
+    "id": "ev4",
+    "file": "house_04.glb",
+    "width": 8.0,
+    "depth": 6.0,
+    "door": [
+      0,
+      4.1
+    ],
+    "kind": "house"
+  },
+  {
+    "id": "ev5",
+    "file": "house_05.glb",
+    "width": 8.0,
+    "depth": 6.0,
+    "door": [
+      0,
+      4.1
+    ],
+    "kind": "house"
+  },
+  {
+    "id": "ev6",
+    "file": "house_06.glb",
+    "width": 8.0,
+    "depth": 6.0,
+    "door": [
+      0,
+      4.1
+    ],
+    "kind": "house"
+  },
+  {
+    "id": "ev7",
+    "file": "house_07.glb",
+    "width": 8.0,
+    "depth": 6.0,
+    "door": [
+      0,
+      4.1
+    ],
+    "kind": "house"
+  },
+  {
+    "id": "ev8",
+    "file": "house_08.glb",
+    "width": 8.0,
+    "depth": 6.0,
+    "door": [
+      0,
+      4.1
+    ],
+    "kind": "house"
+  },
+  {
+    "id": "ev9",
+    "file": "house_09.glb",
+    "width": 8.0,
+    "depth": 6.0,
+    "door": [
+      0,
+      4.1
+    ],
+    "kind": "house"
+  },
+  {
+    "id": "ev10",
+    "file": "house_10.glb",
+    "width": 8.0,
+    "depth": 6.0,
+    "door": [
+      0,
+      4.1
+    ],
+    "kind": "house"
+  },
+  {
+    "id": "han",
+    "file": "house_11.glb",
+    "width": 11.0,
+    "depth": 6.0,
+    "door": [
+      0,
+      4.1
+    ],
+    "kind": "han"
+  },
+  {
+    "id": "dergah",
+    "file": "house_12.glb",
+    "width": 11.0,
+    "depth": 6.0,
+    "door": [
+      0,
+      4.1
+    ],
+    "kind": "dergah"
+  },
+  {
+    "id": "balıkçı",
+    "file": "house_13.glb",
+    "width": 11.0,
+    "depth": 6.0,
+    "door": [
+      0,
+      4.1
+    ],
+    "kind": "balıkçı"
+  },
+  {
+    "id": "şifahane",
+    "file": "house_14.glb",
+    "width": 11.0,
+    "depth": 6.0,
+    "door": [
+      0,
+      4.1
+    ],
+    "kind": "şifahane"
+  },
+  {
+    "id": "kilise",
+    "file": "house_15.glb",
+    "width": 11.0,
+    "depth": 6.0,
+    "door": [
+      0,
+      4.1
+    ],
+    "kind": "kilise"
+  },
+  {
+    "id": "kilise2",
+    "file": "house_16.glb",
+    "width": 11.0,
+    "depth": 6.0,
+    "door": [
+      0,
+      4.1
+    ],
+    "kind": "kilise2"
+  }
+]
