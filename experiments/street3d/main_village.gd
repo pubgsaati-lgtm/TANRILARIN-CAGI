@@ -127,7 +127,7 @@ func _build_houses() -> void:
    collect_materials(model_cache[key])
   var model: Node3D=model_cache[key].duplicate()
   var bounds: AABB=bounds_cache[key]
-  var factor=minf(float(entry.width)/maxf(bounds.size.x,.001),4.8/maxf(bounds.size.z,.001))
+  var factor=minf(float(entry.width)/maxf(bounds.size.x,.001),float(map_buildings[i].get("max_depth",4.8))/maxf(bounds.size.z,.001))
   var center=bounds.position+bounds.size*.5
   var holder=Node3D.new()
   holder.add_child(model)
@@ -479,3 +479,9 @@ func _setup_view() -> void:
 
 func move_player(input: Vector2,delta: float) -> void:
  super.move_player(input,delta*WALK_SPEED/4.5)
+
+func _leaf_mesh() -> ArrayMesh:
+ return preload("village_trees.gd").leaf_mesh(leaf_material)
+func _build_trees() -> void:
+ leaf_material.shader=preload("tree_foliage.gdshader")
+ preload("village_trees.gd").build(self)

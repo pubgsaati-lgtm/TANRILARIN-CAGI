@@ -64,6 +64,9 @@ func run():
  check(travelled>.15 and travelled<.32,"3D player still moves at running speed: "+str(travelled))
  village.actor.position=walk_start
  check(village.terrain_material.shader.resource_path.ends_with("village_ground.gdshader"),"Main village still uses hard terrain transitions")
+ var large=village.room_ids.find("karakuyu.home_5")
+ check(large>=0 and float(village.building_catalog[large].width)>=9.0,"Long manor is still squeezed to cottage size")
+ check(village._leaf_mesh().get_aabb().size.length()<.4,"Trees still use oversized flat leaf cards")
  var original_path=village.game.active_save_path
  village.actor.position=start
  village.game.player.position=expected
