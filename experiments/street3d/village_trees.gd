@@ -17,7 +17,9 @@ static func leaf_mesh(material: Material) -> ArrayMesh:
  return mesh
 static func branch(parts: Array,a: Vector3,b: Vector3,radius: float,color: Color) -> void:
  var delta=b-a
- parts.append([Transform3D(Basis(Quaternion(Vector3.UP,delta.normalized())).scaled(Vector3(radius,delta.length(),radius)),(a+b)*.5),color])
+ # Scale along the cylinder axes BEFORE rotating; world-axis scaling stretches
+ # the circular cross-section vertically and sends branches below their joints.
+ parts.append([Transform3D(Basis(Quaternion(Vector3.UP,delta.normalized()))*Basis.from_scale(Vector3(radius,delta.length(),radius)),(a+b)*.5),color])
 static func build(street) -> void:
  var rng: RandomNumberGenerator=street.rng
  var wood=CylinderMesh.new()
