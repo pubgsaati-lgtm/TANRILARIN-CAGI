@@ -15,6 +15,11 @@ func run():
  await process_frame
  village.set_process(false)
  village.game.set_process(false)
+ check(village.actor.pixel_size*88>=1.0 and village.actor.pixel_size*88<=1.2,"Player scale does not match house doors")
+ for view in village.npc_views:
+  var body_pixels=52 if str(view.animation.actor).is_empty() else 89
+  check(absf(view.sprite.pixel_size*body_pixels-1.1)<.12,"NPC atlas resolution changed body height")
+ check(village.map_buildings.filter(func(e): return not e.get("portal",false)).all(func(e): return e.width>=5.0),"Buildings still use miniature width")
  check(village.game.villagers.size()==10,"Expected the ten real villagers")
  check(village.npc_views.size()==10,"Expected ten projected NPCs")
  check(village.room_ids.has("karakuyu.founder_home"),"Founder interior identity missing")

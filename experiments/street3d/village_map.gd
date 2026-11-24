@@ -29,17 +29,17 @@ static func buildings(game) -> Array:
   var kind=str(p.get("building_kind","house"))
   if kind in ["han","inn"]: model=10
   elif kind in ["dergah","tekke","mescit"]: model=11
-  result.append({"id":str(id),"name":str(p.get("name","Ev")),"door":door,"model":model,"width":4.5,"visit":""})
+  result.append({"id":str(id),"name":str(p.get("name","Ev")),"door":door,"model":model,"width":5.2,"visit":""})
  # Native workshops and authored decorative buildings retain their map locations.
  for native in EDITOR.native_world_buildings():
   var at=EDITOR.native_point(region,str(native.id),Vector2(native.x,native.y))+Vector2(0,34)
   if result.any(func(e): return e.door.distance_to(at)<45): continue
-  result.append({"id":region+"."+str(native.room_id),"name":str(native.name),"door":at,"model":int(native.style)%10,"width":4.5,"visit":""})
+  result.append({"id":region+"."+str(native.room_id),"name":str(native.name),"door":at,"model":int(native.style)%10,"width":5.2,"visit":""})
  for item in document.regions.get(region,[]):
   if item.get("kind","")!="building": continue
   var at=Vector2(float(item.x),float(item.y)+30)
   if result.any(func(e): return e.door.distance_to(at)<60): continue
-  result.append({"id":region+".toolkit_"+str(item.id),"name":str(item.get("name","Bina")),"door":at,"model":posmod(hash(str(item.id)),10),"width":4.5,"visit":""})
+  result.append({"id":region+".toolkit_"+str(item.id),"name":str(item.get("name","Bina")),"door":at,"model":posmod(hash(str(item.id)),10),"width":5.2,"visit":""})
  # Shop/house visitors still go through the original access/knock system.
  for id in game.life.visits.doors:
   var door: Dictionary=game.life.visits.doors[id]

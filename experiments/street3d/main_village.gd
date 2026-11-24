@@ -1,5 +1,10 @@
 extends "realistic_street.gd"
 const MAP=preload("village_map.gd")
+# Atlas padding is not physical height: HQ bodies occupy ~88px in 128px
+# cells, while the legacy normalized bodies occupy 52px in 64px cells.
+const ADULT_HEIGHT=1.1
+const HQ_PIXEL_SIZE=ADULT_HEIGHT/88.0
+const LEGACY_PIXEL_SIZE=ADULT_HEIGHT/52.0
 const SHARED=preload("res://scripts/visual/SharedCharacterAnimation.gd")
 var map_buildings: Array=[]
 var map_roads: Array=[]
@@ -31,6 +36,7 @@ func _ready() -> void:
  map_buildings=MAP.buildings(game)
  map_roads=MAP.roads(region)
  super._ready()
+ actor.pixel_size=HQ_PIXEL_SIZE
  actor.position=safe_world(game.player.position)
  target=actor.position
  _update_cam(true)
@@ -120,7 +126,7 @@ func _build_houses() -> void:
    collect_materials(model_cache[key])
   var model: Node3D=model_cache[key].duplicate()
   var bounds: AABB=bounds_cache[key]
-  var factor=minf(float(entry.width)/maxf(bounds.size.x,.001),4.2/maxf(bounds.size.z,.001))
+  var factor=minf(float(entry.width)/maxf(bounds.size.x,.001),4.8/maxf(bounds.size.z,.001))
   var center=bounds.position+bounds.size*.5
   var holder=Node3D.new()
   holder.add_child(model)
@@ -269,7 +275,7 @@ func build_npc_views() -> void:
   sprite.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD
   sprite.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR
   sprite.shaded=true
-  sprite.pixel_size=.028
+  sprite.pixel_size=LEGACY_PIXEL_SIZE if SHARED.actor_for(npc.data).is_empty() else HQ_PIXEL_SIZE
   world.add_child(sprite)
   var label=Label3D.new()
   label.text=str(npc.data.name)
@@ -292,7 +298,7 @@ func update_npc_views(delta: float) -> void:
   if motion.length()>.01: view.direction=Vector3(motion.x,0,motion.y).normalized()
   view.last=npc.position
   sprite.position=to_world(npc.position)
-  view.label.position=sprite.position+Vector3(0,2.4,0)
+  view.label.position=sprite.position+Vector3(0,ADULT_HEIGHT+.25,0)
   var anim=view.animation
   if not str(anim.actor).is_empty():
    anim.update(npc.data,delta,motion,npc.bubble_timer>0,npc.public_seat_active)
@@ -395,7 +401,7 @@ func _input(event: InputEvent) -> void:
   for i in range(npc_views.size()):
    var view=npc_views[i]
    if not view.sprite.visible: continue
-   var screen=cam.unproject_position(view.sprite.position+Vector3(0,1,0))
+   var screen=cam.unproject_position(view.sprite.position+Vector3(0,ADULT_HEIGHT*.5,0))
    if screen.distance_to(event.position)<25:
     clicked_npc=i
     clicked_door=-1
