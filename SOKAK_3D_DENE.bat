@@ -10,5 +10,5 @@ if errorlevel 1 (
 )
 set "GODOT_EXE=godot"
 :launch
-"%GODOT_EXE%" --path experiments/street3d %*
+"%GODOT_EXE%" --path . --rendering-method forward_plus res://experiments/street3d/playable_street.tscn %*
 if errorlevel 1 pause

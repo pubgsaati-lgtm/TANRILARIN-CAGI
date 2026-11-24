@@ -51,6 +51,7 @@ var snow := 0.0
 var snow_target := 0.0
 var wet := 0.0
 var wet_target := 0.0
+var camera_controls_enabled := true
 var dragging := false
 var houses: Array = []       # [Vector2 merkez, yarıçap]
 var help: Label
@@ -91,7 +92,7 @@ func _setup_view() -> void:
 	svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	svc.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var post := ShaderMaterial.new()
-	post.shader = load("res://pixel_post.gdshader")
+	post.shader = preload("pixel_post.gdshader")
 	svc.material = post
 	layer.add_child(svc)
 	sub = SubViewport.new()
@@ -137,7 +138,7 @@ func _setup_view() -> void:
 
 
 func _setup_materials() -> void:
-	var sh: Shader = load("res://world3d.gdshader")
+	var sh: Shader = preload("world3d.gdshader")
 	base_mat = ShaderMaterial.new()
 	base_mat.shader = sh
 	win_mat = ShaderMaterial.new()
@@ -637,7 +638,7 @@ func _process(delta: float) -> void:
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): mv.x += 1
 	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP): mv.y -= 1
 	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN): mv.y += 1
-	if mv != Vector2.ZERO:
+	if camera_controls_enabled and mv != Vector2.ZERO:
 		var b := cam.transform.basis
 		var right := Vector3(b.x.x, 0, b.x.z).normalized()
 		var fwd := Vector3(-b.z.x, 0, -b.z.z).normalized()
@@ -685,4 +686,4 @@ func _input(event: InputEvent) -> void:
 				wet_target = 0.0 if wet_target > 0.5 else 1.0
 			KEY_P:
 				var m: ShaderMaterial = svc.material
-				m.set_shader_parameter("enabled", not m.get_shader_parameter("enabled"))
+				if m != null: m.set_shader_parameter("enabled", not m.get_shader_parameter("enabled"))

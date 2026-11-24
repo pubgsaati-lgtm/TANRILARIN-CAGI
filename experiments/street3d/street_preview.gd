@@ -1,4 +1,4 @@
-extends "res://village3d.gd"
+extends "village3d.gd"
 ## Isolated visual spike. No game state or save access.
 var orbit := 35.0
 var lanterns: Array[OmniLight3D] = []
@@ -68,14 +68,14 @@ func _update_sun() -> void:
  env.ambient_light_energy *= .7
  base_mat.set_shader_parameter("tint",Color(.72,.72,.72))
  for light in lanterns: light.light_energy=1.8 if hour<7. or hour>18. else 0.
- help.text="3D SOKAK / 3 EV | WASD: kamerayi kaydir | Tekerlek: yakinlas | Q/E: dondur | N: gece/gunduz | T: saat | R: islaklik | K: kar | Esc: cik"
+ help.text="3D SOKAK / 3 EV | WASD: kamerayi kaydir | Tekerlek: yakinlas | Q/Z: dondur | N: gece/gunduz | T: saat | R: islaklik | K: kar | Esc: cik"
 func _update_cam(instant: bool=false) -> void:
  cam.size=ZOOMS[zoom_i] if instant else lerpf(cam.size,float(ZOOMS[zoom_i]),.18)
  var b=Basis.from_euler(Vector3(deg_to_rad(-30.),deg_to_rad(orbit),0))
  cam.transform=Transform3D(b,target+b.z*120.)
 func _process(delta: float) -> void:
  if Input.is_key_pressed(KEY_Q): orbit-=delta*35.
- if Input.is_key_pressed(KEY_E): orbit+=delta*35.
+ if Input.is_key_pressed(KEY_Z): orbit+=delta*35.
  super._process(delta)
 func _input(event: InputEvent) -> void:
  super._input(event)
