@@ -67,6 +67,29 @@ func run():
  var large=village.room_ids.find("karakuyu.home_5")
  check(large>=0 and float(village.building_catalog[large].width)>=9.0,"Long manor is still squeezed to cottage size")
  check(village._leaf_mesh().get_aabb().size.length()<.4,"Trees still use oversized flat leaf cards")
+ check(village.has_method("track_player_camera"),"Camera still permanently follows the player")
+ if village.has_method("track_player_camera"):
+  var camera_start=village.target
+  var actor_start=village.actor.position
+  village.actor.position+=Vector3(3,0,0)
+  village.track_player_camera(.1)
+  check(village.target==camera_start,"Free camera follows without Space")
+  var space=InputEventKey.new()
+  space.physical_keycode=KEY_SPACE
+  space.pressed=true
+  village._input(space)
+  check(village.target==village.actor.position,"Space did not center the camera")
+  village.actor.position+=Vector3(1,0,0)
+  village.track_player_camera(.1)
+  check(village.target==village.actor.position,"Held Space did not track")
+  space.pressed=false
+  village._input(space)
+  var released=village.target
+  village.actor.position+=Vector3(1,0,0)
+  village.track_player_camera(.1)
+  check(village.target==released,"Released Space remains locked")
+  village.actor.position=actor_start
+  village.target=camera_start
  var original_path=village.game.active_save_path
  village.actor.position=start
  village.game.player.position=expected

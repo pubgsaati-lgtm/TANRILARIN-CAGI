@@ -118,7 +118,7 @@ func _process(delta: float) -> void:
  direction=ANIMATION.direction(Vector2(view.x,-view.y),direction)
  animation.step(delta,displacement.length()>0.001)
  refresh_actor()
- target=target.lerp(actor.position,1.0-exp(-8.0*delta))
+ track_player_camera(delta)
  super._process(delta)
  var door=nearest_door()
  prompt.text=("E · "+("Baba yadigârı ev" if door==0 else "Ev "+str(door+1))+" · İçeri gir") if door>=0 else ""
@@ -274,3 +274,6 @@ func advance_mouse_route(delta: float) -> void:
  var right=Vector3(cam.basis.x.x,0,cam.basis.x.z).normalized()
  var backward=Vector3(cam.basis.z.x,0,cam.basis.z.z).normalized()
  move_player(Vector2(world_dir.dot(right),world_dir.dot(backward)),minf(delta,offset.length()/4.5))
+
+func track_player_camera(delta: float) -> void:
+ target=target.lerp(actor.position,1.0-exp(-8.0*delta))

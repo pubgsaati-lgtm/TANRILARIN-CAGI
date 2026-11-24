@@ -21,6 +21,8 @@ var notice: Label
 var notice_left:=0.0
 var region:="karakuyu"
 var clicked_npc=-1
+var camera_follow_held:=false
+var camera_dragging:=false
 var observed_world
 var weather_override:=false
 var automatic_weather: Button
@@ -389,8 +391,9 @@ func ui_busy() -> bool:
  return game._dialog_active() or game.life.quick.visible or game.life.panel.visible or game.v07_hub.visible or game.v08_panel.visible or game.life.village_map.visible or game.utility_popup.visible
 func _update_sun() -> void:
  super._update_sun()
- help.text="SOL TIK: yürü / kişi / kapı · E: kapıyı kullan · Q/Z: kamera · Tekerlek: yakınlaş · N: gece/gündüz"
+ help.text="SOL TIK: yürü / kişi / kapı · E: kapıyı kullan · Sağ sürükle: kamera · Space: karakter · Q/Z: döndür · Tekerlek: zoom"
 func _input(event: InputEvent) -> void:
+ if handle_camera_input(event): return
  if not ready_village or indoors or ui_busy(): return
  if event is InputEventKey and event.pressed and not event.echo:
   if event.physical_keycode==KEY_N:
@@ -485,3 +488,50 @@ func _leaf_mesh() -> ArrayMesh:
 func _build_trees() -> void:
  leaf_material.shader=preload("tree_foliage.gdshader")
  preload("village_trees.gd").build(self)
+
+func track_player_camera(_delta: float) -> void:
+ if camera_follow_held: target=actor.position
+
+func handle_camera_input(event: InputEvent) -> bool:
+ # Releases must be seen even over a menu, or after entering a house.
+ if event is InputEventKey and event.physical_keycode==KEY_SPACE:
+  if not event.pressed:
+   camera_follow_held=false
+   return false
+  if not ready_village or indoors or ui_busy(): return false
+  var focus=get_viewport().gui_get_focus_owner()
+  if focus is LineEdit or focus is TextEdit: return false
+  camera_follow_held=true
+  camera_dragging=false
+  target=actor.position
+  _update_cam(true)
+  get_viewport().set_input_as_handled()
+  return true
+ if event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_RIGHT,MOUSE_BUTTON_MIDDLE]:
+  if not event.pressed:
+   camera_dragging=false
+   return false
+  if not ready_village or indoors or ui_busy() or camera_follow_held: return false
+  var hover=get_viewport().gui_get_hovered_control()
+  if hover!=null and hover.mouse_filter!=Control.MOUSE_FILTER_IGNORE: return false
+  camera_dragging=true
+  get_viewport().set_input_as_handled()
+  return true
+ if event is InputEventMouseMotion and camera_dragging:
+  if indoors or ui_busy() or camera_follow_held:
+   camera_dragging=false
+   return false
+  var right=Vector3(cam.basis.x.x,0,cam.basis.x.z).normalized()
+  var forward=Vector3(-cam.basis.z.x,0,-cam.basis.z.z).normalized()
+  var units=cam.size/maxf(1,get_viewport().get_visible_rect().size.y)
+  target-=right*event.relative.x*units
+  target+=forward*event.relative.y*units*2.0
+  _update_cam(true)
+  get_viewport().set_input_as_handled()
+  return true
+ return false
+
+func _notification(what: int) -> void:
+ if what==NOTIFICATION_APPLICATION_FOCUS_OUT:
+  camera_follow_held=false
+  camera_dragging=false
