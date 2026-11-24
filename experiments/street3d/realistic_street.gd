@@ -110,8 +110,7 @@ func _build_trees() -> void:
  trunk.material=base_mat
  var trunks: Array=[]
  var leaves: Array=[]
- for n in range(1800):
-  var pt=Vector2(rng.randf_range(-67,67),rng.randf_range(-67,67))
+ for pt in tree_candidates():
   if _blocked(pt) or (forest_noise.get_noise_2dv(pt)<.12 and rng.randf()>.12): continue
   var close=false
   for other in tree_points:
@@ -279,3 +278,8 @@ func collect_materials(node: Node) -> void:
     material.metallic=0
     building_materials.append(material)
  for child in node.get_children(): collect_materials(child)
+
+func tree_candidates() -> Array[Vector2]:
+ var points: Array[Vector2]=[]
+ for n in range(1800): points.append(Vector2(rng.randf_range(-67,67),rng.randf_range(-67,67)))
+ return points

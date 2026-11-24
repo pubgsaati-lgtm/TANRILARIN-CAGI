@@ -57,13 +57,13 @@ func _ready() -> void:
 	name_input.max_length = 24
 	name_input.custom_minimum_size.y = 42
 	column.add_child(name_input)
-	_button(column,"YENİ OYUN",_start_new)
+	_button(column,"YENİ OYUN · 3D KÖY",_start_new)
 	load_picker = OptionButton.new()
 	load_picker.custom_minimum_size.y = 38
 	load_picker.tooltip_text = "Kayıt yuvasını seç. Yeni Oyun her zaman ayrı bir yuva oluşturur."
 	column.add_child(load_picker)
 	_refresh_save_choices()
-	_button(column,"OYUN YÜKLE",_start_load)
+	_button(column,"OYUN YÜKLE · 3D KÖY",_start_load)
 	_button(column,"AYARLAR",_toggle_settings)
 	_button(column,"ÇIKIŞ",func(): get_tree().quit())
 	notice = _text(column,"Mevcut kayıtlar korunur. Yeni oyun eski kaydı otomatik silmez.",13,CREAM)
@@ -141,7 +141,8 @@ func _start_load() -> void:
 	_enter_game()
 
 func _enter_game() -> void:
-	var error := get_tree().change_scene_to_file("res://scenes/Main.tscn")
+	var scene := "res://scenes/Main.tscn" if DisplayServer.get_name()=="headless" else "res://experiments/street3d/main_village.tscn"
+	var error := get_tree().change_scene_to_file(scene)
 	if error != OK:
 		BOOT.action = ""
 		if notice != null: notice.text = "Oyun sahnesi açılamadı: "+str(error)

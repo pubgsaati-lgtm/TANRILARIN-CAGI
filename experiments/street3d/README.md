@@ -32,3 +32,18 @@ Godot --headless --path . --script experiments/street3d/walk_test.gd -- --realis
 
 16 iç mekân gidiş-dönüşü, bina çarpışmaları, fare rotası, WASD'nin kapalı olması,
 zoom sınırları ve altı hava durumunun geçişleri denetlenir.
+
+
+## Ana köy (3D)
+
+`ANA_KOY_3D.bat` normal başlangıç ekranını açar. Yeni Oyun / Oyun Yükle artık `main_village.tscn` üzerinden gerçek Game/LifeSystem verilerini 3D gösterir. `SOKAK_3D_DENE.bat` ayrı görsel deneme olarak kalır.
+
+- Karakuyu: Toolkit bina konumları, 10 mevcut hanenin kimliği, işyerleri, mülkiyet ve iç mekân kayıtları kullanılır. 27 bina modeli; hizmet kapıları bağımsız erişim noktalarıdır.
+- Sol tık yürür; köylüye tıklamak yanına götürüp yakınken etkileşim panelini açar. Kapıya tıkla veya yakında E kullan. Özel evlerde davet/kapıyı çalma kuralları geçerlidir.
+- I çanta, J topluluk, B kitap; Q/Z kamera; tekerlek 18–22 zoom. N zamanı sıradaki gece/gündüze simülasyon üzerinden ilerletir (sadece görsel filtre değildir).
+- Hava başlangıçta gerçek mevsimden gelir. Menü seçimi açık hava geçersiz kılmasıdır; Mevsime dön doğal iklimi geri getirir. Şiddetli hava NPC rutinlerine aktarılır.
+- Kayıtlar normal oyunun yuvasına yazılır. Tarayıcı kayıtları tarayıcı depolamasındadır; masaüstü kayıtları otomatik tarayıcıya taşınmaz.
+- Bölge değişince görünüm yeniden oluşturulur; mevcut oyun durumu aktarılır.
+
+Web: `python experiments/street3d/tools/build_web.py --village`; ardından `python experiments/street3d/tools/serve_web.py`.
+Test: Godot `--headless --path . --script experiments/street3d/main_village_test.gd`.

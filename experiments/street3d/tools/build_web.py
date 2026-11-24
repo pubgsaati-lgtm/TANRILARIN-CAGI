@@ -1,6 +1,6 @@
 """Rebuild the same playable street for the local Codex browser panel."""
 from pathlib import Path
-import shutil,json,subprocess
+import shutil,json,subprocess,sys
 ROOT=Path(__file__).resolve().parents[3]
 STAGE=ROOT/".test-runs/street-web-project"
 OUTPUT=ROOT/".test-runs/street-web"
@@ -9,6 +9,7 @@ def copy(f,target):
  target.parent.mkdir(parents=True,exist_ok=True)
  shutil.copy2(f,target)
 def main():
+ scene="main_village" if "--village" in sys.argv else "playable_street"
  STAGE.mkdir(parents=True,exist_ok=True);OUTPUT.mkdir(parents=True,exist_ok=True)
  for folder in ["scripts","scenes","content","tools","shaders"]:
   for f in (ROOT/folder).rglob("*"):
@@ -24,7 +25,7 @@ def main():
   except (ValueError,TypeError):pass
  for f in (ROOT/"assets").rglob("*"):
   if not f.is_file() or f.suffix.lower() not in [".png",".jpg",".webp",".json",".gdshader",".tres",".svg",".ttf",".otf",".ogg",".wav"]:continue
-  if "characters" in f.parts and f.suffix!=".json" and f.resolve() not in allowed:continue
+  if "characters" in f.parts and f.suffix!=".json" and f.resolve() not in allowed and not any(part in f.parts for part in ["generated","work","player"]):continue
   if "shared_library" in f.parts and f.suffix!=".json":continue
   copy(f,STAGE/f.relative_to(ROOT))
  for f in (ROOT/"experiments/street3d").rglob("*"):
@@ -33,10 +34,10 @@ def main():
   target=STAGE/f.relative_to(ROOT)
   if f.suffix==".glb":target=target.with_suffix(".glb.raw")
   copy(f,target)
- (STAGE/"project.godot").write_text("""config_version=5
+ (STAGE/"project.godot").write_text(f"""config_version=5
 [application]
 config/name="Tanrilarin Cagi - Sokak Web"
-run/main_scene="res://experiments/street3d/playable_street.tscn"
+run/main_scene="res://experiments/street3d/{scene}.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 [display]
 window/size/viewport_width=1280

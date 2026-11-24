@@ -1,4 +1,6 @@
 extends Node
+signal weather_selected(index: int)
+var external_climate: Dictionary={}
 const PRESETS=[
  {"name":"Açık","rain":0.0,"wind":0.05,"cloud":0.0,"thunder":false},
  {"name":"Bulutlu","rain":0.0,"wind":0.2,"cloud":0.55,"thunder":false},
@@ -100,7 +102,9 @@ func _ready() -> void:
  set_weather(0)
 
 func set_weather(index: int) -> void:
+ external_climate.clear()
  mode=clampi(index,0,PRESETS.size()-1)
+ weather_selected.emit(mode)
  menu.select(mode)
  rain.amount=maxi(80,int(float(PRESETS[mode].rain)*1600))
  flash_button.disabled=not bool(PRESETS[mode].thunder)
@@ -112,13 +116,13 @@ func set_weather(index: int) -> void:
   thunder_audio.stop()
 
 func trigger_lightning() -> void:
- if not PRESETS[mode].thunder: return
+ if not (PRESETS[mode] if external_climate.is_empty() else external_climate).get("thunder",false): return
  flash_left=.42
  thunder_wait=randf_range(.8,2.4)
  next_lightning=randf_range(8,18)
 
 func _process(delta: float) -> void:
- var preset: Dictionary=PRESETS[mode]
+ var preset: Dictionary=PRESETS[mode] if external_climate.is_empty() else external_climate
  intensity=move_toward(intensity,float(preset.rain),delta*.4)
  wind=move_toward(wind,float(preset.wind),delta*.4)
  cloud=move_toward(cloud,float(preset.cloud),delta*.3)
@@ -139,7 +143,7 @@ func _process(delta: float) -> void:
  var damp=-16.0 if street.indoors else 0.0
  rain_audio.volume_db=-60 if muted or intensity<.01 else linear_to_db(intensity*.5)+damp
  wind_audio.volume_db=-60 if muted else linear_to_db(maxf(.001,wind*.2))+damp
- if PRESETS[mode].thunder:
+ if preset.get("thunder",false):
   next_lightning-=delta
   if next_lightning<=0: trigger_lightning()
  if flash_left>0:
@@ -151,7 +155,7 @@ func _process(delta: float) -> void:
   if thunder_wait<0 and not muted:
    thunder_audio.volume_db=-8+damp
    thunder_audio.play()
- if street.game!=null and street.indoors:
+ if street.game!=null and street.indoors and external_climate.is_empty():
   street.game.climate.rain=intensity
   street.game.climate.snowfall=0.0
   street.game.climate.fog=cloud*.3

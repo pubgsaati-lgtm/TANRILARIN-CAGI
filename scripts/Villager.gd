@@ -9,6 +9,8 @@ var destination: Vector2 = Vector2.ZERO
 var route: PackedVector2Array = PackedVector2Array()
 var route_index: int = 0
 var path_solver: Callable
+# Optional presentation-specific geometry; ordinary 2D games retain their grid.
+var walk_validator: Callable
 var move_mode: String = "routine"
 var walk_speed: float = 65.0
 const VILLAGE_WALK_MULTIPLIER := 0.78 # The same limit applies to older save profiles.
@@ -52,7 +54,9 @@ func _pedestrian_step_clear(target: Vector2) -> bool:
 	var samples: int = maxi(1,int(ceilf(position.distance_to(target)/4.0)))
 	for index in range(1,samples+1):
 		var sample: Vector2 = position.lerp(target,float(index)/samples)
-		if nav!=null:
+		if walk_validator.is_valid():
+			if not walk_validator.call(sample): return false
+		elif nav!=null:
 			var cell := Vector2i(int(sample.x/32.0),int(sample.y/32.0))
 			if not nav.is_in_boundsv(cell) or nav.is_point_solid(cell): return false
 	for node in get_tree().get_nodes_in_group("cagi_village_npc"):
